@@ -32,6 +32,7 @@ Mit Git bleibt der Ordner aktuell: `RiftCity-Start.cmd` und `start-server.bat` h
 
 | Datei | Wozu |
 |---|---|
+| `RiftCity-Online.cmd` | Windows: **Online-Version im Vollbild** starten (Kioskmodus, immer neueste Version, kein Server nötig). Funktioniert auch einzeln heruntergeladen. |
 | `RiftCity-Start.cmd` | Windows: Spiel im Vollbild starten (Kioskmodus, mit „Spiel beenden“) |
 | `Desktop-Verknuepfungen.cmd` | Windows: Icons „Rift City“ und „Rift City Server“ auf den Desktop legen |
 | `start-server.bat` / `start-server.sh` | LAN-Server starten (braucht [Node.js](https://nodejs.org)) |

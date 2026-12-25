@@ -14,7 +14,8 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 | Datei | Wozu |
 |---|---|
 | `RiftCity-Start.cmd` | **Windows: Spiel per Doppelklick starten** – Vollbild (Kioskmodus) in Chrome oder Edge, mit „Spiel beenden“ im Menü |
-| `Desktop-Verknuepfungen.cmd` | Legt auf dem Desktop „Rift City“ und „Rift City Server“ mit eigenen Icons an |
+| `RiftCity-Online.cmd` | **Windows: Online-Version im Vollbild** (immer der neueste Stand von GitHub, kein Server nötig) |
+| `Desktop-Verknuepfungen.cmd` | Legt auf dem Desktop „Rift City“, „Rift City Online“ und „Rift City Server“ mit eigenen Icons an |
 | `assets/icons/` | Icons für Spiel und Server (`.ico` für Windows, `.png`) |
 | `tools/` | Hilfsdateien für den Kiosk-Start (`launch.ps1`, `server.ps1`) |
 | `index.html` | Das komplette Spiel (nicht per Doppelklick öffnen, siehe unten) |
@@ -39,7 +40,9 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 - Der Kiosk-Start benutzt ein eigenes Browserprofil (`%LOCALAPPDATA%\RiftCity\Browser`), dort bleibt auch der Spielstand.
 - Hinweis: Die Startdateien konnte ich hier nicht unter Windows ausprobieren. Falls sie hakeln, geht immer der Weg über `start-server.bat`.
 
-**Desktop-Icons (Windows):** Einmal `Desktop-Verknuepfungen.cmd` doppelklicken. Danach liegen „Rift City“ (Spiel im Vollbild) und „Rift City Server“ (LAN-Server) mit eigenen Icons auf dem Desktop. Wenn du den Ordner verschiebst, das Skript noch einmal starten. Auch das konnte ich nicht unter Windows testen; von Hand geht es so: Rechtsklick auf die Datei → Senden an → Desktop, dann Rechtsklick auf die Verknüpfung → Eigenschaften → Anderes Symbol → `assets\icons\riftcity.ico`.
+**Online im Vollbild (Windows):** **`RiftCity-Online.cmd`** doppelklicken. Das öffnet https://cappy0815.github.io/riftcity/ direkt in Chrome (oder Edge) im Kioskmodus, ganz ohne lokalen Server und ohne PowerShell; du spielst damit immer die neueste Version. Beenden wie oben mit „Spiel beenden“ oder `Alt+F4`. Der Spielstand liegt im eigenen Browserprofil (`%LOCALAPPDATA%\RiftCity\Browser`). Die Datei funktioniert auch einzeln, du brauchst dafür nicht den ganzen Ordner.
+
+**Desktop-Icons (Windows):** Einmal `Desktop-Verknuepfungen.cmd` doppelklicken. Danach liegen „Rift City“ (lokal im Vollbild), „Rift City Online“ (neueste Version im Vollbild) und „Rift City Server“ (LAN-Server) mit eigenen Icons auf dem Desktop. Wenn du den Ordner verschiebst, das Skript noch einmal starten. Auch das konnte ich nicht unter Windows testen; von Hand geht es so: Rechtsklick auf die Datei → Senden an → Desktop, dann Rechtsklick auf die Verknüpfung → Eigenschaften → Anderes Symbol → `assets\icons\riftcity.ico`.
 
 **Ohne Kioskmodus / Linux / macOS:** Server starten (siehe unten) und `http://localhost:8080` öffnen. Oder einfach online spielen: https://cappy0815.github.io/riftcity/
 
