@@ -1,0 +1,302 @@
+// ===================================================================
+// Teil J: Leute in der Stadt – Fußgänger, Gespräche, Reaktionen
+// Passanten laufen um Häuserblocks, schauen dich an, reden mit dir (E),
+// reagieren auf Portale, Rempler, Stunts und auf Winken/Jubeln.
+// ===================================================================
+const npcs = [];
+const NPC_SPOTS = {
+  rings: [...NPC_RINGS, ...NPC_EXTRA],   // Rundwege um Häuserblöcke, Abstand zur Blockmitte 20.4 m
+  // feste Leute: [x, z, Blickrichtung, Animation, Modell?, Name?, Auftrag?]
+  still: [[-8, 15.6, 0, 'sit'], [16.4, 8, -Math.PI / 2, 'sit'], [-9.3, 2.3, -2.222, 'talk'], [-8.25, 3.1, 0.919, 'listen'], [14.6, -4, 0.4, 'phone'], [-4.5, -9, 2.6, 'look'],
+    [21.2, 57, -Math.PI / 2, 'wait'], [-35.6, -48, -Math.PI / 2, 'phone'], [-6.2, 34.9, -1.246, 'talk'], [-5.0, 34.5, 1.896, 'listen'],
+    // Auftraggeber für Nebenaufgaben
+    [19, -19, 2.356, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],
+    [-19, 19, -0.785, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],
+    [20, 2, 1.571, 'idle', 'Male_Adult_11', 'Mo', 'run'],
+    [-19, -19, -2.356, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone']]
+};
+const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
+const rr = a => a[Math.floor(Math.random() * a.length)];
+const byChar = (f, m) => heroGender(state.char) === 'm' ? m : f;
+// Sprüche: [Englisch, Deutsch]; Funktionen, wenn es von der Spielfigur abhängt
+const LINES = {
+  hi: [['Hey!', 'Hey!'], ['Hello!', 'Hallo!'], ['Hi!', 'Hi!'], ['Hey there!', 'Na?'], ['Morning!', 'Moin!'], ['Howdy!', 'Servus!'], ['Hey, you!', 'Hey, du!']],
+  intro: name => [`I'm ${name}.`, `Ich bin ${name}.`],
+  small: [
+    ['The sun never really sets here. I stopped wondering about it.', 'Die Sonne geht hier nie richtig unter. Ich hab aufgehört, mich zu wundern.'],
+    ['Watch out for the seagulls at the harbor. They steal the fries right out of your hand.', 'Pass am Hafen auf die Möwen auf. Die klauen dir die Pommes aus der Hand.'],
+    ['I listen to RIFT FM all day long. Press M and it plays in your ears too.', 'Ich hör den ganzen Tag RIFT FM. Bei dir im Ohr läuft das mit M.'],
+    ['The Hotel Palmera has a penthouse on top. You can only get up there with tricks.', 'Das Hotel Palmera hat oben ein Penthouse. Da kommt man nur mit Tricks rauf.'],
+    ['They have been working on that construction site for years. It will never be finished.', 'Auf der Baustelle arbeiten sie seit Jahren. Fertig wird da nie was.'],
+    ['My buddy says there are pink gift boxes lying around somewhere in town. Weird, right?', 'Mein Kumpel sagt, irgendwo in der Stadt liegen pinke Geschenkkartons rum. Komisch, oder?'],
+    ['Did you know the bright panels on the buildings are there just for these portals?', 'Wusstest du, dass die hellen Platten an den Häusern extra für diese Portale sind?'],
+    ['They say the Bank of Palmera has lasers in its vault. Like in the movies.', 'Die Bank of Palmera soll Laser im Tresor haben. Wie im Film.'],
+    ["I'm waiting for someone here. For an hour now. Typical.", 'Ich warte hier auf jemanden. Seit einer Stunde. Typisch.'],
+    ["Lovely evening today. Actually, it's always a lovely evening here.", 'Schöner Abend heute. Hier ist eigentlich immer schöner Abend.'],
+    ['By the pond in the park it gets really quiet in the evening.', 'Im Park am Teich ist es abends richtig schön ruhig.'],
+    ['Have you ever taken a photo from the hotel roof? The view is insane.', 'Hast du schon mal ein Foto vom Hoteldach gemacht? Die Aussicht ist irre.']
+  ],
+  launcher: [['Is that thing dangerous? Looks like a hair dryer with ambitions.', 'Ist das Ding da gefährlich? Sieht aus wie ein Föhn mit Ambitionen.'], ['Cool gadget. Does it really make holes in the wall?', 'Cooles Gerät. Macht das wirklich Löcher in die Wand?'], ['Is that one of those portal launchers? My grandma would be scared.', 'Ist das so ein Portal-Launcher? Meine Oma hätte Angst.']],
+  look: {
+    feuer: ["Is something on fire? Oh, it's just your outfit.", 'Brennt es irgendwo? Ach so, nur dein Outfit.'], bau: ['Done for the day at the construction site?', 'Na, Feierabend auf der Baustelle?'], pilot: ['Captain! Where is the next flight going?', "Käpt'n! Wohin geht der nächste Flug?"],
+    business: ['So fancy today? Big meeting?', 'So schick heute? Großes Meeting?'], sport: ['Jogging in this weather? Respect.', 'Joggen bei dem Wetter? Respekt.'],
+    medizin: () => ['Oh, are you a doctor? My back hurts.', byChar('Oh, sind Sie Ärztin? Mir tut der Rücken weh.', 'Oh, sind Sie Arzt? Mir tut der Rücken weh.')],
+    rettung: ['Oh, is somebody hurt? No? Phew.', 'Oh, ist jemand verletzt? Nein? Puh.'],
+    party: ["So where's the party tonight?", 'Wo ist denn heute die Party?'], festival: ['Off to a festival? Take me with you!', 'Gehst du auf ein Festival? Nimm mich mit!'], retro: ['Nice jacket! Very retro.', 'Schicke Jacke! Total retro.'],
+    service: () => byChar(['Is the kitchen still open?', 'Hat die Küche noch auf?'], ['Do you deliver pizza too?', 'Liefern Sie auch Pizza?'])
+  },
+  fame: {
+    bank: () => ["You're the one from the vault! Don't worry, I won't tell anyone.", `Du bist doch ${byChar('die', 'der')} mit dem Tresor! Keine Sorge, ich sag nix.`],
+    harbor: () => ['I saw you fly from the scaffold all the way onto the pier. Insane!', 'Ich hab gesehen, wie du vom Gerüst bis auf den Pier geflogen bist. Wahnsinn!'],
+    site: () => ["Say, was that you at the construction site? They're still looking for the payroll.", 'Sag mal, warst du das auf der Baustelle? Die suchen immer noch die Lohnkasse.'],
+    hotel: () => ["How did you get onto the hotel roof the other day? There aren't even any stairs.", 'Wie bist du neulich aufs Hoteldach gekommen? Da ist doch gar keine Treppe.']
+  },
+  portal: [['Whoa! What was that?!', 'Whoa! Was war das?!'], ["There's a hole in the wall!", 'Da ist ein Loch in der Wand!'], ['Wow, a portal!', 'Krass, ein Portal!'], ['Nobody at home is going to believe this.', 'Das glaubt mir zuhause keiner.'], ['Did you see that?!', 'Hast du das gesehen?!'], ['Wait a minute … how does that work?', 'Moment mal … wie geht das denn?']],
+  appear: [['Where did YOU come from?!', 'Wo kommst DU denn her?!'], ['Whoa! You scared me!', 'Huch! Hast du mich erschreckt!'], ['You were just over there a second ago!', 'Eben warst du doch noch da drüben!'], ['I think I need a vacation.', 'Ich glaub, ich brauch Urlaub.']],
+  fling: [['Amazing! Do that again!', 'Wahnsinn! Mach das nochmal!'], ['What a flight!', 'Was für ein Flug!'], ['Ten out of ten!', 'Zehn von zehn Punkten!'], ['Did you film that? Please tell me somebody filmed that!', 'Hast du das gefilmt? Bitte sag, dass das wer gefilmt hat!']],
+  bump: [['Hey, watch it!', 'Hey, pass doch auf!'], ["Ouch! Look where you're going!", 'Aua! Guck mal, wo du hinläufst!'], ['Excuse me?!', 'Na hör mal!'], ['Are you kidding me?', "Geht's noch?"], ['Careful!', 'Vorsicht!']],
+  block: [['Can I get past?', 'Darf ich mal vorbei?'], ['Excuse me …', 'Entschuldigung …'], ['Oops, sorry.', 'Huch, Verzeihung.']],
+  wave: [['Hello!', 'Hallo!'], ['Hi!', 'Hi!'], ['Hey you!', 'Na du!'], ['Hey!', 'Hey!'], ['Hiya!', 'Moin moin!'], ['Hi there!', 'Hallöchen!']],
+  cheer: [['Woohoo!', 'Juhu!'], ['Yesss!', 'Jaaa!'], ['Woo!', 'Woo!'], ['Yeah!', 'Yeah!'], ['Awesome!', 'Super!']]
+};
+const resLine = v => typeof v === 'function' ? v() : v;
+// Zeile(n) in die aktuelle Sprache: Text, [en, de] oder Liste aus solchen Teilen
+const lineParts = line => typeof line === 'string' ? [line] : (Array.isArray(line) && typeof line[0] === 'string') ? [tx(line)] : line.map(x => typeof x === 'string' ? x : tx(resLine(x)));
+const npcName = n => tx(n.name);
+function pickNpcModel(i) {
+  const all = [...PEOPLE.NPC.f, ...PEOPLE.NPC.m];
+  return all[(i * 7 + 3) % all.length];
+}
+// Weg um einen Block: Punkt und Richtung bei Strecke s
+function ringAt(cx, cz, s) {
+  const R = 20.4, L = 8 * R; s = ((s % L) + L) % L;
+  const side = Math.floor(s / (2 * R)), t = s - side * 2 * R - R;
+  const P = [[cx + t, cz - R, 0], [cx + R, cz + t, Math.PI / 2], [cx - t, cz + R, Math.PI], [cx - R, cz - t, -Math.PI / 2]][side];
+  return P;
+}
+let npcSeed = 1;
+function spawnNPC(model, opts) {
+  const g = new THREE.Group(), holder = new THREE.Group(); g.add(holder); scene.add(g);
+  const gender = /Female|Chef/.test(model) ? 'f' : 'm';
+  const n = Object.assign({ g, ready: false, P: null, yaw: 0, state: '', pause: 0, x: 0, z: 0, gender, seed: npcSeed++, lookW: 0, cool: 0, react: null, talkT: 0, blockT: 0, stepT: 0 }, opts);
+  if (!n.name) n.name = NPC_NAMES[gender][(n.seed * 3) % NPC_NAMES[gender].length];
+  n.baseAnim = n.anim || 'stroll';
+  PEOPLE.instance(model, holder).then(P => {
+    n.P = P; n.ready = true;
+    const a = P.actions[n.baseAnim] || P.actions.walk;
+    a.play(); a.time = Math.random() * a.getClip().duration; n.state = n.baseAnim;
+    if (n.baseAnim === 'sit') holder.position.y = -0.02;
+  }).catch(e => console.warn('NPC', model, e));
+  if (n.giver) {   // Auftraggeber: gelbes Ausrufezeichen über dem Kopf
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex('!', { w: 128, h: 128, size: 112, color: '#ffcf3a', glow: '#a06a00' }), depthWrite: false }));
+    s.scale.set(0.55, 0.55, 1); s.position.y = 2.35; g.add(s); n.mark = s;
+  }
+  npcs.push(n); return n;
+}
+function initNPCs() {
+  let k = 0;
+  for (const [cx, cz, count] of NPC_SPOTS.rings) for (let i = 0; i < count; i++) {
+    const dir = i % 2 ? -1 : 1;
+    spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
+  }
+  for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  if (typeof buildSideProps === 'function') buildSideProps();
+}
+function npcSwitch(n, st, ts = 1, once = false) {
+  const A = n.P.actions; if (!A[st]) st = n.baseAnim in A ? n.baseAnim : 'idle';
+  if (n.state !== st) {
+    const nx = A[st]; nx.reset(); nx.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); nx.clampWhenFinished = once; nx.play();
+    A[n.state]?.crossFadeTo(nx, 0.3, false); n.state = st;
+  }
+  A[st].timeScale = ts;
+}
+// kurze Reaktion: Animation, Blickziel, Sprechblase + Stimme
+function npcReact(n, { anim, line, look, t = 3, face = false, voice = true, vol }) {
+  n.react = { anim, look: look ? look.clone() : null, t, face };
+  if (line) npcSay(n, line, voice, vol);
+}
+// Sprechblasen
+const bubbles = []; let npcSayT = -1e9;
+function npcSay(n, text, voice = true, vol) {
+  let b = n.bubble;
+  if (!b) { b = document.createElement('div'); b.className = 'bubble'; b.style.display = 'none'; $('hud').appendChild(b); n.bubble = b; bubbles.push(n); }
+  const parts = lineParts(text), full = parts.join(' ');
+  b.innerHTML = `<b>${esc(npcName(n))}</b>${esc(full)}`; b.classList.add('on'); n.talkT = 2.2 + full.length * 0.055;
+  // Stimme: direkte Gespräche immer, Zurufe höchstens alle paar Sekunden (sonst wird's ein Chor)
+  const now = performance.now();
+  if (voice === 'force' || (voice && now - npcSayT > 3500)) {
+    const d = Math.hypot(n.x - camera.position.x, n.z - camera.position.z);
+    if (d < 16 && say(parts, { gender: n.gender, seed: n.seed, pos: new Vector3(n.x, 1.6, n.z) }, vol ?? clamp(1.25 - d / 14, 0.25, 1), voice === 'force' || !speaking())) npcSayT = now;
+  }
+}
+const _hp = new Vector3(), _hd = new Vector3(), _hq = new Quaternion(), _upY = new Vector3(0, 1, 0), _rtA = new Vector3(), _pt = new Vector3();
+// Kopf (und Hals) zu einem Punkt drehen, Gewicht w
+function headLook(n, target, w) {
+  const B = n.P.bones, H = B.Bip01_Head, N = B.Bip01_Neck; if (!H || !N || w < 0.02) return;
+  H.getWorldPosition(_hp); _hd.copy(target).sub(_hp);
+  const fx = -Math.sin(n.yaw), fz = -Math.cos(n.yaw);
+  let yaw = Math.atan2(_hd.x, _hd.z) - Math.atan2(fx, fz); yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  if (Math.abs(yaw) > 2) return;
+  yaw = clamp(yaw, -1.15, 1.15) * w;
+  const pitch = clamp(Math.atan2(_hd.y, Math.hypot(_hd.x, _hd.z)), -0.55, 0.45) * w;
+  rotateBoneWorld(N, _hq.setFromAxisAngle(_upY, yaw * 0.4));
+  rotateBoneWorld(H, _hq.setFromAxisAngle(_upY, yaw * 0.6));
+  _rtA.set(Math.cos(n.yaw + yaw), 0, -Math.sin(n.yaw + yaw));
+  rotateBoneWorld(H, _hq.setFromAxisAngle(_rtA, pitch));
+}
+function npcFaceTo(n, x, z, dt, k = 4) {
+  const want = Math.atan2(-(x - n.x), -(z - n.z));
+  let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * k);
+}
+let npcChatT = 25, murmur = null;
+function updateNPCs(dt) {
+  const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
+  _pt.set(pb.x, pb.y + player.eye, pb.z);
+  let nearTalk = null, nearD = 99;
+  for (const n of npcs) {
+    if (n.cool > 0) n.cool -= dt;
+    const R = n.react; if (R) { R.t -= dt; if (R.t <= 0) n.react = null; }
+    // Fußgänger laufen weiter, auch wenn man sie gerade nicht sieht
+    if (n.ring) {
+      const [x0, z0] = ringAt(n.ring[0], n.ring[1], n.s);
+      const fx = -Math.sin(n.yaw), fz = -Math.cos(n.yaw), dx = pb.x - x0, dz = pb.z - z0, ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+      const blocked = ahead > 0 && ahead < 1.6 && lat < 0.7 && Math.abs(pb.y - 1.05) < 1.5;
+      if (blocked) { n.blockT += dt; if (n.blockT > 0.6 && n.cool <= 0) { npcSay(n, rr(LINES.block)); n.cool = 8; } if (n.blockT > 3) { n.dir *= -1; n.blockT = 0; } }
+      else n.blockT = Math.max(0, n.blockT - dt);
+      n.pause = blocked || (R && !R.walk) ? 0.5 : Math.max(0, n.pause - dt);
+      if (!n.pause) n.s += n.dir * n.speed * dt;
+      const [x, z, a] = ringAt(n.ring[0], n.ring[1], n.s);
+      n.x = x; n.z = z;
+      if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt);
+      else { const want = n.dir > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2; let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6); }
+    } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
+    else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
+    n.g.position.set(n.x, 0.15, n.z); n.g.rotation.y = n.yaw;
+    const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
+    n.g.visible = dist < 130;
+    if (n.mark) { n.mark.visible = sideJobOpen(n.giver); n.mark.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.07; }
+    if (n.bubble) {
+      if (n.talkT > 0) n.talkT -= dt; else n.bubble.classList.remove('on');
+    }
+    if (!n.ready || !n.g.visible) continue;
+    // Spieler nicht durch Leute laufen lassen – und Rempler bemerken
+    const px = pb.x - n.x, pz = pb.z - n.z, pd = Math.hypot(px, pz);
+    if (pd < 0.55 && pd > 1e-4 && pb.y < 2.2 && mode === 'play') {
+      pb.x = n.x + px / pd * 0.55; pb.z = n.z + pz / pd * 0.55;
+      if (phs > 3.2 && n.cool <= 0) { npcReact(n, { anim: 'look', line: rr(LINES.bump), look: _pt, t: 2.5, face: true }); n.cool = 5; if (n.ring) n.s -= n.dir * 0.4; }
+    }
+    // Animation wählen
+    let st = n.ring ? (n.pause ? 'look' : 'stroll') : n.baseAnim, ts = n.ring && !n.pause ? n.speed / 1.15 : 1, once = false;
+    if (R && R.anim && n.baseAnim !== 'sit') { st = R.anim; ts = 1; once = R.anim === 'wave' || R.anim === 'cheer'; }
+    else if (n.talking && n.baseAnim !== 'sit') st = 'talk';
+    npcSwitch(n, st, ts, once);
+    if (dist < 70) { n.P.mixer.update(dt); n.skip = 0; }
+    else { n.skip = (n.skip || 0) + dt; if (n.skip > 0.2) { n.P.mixer.update(n.skip); n.skip = 0; } }   // weit weg: seltener animieren
+    // Blick: zum Spieler, wenn nah (oder zu dem, worauf sie reagieren)
+    const look = R && R.look ? R.look : (pd < 7 && player.dead <= 0 ? _pt : null);
+    n.lookW += ((look ? 1 : 0) - n.lookW) * Math.min(1, dt * 4);
+    if (dist < 30 && n.lookW > 0.02) { n.P.root.updateMatrixWorld(true); headLook(n, look || _pt, n.lookW); }
+    const sh = dist < 40; if (n.sh !== sh) { n.sh = sh; n.P.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
+    // Schritte der Passanten
+    if (n.ring && !n.pause && dist < 11) { n.stepT -= dt * n.speed; if (n.stepT <= 0) { n.stepT = 0.62; sfx.step('stone', 0.16, _hd.set(n.x, 0.2, n.z)); } }
+    // Wer ist zum Ansprechen nah genug und im Blick?
+    if (pd < 2.4 && player.dead <= 0 && Math.abs(pb.y - 1.05) < 1.2) {
+      const f = fwdVec(player.yaw, 0), dot = (-px * f.x - pz * f.z) / (pd || 1);
+      if (dot > 0.45 && pd < nearD) { nearD = pd; nearTalk = n; }
+    }
+    if (n.bubble && n.talkT > 0) placeBubble(n, dist);
+  }
+  npcTalkTarget = nearTalk;
+  // Gemurmel bei Leuten, die sich unterhalten
+  const talkers = npcs.filter(n => n.baseAnim === 'talk' && n.ready);
+  const tn = talkers.map(n => [n, Math.hypot(n.x - cam.x, n.z - cam.z)]).sort((a, b) => a[1] - b[1])[0];
+  if (tn && audio.ctx && audio.buf.murmur) {
+    if (!murmur) murmur = playSnd('murmur', { loop: true, vol: 0, pos: new Vector3(tn[0].x, 1.6, tn[0].z), ref: 2.5, roll: 1.6, vary: 0, rev: 0.1 });
+    if (murmur) { setPos3(murmur.panner, _hd.set(tn[0].x, 1.6, tn[0].z)); murmur.out.gain.value = tn[1] < 14 ? 0.55 : 0; }
+  }
+  // Ab und zu spricht dich jemand von selbst an
+  npcChatT -= dt;
+  if (npcChatT <= 0) {
+    npcChatT = 30 + Math.random() * 40;
+    const n = npcs.find(n => n.ready && !n.giver && n.cool <= 0 && Math.hypot(n.x - pb.x, n.z - pb.z) < 4.5);
+    if (n && mode === 'play' && !mission) { npcReact(n, { anim: 'talk', line: smallTalk(n), look: _pt, t: 3, face: true }); n.cool = 20; }
+  }
+}
+function placeBubble(n, dist) {
+  const H = n.P.bones.Bip01_Head; if (!H) return;
+  H.getWorldPosition(_hp); _hp.y += 0.42; _hp.project(camera);
+  const b = n.bubble, vis = _hp.z < 1 && Math.abs(_hp.x) < 1.1 && Math.abs(_hp.y) < 1.1 && dist < 28;
+  b.style.display = vis ? 'block' : 'none';
+  if (vis) { b.style.left = ((_hp.x + 1) / 2 * innerWidth) + 'px'; b.style.top = ((1 - _hp.y) / 2 * innerHeight) + 'px'; b.style.transform = `translate(-50%,-100%) scale(${clamp(1.3 - dist / 30, 0.6, 1.1)})`; }
+}
+let npcTalkTarget = null;
+function smallTalk(n) {
+  const o = currentOutfit(), r = Math.random();
+  const fame = Object.keys(LINES.fame).filter(id => state.done.includes(id));
+  if (r < 0.22 && LINES.look[o.look]) return resLine(LINES.look[o.look]);
+  if (r < 0.42 && fame.length) return LINES.fame[rr(fame)]();
+  if (r < 0.55) return rr(LINES.launcher);
+  return rr(LINES.small);
+}
+// E gedrückt, kein anderes Ziel: mit der Person reden
+function talkToNPC() {
+  const n = npcTalkTarget; if (!n) return false;
+  sfx.ui('select');
+  if (n.giver && sideTalk(n)) return true;
+  const first = !n.met; n.met = true;
+  const line = first ? [rr(LINES.hi), LINES.intro(npcName(n)), smallTalk(n)] : smallTalk(n);
+  npcReact(n, { anim: first && Math.random() < 0.5 ? 'wave' : 'talk', line, look: _pt, t: 3.5, face: true, voice: 'force' });
+  n.talking = false; n.cool = 4;
+  return true;
+}
+// Portal geöffnet: Leute in der Nähe schauen hin, manche staunen laut, Handyleute machen Fotos
+function npcSeePortal(point) {
+  let spoke = false;
+  for (const n of npcs) {
+    if (!n.ready) continue;
+    const d = Math.hypot(n.x - point.x, n.z - point.z); if (d > 14) continue;
+    const line = !spoke && n.cool <= 0 && Math.random() < 0.6 ? rr(LINES.portal) : null;
+    if (line) { spoke = true; n.cool = 10; }
+    npcReact(n, { anim: n.baseAnim === 'phone' ? 'phone' : 'look', line, look: point, t: 2.8 });
+    if (n.baseAnim === 'phone' && d < 12) setTimeout(() => { sfx.camera(new Vector3(n.x, 1.5, n.z)); flashAt(n); }, 600 + Math.random() * 600);
+  }
+}
+// Spieler kommt aus einem Portal: erschrecken oder jubeln
+function npcSeeTeleport(pos, speed) {
+  let spoke = false, crowd = 0;
+  for (const n of npcs) {
+    if (!n.ready) continue;
+    const d = Math.hypot(n.x - pos.x, n.z - pos.z); if (d > 16) continue;
+    const big = speed > 16;
+    const line = !spoke && n.cool <= 0 && Math.random() < 0.7 ? rr(big ? LINES.fling : LINES.appear) : null;
+    if (line) { spoke = true; n.cool = 10; }
+    npcReact(n, { anim: big ? 'cheer' : 'look', line, look: pos, t: big ? 3 : 2 });
+    if (big) crowd++;
+  }
+  if (crowd >= 2) sfx.cheer(pos.clone(), Math.min(1, 0.4 + crowd * 0.15));
+}
+// Emotes des Spielers: Winken und Jubeln stecken an
+function npcSeeEmote(kind) {
+  const pb = player.body.pos; let spoke = false;
+  for (const n of npcs) {
+    if (!n.ready) continue;
+    const d = Math.hypot(n.x - pb.x, n.z - pb.z); if (d > (kind === 'cheer' ? 14 : 10)) continue;
+    const line = !spoke && n.cool <= 0 ? rr(kind === 'cheer' ? LINES.cheer : LINES.wave) : null;
+    if (line) { spoke = true; n.cool = 5; }
+    setTimeout(() => npcReact(n, { anim: kind, line, look: _pt.clone(), t: 2.6, face: true }), 150 + Math.random() * 450);
+  }
+  if (kind === 'cheer' && npcs.filter(n => n.ready && Math.hypot(n.x - pb.x, n.z - pb.z) < 14).length >= 3) setTimeout(() => sfx.cheer(pb.clone(), 0.6), 500);
+}
+// Blitz vom Handy
+let flashSprite = null;
+function flashAt(n) {
+  if (!flashSprite) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,240,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    flashSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    flashSprite.scale.set(1.4, 1.4, 1); scene.add(flashSprite);
+  }
+  const f = -Math.sin(n.yaw), z = -Math.cos(n.yaw);
+  flashSprite.position.set(n.x + f * 0.35, 1.45, n.z + z * 0.35); flashSprite.visible = true;
+  setTimeout(() => { flashSprite.visible = false; }, 80);
+}

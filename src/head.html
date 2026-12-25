@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<title>Rift City – Palmera Bay</title>
+<meta name="claude:search" content="Ein 3D-Browserspiel aus der Ich-Perspektive: Mit dem zweihändigen Portal-Launcher (ein Portalgerät, keine Waffe) löst man Rätsel in einer sonnigen Küstenstadt mit Palmen, Neonschildern und Abendlicht. Fünf Aufgaben wie Hoteldach, Baustelle, Hafensprung und Banktresor, einstellbare Tastenbelegung, Radio und LAN-Mehrspieler über einen kleinen Node-Server. Erinnert an Portal-Rätselspiele und Open-World-Stadtspiele.">
+<style>
+@font-face{font-family:'Anton';src:url(fonts/anton-latin-400-normal.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/anton@5.2.5/files/anton-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Oswald';font-weight:700;src:url(fonts/oswald-latin-700-normal.woff2) format('woff2'),url(https://cdn.jsdelivr.net/npm/@fontsource/oswald@5.2.5/files/oswald-latin-700-normal.woff2) format('woff2');font-display:swap}
+:root{--cy:#26e6ff;--pk:#ff3f8e;--gold:#ffc93a;--cash:#62d667;--ink:#fff;--panel:rgba(10,8,18,.86);--title:'Anton',Impact,'Arial Narrow Bold',sans-serif;--ui:'Oswald','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1020;color:var(--ink);font:16px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.out{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 6px rgba(0,0,0,.5)}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer}
+html:not(.de) .l-de,html.de .l-en{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+// Doppelklick auf index.html (file://): Browser blockieren dann Module und Dateien. Hinweis statt totem Menü.
+if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
+  let st = ''; try { st = localStorage.getItem('riftcity.settings') || ''; } catch (e) { }
+  const de = /"lang":"de"/.test(st) || (!/"lang":"en"/.test(st) && /^de/i.test(navigator.language || ''));
+  const d = document.createElement('div'); d.id = 'filehint';
+  d.innerHTML = de
+    ? '<div><h2>Bitte über den Starter öffnen</h2><p>Der Browser blockiert Spiele, die per Doppelklick als Datei geöffnet werden. So geht es:</p><ol><li><b>Windows:</b> Doppelklick auf <kbd>RiftCity-Start.cmd</kbd> (startet das Spiel im Vollbild, mit Beenden-Knopf im Menü).</li><li><b>Oder:</b> <kbd>start-server.bat</kbd> (Windows) bzw. <kbd>start-server.sh</kbd> starten und die angezeigte Adresse öffnen, z. B. <kbd>http://localhost:8080</kbd>.</li></ol><p class="sm">Mehr dazu in <kbd>LIESMICH.txt</kbd>.</p></div>'
+    : '<div><h2>Please open it with the launcher</h2><p>Browsers block games that are opened as a file by double-click. Here is how:</p><ol><li><b>Windows:</b> double-click <kbd>RiftCity-Start.cmd</kbd> (starts the game in full screen, with an exit button in the menu).</li><li><b>Or:</b> run <kbd>start-server.bat</kbd> (Windows) or <kbd>start-server.sh</kbd> and open the address it shows, e.g. <kbd>http://localhost:8080</kbd>.</li></ol><p class="sm">More in <kbd>LIESMICH.txt</kbd>.</p></div>';
+  document.body.appendChild(d);
+});
+</script>
+<style>
+#filehint{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(14,6,22,.94);padding:20px;font:17px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:#eee}
+#filehint>div{max-width:640px;background:#1a1226;border-top:4px solid #ff3f8e;border-radius:8px;padding:24px 28px}
+#filehint h2{font:400 34px 'Anton',Impact,sans-serif;color:#ffc93a;margin:0 0 10px;letter-spacing:1px}
+#filehint kbd{background:#2c2240;border-radius:4px;padding:1px 6px;font-family:ui-monospace,Consolas,monospace}
+#filehint li{margin:6px 0}#filehint .sm{color:#aaa;font-size:14px;margin-bottom:0}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="arcade" class="hide"><canvas id="arcCv" width="480" height="360"></canvas><div><span class="l-en">Mouse or ←/→ · Click or Space to serve · Esc or E to quit</span><span class="l-de">Maus oder ←/→ · Klick oder Leertaste zum Aufschlag · Esc oder E beendet</span></div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;font-family:var(--ui)}
+#money{position:absolute;top:18px;right:26px;font-size:40px;color:var(--cash);letter-spacing:1px;font-weight:700}
+#clock{position:absolute;top:66px;right:28px;font-size:22px;color:#fff;font-weight:700}
+#lnch{position:absolute;top:100px;right:26px;display:flex;gap:8px;align-items:center}
+#lnch i{display:block;width:22px;height:22px;border-radius:50%;border:3px solid currentColor;opacity:.35}
+#lnch i.on{background:currentColor;opacity:1;box-shadow:0 0 12px currentColor}
+#lnch b{font-size:14px;color:#fff;margin-left:4px;letter-spacing:.5px}
+#hud .bubble{position:absolute;left:0;top:0;max-width:260px;background:#fffef6;color:#151515;font:500 14px/1.35 system-ui,Arial,sans-serif;padding:7px 11px 8px;border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;transform-origin:50% 100%;z-index:3}
+#hud .bubble.on{opacity:1}
+#hud .bubble b{display:block;font:700 11px/1.2 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:#c0392b;margin-bottom:2px}
+#hud .bubble:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fffef6;border-bottom:0}
+#hud.photo>*{visibility:hidden}
+#photoui{position:fixed;inset:0;pointer-events:none;z-index:6}
+#photoui .c{position:absolute;width:44px;height:44px;border:3px solid rgba(255,255,255,.85)}
+#photoui .tl{left:28px;top:28px;border-right:0;border-bottom:0}#photoui .tr{right:28px;top:28px;border-left:0;border-bottom:0}
+#photoui .bl{left:28px;bottom:28px;border-right:0;border-top:0}#photoui .br{right:28px;bottom:28px;border-left:0;border-top:0}
+#photoui p{position:absolute;bottom:34px;width:100%;text-align:center;font:600 14px system-ui,Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:7}#flash.on{opacity:.85;transition:none}
+#polaroid{position:fixed;right:26px;bottom:120px;width:230px;background:#fbfaf5;padding:9px 9px 30px;box-shadow:0 8px 28px rgba(0,0,0,.45);transform:translateX(130%) rotate(6deg);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);z-index:7;pointer-events:none}
+#polaroid.on{transform:translateX(0) rotate(-3deg)}#polaroid img{width:100%;display:block}#polaroid span{position:absolute;bottom:8px;left:0;width:100%;text-align:center;font:600 12px system-ui,Arial,sans-serif;color:#444}
+#albumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:52vh;overflow:auto;margin:10px 0}#albumgrid .ph{padding:0;border:0;background:none;cursor:pointer}#albumgrid img{width:100%;display:block;border:4px solid #fbfaf5;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#help{position:absolute;top:18px;left:22px;max-width:380px;background:rgba(0,0,0,.72);padding:12px 16px;font:15px/1.4 system-ui,Arial,sans-serif;border-radius:4px;opacity:0;transition:opacity .25s}
+#help.on{opacity:1}
+#help kbd,#obj kbd,.panel kbd{font-family:var(--ui);background:#fff;color:#000;border-radius:3px;padding:0 5px;font-size:.9em}
+#obj{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(860px,92vw);text-align:center;font:600 21px/1.35 system-ui,Arial,sans-serif}
+#obj em{font-style:normal;color:var(--gold)}#obj .c{color:var(--cy)}#obj .p{color:var(--pk)}
+#obj{display:none!important}
+#note{position:absolute;top:140px;right:24px;width:272px;padding:10px;border-radius:38px;background:linear-gradient(145deg,#2b2d33,#0b0c0f 60%);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 2px #3a3d45,inset 0 0 0 4px #0b0c0f;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1);transform:rotate(-2deg)}
+#note.hide{opacity:0;transform:rotate(-2deg) translateY(60px)}
+#note .scr{border-radius:29px;overflow:hidden;background:#fbfaf6;color:#1c1d22;font:500 14px/1.45 system-ui,'Segoe UI',Arial,sans-serif;max-height:62vh}
+#note .sb{display:flex;justify-content:space-between;align-items:center;padding:9px 20px 3px;font:700 13px var(--ui);letter-spacing:.3px;position:relative}
+#note .sb:after{content:'';position:absolute;left:50%;top:7px;width:74px;height:20px;margin-left:-37px;background:#0b0c0f;border-radius:12px}
+#note .ic{display:flex;gap:2px;align-items:flex-end}#note .ic i{display:block;width:3px;background:#1c1d22;border-radius:1px}
+#note .ic i:nth-child(1){height:4px}#note .ic i:nth-child(2){height:6px}#note .ic i:nth-child(3){height:8px}#note .ic i:nth-child(4){height:10px}
+#note .ic u{display:block;width:20px;height:10px;border:1.5px solid #1c1d22;border-radius:3px;margin-left:5px;background:linear-gradient(90deg,#1c1d22 70%,transparent 70%);background-clip:content-box;padding:1px;text-decoration:none}
+#note .nbar{display:flex;justify-content:space-between;padding:6px 16px 2px;color:#e0a500;font-weight:600;font-size:14px}
+#noteIn{padding:2px 16px 14px}
+#note h5{margin:2px 0 0;font:800 22px/1.2 system-ui,'Segoe UI',Arial,sans-serif;color:#111}
+#note .sub{margin:2px 0 8px;font-size:12.5px;color:#8a8b92}
+#note .obj{margin:0;font-weight:500}
+#note ul{margin:6px 0 0;padding:0;list-style:none}
+#note li{padding:5px 0 5px 26px;position:relative;border-bottom:1px solid #ecebe6;line-height:1.35}
+#note li:before{content:'';position:absolute;left:1px;top:6px;width:14px;height:14px;border:2px solid #c8c8cf;border-radius:50%}
+#note li.ok{color:#9a9ba2;text-decoration:line-through}
+#note li.ok:before{border-color:#e0a500;background:radial-gradient(circle,#e0a500 45%,transparent 50%)}
+#note .foot{font-size:12px;color:#8a8b92;margin-top:8px}
+#note kbd{background:#1c1d22;color:#fff;border-radius:4px;padding:0 5px;font:700 .85em var(--ui)}
+#note em{font-style:normal;color:#d1453b;font-weight:700}
+#timer{position:absolute;top:22px;left:50%;transform:translateX(-50%);font:700 38px var(--ui)}
+#timer.warn{color:#ff5a4e}
+#banner{position:absolute;left:0;right:0;top:26%;text-align:center;opacity:0;transition:opacity .4s;transform:skewX(-6deg)}
+#banner.on{opacity:1}
+#banner h1{margin:0;font:400 clamp(44px,7vw,88px)/1 var(--title);letter-spacing:1px;color:var(--gold)}
+#banner h2{margin:10px 0 0;font:700 clamp(20px,2.6vw,30px)/1.1 var(--ui);color:#fff}
+#banner.fail h1{color:#ff4d5a}
+#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px}
+#cross::before{content:'';position:absolute;left:21px;top:21px;width:4px;height:4px;background:#fff;border-radius:50%;box-shadow:0 0 0 1px #000}
+#cross span{position:absolute;top:13px;width:8px;height:20px;border:2px solid;border-radius:10px;opacity:.45}
+#cross .a{left:6px;color:var(--cy);border-right:0;border-radius:20px 0 0 20px}
+#cross .b{right:6px;color:var(--pk);border-left:0;border-radius:0 20px 20px 0}
+#cross span.on{opacity:1;background:currentColor}
+#map{position:absolute;left:22px;bottom:22px;width:210px;height:210px;border-radius:50%;border:4px solid rgba(0,0,0,.75);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+#radio{position:absolute;left:250px;bottom:30px;font:700 18px var(--ui);color:#ffd2ec;opacity:0;transition:opacity .4s}
+#radio.on{opacity:1}
+#sunny{position:absolute;left:50%;top:96px;transform:translateX(-50%);max-width:min(760px,80vw);display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:14px;background:rgba(14,18,38,.78);border:1px solid rgba(255,201,60,.55);box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 16px/1.35 system-ui,Arial,sans-serif;color:#fff;transition:opacity .35s;pointer-events:none}
+#sunny.hide{opacity:0}
+#sunny i{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff3b0,#ffc93c 60%,#ff7a3d);box-shadow:0 0 14px rgba(255,201,60,.8)}
+#sunny b{color:#ffc93c;margin-right:6px}
+#funbox{position:absolute;left:50%;top:168px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(14,18,38,.8);border:1px solid rgba(47,214,240,.5);font:600 18px/1.4 system-ui,Arial,sans-serif;color:#fff;text-align:center;pointer-events:none;transition:opacity .3s}
+#funbox.hide{opacity:0}
+#arcade{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,4,12,.82);z-index:30;font:600 15px system-ui,Arial,sans-serif;color:#cfd6e4}
+#arcade.hide{display:none}
+#arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
+#zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
+#feed div{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:3px;animation:fin .3s}
+@keyframes fin{from{opacity:0;transform:translateX(30px)}}
+#chat{position:absolute;left:250px;bottom:70px;width:min(420px,40vw);font:15px/1.35 system-ui,Arial,sans-serif;pointer-events:auto}
+#chatlog div{background:rgba(0,0,0,.5);padding:2px 8px;margin-top:2px;border-radius:2px;width:fit-content;max-width:100%}
+#chatlog b{color:var(--gold)}
+#chatin{width:100%;margin-top:6px;font-size:16px;padding:8px 10px;border:2px solid var(--gold);background:rgba(0,0,0,.8);color:#fff;border-radius:3px;outline:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(255,30,30,.0);transition:box-shadow .3s}
+#board{position:absolute;inset:0;background:rgba(6,4,12,.82);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;padding:40px 5vw;pointer-events:none}
+#board h3{font:400 34px var(--title);margin:0 0 10px;color:var(--gold)}
+#bigmap{display:block;height:min(74vh,90vw);width:auto;max-width:100%;border:3px solid #000;border-radius:6px}
+#players table{width:100%;border-collapse:collapse;font:600 17px system-ui,Arial,sans-serif}
+#players td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.12)}
+#players td:nth-child(3){color:var(--cash);text-align:right}
+#legend{margin-top:18px;font:15px/1.8 system-ui,Arial,sans-serif;color:#ddd}
+#legend span{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 6px 0 14px;vertical-align:-1px}
+#use{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);font:600 16px system-ui,Arial,sans-serif;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:3px;opacity:0}
+#use.on{opacity:1}
+#hold{position:absolute;left:50%;top:calc(50% + 74px);width:120px;height:6px;margin-left:-60px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden;opacity:0}
+#hold i{display:block;height:100%;width:0;background:var(--gold)}
+</style>
+<div id="hud" class="hide">
+  <div id="money" class="out">$00000000</div>
+  <div id="clock" class="out">19:42</div>
+  <div id="lnch"><i id="ga" style="color:var(--cy)"></i><i id="gb" style="color:var(--pk)"></i><b class="out"><span class="l-en">PORTAL LAUNCHER</span><span class="l-de">PORTAL-LAUNCHER</span></b></div>
+  <div id="help"></div>
+  <div id="timer" class="out hide">1:30</div>
+  <div id="banner"><h1 class="out" id="bt"></h1><h2 class="out" id="bs"></h2></div>
+  <div id="cross"><span class="a" id="ca"></span><span class="b" id="cb"></span></div>
+  <div id="use"></div>
+  <div id="hold"><i id="holdbar"></i></div>
+  <div id="obj" class="out"></div>
+  <div id="note"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span>‹ <span class="l-en">Notes</span><span class="l-de">Notizen</span></span><span>⋯</span></div><div id="noteIn"></div></div></div>
+  <canvas id="map" width="420" height="420"></canvas>
+  <div id="radio" class="out">RIFT FM 88.5</div>
+  <div id="chat"><div id="chatlog"></div><input id="chatin" class="hide" maxlength="160" placeholder="Nachricht … (Enter senden, Esc abbrechen)"></div>
+  <div id="feed"></div>
+  <div id="zoomInd"></div>
+  <div id="funbox" class="hide"></div>
+  <div id="sunny" class="hide"><i></i><div><b>SUNNY</b><span></span></div></div>
+  <div id="board" class="hide">
+    <div><h3>Palmera Bay</h3><canvas id="bigmap" width="940" height="840"></canvas>
+      <div id="legend"><span style="background:#ffc93a"></span><span class="l-en">Mission</span><span class="l-de">Aufgabe</span><span style="background:#62d667"></span><span class="l-en">Cash</span><span class="l-de">Geld</span><span style="background:#26e6ff"></span>Portal<span style="background:#fff"></span><span class="l-en">You</span><span class="l-de">Du</span></div></div>
+    <div id="players"><h3><span class="l-en">Players</span><span class="l-de">Spieler</span></h3><table id="ptab"></table><p id="stats" style="font:15px/1.6 system-ui,Arial,sans-serif;color:#ccc"></p></div>
+  </div>
+</div>
+<div id="photoui" class="hide"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><p><span class="l-en">Photo mode · <b>Click</b> photo · <b>Mouse wheel</b> zoom · <b>P</b> back</span><span class="l-de">Fotomodus · <b>Klick</b> Foto · <b>Mausrad</b> Zoom · <b>P</b> zurück</span></p></div>
+<div id="flash"></div>
+<div id="polaroid"><img alt=""><span><span class="l-en">Saved to the photo album</span><span class="l-de">Im Fotoalbum gespeichert</span></span></div>
+<div id="hurt"></div>
+<div id="fade"></div>
+
+<style>
+#ward{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+#ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;bottom:20px;width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:20px 22px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#ward h2{font:400 36px var(--title);margin:0 0 12px;color:#ff7ae6;letter-spacing:1px}
+#ward h4{font:700 15px var(--ui);margin:14px 0 6px;color:#ddd;letter-spacing:.5px}
+#wchars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:6px 8px;font:700 19px var(--ui);min-height:40px}
+.wc.on{border-color:#ff4fd8;background:#2a1430;color:#ff9ae9}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:6px 12px;font:600 14px system-ui,Arial,sans-serif;min-height:36px}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.chip.lock{opacity:.5;border-style:dashed}
+.sws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+.sw.on{outline:3px solid var(--gold);outline-offset:2px}
+.sw.lock{opacity:.3;border-style:dashed}
+#ward .chip:focus-visible,#ward .sw:focus-visible,.wc:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#ward .wtip{position:absolute;right:24px;bottom:24px;font:600 15px system-ui,Arial,sans-serif;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:4px}
+#wDone{background:#ff4fd8;border-color:#ff4fd8;color:#fff}
+</style>
+<div id="ward" class="hide">
+  <div class="wp">
+    <h2><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></h2>
+    <div id="wchars"></div>
+    <div id="wbody"></div>
+    <div class="bar"><button class="btn" id="wRand"><span class="l-en">Random</span><span class="l-de">Zufall</span></button><button class="btn" id="wDone"><span class="l-en">Done</span><span class="l-de">Fertig</span></button></div>
+    <p class="note" id="wcount" style="margin-top:12px"></p>
+  </div>
+  <div class="wtip"><span class="l-en">Drag the mouse to turn · Esc = pause</span><span class="l-de">Maus ziehen zum Drehen · Esc = Pause</span></div>
+</div>
+
+<style>
+#kExit{position:fixed;top:14px;right:14px;z-index:9000;display:none;align-items:center;gap:8px;padding:9px 16px 9px 12px;border:0;border-radius:6px;background:#d7263d;color:#fff;font:700 16px Oswald,Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#kExit b{font-size:18px;line-height:1}#kExit:hover{background:#f0304a}
+#byebye{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#0b0614;color:#fff;font:600 22px Oswald,Arial,sans-serif;text-align:center}
+#byebye b{display:block;font:400 64px Anton,Impact,sans-serif;letter-spacing:.06em;color:#ffc93c}
+@media (max-height:820px){.big{gap:6px}.big button{padding-top:7px!important;padding-bottom:7px!important}.panel{padding:16px 24px!important}.panel h2{margin:0 0 8px!important}}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(40,10,60,.25),rgba(10,0,20,.7));overflow:auto;padding:20px}
+.panel{width:min(760px,100%);background:var(--panel);border-radius:8px;padding:26px 30px;box-shadow:0 20px 60px rgba(0,0,0,.5);border-top:4px solid var(--pk)}
+.logo{font:400 clamp(56px,10vw,112px)/.9 var(--title);margin:0;letter-spacing:2px;color:#fff;transform:skewX(-7deg);text-align:center}
+.logo span{background:linear-gradient(180deg,#ffe36b 0%,#ff9d3c 45%,#ff3f8e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(3px 4px 0 #000)}
+.tag{font:700 clamp(18px,2.4vw,24px) var(--ui);text-align:center;color:var(--cy);margin:4px 0 22px;letter-spacing:3px}
+.big{display:flex;flex-direction:column;gap:10px;max-width:380px;margin:0 auto}
+.big button,.btn{background:#16121f;color:#fff;border:2px solid #3a3150;padding:12px 18px;font:700 21px var(--ui);text-align:left;border-radius:4px;letter-spacing:.5px;min-height:48px}
+.big button:hover,.big button:focus-visible,.btn:hover,.btn:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+.big button.main{background:var(--pk);border-color:var(--pk);font-size:26px;text-align:center}
+.big button.main:hover{color:#fff;filter:brightness(1.1)}
+.panel h2{font:400 36px var(--title);margin:0 0 14px;color:var(--gold);letter-spacing:1px}
+.panel p{margin:0 0 12px;color:#ddd}
+.row{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.row label{font-weight:600}
+.row input[type=range]{width:220px;accent-color:var(--pk)}
+.row select,.row input[type=text]{font-size:16px;padding:8px 10px;background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:4px;min-height:40px}
+.binds{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px 30px;gap:6px 8px;align-items:center;margin:10px 0 16px}
+.binds .k{background:#16121f;border:2px solid #3a3150;color:#fff;border-radius:4px;padding:6px 8px;font:700 15px var(--ui);min-height:36px;text-align:center}
+.binds .k.wait{border-color:var(--gold);color:var(--gold);animation:blink .8s infinite}
+.binds .x{background:none;border:0;color:#999;font-size:18px}
+@keyframes blink{50%{opacity:.4}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:14px;color:#aaa}
+.err{color:#ff8a8a}
+#mpstatus{font-weight:600;margin:8px 0}
+.foot{margin-top:18px;text-align:center;font-size:13px;color:#9a93ad}
+.ctrl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:6px 0 4px}
+.ctrl b{font-family:var(--ui);color:var(--gold)}
+</style>
+<div id="menu">
+  <div class="panel" id="pTitle">
+    <h1 class="logo"><span>RIFT CITY</span></h1>
+    <div class="tag">PALMERA BAY</div>
+    <div class="big">
+      <button class="main" id="bPlay"><span class="l-en">Play</span><span class="l-de">Spielen</span></button>
+      <button id="bMP"><span class="l-en">Multiplayer (LAN)</span><span class="l-de">Mehrspieler (LAN)</span></button>
+      <button id="bKeys"><span class="l-en">Controls</span><span class="l-de">Tastenbelegung</span></button>
+      <button id="bSet"><span class="l-en">Settings</span><span class="l-de">Einstellungen</span></button>
+      <button id="bHelp"><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></button>
+      <button class="kioskonly hide" id="bExit"><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
+    </div>
+    <p class="foot"><span class="l-en">An independent fan game with portal mechanics. All characters, places and brands are made up.</span><span class="l-de">Ein eigenständiges Fan-Spiel mit Portal-Mechanik. Alle Figuren, Orte und Marken sind erfunden.</span></p>
+  </div>
+
+  <div class="panel hide" id="pPause">
+    <h2>Pause</h2>
+    <div class="big">
+      <button class="main" id="bResume"><span class="l-en">Resume</span><span class="l-de">Weiterspielen</span></button>
+      <button id="bWard"><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></button>
+      <button id="bAlbum"><span class="l-en">Photo album</span><span class="l-de">Fotoalbum</span></button>
+      <button id="bRestart"><span class="l-en">Restart mission</span><span class="l-de">Aufgabe neu starten</span></button>
+      <button id="bHome"><span class="l-en">Back to the plaza</span><span class="l-de">Zurück zum Platz</span></button>
+      <button id="bMP2"><span class="l-en">Multiplayer (LAN)</span><span class="l-de">Mehrspieler (LAN)</span></button>
+      <button id="bKeys2"><span class="l-en">Controls</span><span class="l-de">Tastenbelegung</span></button>
+      <button id="bSet2"><span class="l-en">Settings</span><span class="l-de">Einstellungen</span></button>
+      <button id="bHelp2"><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></button>
+      <button class="kioskonly hide" id="bExit2"><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
+    </div>
+  </div>
+
+  <div class="panel hide" id="pKeys">
+    <h2><span class="l-en">Controls</span><span class="l-de">Tastenbelegung</span></h2>
+    <p class="note"><span class="l-en">Click a field, then press the key or mouse button you want. Every action has two slots.</span><span class="l-de">Auf ein Feld klicken und dann die gewünschte Taste oder Maustaste drücken. Jede Aktion hat zwei Plätze.</span></p>
+    <div class="bar" style="margin:0 0 8px"><button class="btn" data-preset="standard"><span class="l-en">Preset: WASD</span><span class="l-de">Vorlage: WASD</span></button><button class="btn" data-preset="lefty"><span class="l-en">Preset: left-handed (IJKL)</span><span class="l-de">Vorlage: Linkshänder (IJKL)</span></button><button class="btn" data-preset="arrows"><span class="l-en">Preset: arrow keys</span><span class="l-de">Vorlage: Pfeiltasten</span></button></div>
+    <div class="binds" id="binds"></div>
+    <p class="note" id="bindmsg"></p>
+    <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
+  </div>
+
+  <div class="panel hide" id="pSet">
+    <h2><span class="l-en">Settings</span><span class="l-de">Einstellungen</span></h2>
+    <div class="row"><label for="sLang">Language / Sprache</label><select id="sLang"><option value="en">English</option><option value="de">Deutsch</option></select></div>
+    <div class="row"><label for="sSens"><span class="l-en">Mouse sensitivity</span><span class="l-de">Mausempfindlichkeit</span></label><input type="range" id="sSens" min="0.2" max="3" step="0.05"></div>
+    <div class="row"><label for="sInv"><span class="l-en">Invert mouse Y</span><span class="l-de">Maus-Y umkehren</span></label><input type="checkbox" id="sInv"></div>
+    <div class="row"><label for="sFov"><span class="l-en">Field of view (FOV)</span><span class="l-de">Sichtfeld (FOV)</span></label><input type="range" id="sFov" min="60" max="110" step="1"></div>
+    <div class="row"><label for="sBob"><span class="l-en">Head bob while walking</span><span class="l-de">Kopfwippen beim Laufen</span></label><input type="checkbox" id="sBob"></div>
+    <div class="row"><label for="sQ"><span class="l-en">Graphics quality</span><span class="l-de">Grafikqualität</span></label><select id="sQ"><option value="niedrig">Low / Niedrig</option><option value="mittel">Medium / Mittel</option><option value="hoch">High / Hoch</option></select></div>
+    <div class="row"><label for="sVol"><span class="l-en">Effects volume</span><span class="l-de">Lautstärke Effekte</span></label><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
+    <div class="row"><label for="sMus"><span class="l-en">Radio volume</span><span class="l-de">Lautstärke Radio</span></label><input type="range" id="sMus" min="0" max="1" step="0.05"></div>
+    <div class="row"><label for="sVoice"><span class="l-en">Voices</span><span class="l-de">Stimmen</span></label><input type="checkbox" id="sVoice"></div>
+    <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
+    <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
+  </div>
+
+  <div class="panel hide" id="pAlbum">
+    <h2><span class="l-en">Photo album</span><span class="l-de">Fotoalbum</span></h2>
+    <p class="note"><span class="l-en">Your last 12 photos. Click a photo to download it.</span><span class="l-de">Deine letzten 12 Fotos. Ein Klick auf ein Foto lädt es herunter.</span></p>
+    <div id="albumgrid"></div>
+    <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
+  </div>
+
+  <div class="panel hide" id="pMP">
+    <h2><span class="l-en">LAN multiplayer</span><span class="l-de">Mehrspieler im LAN</span></h2>
+    <p><span class="l-en">One computer starts the included server (<kbd>start-server.bat</kbd> on Windows, <kbd>start-server.sh</kbd> on Linux/macOS or <kbd>node server.js</kbd>). Everyone then opens the address it shows, e.g. <kbd>http://192.168.1.20:8080</kbd>, and connects here.</span><span class="l-de">Ein Rechner startet den mitgelieferten Server (<kbd>start-server.bat</kbd> unter Windows, <kbd>start-server.sh</kbd> unter Linux/macOS oder <kbd>node server.js</kbd>). Alle öffnen dann die angezeigte Adresse, z. B. <kbd>http://192.168.1.20:8080</kbd>, und verbinden sich hier.</span></p>
+    <div class="row"><label for="mName"><span class="l-en">Your name</span><span class="l-de">Dein Name</span></label><input type="text" id="mName" maxlength="16"></div>
+    <div class="row"><label for="mAddr">Server</label><input type="text" id="mAddr" placeholder="z. B. 192.168.1.20:8080"></div>
+    <p id="mpstatus" class="note"></p>
+    <div class="bar"><button class="btn" id="mConnect"><span class="l-en">Connect</span><span class="l-de">Verbinden</span></button><button class="btn" id="mDisc"><span class="l-en">Disconnect</span><span class="l-de">Trennen</span></button><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
+    <p class="note"><span class="l-en">Everyone sees each other and can use the others' portals, crates are shared, and there is chat (<kbd>T</kbd>) and a player list (<kbd>Tab</kbd>).</span><span class="l-de">Alle sehen sich gegenseitig, können die Portale der anderen benutzen, Kisten werden geteilt, und es gibt Chat (<kbd>T</kbd>) und eine Spielerliste (<kbd>Tab</kbd>).</span></p>
+  </div>
+
+  <div class="panel hide" id="pHelp">
+    <h2><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></h2>
+    <p><span class="l-en">You are new in Palmera Bay (as <b>Mara</b>, <b>Zoe</b>, <b>Lina</b>, <b>Leon</b>, <b>Finn</b> or <b>Kai</b>), with a <b>Portal Launcher</b> in your hands: it opens two connected portals. Whatever goes into one comes out of the other, momentum included. Thanks to spring boots, no fall ever hurts.</span><span class="l-de">Du bist neu in Palmera Bay (als <b>Mara</b>, <b>Zoe</b>, <b>Lina</b>, <b>Leon</b>, <b>Finn</b> oder <b>Kai</b>), mit einem <b>Portal-Launcher</b> am Handgelenk: Er öffnet zwei verbundene Portale. Was in das eine hineingeht, kommt aus dem anderen heraus, samt Schwung. Dank Federstiefeln tut kein Sturz weh.</span></p>
+    <div class="ctrl" id="helpkeys"></div>
+    <p class="note" id="helplinks"></p>
+    <p><span class="l-en"><b style="color:var(--gold)">Rules:</b> Portals only stick to the <b>bright portal panels</b> with turquoise corners. You can shoot through mesh fences. <b>Disruption fields</b> (flickering blue) close your portals and destroy crates. Red lasers are deadly. If you fall into the harbor basin, you restart at the last checkpoint.</span><span class="l-de"><b style="color:var(--gold)">Regeln:</b> Portale halten nur auf den <b>hellen Portal-Platten</b> mit den türkisen Ecken. Durch Gitterzäune kannst du hindurchschießen. <b>Störfelder</b> (blau flimmernd) schließen deine Portale und zerlegen Kisten. Rote Laser sind tödlich. Wer ins Hafenbecken fällt, startet am letzten Kontrollpunkt.</span></p>
+    <p><span class="l-en"><b style="color:var(--gold)">Missions</b> start at the yellow markers (see the map bottom left). Falling height turns into speed: jump deep into a floor portal and you shoot out of a wall at full force.</span><span class="l-de"><b style="color:var(--gold)">Aufgaben</b> starten an den gelben Markierungen (siehe Karte unten links). Fallhöhe wird zu Tempo: Springst du tief in ein Bodenportal, schießt du aus einer Wand mit voller Wucht wieder heraus.</span></p>
+    <p><span class="l-en"><b style="color:#ff4fd8">Wardrobe:</b> In the boutique on the plaza (pink marker) or in the pause menu you choose one of six characters and their look: outfit, hair colour, clothing colour, glasses, headwear and launcher paint. Everyone keeps their own face, so in multiplayer you can tell each other apart at a glance; names above heads show each player's colour. More pieces are rewards for missions and are hidden in six <b>outfit packages</b> around town.</span><span class="l-de"><b style="color:#ff4fd8">Kleiderschrank:</b> In der Boutique am Platz (pinke Markierung) oder im Pause-Menü wählst du eine von sechs Figuren und ihren Look: Outfit, Haarfarbe, Kleidungsfarbe, Brille, Kopfbedeckung und Launcher-Lack. Jede Figur behält ihr Gesicht, so erkennt ihr euch im Mehrspieler sofort; die Namen über den Köpfen leuchten in der Farbe des Spielers. Weitere Teile gibt es als Belohnung für Aufgaben und in sechs versteckten <b>Outfit-Paketen</b> in der Stadt.</span></p>
+    <p><span class="l-en"><b style="color:#ffe07a">People:</b> Talk to passers-by with <b>E</b>. Anyone with a yellow <b>!</b> above their head has a job for you: Photo Safari, Mixtape, City Run and a runaway drone. Waving (<b>G</b>) and cheering (<b>H</b>) are contagious. <b>P</b> opens the photo mode; your pictures go to the photo album in the pause menu.</span><span class="l-de"><b style="color:#ffe07a">Leute:</b> Sprich Passanten mit <b>E</b> an. Wer ein gelbes <b>!</b> über dem Kopf hat, hat einen Auftrag für dich: Fotosafari, Mixtape, Stadtlauf und eine verirrte Drohne. Winken (<b>G</b>) und Jubeln (<b>H</b>) steckt an. Mit <b>P</b> öffnest du den Fotomodus, die Bilder landen im Fotoalbum im Pause-Menü.</span></p>
+    <p><span class="l-en"><b style="color:#ff4fd8">Co-op:</b> The pink marker <b>C</b> at the RIFT FM broadcast center is a mission only for two (or more) players on the LAN. Both start it at the marker.</span><span class="l-de"><b style="color:#ff4fd8">Koop:</b> Die pinke Markierung <b>K</b> an der RIFT-FM-Sendezentrale ist eine Aufgabe nur für zwei (oder mehr) Spieler im LAN. Beide starten sie an der Markierung.</span></p>
+    <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
+  </div>
+</div>
+<button id="kExit" class="hide" title="Exit game / Spiel beenden"><b>✕</b><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
+<div id="byebye" class="hide"><div><b>RIFT CITY</b><span class="l-en">See you soon in Palmera Bay!</span><span class="l-de">Bis bald in Palmera Bay!</span></div></div>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script src="asset-urls.js"></script>

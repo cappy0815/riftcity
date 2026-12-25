@@ -1,0 +1,225 @@
+# RIFT CITY – Palmera Bay
+
+Ein 3D-Browserspiel aus der Ich-Perspektive (oder über die Schulter): Rätsel mit zwei verbundenen Portalen in einer sonnigen Küstenstadt im Abendlicht, mit Palmen, Neonschildern, Verkehr und Radio. Du spielst eine von sechs Figuren (**Mara**, **Zoe**, **Lina**, **Leon**, **Finn** oder **Kai**) und öffnest die Portale mit dem **Portal-Launcher**, einem zweihändigen Gerät mit Schulterstütze, aber ausdrücklich keine Waffe: Es verschießt nichts, es öffnet nur Durchgänge. Mit Maus und Tastatur spielbar, die Tastenbelegung ist frei einstellbar, und im LAN können mehrere Leute zusammen spielen.
+
+Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik an Open-World-Stadtspiele. Orte, Marken und Musik sind selbst erfunden bzw. werden live im Browser erzeugt. Die Menschen sind fertige 3D-Figuren mit Motion-Capture-Animationen aus der frei nutzbaren Microsoft-Rocketbox-Sammlung, die Oberflächen Fotomaterialien von Poly Haven (Details unter „Herkunft“).
+
+**Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
+**Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
+
+---
+
+## Inhalt des Ordners
+
+| Datei | Wozu |
+|---|---|
+| `RiftCity-Start.cmd` | **Windows: Spiel per Doppelklick starten** – Vollbild (Kioskmodus) in Chrome oder Edge, mit „Spiel beenden“ im Menü |
+| `Desktop-Verknuepfungen.cmd` | Legt auf dem Desktop „Rift City“ und „Rift City Server“ mit eigenen Icons an |
+| `assets/icons/` | Icons für Spiel und Server (`.ico` für Windows, `.png`) |
+| `tools/` | Hilfsdateien für den Kiosk-Start (`launch.ps1`, `server.ps1`) |
+| `index.html` | Das komplette Spiel (nicht per Doppelklick öffnen, siehe unten) |
+| `three.module.min.js`, `three.addons.js` | 3D-Bibliothek three.js (r170) mit Ladern und Nachbearbeitung |
+| `assets/people/` | Figuren, Outfits und Animationen (ca. 19 MB, werden nach Bedarf geladen) |
+| `assets/voice/` | Gesprochene Sätze der Leute und des Radio-DJs, Englisch und Deutsch |
+| `assets/tex/`, `assets/env/` | Fotomaterialien und Himmelslicht |
+| `assets/sfx/` | Geräusche, Atmo und Radiomusik (echte Aufnahmen, ca. 11 MB) |
+| `asset-urls.js` | Bleibt lokal leer; nur die veröffentlichte Seite trägt dort ein, wo die Figuren liegen |
+| `assets/LIZENZEN.txt` | Herkunft und Lizenzen aller fremden Bestandteile |
+| `fonts/` | Schriften Anton und Oswald (SIL Open Font License) |
+| `server.js` | LAN-Server: liefert das Spiel aus und verbindet die Mitspieler (keine npm-Pakete nötig). Immer den Server aus derselben Version wie das Spiel verwenden. |
+| `start-server.bat` | Server unter Windows per Doppelklick starten (holt vorher die neueste Version, wenn der Ordner mit Git geklont wurde) |
+| `start-server.sh` | Server unter Linux, macOS oder auf dem Raspberry Pi starten |
+| `src/`, `build.sh` | Quelltext in Teilen, falls du etwas umbauen willst |
+
+## Allein spielen
+
+**Windows:** ZIP entpacken und **`RiftCity-Start.cmd`** doppelklicken. Das startet einen kleinen Server nur für diesen Rechner und öffnet das Spiel in Chrome (oder Edge, falls kein Chrome da ist) im **Vollbild ohne Browserleisten** (Kioskmodus). Beenden mit **„Spiel beenden“**: oben rechts als roter Knopf, sobald ein Menü offen ist (`Esc` drücken), und ganz unten im Hauptmenü und Pause-Menü, notfalls `Alt+F4`. Das Startskript schließt dann das Vollbildfenster, und der Server geht von selbst aus. Node.js wird dafür nicht gebraucht (ist es installiert, wird es benutzt).
+
+- Windows zeigt beim ersten Mal eventuell „Der Computer wurde durch Windows geschützt“ (SmartScreen), weil die Datei aus dem Internet stammt: **Weitere Informationen → Trotzdem ausführen**. Alternativ vorher die ZIP-Datei mit Rechtsklick → Eigenschaften → „Zulassen“ entsperren.
+- Der Kiosk-Start benutzt ein eigenes Browserprofil (`%LOCALAPPDATA%\RiftCity\Browser`), dort bleibt auch der Spielstand.
+- Hinweis: Die Startdateien konnte ich hier nicht unter Windows ausprobieren. Falls sie hakeln, geht immer der Weg über `start-server.bat`.
+
+**Desktop-Icons (Windows):** Einmal `Desktop-Verknuepfungen.cmd` doppelklicken. Danach liegen „Rift City“ (Spiel im Vollbild) und „Rift City Server“ (LAN-Server) mit eigenen Icons auf dem Desktop. Wenn du den Ordner verschiebst, das Skript noch einmal starten. Auch das konnte ich nicht unter Windows testen; von Hand geht es so: Rechtsklick auf die Datei → Senden an → Desktop, dann Rechtsklick auf die Verknüpfung → Eigenschaften → Anderes Symbol → `assets\icons\riftcity.ico`.
+
+**Ohne Kioskmodus / Linux / macOS:** Server starten (siehe unten) und `http://localhost:8080` öffnen. Oder einfach online spielen: https://cappy0815.github.io/riftcity/
+
+**Immer aktuell bleiben:** Wer den Ordner nicht als ZIP lädt, sondern mit Git holt (`git clone https://github.com/cappy0815/riftcity`), bekommt bei jedem Start über `RiftCity-Start.cmd` oder `start-server.bat` automatisch die neueste Version. Ohne Git einfach auf GitHub unter **Code → Download ZIP** neu herunterladen.
+
+**Spielstand und Einstellungen** speichert der Browser nur auf deinem Rechner, getrennt nach Adresse: Online (github.io), lokal über den Kiosk-Start und über einen LAN-Server hat jeweils einen eigenen Spielstand.
+
+Ein Doppelklick auf `index.html` funktioniert nicht: Der Browser blockiert dann das Laden von Figuren und Texturen. Das Spiel zeigt in dem Fall einen Hinweis, wie es richtig geht.
+
+## Sprache
+
+Das Spiel startet auf **Englisch**. Unter **Settings → Language / Sprache** auf **Deutsch** umstellen; Menüs, Aufgaben, Texte und Stimmen wechseln sofort, die Schilder in der Stadt beim nächsten Start. Beim ersten Start werden rund 28 MB geladen (die Radiomusik erst, wenn du das Radio einschaltest), danach kommt das meiste aus dem Browser-Speicher.
+
+## Mehrspieler im LAN
+
+1. **Node.js** (Version 18 oder neuer) auf **einem** Rechner installieren: <https://nodejs.org> (LTS).
+2. Den Ordner dort entpacken und `start-server.bat` (Windows) bzw. `./start-server.sh` starten.
+   Das Fenster zeigt die Adressen an, z. B.:
+
+   ```
+   Im LAN:   http://192.168.1.20:8080
+   ```
+
+3. Auf **allen** Rechnern (auch auf dem Server-Rechner) diese Adresse im Browser öffnen, im Menü **Mehrspieler (LAN)** den Namen eintragen und auf **Verbinden** klicken. Die Server-Adresse ist dort schon vorausgefüllt.
+
+Hinweise:
+
+- **Windows-Firewall:** Beim ersten Start fragt Windows nach. Zugriff in **privaten Netzwerken** erlauben.
+- **Anderer Port:** `node server.js 9000` (oder `start-server.bat 9000`).
+- Der Server läuft auch auf einem Raspberry Pi oder einem kleinen Linux-Server im Heimnetz (Node.js genügt).
+- Bis zu 8 Spieler. Jeder hat ein eigenes Portal-Farbpaar, alle können die Portale der anderen benutzen, Kisten werden geteilt, und alle sehen die Outfits der anderen.
+- Chat mit `T`, Spielerliste und große Karte mit `Tab` (gedrückt halten).
+- Über die veröffentlichte claude.ai-Seite geht kein Mehrspieler, weil der Browser dort keine Verbindungen ins LAN erlaubt. Dafür immer die Adresse des LAN-Servers öffnen.
+
+## Steuerung (Standard, frei änderbar unter „Tastenbelegung“)
+
+| Aktion | Taste |
+|---|---|
+| Laufen | `W` `A` `S` `D` |
+| Umsehen | Maus (oder Pfeiltasten) |
+| Portal Cyan / Kiste werfen | Linksklick |
+| Portal Pink | Rechtsklick |
+| Springen | Leertaste |
+| Ducken | Strg links oder `C` |
+| Sprinten | Shift links |
+| Kiste aufheben/ablegen, Schalter, Leute ansprechen | `E` oder `F` |
+| Eigene Portale schließen | `Q` |
+| Zurück zum Kontrollpunkt | `R` gedrückt halten |
+| Ich-Ansicht / Schulteransicht | `V` |
+| Karte & Spielerliste | `Tab` gedrückt halten |
+| Radio RIFT FM an/aus | `M` |
+| Radio: nächster Song | `N` |
+| Winken / Jubeln | `G` / `H` |
+| Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
+| Handy mit Notizen (aktuelle Aufgabe, To-do-Liste) ein/aus | `J` |
+| Zoomen (bis 5-fach, z. B. um weit entfernte Portalplatten zu finden) | Mausrad |
+| Chat (Mehrspieler) | `T` oder Enter |
+| Pause / Menü | `Esc` |
+
+Vorlagen: **WASD**, **Linkshänder (IJKL)** und **Pfeiltasten**. Jede Aktion hat zwei Plätze, auch Maustasten (inkl. Mausrad-Klick und Seitentasten) sind belegbar. Unter „Einstellungen“: Mausempfindlichkeit, Y-Achse umkehren, Sichtfeld, Kopfwippen, Grafikqualität und Lautstärken.
+
+## Figur und Kleiderschrank
+
+Beim ersten Start wählst du eine von **sechs Figuren**: **Mara**, **Zoe** und **Lina** oder **Leon**, **Finn** und **Kai**. Jede Figur behält ihr Gesicht, ihre Frisur und ihren Hautton; beim Wechsel des Outfits passt das Spiel die Haut an Armen, Händen und Beinen automatisch an die gewählte Figur an. Dazu wählst du die **Haarfarbe** (Natur, Schwarz, Dunkelbraun, Braun, Kupfer, Blond, Platinblond, Grau, Pink, Blau, Lila, Grün) und die **Kleidungsfarbe** (Original oder fünf Farbvarianten des Outfits). So sieht im Mehrspieler jeder anders aus; die Namen über den Köpfen leuchten zusätzlich in der Farbe des jeweiligen Spielers. Jede Figur hat ihren eigenen gespeicherten Look. Die Frauen haben **22 Outfits**, die Männer **24** (u. a. Freizeit, Lässig, Sommer, Wochenende, Gemütlich, City, Schick, Street, Herbst, Festival, Kleid bzw. Retro, Adrett, Hoodie, Strand – und als „Beruf & Sport“: Sport, Baustelle, Uniform, Business, Feuerwehr, Praxis, Rettungsdienst, Küche/Lieferdienst). Dazu kommen **Brille** (Sonnen-, Piloten-, Retro-Brille), **Kopf** (Mütze, Palmera-Cap, RIFT-FM-Kopfhörer, Strohhut, Fischerhut) und die **Lackierung des Portal-Launchers** (Weiß, Chrom, Gold, Neon, Carbon). Outfits mit eigenem Helm oder eigener Mütze lassen die Kopf-Auswahl weg. Später geht das jederzeit in der **Boutique** am Platz (pinke Markierung) oder über **Pause → Kleiderschrank**. Mit der Schulteransicht (`V`) siehst du deine Figur auch beim Spielen.
+
+Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (Stehen, Gehen, Laufen, Sprinten, Ducken). Beim Zielen dreht sich der Oberkörper mit, und beide Hände greifen per Gelenkberechnung an die Griffe des Portal-Launchers. In der Ich-Ansicht siehst du deine eigenen Arme und Ärmel.
+
+18 Extras sind am Anfang gesperrt:
+
+- **6 Belohnungen** für die Aufgaben: Palmera-Cap, die Outfits Sport, Baustelle, Uniform und Business, und die RIFT-FM-Kopfhörer für die Koop-Aufgabe.
+- **6 Belohnungen** für die Nebenaufgaben der Leute am Platz (siehe unten) und für alle 12 Geldbündel.
+- **6 Outfit-Pakete** (pinke Geschenkkartons) sind in der Stadt versteckt, oft an Orten, die man nur mit Portalen erreicht. Eins davon liegt so, dass man es nur zu zweit erreicht. Die Pakete stehen nicht auf der Karte.
+
+## Die Stadt
+
+### Leute
+
+- **Ansprechen:** Geh auf jemanden zu und drück `E`. Die Leute reden über dich, dein Outfit, deine erledigten Aufgaben und die Stadt, mit Sprechblase und Stimme. Die Stimmen sind vorab aufgenommene, natürlich klingende Sprachausgaben (je Sprache zwei Frauen- und zwei Männerstimmen, jede Person klingt etwas anders), die aus der Richtung der Person kommen. Abschalten unter Einstellungen → „Stimmen“.
+- **Sie schauen dich an,** wenn du in der Nähe bist, und weichen aus oder drehen um, wenn du im Weg stehst. Rempeln mögen sie nicht.
+- **Portale und Stunts:** Wer in der Nähe steht, staunt über neue Portale, Handyleute machen Fotos, und nach einem weiten Flug aus einem Portal jubeln alle.
+- **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
+- **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
+
+### Sonnenmünzen und versteckte Portalplatten
+
+Auf acht Dächern in der Stadt liegt je eine goldene **Sonnenmünze**. Hinkommen kann man nur mit Portalen: Auf diesen Dächern steht ein Dachaufbau mit einer Portalplatte, die zur Straße zeigt. Am besten sieht man sie von der gegenüberliegenden Straßenseite, mit dem Mausrad-Zoom wird es leichter. Unten an der Fassade desselben Hauses ist eine zweite Platte. Alle acht Münzen bringen 5.000 $ und eine Trophäe; der Stand steht im Handy.
+
+Nach dem **Hafensprung** bringt einen kein Boot mehr zurück: Auf dem Pier liegt eine Bodenplatte, und an der Kaimauer neben dem gelben Gerüst steht eine Wandplatte, die man vom Pier aus mit Zoom gut findet. Wer nicht weiterkommt, hält `R`.
+
+### Sunset Point (neuer Stadtteil)
+
+Hinter dem Strand geht es jetzt weiter: Die alte Ostmauer ist im Süden offen, und eine **Halbinsel** mit geschwungener Küste schließt an, ganz ohne Schachbrett. Eine **Promenade** mit Laternen, Palmen und Bänken führt am Wasser entlang um die Halbinsel. Im Norden stehen **vier moderne Villen** mit Pools und Sonnenliegen, in der Mitte liegt ein Palmenpark, an der Spitze der Platz **Sunset Point** mit Brunnen und einem **Riesenrad**, das sich dreht und nachts mit einem Lichterkranz leuchtet. In der Bucht schaukeln Segelyachten. Wer über die Küste hinausläuft, landet im Wasser. Die Karte zeigt den neuen Stadtteil mit.
+
+### Freizeit am Strand
+
+- **Sunset Shack:** Strandbar am Anfang des Strands (östlich vom Hafen). Am **Retro-Automaten** läuft **SUN BREAKER** (Steine abräumen, Maus oder ←/→, Klick oder Leertaste zum Aufschlag, Esc oder `E` beendet). Der Rekord wird gespeichert.
+- **Portal-Korb:** Korb am Strand, Start auf dem gelben Kreis davor (`E`). 60 Sekunden, Ball aufheben und mit Linksklick werfen. Ein Korb zählt 2 Punkte, ein Wurf durch ein Portal 3.
+- **Angeln:** an der Kaimauer an der Promenade (Schild „Angeln“). `E` wirft die Angel aus, beim Biss schnell nochmal `E`. Acht Fänge fürs Fangbuch, darunter ein paar Überraschungen; jeder neue Fang bringt 100 $.
+
+### Sungate-Testzentrum
+
+Auf der Baustelle wächst mit jeder erledigten Hauptaufgabe das neue **Sungate-Testzentrum**: erst Fundament und Kran, dann Stockwerk um Stockwerk, Glasfassade und Logo. Nach allen fünf Hauptaufgaben ist es fertig, SUNNY lädt dich ein, und das Tor im Südzaun der Baustelle geht auf. Drinnen warten drei klassische Portal-Testkammern:
+
+1. **Erste Schritte:** Würfel durch die Portale tragen und auf den Knopf hinter dem Zaun stellen (durch den Zaun kann man schießen).
+2. **Schwung:** vom hohen Sims ins Bodenportal springen und aus der Wand über das Limonadenbecken fliegen.
+3. **Kombination:** den Würfel hinter dem blauen Störfeld mit Portalen herausholen und auf den Knopf oben auf der Galerie bringen.
+
+Wer alle drei schafft, bekommt einen **echten Kuchen** fürs Trophäenregal und die **Sungate-Lackierung** für den Portal-Launcher. An jedem Kammerstart kann man das Testzentrum über `E` verlassen; beim nächsten Besuch geht es mit der nächsten offenen Kammer weiter.
+
+### Zuhause, Penthouse und Nacht
+
+Gegenüber vom Platz (Südseite der Straße, grünes Haus-Symbol auf der Karte) liegt deine **Wohnung** mit Bett, Sofa, Küche, Kleiderschrank, einem echten **Spiegel**, einer **Fotowand** mit deinen Fotos aus dem Album, einem **Trophäenregal** (Pokale für erledigte Aufgaben und Nebenaufgaben, gefundene Geldbündel) und einem Radio. Mit dem verdienten Geld kannst du das **Penthouse** kaufen (25.000 $, Eingang nördlich vom Hotel): riesige Fensterfront mit Blick über die Stadt bis zum Meer. Alles wird mit `E` bedient. Das **Bett** schaltet zwischen Abendsonne und **Nacht** um: Sterne, Mond, Lichtkegel der Laternen, viel mehr erleuchtete Fenster. Während einer Aufgabe bleibt die Tür zu.
+
+### Sungate Labs und SUNNY
+
+Der Portal-Launcher stammt von **Sungate Labs**, der (frei erfundenen) Portalforschung von Palmera Bay. In der Stadt hängen ihre Werbetafeln, an den Bushaltestellen Plakate, und an der Baustelle entsteht ihr neues Testzentrum. Am Platz, vor dem Hotel und am Hafen stehen Info-Säulen mit **SUNNY**, der gut gelaunten Labor-KI. Sie spricht dich an, wenn du vorbeikommst, meldet sich ab und zu über den Launcher und lobt dich nach jeder Aufgabe. Ihre Sprüche nehmen „gewisse andere Labore“ auf die Schippe: Bei Sungate ist der Kuchen echt, es gibt keine Geschütztürme, und alle Testpersonen kommen pünktlich zum Abendessen nach Hause. SUNNYs Sätze stehen oben im Bild auch als Text.
+
+### Nebenaufgaben
+
+Vier Leute am Platz haben ein gelbes **!** über dem Kopf (auch auf der Karte). Ansprechen, und los geht's:
+
+| Wer | Aufgabe | Belohnung |
+|---|---|---|
+| **Kenji** (Nordost-Ecke) | **Fotosafari:** vier Motive in der Stadt mit dem Fotomodus fotografieren | Strohhut |
+| **DJ Ray** (Südwest-Ecke) | **Mixtape:** drei Kassetten auf der Baustelle, auf dem Hafengerüst und im Park finden | Launcher in Neon, danach läuft das Radio |
+| **Mo** (Ostseite) | **Stadtlauf:** sieben Ringe um den Platz, Medaillen nach Zeit, beliebig oft wiederholbar | Launcher in Chrom, unter 34 s Gold |
+| **Frau Weber** / Mrs. Weber (Nordwest-Ecke) | **Bruchlandung:** ihre Drohne vom Hoteldach holen | Fischerhut |
+
+Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
+
+### Fotomodus und Album
+
+`P` blendet alles aus, mit dem Mausrad zoomst du, ein Klick macht das Foto. Die letzten 12 Fotos liegen im **Pause-Menü → Fotoalbum**, ein Klick lädt ein Foto als JPG herunter.
+
+### Ton
+
+Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders (Stein, Gras, Metall, Holz), die Stadt rauscht, am Platz hört man Leute und Vögel, am Hafen Wellen und Möwen, oben auf den Dächern den Wind. Autos kommen mit 3D-Ton und Dopplereffekt vorbei, und überall liegt ein leichter Stadthall. Das Radio RIFT FM spielt vier echte Songs (`N` springt weiter), der DJ sagt zwischendurch etwas an, ab und zu läuft Werbung von Sungate Labs.
+
+### Grafik und Verkehr
+
+- **Verkehr:** Rund 150 Autos in acht Bauarten, angelehnt an echte Fahrzeugtypen, aber ohne Marken: Limousine, Kleinwagen, SUV, Sportwagen, Muscle-Car, Pick-up, Transporter und Taxi, mit Alufelgen, Bremsscheiben, Scheinwerfern, Rückleuchten und Kennzeichen aus Palmera Bay. Sie fahren um die Blocks und über die Kreuzungen, halten Abstand, bremsen vor Kurven, warten an roten Ampeln (die Ampeln schalten wirklich) und hupen, wenn du auf der Fahrbahn stehst. Die Räder drehen sich passend zum Tempo, die Vorderräder lenken ein. Im LAN-Spiel sieht jeder seinen eigenen Verkehr.
+- **Auflösung:** Mit der Grafikstufe „Hoch“ werden die Hausfassaden in doppelter Auflösung erzeugt, und Texturen werden schärfer gefiltert. Wer genug Grafikleistung hat, sollte „Hoch“ einstellen.
+- **Details:** Klimageräte und Satellitenschüsseln an den Fassaden, Feuertreppen an Altbauten, Flicken und Ölflecken auf den Straßen, Blumenkübel an den Ecken.
+- **Grafik:** Dunst über der Stadt, der zur Sonne hin warm leuchtet, Fenster mit echten Räumen dahinter (je nach Blickwinkel sieht man in die Zimmer, manche sind beleuchtet), Fotomaterialien für Straßen, Gehwege, Pflaster und Dächer, Palmen mit gefiederten Wedeln und Rinde, Blätterbüsche, ein echtes Himmelslicht für Spiegelungen, dazu Umgebungsverdeckung (weiche Schatten in Ecken und Fugen), Leuchten von Neon und Sonne, Farbabstimmung und Kantenglättung.
+- **Grafikqualität** (Einstellungen): „Niedrig“ schaltet die Nachbearbeitung und Schatten ab, „Mittel“ ist der Standard, „Hoch“ rechnet in höherer Auflösung mit feineren Schatten. Bei Rucklern auf Laptops eine Stufe runter.
+
+## Regeln
+
+- Portale halten nur auf den **hellen Portal-Platten** mit den türkisen Ecken.
+- Durch **Gitterzäune** und das Gerüst kann man hindurchschießen.
+- **Störfelder** (blau flimmernd) schließen deine Portale und zerlegen Kisten.
+- **Rote Laser** sind tödlich, das **Hafenbecken** auch: Neustart am Kontrollpunkt.
+- Schwung bleibt erhalten: Fällst du tief in ein Bodenportal, fliegst du mit voller Wucht aus der Wand.
+- Autos fahren dich nicht um, sie schubsen dich nur weg.
+
+## Aufgaben
+
+Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markierungen (Karte unten links). Die Startpunkte liegen über die Stadt verteilt und nicht immer direkt am Ort des Geschehens: Wo die Portalplatten sind, muss man oft erst selbst herausfinden.
+
+1. **Erster Riss** – vom Platz aufs Dach des Hotel Palmera.
+2. **Express-Lieferung** – eine Kiste mit Zeitlimit durch die Portale aufs Hoteldach bringen.
+3. **Die Baustelle** – über den Zaun, die Kiste von der Betonplattform holen, den Schalter drücken.
+4. **Hafensprung** – vom Gerüst ins Bodenportal und mit Schwung rüber auf den Pier.
+5. **Der Tresor** – zwei Kisten am Störfeld vorbei, Laser aus, Beute holen, dann ab zum Fluchtwagen.
+
+**Koop-Aufgabe „Sendeschluss“** (pinke Markierung **K** an der RIFT-FM-Sendezentrale östlich vom Platz): nur zu zweit oder mehr im LAN, unabhängig von den anderen Aufgaben spielbar. Beide stellen sich in die Markierung, damit jeder die Belohnung bekommt. Schalter, die nur solange etwas öffnen, wie jemand draufsteht, ein Schott, das Portale schließt, und am Ende müssen beide gleichzeitig auf Sendung gehen. Allein ist sie nicht zu schaffen.
+
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Die aktuelle Aufgabe und die To-do-Liste zeigt das **Handy** rechts oben (`J`). Der Spielstand wird im Browser gespeichert.
+
+## Selbst umbauen
+
+Das Spiel steckt in `src/` (Welt, Physik/Portale, Aufgaben, Figuren in `i_people.js`, Passanten in `j_npc.js`, Nebenaufgaben und Fotomodus in `k_side.js`, Autos und Verkehr in `b2_cars.js`, Sungate Labs und SUNNY in `l_sungate.js`, HUD/Sound, Netzwerk). `i_char.js` ist die alte, selbst gebaute Figur und wird nicht mehr eingebaut. Nach Änderungen `./build.sh` ausführen, das baut `index.html` neu. Neue Portal-Platten entstehen mit `panel(x0, y0, z0, x1, y1, z1)` in `src/c_city.js`.
+
+Benötigt einen aktuellen Browser mit WebGL 2 (Chrome, Edge, Firefox, Safari).
+
+## Herkunft
+
+- **Figuren und Animationen:** [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT-Lizenz (Text in `assets/people/LICENSE-Rocketbox.txt`). Für das Spiel umgewandelt und verkleinert; für die Outfits wurden Körper und Kleidung von den Köpfen getrennt und die Hautfarbe an Mara bzw. Leon angepasst. Für Zoe, Lina, Finn und Kai färbt das Spiel diese Hautflächen beim Laden passend um (Hautmasken in `assets/people/skinmask.png`, Haarflächen in `hairmask.png`). Die Gesichter und Haare der sechs Figuren nutzen die vollen Originaltexturen (Zoe: Female_Party_02, Lina: Female_Adult_11, Finn: Male_Adult_06, Kai: Male_Adult_09).
+- **Stimmen:** erzeugt mit der Sprachsynthese [Piper](https://github.com/rhasspy/piper); Stimmmodelle siehe `assets/LIZENZEN.txt`.
+- **Fotomaterialien, Himmelslicht, Blätter:** [Poly Haven](https://polyhaven.com), CC0.
+- **Geräusche:** [Freesound](https://freesound.org) und Kenney (CC0), Möwen von OpenGameArt (CC0). **Radiomusik:** The Cynic Project, ansimuz und omfgdude über OpenGameArt (CC0). Einzelnachweise in `assets/LIZENZEN.txt`.
+- **3D-Bibliothek:** three.js (MIT), Umgebungsverdeckung n8ao (CC0).
+- Alles Weitere steht in `assets/LIZENZEN.txt`.

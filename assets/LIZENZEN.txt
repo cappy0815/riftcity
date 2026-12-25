@@ -1,0 +1,64 @@
+Fremde Bestandteile von RIFT CITY – Palmera Bay
+================================================
+
+Figuren und Animationen (assets/people/*.glb)
+  Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft, MIT-Lizenz.
+  Vollständiger Lizenztext: assets/people/LICENSE-Rocketbox.txt
+  Spielfiguren: Mara (Female_Adult_12), Zoe (Female_Party_02), Lina (Female_Adult_11), Leon (Male_Adult_12),
+  Finn (Male_Adult_06), Kai (Male_Adult_09); Haut- und Haarmasken (skinmask.png, hairmask.png) daraus abgeleitet.
+
+Icons (assets/icons/) und Favicon: selbst gezeichnet für dieses Spiel.
+  https://github.com/microsoft/Microsoft-Rocketbox
+
+Himmelslicht (assets/env/venice_sunset_1k.json, die .hdr-Datei als Base64 verpackt)
+  Poly Haven, CC0 (gemeinfrei). https://polyhaven.com/a/venice_sunset
+
+Oberflächen (assets/tex/*_d/_n/_r.jpg, bark_*.jpg)
+  Poly Haven, CC0 (gemeinfrei): asphalt_01, concrete_pavement, concrete_pavers_02,
+  tarred_gravel, concrete_floor_02, brown_planks_03, damp_beach_sand, palm_tree_bark.
+  https://polyhaven.com
+
+Blattbüsche (assets/tex/leaves.png)
+  Zusammengesetzt aus den Blättern des Poly-Haven-Modells shrub_04 (CC0).
+Palmwedel (assets/tex/frond.png)
+  Selbst gezeichnet für dieses Spiel.
+
+Geräusche (assets/sfx/*.mp3) – alle CC0 (gemeinfrei), geschnitten und lautstärkeangepasst
+  Freesound.org (Nummer, Urheber, Titel):
+    36734 moxobna (citystreet3) · 451734 florianreichelt (Shopping Street Ambience) · 501340 felix.blume (Harbor during the night)
+    426894 danner (Ambience Berlin Rooftop) · 154824 pawsound (Bird Chirp City Park) · 457043 Breviceps (Busy Room Ambience)
+    677069 xkeril (Footsteps stone + sneaker) · 206030 Yuval (footsteps grass) · 698697 IENBA (Footsteps on Metal)
+    364690 alegemaate (Human Impact on Ground) · 540272 zepurple (land a jump) · 683101 florianreichelt (quick woosh)
+    523057 magnuswaker (Energy Riser 2) · 735062 GammaGool (Fast Warp In) · 322059 Bzourk (Sci Fi portal) · 220162 GameAudio (Teleport High)
+    245731 noirenex (Teleport) · 522127 Bowesy (Train/Container Sliding Door) · 189664 sangtao (Open sliding door)
+    485486 volkbutphan (Button V03) · 257958 FillSoko (Light Switch) · 697092/697091 Lemato (hollow plastic box, dropped)
+    133978 EchoCinematics (Item Falling, Plastic) · 442773 qubodup (Big Water Splash) · 171447 hinzebeat (Car passing by)
+    522225 Nox_Sound (Car idle exterior loop) · 434878 MicktheMicGuy (Car Honking) · 182474 keweldog (car horn)
+    221567 AlaskaRobotics (cheering and clapping crowd 2) · 333404 jayfrosting (Cheer 2) · 431588 pooky1 (Camera Capture)
+    217486 sbyandiji (Short Alarm bell) · 351430 Kinoton (Neon Lamp, Switch On, Hum) · 136542 JoelAudio (Electric Zap 001)
+    760369 Froey_ (Message Receive) · 98329 cognito perceptu (cassette tape action 2)
+  OpenGameArt.org: Möwen „Solo Seagull Sound Effects“ von Rango Mango (CC0)
+  Kenney (kenney.nl, CC0): RPG Audio (Münzen, Stoff, Holzschritte), Interface Sounds, Sci-fi Sounds, Music Jingles (Steel-Drum/Sax)
+
+Radio RIFT FM (assets/sfx/radio1-4.mp3) – Musik von OpenGameArt.org, CC0:
+  „Synthwave 421k“ und „Synthwave 15k“ von The Cynic Project (cynicmusic) · „Cyber Runner“ von ansimuz · „Chill Lofi Inspired“ von omfgdude
+
+Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/rhasspy/piper).
+  Verwendete Stimmmodelle (https://huggingface.co/rhasspy/piper-voices):
+  Englisch: en_US-ljspeech-high (LJ Speech Dataset, gemeinfrei), en_US-kristin-medium (gemeinfrei),
+            en_US-joe-medium (CC0), en_US-norman-medium (gemeinfrei), en_US-bryce-medium (gemeinfrei)
+  Deutsch:  de_DE-kerstin-medium (CC0), de_DE-thorsten-high und de_DE-thorsten_emotional-medium
+            (Thorsten-Voice, CC0), de_DE-ramona-low und de_DE-karlsson-low (M-AILABS Speech Dataset,
+            Aufnahmen von LibriVox, gemeinfrei; https://github.com/imdatceleste/m-ailabs-dataset)
+  SUNNY (die Labor-KI) nutzt en_US-kristin-medium bzw. de_DE-kerstin-medium, im Spiel mit Klangeffekt.
+  Wenn die Aufnahmen nicht laden, spricht ersatzweise die Sprachausgabe des Browsers.
+
+Sungate Labs, SUNNY, RIFT FM, Palmera Bay und alle Firmen und Marken im Spiel sind frei erfunden.
+Autos sind echten Fahrzeugtypen nachempfunden, zeigen aber keine echten Marken oder Logos.
+
+3D-Bibliothek (three.module.min.js, three.addons.js)
+  three.js r170, Copyright 2010-2024 three.js authors, MIT-Lizenz. https://threejs.org
+  three.addons.js enthält zusätzlich n8ao 1.10.3 (Umgebungsverdeckung) von N8python, CC0/ISC.
+
+Schriften (fonts/)
+  Anton und Oswald, SIL Open Font License 1.1.

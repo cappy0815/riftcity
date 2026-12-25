@@ -1,0 +1,11 @@
+# Windows-Startdateien unverändert lassen (CRLF), Binärdateien nie umwandeln
+*.cmd -text
+*.bat -text
+*.ps1 -text
+*.glb binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.mp3 binary
+*.ico binary
+*.woff2 binary
