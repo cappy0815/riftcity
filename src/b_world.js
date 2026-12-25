@@ -665,6 +665,30 @@ function buildStreetSigns() {
     addGeo('metal', new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), M4(P.x, 4.05, P.z), '#2a2c30');
   }
 }
+// Graffiti an den Stadtmauern (erfundene Schriftzüge, Atlas mit 8 Feldern)
+function buildGraffiti() {
+  const tags = ['RIFT', 'PALM', 'ZOOM', 'VIBE', 'NEON', 'SUNNY?', 'BAY 88', 'WAVE'], cols = [['#ff4fa0', '#2b0a1f'], ['#43e6ff', '#08233a'], ['#ffd23f', '#3a2208'], ['#7dff6a', '#0b2a10'], ['#c77dff', '#1d0a33'], ['#ff7b54', '#3a1208'], ['#ffffff', '#1a1a1a'], ['#3a86ff', '#0a1430']];
+  const atlas = canvasTex(1024, 512, g => {
+    tags.forEach((t, k) => {
+      const x = (k % 4) * 256, y = Math.floor(k / 4) * 256, [c, o] = cols[k];
+      g.save(); g.translate(x + 128, y + 140); g.rotate((rnd() - 0.5) * 0.25);
+      g.font = '900 78px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+      g.lineWidth = 22; g.strokeStyle = o; g.strokeText(t, 0, 0, 230);
+      g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.strokeText(t, 0, 0, 230);
+      const gr = g.createLinearGradient(0, -60, 0, 20); gr.addColorStop(0, c); gr.addColorStop(1, o === '#1a1a1a' ? '#bbbbbb' : c);
+      g.fillStyle = gr; g.fillText(t, 0, 0, 230);
+      for (let d = 0; d < 6; d++) { g.fillStyle = c; g.fillRect(-100 + rnd() * 200, 8 + rnd() * 8, 3, 10 + rnd() * 30); }   // Farbnasen
+      g.restore();
+    });
+  }, { repeat: false });
+  const mat = new THREE.MeshStandardMaterial({ map: atlas, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const spots = [[-146.95, -120, Math.PI / 2], [-146.95, -20, Math.PI / 2], [-146.95, 30, Math.PI / 2], [-146.95, 110, Math.PI / 2], [-70, -146.95, 0], [-10, -146.95, 0], [90, -146.95, 0], [120, -146.95, 0], [146.95, -110, -Math.PI / 2], [146.95, -20, -Math.PI / 2], [146.95, 80, -Math.PI / 2]];
+  spots.forEach(([x, z, ry], i) => {
+    const k = i % tags.length, g = new THREE.PlaneGeometry(1, 1), uv = g.attributes.uv;
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, ((k % 4) + uv.getX(v)) / 4, 1 - (Math.floor(k / 4) + 1 - uv.getY(v)) / 2);
+    const m = new THREE.Mesh(g, mat); m.position.set(x, 2.1 + rnd() * 1.2, z); m.rotation.y = ry; m.scale.set(6 + rnd() * 2.5, 5.5, 1); m.renderOrder = 1; scene.add(m);
+  });
+}
 // Fassaden: Schmutzkante am Boden, leichte Regenschlieren; Gehweg: Flecken und Kaugummi, dunkler am Bordstein
 {
   for (let f = 0; f < 3; f++) {

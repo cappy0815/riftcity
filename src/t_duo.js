@@ -8,7 +8,7 @@
 //      per Portal durchs Gitter, und beide halten gemeinsam die Schalter.
 // ===================================================================
 const DUO = { k2: {}, k3: {} };
-const DUO_WALL = { col: '#e6ddd0' }, DUO_DARK = { col: '#3a3f48' };
+const DUO_WALL = { col: '#f3efe8' }, DUO_DARK = { col: '#3a3f48' };
 function duoSign(text, x, y, z, w, h, ry, glow, color = '#ffffff', bg = null) {
   return addSign(textTex(text, { w: 1024, h: Math.round(1024 * h / w), size: Math.round(1024 * h / w * 0.62), color, glow, bg }), x, y, z, w, h, ry, !bg);
 }
@@ -24,7 +24,7 @@ function buildDuoLab() {
   addBox(150, -1, -120, 160, 0.15, -72, 'concrete', { col: '#cfc6ba' });
   addBox(236, -1, -120, 246, 0.15, -72, 'concrete', { col: '#cfc6ba' });
   addBox(150, -1, -72, 246, 0.15, 2, 'concrete', { col: '#cfc6ba' });
-  addBox(150, 0.15, -128.5, 246.5, 5, -128, 'concrete', DUO_WALL); addBox(246, 0.15, -128.5, 246.5, 5, 2.5, 'concrete', DUO_WALL); addBox(150, 0.15, 2, 246.5, 5, 2.5, 'concrete', DUO_WALL);
+  addBox(150, 0.15, -128.5, 246.5, 5, -128, 'plain', DUO_WALL); addBox(246, 0.15, -128.5, 246.5, 5, 2.5, 'plain', DUO_WALL); addBox(150, 0.15, 2, 246.5, 5, 2.5, 'plain', DUO_WALL);
   for (const z of [-62.6, -50.4]) addBox(146.6, 0, z - 0.6, 150.4, 9, z + 0.6, 'concrete', { col: '#f0e8dc' });
   addBox(146.6, 7, -63.2, 150.4, 9, -49.8, 'concrete', { col: '#f0e8dc' });
   duoSign('SUNGATE DUO-LAB', 146.5, 8, -56, 11, 1.5, -Math.PI / 2, '#ff4fd8');
@@ -35,11 +35,18 @@ function buildDuoLab() {
   duoSign(L('← CONTROL ROOM (C2)', '← KONTROLLRAUM (K2)'), 168, 3.2, -71.9, 6, 0.7, 0, '#000', '#ffffff', '#1d3557');
   duoSign(L('SYNCHRON (C3) →', 'SYNCHRON (K3) →'), 197, 3.2, -48.4, 6, 0.7, Math.PI, '#000', '#ffffff', '#1d3557');
 
+  // Sungate-Streifen an den Außenwänden der Hallen und Leuchtleisten
+  const band = (x0, z0, x1, z1, y, col) => addBox(x0, y, z0, x1, y + 0.35, z1, 'plain', { col, solid: false });
+  band(159.9, -120.1, 236.1, -119.9, 1.2, '#20c9c0'); band(159.9, -72.1, 236.1, -71.9, 1.2, '#20c9c0'); band(235.9, -120.1, 236.1, -71.9, 1.2, '#20c9c0');
+  band(161.4, -48.6, 232.6, -48.4, 1.2, '#ff4fd8'); band(161.4, -5.6, 232.6, -5.4, 1.2, '#ff4fd8'); band(232.4, -48.6, 232.6, -5.4, 1.2, '#ff4fd8');
+  for (const [x, z] of [[163, -71.6], [233, -71.6], [164.5, -48.3], [229.5, -48.3]]) addBox(x - 1, 9.2, z - 0.1, x + 1, 9.5, z + 0.1, 'glow', { col: '#fff1da', solid: false });
+  // Bodenmarkierungen im Hof: Weg vom Tor zu den Hallen
+  for (let x = 152; x < 196; x += 3) { addBox(x, 0.152, -56.4, x + 1.6, 0.165, -55.6, 'paint', { col: '#ffcf3a', solid: false }); }
   // ---------- K2 „Kontrollraum“ (x 160–236, z -120 … -72) ----------
   const K = DUO.k2;
-  addBox(160, 0.15, -120, 160.5, 10, -72, 'concrete', DUO_WALL); addBox(235.5, 0.15, -120, 236, 10, -72, 'concrete', DUO_WALL);
-  addBox(160, 0.15, -120, 236, 10, -119.5, 'concrete', DUO_WALL);
-  addBox(160, 0.15, -72.5, 166, 10, -72, 'concrete', DUO_WALL); addBox(170, 0.15, -72.5, 236, 10, -72, 'concrete', DUO_WALL); addBox(166, 4.4, -72.5, 170, 10, -72, 'concrete', DUO_WALL);
+  addBox(160, 0.15, -120, 160.5, 10, -72, 'plain', DUO_WALL); addBox(235.5, 0.15, -120, 236, 10, -72, 'plain', DUO_WALL);
+  addBox(160, 0.15, -120, 236, 10, -119.5, 'plain', DUO_WALL);
+  addBox(160, 0.15, -72.5, 166, 10, -72, 'plain', DUO_WALL); addBox(170, 0.15, -72.5, 236, 10, -72, 'plain', DUO_WALL); addBox(166, 4.4, -72.5, 170, 10, -72, 'plain', DUO_WALL);
   duoSign(L('CONTROL ROOM', 'KONTROLLRAUM'), 200, 7.4, -71.9, 14, 2, 0, '#43e6ff');
   // Galerie (Steuerstand) im Norden, Höhe 5
   addBox(160.5, -1, -119.5, 235.5, 5, -100, 'concrete', { col: '#b9b2a8' });
@@ -58,7 +65,7 @@ function buildDuoLab() {
   K.bBridge = addButton('k2bridge', 187, 5, -104);
   K.bLaser = addButton('k2laser', 199, 5, -110);
   K.bShutter = addButton('k2shutter', 224, 5, -104);
-  const tag = (b, text, col) => { duoSign(text, b.pos.x, 7.6, -119.4, 5.2, 1.1, 0, col); addBox(b.pos.x - 1.3, 5, -119.5, b.pos.x + 1.3, 5.05, -116.5, 'glow', { col, solid: false }); };
+  const tag = (b, text, col) => { duoSign(text, b.pos.x, 7.6, -119.4, 5.2, 1.1, 0, '#000', col, '#14161c'); addBox(b.pos.x - 1.3, 5, -119.5, b.pos.x + 1.3, 5.05, -116.5, 'glow', { col, solid: false }); };
   tag(K.bBridge, L('BRIDGES', 'BRÜCKEN'), '#ffcf3a'); tag(K.bLaser, 'LASER', '#ff3030'); tag(K.bShutter, L('SHUTTER', 'SCHOTT'), '#3a86ff');
   // Brücken fahren aus dem Sockel der Galerie, solange Gelb gedrückt ist
   K.br1 = addDoor('k2br1', 181.8, -0.2, -104, 192.2, 0.15, -100, { col: '#ffcf3a', stripe: true, slide: new Vector3(0, 0, 14), speed: 0.55, cond: () => K.bBridge.pressed });
@@ -80,20 +87,22 @@ function buildDuoLab() {
   duoSign(L('GOAL', 'ZIEL'), 233.25, 9.2, -90.1, 4, 1.1, Math.PI, '#7dff6a');
   addBox(231, 5, -90.4, 235.5, 6.1, -90, 'plain', { col: '#f0f0f0' });
 
+  // Laufweg-Pfeile im Parcours
+  for (const x of [178, 195.5, 216, 222]) for (const dz of [-0.6, 0.6]) addBox(x, 0.152, -88 + dz - 0.12, x + 1.4, 0.165, -88 + dz + 0.12, 'paint', { col: '#ffffff', solid: false });
   // ---------- K3 „Synchron“ (x 162–232, z -48 … -6) ----------
   const S = DUO.k3;
-  addBox(161.5, 0.15, -48.5, 170, 9, -48, 'concrete', DUO_WALL); addBox(174, 0.15, -48.5, 220, 9, -48, 'concrete', DUO_WALL); addBox(224, 0.15, -48.5, 232.5, 9, -48, 'concrete', DUO_WALL);
-  addBox(170, 4.4, -48.5, 174, 9, -48, 'concrete', DUO_WALL); addBox(220, 4.4, -48.5, 224, 9, -48, 'concrete', DUO_WALL);
-  addBox(161.5, 0.15, -6, 232.5, 9, -5.5, 'concrete', DUO_WALL); addBox(161.5, 0.15, -48, 162, 9, -6, 'concrete', DUO_WALL); addBox(232, 0.15, -48, 232.5, 9, -6, 'concrete', DUO_WALL);
+  addBox(161.5, 0.15, -48.5, 170, 9, -48, 'plain', DUO_WALL); addBox(174, 0.15, -48.5, 220, 9, -48, 'plain', DUO_WALL); addBox(224, 0.15, -48.5, 232.5, 9, -48, 'plain', DUO_WALL);
+  addBox(170, 4.4, -48.5, 174, 9, -48, 'plain', DUO_WALL); addBox(220, 4.4, -48.5, 224, 9, -48, 'plain', DUO_WALL);
+  addBox(161.5, 0.15, -6, 232.5, 9, -5.5, 'plain', DUO_WALL); addBox(161.5, 0.15, -48, 162, 9, -6, 'plain', DUO_WALL); addBox(232, 0.15, -48, 232.5, 9, -6, 'plain', DUO_WALL);
   addBox(196.9, 0.15, -48, 197.1, 9, -6, 'fence', { shoot: true });
   for (let z = -48; z <= -6; z += 6) addBox(196.85, 0.15, z - 0.1, 197.15, 9.2, z + 0.1, 'metal', { solid: false, col: '#2a2f3a' });
   duoSign('SYNCHRON', 197, 7.6, -48.6, 12, 2, Math.PI, '#ff4fd8');
   duoSign('A', 172, 5.4, -48.6, 1.6, 1.6, Math.PI, '#43e6ff'); duoSign('B', 222, 5.4, -48.6, 1.6, 1.6, Math.PI, '#ff9a3d');
   // Querwände mit Türen (Bahn A: x 177–181, Bahn B: x 213–217)
   for (const z of [-38, -28, -18]) {
-    addBox(162, 0.15, z - 0.25, 177, 6, z + 0.25, 'concrete', DUO_WALL); addBox(181, 0.15, z - 0.25, 196.9, 6, z + 0.25, 'concrete', DUO_WALL);
-    addBox(197.1, 0.15, z - 0.25, 213, 6, z + 0.25, 'concrete', DUO_WALL); addBox(217, 0.15, z - 0.25, 232, 6, z + 0.25, 'concrete', DUO_WALL);
-    addBox(177, 4.4, z - 0.25, 181, 6, z + 0.25, 'concrete', DUO_WALL); addBox(213, 4.4, z - 0.25, 217, 6, z + 0.25, 'concrete', DUO_WALL);
+    addBox(162, 0.15, z - 0.25, 177, 6, z + 0.25, 'plain', DUO_WALL); addBox(181, 0.15, z - 0.25, 196.9, 6, z + 0.25, 'plain', DUO_WALL);
+    addBox(197.1, 0.15, z - 0.25, 213, 6, z + 0.25, 'plain', DUO_WALL); addBox(217, 0.15, z - 0.25, 232, 6, z + 0.25, 'plain', DUO_WALL);
+    addBox(177, 4.4, z - 0.25, 181, 6, z + 0.25, 'plain', DUO_WALL); addBox(213, 4.4, z - 0.25, 217, 6, z + 0.25, 'plain', DUO_WALL);
   }
   S.bW0 = addButton('k3w0', 170, 0.15, -43);
   S.platform = addBox(222, 0.15, -37.5, 232, 3.2, -29.5, 'concrete', { col: '#b9b2a8' });
@@ -114,6 +123,8 @@ function buildDuoLab() {
   S.e1 = doorB(-38, () => S.bW0.pressed); S.w1 = doorA(-38, () => S.bE1.pressed);
   S.e2 = doorB(-28, () => S.bW1.pressed); S.w2 = doorA(-28, () => S.bE2.pressed);
   S.e3 = doorB(-18, () => S.bW2.pressed); S.w3 = doorA(-18, () => S.bE3.pressed);
+  // Bahnfarben am Boden
+  addBox(178.2, 0.152, -48, 179.8, 0.165, -6, 'paint', { col: '#43e6ff', solid: false }); addBox(214.2, 0.152, -48, 215.8, 0.165, -6, 'paint', { col: '#ff9a3d', solid: false });
   // Farbmarken: Schalter auf Bahn A öffnen orange Türen (Bahn B) und umgekehrt
   for (const b of [S.bW0, S.bW1, S.bW2]) addBox(b.pos.x - 1.2, b.pos.y, b.pos.z - 1.2, b.pos.x + 1.2, b.pos.y + 0.02, b.pos.z + 1.2, 'glow', { col: '#ff9a3d', solid: false });
   for (const b of [S.bE1, S.bE2, S.bE3]) addBox(b.pos.x - 1.2, b.pos.y, b.pos.z - 1.2, b.pos.x + 1.2, b.pos.y + 0.02, b.pos.z + 1.2, 'glow', { col: '#43e6ff', solid: false });

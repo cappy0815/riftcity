@@ -546,7 +546,7 @@ buildDetails();
 buildSecrets();
 buildScooters();
 buildDuoLab();
-buildStreetSigns();
+buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
