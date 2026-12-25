@@ -139,7 +139,7 @@ function wheelGeo(R, style) {
 }
 
 // ---------- Karosserie ----------
-function carGeometry(kind, paint, plate = 0) {
+function carGeometry(kind, paint, plate = 0, lod = 0) {
   const S = VEH[kind] || VEH.sedan, { L, W, R } = S, Ra = R + 0.075;
   const out = { carPaint: newBuf(), carGlass: newBuf(), carChrome: newBuf(), carRubber: newBuf(), carTrim: newBuf(), carLight: newBuf(), carTail: newBuf(), carPlate: newBuf() };
   const add = (k, geo, mtx, col) => mergeInto(out[k], geo, mtx, col);
@@ -153,7 +153,7 @@ function carGeometry(kind, paint, plate = 0) {
     return w;
   };
   // Stationen: dicht an den Enden
-  const xs = []; const NI = 48;
+  const xs = []; const NI = lod ? 16 : 48;   // lod: vereinfachte Karosserie für weit entfernte Autos
   for (let i = 0; i <= NI; i++) xs.push(-Math.cos(i / NI * Math.PI) * L);
   for (const d of S.doors) { xs.push(d - 0.006, d + 0.006); }            // Türfugen als eigene schmale Streifen
   for (const w of S.wx) for (const o of [-Ra, Ra]) xs.push(w + o);          // Radlauf-Kanten sauber
@@ -260,6 +260,11 @@ function carGeometry(kind, paint, plate = 0) {
     add('carTail', roundedBoxGeo(0.04, th, tw, 0.015, 1), M4(tx + 0.01, tailY, tz, yaw), null);
     add('carLight', new THREE.BoxGeometry(0.02, th * 0.3, tw * 0.25), M4(tx - 0.008, tailY - th * 0.2, tz - sz * tw * 0.25, yaw), null);   // Rückfahrlicht
   }
+  if (!S.lamps) {   // Positionen für Brems- und Blinklicht-Leuchten (Verkehr)
+    const tz = W * (S.tail === 'tall' ? 0.9 : 0.68), tw = S.tail === 'tall' ? 0.1 : 0.4, th = S.tail === 'tall' ? 0.45 : 0.1;
+    const fz = W * 0.72, fy = bottom(L - 0.2) + 0.12;
+    S.lamps = { rear: [rearX(tz) - 0.035, tailY, tz, tw, th], front: [frontX(fz) + 0.03, fy, fz] };
+  }
   if (S.tail === 'bar') { add('carTail', new THREE.BoxGeometry(0.03, 0.035, W * 1.25), M4(-L + 0.0, tailY + 0.02, 0), null); }
   plateQ(-L - 0.012 + (S.bed ? 0.06 : 0), bottom(-L + 0.1) + 0.2, -1);
   add('carTrim', roundedBoxGeo(0.06, 0.1, W * 1.6, 0.03, 1), M4(-L + 0.03, bottom(-L + 0.12) + 0.06, 0), dark);
@@ -296,6 +301,7 @@ function carGeometry(kind, paint, plate = 0) {
     add('carLight', roundedBoxGeo(0.24, 0.13, 0.58, 0.03, 1), M4(tx, top(tx) + 0.1, 0), null);
     for (const sz of [-1, 1]) add('carTrim', new THREE.BoxGeometry(1.6, 0.06, 0.005), M4(-0.3, beltY(-0.3) - 0.2, sz * (halfW(-0.3) + 0.003)), '#111');
   }
+  if (lod) return out;
   // ---- Innenraum (durch die Scheiben zu ahnen)
   const ix = (S.ws[0] + S.ws[1]) / 2;
   add('carTrim', new THREE.BoxGeometry(0.4, 0.12, W * 1.6), M4(S.ws[0] - 0.25, beltY(S.ws[0]) - 0.02, 0), '#17181b');
@@ -307,9 +313,9 @@ function carGeometry(kind, paint, plate = 0) {
 function caliperAt(add, R, x, sz, W) { add('carTrim', roundedBoxGeo(0.15, 0.1, 0.05, 0.02, 1), M4(x + 0.12, R + 0.04, sz * (W - 0.26)), '#b3261e'); }
 
 const carGeoCache = new Map();
-function carParts(kind, col, plate = 0) {
-  const k = kind + col + plate;
-  if (!carGeoCache.has(k)) { const o = carGeometry(kind, col, plate), r = {}; for (const [m, B] of Object.entries(o)) if (B.n) r[m] = bufToGeo(B); carGeoCache.set(k, r); }
+function carParts(kind, col, plate = 0, lod = 0) {
+  const k = kind + col + plate + (lod ? 'L' : '');
+  if (!carGeoCache.has(k)) { const o = carGeometry(kind, col, plate, lod), r = {}; for (const [m, B] of Object.entries(o)) if (B.n) r[m] = bufToGeo(B); carGeoCache.set(k, r); }
   return carGeoCache.get(k);
 }
 function wheelParts(kind) {
@@ -357,64 +363,113 @@ function parkedCar(x, z, ry, kind, col, y = 0.0) {
 }
 
 // ===================================================================
-// Verkehr: Autos fahren um Häuserblöcke (immer rechts abbiegen) und
-// längere Runden geradeaus über Kreuzungen; Ampeln, Abstand, Fußgänger.
+// Verkehr: Fahrspurnetz auf dem Straßenraster. Jedes Auto wählt an jeder
+// Kreuzung geradeaus, rechts oder links. Ampeln mit Versatz (Grüne Welle),
+// Linksabbieger warten in der Kreuzung auf den Gegenverkehr, niemand fährt in
+// eine volle Kreuzung, Rechtsabbiegen bei Rot nach dem Anhalten.
+// Abstand halten nach dem „Intelligent Driver Model“ (sanftes Anfahren/Bremsen).
 // ===================================================================
 const traffic = [];
-const LANE = 2.6;
-// Pfad aus Eckpunkten (Rechteck im Uhrzeigersinn in der Kartenansicht → nur Rechtskurven)
-function loopPath(xa, za, xb, zb, rad = 5.5) {
-  const x0 = xa + LANE, x1 = xb - LANE, z0 = za + LANE, z1 = zb - LANE;
-  const C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], pts = [];
-  for (let k = 0; k < 4; k++) {
-    const [ax, az] = C[k], [bx, bz] = C[(k + 1) % 4], [cx2, cz2] = C[(k + 2) % 4];
-    const dx = Math.sign(bx - ax), dz = Math.sign(bz - az), len = Math.abs(bx - ax) + Math.abs(bz - az);
-    for (let t = rad; t <= len - rad; t += 1.5) pts.push([ax + dx * t, az + dz * t]);
-    const nx = Math.sign(cx2 - bx), nz = Math.sign(cz2 - bz);
-    for (let a = 0.1; a < 1; a += 0.15) { const p0 = [bx - dx * rad, bz - dz * rad], p2 = [bx + nx * rad, bz + nz * rad]; pts.push([(1 - a) ** 2 * p0[0] + 2 * (1 - a) * a * bx + a * a * p2[0], (1 - a) ** 2 * p0[1] + 2 * (1 - a) * a * bz + a * a * p2[1]]); }
+const trnd = mulberry32(4711), tpick = arr => arr[Math.floor(trnd() * arr.length)];   // eigener Zufall: Stadtaufbau bleibt gleich
+const LANE = 1.75, XH = 8.6;   // Spurmitte neben der Mittellinie (außen ist Platz zum Parken); Spurende = Haltelinie vor der Kreuzungsmitte
+const TD = [[1, 0], [0, 1], [-1, 0], [0, -1]];   // Fahrtrichtungen: 0 Ost, 1 Süd, 2 West, 3 Nord
+const NR = ROADS.length, NODE = (i, j) => i * NR + j;
+const laneOff = d => [TD[(d + 1) % 4][0] * LANE, TD[(d + 1) % 4][1] * LANE];   // Rechtsverkehr: Spur rechts der Mitte
+function polySeg(pts) { const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; }
+function segAt(seg, s, out) {
+  s = Math.max(0, Math.min(seg.L - 1e-4, s));
+  let lo = 0, hi = seg.cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (seg.cum[m] <= s) lo = m; else hi = m; }
+  const a = seg.pts[lo], b = seg.pts[lo + 1], t = (s - seg.cum[lo]) / ((seg.cum[lo + 1] - seg.cum[lo]) || 1);
+  out[0] = a[0] + (b[0] - a[0]) * t; out[1] = a[1] + (b[1] - a[1]) * t; out[2] = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+  return out;
+}
+const LANES = [], CONNS = [], LANE_OUT = {}, CONN_IN = {}, LANE_IN = {}, CONN_AT = {};   // LANE_OUT[node_d]: Spur, die den Knoten in Richtung d verlässt; CONN_IN[node_d]: Abbiegewege für Ankunft in Richtung d
+function buildLaneNet() {
+  const inR = (i, j) => i >= 0 && j >= 0 && i < NR && j < NR;
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NR; j++) for (let d = 0; d < 4; d++) {
+    const ni = i + TD[d][0], nj = j + TD[d][1]; if (!inR(ni, nj)) continue;
+    const [ox, oz] = laneOff(d), D = TD[d];
+    const ln = Object.assign(polySeg([[ROADS[i] + D[0] * XH + ox, ROADS[j] + D[1] * XH + oz], [ROADS[ni] - D[0] * XH + ox, ROADS[nj] - D[1] * XH + oz]]),
+      { id: LANES.length, from: NODE(i, j), to: NODE(ni, nj), ti: ni, tj: nj, d, cars: [] });
+    LANES.push(ln); LANE_OUT[NODE(i, j) + '_' + d] = ln;
   }
-  const len = [0]; for (let i = 1; i <= pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i % pts.length][0] - pts[i - 1][0], pts[i % pts.length][1] - pts[i - 1][1]));
-  const path = { pts, len, L: len[pts.length], stops: [] };
-  // Haltelinien vor Kreuzungen, die geradeaus überquert werden (Achse 'x' = Ost-West, 'z' = Nord-Süd)
-  const sOf = (x, z) => { let best = 0, bd = 1e9; for (let i = 0; i < pts.length; i++) { const d = (pts[i][0] - x) ** 2 + (pts[i][1] - z) ** 2; if (d < bd) { bd = d; best = len[i]; } } return best; };
-  for (const X of ROADS) if (X > xa + 1 && X < xb - 1) { path.stops.push({ s: sOf(X - 10, z0), ax: 'x', X, Z: za }); path.stops.push({ s: sOf(X + 10, z1), ax: 'x', X, Z: zb }); }
-  for (const Z of ROADS) if (Z > za + 1 && Z < zb - 1) { path.stops.push({ s: sOf(x1, Z - 10), ax: 'z', X: xb, Z }); path.stops.push({ s: sOf(x0, Z + 10), ax: 'z', X: xa, Z }); }
-  path.stops.sort((a, b) => a.s - b.s);
-  return path;
+  const bez = (P0, P1, P2, out) => { for (let k = 1; k < 10; k++) { const t = k / 10, u = 1 - t; out.push([u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0], u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1]]); } };
+  for (const ln of LANES) {
+    const d = ln.d, key = ln.to + '_' + d; if (CONN_IN[key]) continue;
+    const X = ROADS[ln.ti], Z = ROADS[ln.tj], list = CONN_IN[key] = [];
+    for (const [d2, kind] of [[d, 's'], [(d + 1) % 4, 'r'], [(d + 3) % 4, 'l']]) {
+      const out = LANE_OUT[ln.to + '_' + d2]; if (!out) continue;
+      const o1 = laneOff(d), o2 = laneOff(d2), D = TD[d], D2 = TD[d2];
+      const S0 = [X - D[0] * XH + o1[0], Z - D[1] * XH + o1[1]], E = [X + D2[0] * XH + o2[0], Z + D2[1] * XH + o2[1]], pts = [S0];
+      if (kind !== 's') {
+        const P1 = [X + o1[0] + o2[0], Z + o1[1] + o2[1]], R = kind === 'r' ? 5.5 : 7.6;
+        const B0 = [P1[0] - D[0] * R, P1[1] - D[1] * R], B2 = [P1[0] + D2[0] * R, P1[1] + D2[1] * R];
+        pts.push(B0); bez(B0, P1, B2, pts); pts.push(B2);
+      }
+      pts.push(E);
+      const C = Object.assign(polySeg(pts), { id: CONNS.length, node: ln.to, ti: ln.ti, tj: ln.tj, d, d2, kind, outLane: out, cars: [], vmax: kind === 's' ? 14 : kind === 'r' ? 4.8 : 6.6 });
+      C.waitS = kind === 'l' ? (XH - 5.85) + (C.L - 2 * (XH - 5.85)) * 0.25 : 0;   // Warteplatz der Linksabbieger in der Kreuzung
+      list.push(C); CONNS.push(C);
+    }
+  }
+  for (const ln of LANES) { ln.next = CONN_IN[ln.to + '_' + ln.d] || []; LANE_IN[ln.to + '_' + ln.d] = ln; }
+  for (const C of CONNS) (CONN_AT[C.node] = CONN_AT[C.node] || []).push(C);
 }
-function samplePath(path, s) {
-  s = ((s % path.L) + path.L) % path.L;
-  let lo = 0, hi = path.len.length - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path.len[m] <= s) lo = m; else hi = m; }
-  const a = path.pts[lo % path.pts.length], b = path.pts[(lo + 1) % path.pts.length], t = (s - path.len[lo]) / (path.len[lo + 1] - path.len[lo] || 1);
-  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), Math.atan2(-(b[1] - a[1]), b[0] - a[0])];
+// Ampeln: jede Kreuzung mit eigenem Versatz, so entstehen Grüne Wellen nach Osten und Süden
+const LIGHT_CYCLE = 40;
+const CORNER = (i, j) => (i === 0 || i === NR - 1) && (j === 0 || j === NR - 1);
+// Kreuzungsart: Ampel an allen Kreuzungen in der Stadt; an den Einmündungen in die Ringstraße am Rand hat der Ring
+// Vorfahrt (gelbes Blinklicht), die einmündende Straße hält an (rotes Blinklicht). Ecken ohne Querverkehr: frei.
+const ROAD_CLASS = k => (k === 2 || k === 3 ? 2 : k === 0 || k === NR - 1 ? 1 : 0);   // 2 Hauptstraße, 1 Ring, 0 Nebenstraße
+function nodeCtrl(i, j) {
+  if (CORNER(i, j)) return 'free';
+  const ci = ROAD_CLASS(i), cj = ROAD_CLASS(j);   // Straße x = ROADS[i] fährt Nord-Süd (Achse z), Straße z = ROADS[j] Ost-West (Achse x)
+  if (ci === 1) return 'z';   // Einmündung in die Ringstraße: Ring hat Vorfahrt
+  if (cj === 1) return 'x';
+  return 'sig';
 }
-// Ampelphase aus gemeinsamer Zeit: Ost-West grün, alle rot, Nord-Süd grün, alle rot
-const LIGHT_CYCLE = 30;
-function lightState(ax, T) {
-  const t = ((T % LIGHT_CYCLE) + LIGHT_CYCLE) % LIGHT_CYCLE;
-  if (ax === 'x') return t < 12 ? 'g' : t < 14.5 ? 'y' : 'r';
-  return t >= 15 && t < 27 ? 'g' : t >= 27 && t < 29.5 ? 'y' : 'r';
+const NODE_CTRL = []; for (let i = 0; i < NR; i++) for (let j = 0; j < NR; j++) NODE_CTRL[NODE(i, j)] = nodeCtrl(i, j);
+const nodeOffset = (i, j) => ((i + j) * 5.2 + ((i * 7 + j * 3) % 4) * 0.6) % LIGHT_CYCLE;
+function lightState(ax, T, i = 0, j = 0) {
+  const t = (((T + nodeOffset(i, j)) % LIGHT_CYCLE) + LIGHT_CYCLE) % LIGHT_CYCLE;
+  const k = NODE_CTRL[NODE(i, j)];
+  if (k === 'free') return 'f';               // Eckknoten ohne Querverkehr
+  if (k !== 'sig') return ax === k ? 'f' : 'fr';   // Vorfahrt: gelb blinkend / Nebenstraße: rot blinkend, anhalten
+  if (ax === 'x') return t < 17 ? 'g' : t < 19.5 ? 'y' : 'r';
+  return t >= 20 && t < 37 ? 'g' : t >= 37 && t < 39.5 ? 'y' : 'r';
+}
+const axOf = d => (d % 2 === 0 ? 'x' : 'z');
+function chooseMove(ln) {
+  const opts = ln.next; if (!opts.length) return null;
+  let tot = 0; const w = opts.map(o => { const v = o.kind === 's' ? 0.62 : o.kind === 'r' ? 0.24 : 0.14; tot += v; return v; });
+  let r = trnd() * tot; for (let k = 0; k < opts.length; k++) { r -= w[k]; if (r <= 0) return opts[k]; }
+  return opts[opts.length - 1];
 }
 // Instanzierte Darstellung: je Fahrzeugtyp und Material ein InstancedMesh
 const TRAFFIC_GFX = {};
-function addTrafficCar(path, s0, kind) {
-  const col = pick(PAINTS), c = { color: new Color(kind === 'taxi' ? '#ffffff' : col), len: (VEH[kind] || VEH.sedan).L, path, s: s0, v: 6 + rnd() * 4, vmax: 10.5 + rnd() * 3, kind, col, yaw: 0, steer: 0, spin: 0, honk: 0, wait: 0, x: 0, z: 0,
+function addTrafficCar(ln, s0, kind) {
+  const col = tpick(PAINTS), S = VEH[kind] || VEH.sedan;
+  const c = { id: traffic.length, color: new Color(kind === 'taxi' ? '#ffffff' : col), len: S.L, wid: S.W, kind, col, lane: ln, conn: null, next: null, s: s0,
+    v: 5 + trnd() * 4, vmax: 11.5 + trnd() * 3.8, acc: 2.0 + trnd() * 1.2, hw: 0.85 + trnd() * 0.55, yaw: 0, steer: 0, spin: 0, honk: 0, wait: 0, stopT: 0, redStop: 0, ghost: 0, connT: 0, brake: 0, blink: 0, a: 0, x: 0, z: 0,
     mesh: { position: new Vector3(), visible: true }, box: { min: new Vector3(), max: new Vector3(), solid: true, dyn: true, tag: 'car' }, speed: 0 };
+  c.next = chooseMove(ln); placeOnPath(c);
   traffic.push(c); return c;
 }
+const _sp = [0, 0, 0];
+function placeOnPath(c) { segAt(c.conn || c.lane, c.s, _sp); c.x = _sp[0]; c.z = _sp[1]; c.yaw = _sp[2]; }
 function buildTraffic() {
-  const R = ROADS;   // [-140, -84, -28, 28, 84, 140]
-  // Runden um einzelne Blöcke
-  for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < R.length - 1; j++) {
-    const p = loopPath(R[i], R[j], R[i + 1], R[j + 1]);
-    const n = 3 + (rnd() < 0.45 ? 1 : 0);
-    for (let k = 0; k < n; k++) addTrafficCar(p, p.L * (k + rnd() * 0.4) / n, pick(CAR_KINDS));
-  }
-  // längere Runden (fahren geradeaus über Kreuzungen)
-  for (const [a, b, c, d, n] of [[0, 1, 3, 2, 4], [2, 3, 5, 4, 4], [1, 3, 4, 5, 4], [0, 0, 2, 5, 5], [3, 0, 5, 2, 4], [0, 4, 5, 5, 6], [0, 0, 5, 1, 6]]) {
-    const p = loopPath(R[a], R[b], R[c], R[d]);
-    for (let k = 0; k < n * 2; k++) addTrafficCar(p, p.L * (k + rnd() * 0.3) / (n * 2), pick(CAR_KINDS));
+  buildLaneNet();
+  // gleichmäßig auf alle Spuren verteilen, mit Lücken
+  const N = 135, order = LANES.map((l, k) => k).sort(() => trnd() - 0.5);
+  let n = 0;
+  for (let round = 0; n < N && round < 4; round++) for (const k of order) {
+    if (n >= N) break;
+    const ln = LANES[k], used = traffic.filter(c => c.lane === ln).map(c => c.s);
+    for (let tries = 0; tries < 4; tries++) {
+      const s = 4 + trnd() * (ln.L - 8);
+      if (used.every(u => Math.abs(u - s) > 9)) { addTrafficCar(ln, s, tpick(CAR_KINDS)); n++; break; }
+    }
   }
   // Grafik: je Typ die Anzahl Autos und Räder
   const byKind = {};
@@ -426,48 +481,154 @@ function buildTraffic() {
       if (m === 'carPaint') { G.paint = im; G.lastCol = []; cars.forEach((c, i) => im.setColorAt(i, c.color)); }
       scene.add(im); G.body.push(im);
     }
+    G.bodyLo = [];
+    for (const [m, geo] of Object.entries(carParts(kind, '#ffffff', 0, 1))) {
+      const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length); im.receiveShadow = true; im.frustumCulled = false;
+      if (m === 'carPaint') { G.paintLo = im; G.lastColLo = []; cars.forEach((c, i) => im.setColorAt(i, c.color)); }
+      scene.add(im); G.bodyLo.push(im);
+    }
     for (const [m, geo] of Object.entries(wheelParts(kind))) { const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length * 4); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); G.wheels.push(im); }
     G.wheelsLo = [];
     for (const [m, geo] of Object.entries(wheelPartsLo(kind))) { const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length * 4); im.frustumCulled = false; scene.add(im); G.wheelsLo.push(im); }
+    // örtliche Lage der Leuchten: 0/1 Bremslicht, 2/3 Blinker hinten, 4/5 Blinker vorn (z > 0 = rechte Seite)
+    const S = VEH[kind] || VEH.sedan; if (!S.lamps) carGeometry(kind, '#ffffff');
+    const [rx, ry, rz, rw, rh] = S.lamps.rear, [fx, fy, fz] = S.lamps.front;
+    G.lampM = [];
+    for (const sz of [-1, 1]) G.lampM.push(M4(rx, ry, sz * rz, -Math.PI / 2, Math.max(0.32, rw * 1.5), Math.max(0.22, rh * 2.6), 1));
+    for (const sz of [-1, 1]) G.lampM.push(M4(rx - 0.01, ry - 0.02, sz * (rz + rw * 0.35), -Math.PI / 2, 0.26, 0.2, 1));
+    for (const sz of [-1, 1]) G.lampM.push(M4(fx, fy, sz * fz, Math.PI / 2, 0.26, 0.18, 1));
+  }
+  const glow = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.75)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { repeat: false });
+  lampFX = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), traffic.length * 6);
+  lampFX.frustumCulled = false; lampFX.count = 0; lampFX.renderOrder = 2;
+  for (let i = 0; i < traffic.length * 6; i++) lampFX.setColorAt(i, new Color(0, 0, 0));
+  scene.add(lampFX);
+}
+let lampFX = null;
+// Parkende Autos am Straßenrand (zwischen den Kreuzungen); gezeichnet werden nur die in der Nähe
+const PARKED = [], PARK_GFX = {};
+function buildParking() {
+  const avoid = [...Object.values(AREA).filter(v => v && v.isVector3), ...RUN_RINGS, ...TAPES, ...stations.map(s => s.pos),
+    ...MISSIONS.flatMap(m => [m.start, m.cp && m.cp.pos, m.goal]).filter(Boolean), ...crates.map(c => c.spawn), ...buttons.map(b => b.pos), ...doors.map(d => d.cmin)];   // Wege der Aufgaben frei lassen
+  const blocked = (x0, z0, x1, z1) => {
+    for (let gx = Math.floor(x0 / GCELL); gx <= Math.floor(x1 / GCELL); gx++) for (let gz = Math.floor(z0 / GCELL); gz <= Math.floor(z1 / GCELL); gz++) {
+      const l = GRID.get(gkey(gx, gz)); if (l) for (const b of l) if (b.max.y > 0.2 && b.min.y < 2.5 && b.max.x > x0 && b.min.x < x1 && b.max.z > z0 && b.min.z < z1) return true;
+    }
+    return false;
+  };
+  const OFF = 3.95;
+  for (let a = 0; a < NR; a++) for (let k = 0; k < NR - 1; k++) for (const vert of [true, false]) for (const side of [-1, 1]) {
+    const u = ROADS[a], t0 = ROADS[k], t1 = ROADS[k + 1];
+    for (let t = t0 + 15.5; t <= t1 - 15.5; t += 6.3) {
+      if (trnd() > 0.34) continue;
+      const kind = tpick(['sedan', 'sedan', 'hatch', 'hatch', 'suv', 'suv', 'sport', 'muscle', 'pickup', 'van', 'sedan', 'hatch']), S = VEH[kind];
+      const x = vert ? u + side * OFF : t + (trnd() - 0.5) * 0.6, z = vert ? t + (trnd() - 0.5) * 0.6 : u + side * OFF;
+      const yaw = vert ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : (side > 0 ? 0 : Math.PI);   // in Fahrtrichtung der nahen Spur
+      const hx = vert ? S.W : S.L, hz = vert ? S.L : S.W;
+      if (blocked(x - hx - 0.3, z - hz - 0.3, x + hx + 0.3, z + hz + 0.3)) continue;
+      if (avoid.some(v => (v.x - x) ** 2 + (v.z - z) ** 2 < 12 * 12)) continue;
+      const c = { x, z, yaw, kind, color: new Color(tpick(PAINTS)), spin: trnd() * 6 };
+      addBox(x - hx, 0, z - hz, x + hx, prof(S.top, 0) + 0.1, z + hz, null, { visible: false, tag: 'car' });
+      PARKED.push(c);
+    }
+  }
+  const byKind = {};
+  for (const c of PARKED) (byKind[c.kind] = byKind[c.kind] || []).push(c);
+  for (const [kind, cars] of Object.entries(byKind)) {
+    const G = PARK_GFX[kind] = { cars, body: [], wheels: [] };
+    for (const lod of [0, 1]) for (const [m, geo] of Object.entries(carParts(kind, '#ffffff', 0, lod))) {
+      const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length); im.castShadow = m === 'carPaint' && !lod; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
+      if (m === 'carPaint') G[lod ? 'paintLo' : 'paint'] = im;
+      scene.add(im); (lod ? (G.bodyLo = G.bodyLo || []) : G.body).push(im);
+    }
+    for (const [m, geo] of Object.entries(wheelPartsLo(kind))) { const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length * 4); im.frustumCulled = false; im.count = 0; scene.add(im); G.wheels.push(im); }
   }
 }
+let parkAt = null;
+function drawParking() {
+  const cx = camera.position.x, cz = camera.position.z;
+  if (parkAt && (parkAt.x - cx) ** 2 + (parkAt.z - cz) ** 2 < 36) return;   // erst neu sortieren, wenn man sich bewegt hat
+  parkAt = { x: cx, z: cz };
+  for (const [kind, G] of Object.entries(PARK_GFX)) {
+    const spots = wheelSpots(kind); let n = 0, nl = 0, nw = 0;
+    for (const c of G.cars) {
+      const d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2; if (d2 > 110 * 110) continue;
+      _cq.setFromAxisAngle(_up3, c.yaw); _cm.compose(_cv.set(c.x, 0, c.z), _cq, _wone);
+      if (d2 < 45 * 45) { for (const im of G.body) im.setMatrixAt(n, _cm); if (G.paint) G.paint.setColorAt(n, c.color); n++; }
+      else { for (const im of G.bodyLo) im.setMatrixAt(nl, _cm); if (G.paintLo) G.paintLo.setColorAt(nl, c.color); nl++; }
+      spots.forEach((sp, k) => { wheelMatrix(_wmat, _cm, kind, sp, c.spin, 0); for (const im of G.wheels) im.setMatrixAt(nw * 4 + k, _wmat); });
+      nw++;
+    }
+    for (const im of G.body) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.bodyLo) { im.count = nl; im.instanceMatrix.needsUpdate = true; }
+    for (const p of [G.paint, G.paintLo]) if (p && p.instanceColor) p.instanceColor.needsUpdate = true;
+    for (const im of G.wheels) { im.count = nw * 4; im.instanceMatrix.needsUpdate = true; }
+  }
+}
+const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Color('#ff2a1c').multiplyScalar(0.35), LAMP_BLINK = new Color('#ffa20a').multiplyScalar(2.6), LAMP_OFF = new Color(0, 0, 0);
 const _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
 function drawTraffic() {
+  drawParking();
   _tpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _tfrus.setFromProjectionMatrix(_tpm);
   const cx = camera.position.x, cz = camera.position.z;
+  let nl = 0;
   for (const [kind, G] of Object.entries(TRAFFIC_GFX)) {
-    const spots = wheelSpots(kind); let n = 0, nn = 0, nf = 0;
+    const spots = wheelSpots(kind); let n = 0, nn = 0, nf = 0, nlo = 0;
     for (const c of G.cars) {
       const d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
       c.mesh.visible = d2 < 260 * 260;
       if (d2 > 220 * 220 || (d2 > 80 * 80 && !_tfrus.intersectsSphere(_tsph.set(_cv.set(c.x, 1, c.z), 3.6)))) continue;
       _cq.setFromAxisAngle(_up3, c.yaw); _cm.compose(_cv.set(c.x, 0, c.z), _cq, _wone);
-      for (const im of G.body) im.setMatrixAt(n, _cm);
-      if (G.paint && G.lastCol[n] !== c) { G.paint.setColorAt(n, c.color); G.lastCol[n] = c; G.paint.instanceColor.needsUpdate = true; }
+      if (d2 < 48 * 48) {
+        for (const im of G.body) im.setMatrixAt(n, _cm);
+        if (G.paint && G.lastCol[n] !== c) { G.paint.setColorAt(n, c.color); G.lastCol[n] = c; G.paint.instanceColor.needsUpdate = true; }
+        n++;
+      } else {
+        for (const im of G.bodyLo) im.setMatrixAt(nlo, _cm);
+        if (G.paintLo && G.lastColLo[nlo] !== c) { G.paintLo.setColorAt(nlo, c.color); G.lastColLo[nlo] = c; G.paintLo.instanceColor.needsUpdate = true; }
+        nlo++;
+      }
+      if (lampFX && d2 < 130 * 130) {   // Bremslicht, Blinker
+        const on = c.blink && (performance.now() % 760) < 380;
+        for (let k = 0; k < 6; k++) {
+          const side = k % 2 === 0 ? -1 : 1, col = k < 2 ? (c.brake ? LAMP_BRAKE : HOME.night ? LAMP_TAIL : LAMP_OFF) : (on && side === c.blink ? LAMP_BLINK : LAMP_OFF);
+          if (col === LAMP_OFF && k >= 2) continue;
+          if (col === LAMP_OFF) continue;
+          _wmat.multiplyMatrices(_cm, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
+        }
+      }
       const near = d2 < 55 * 55, W = near ? G.wheels : G.wheelsLo, base = near ? nn++ : nf++;
       spots.forEach((sp, k) => { wheelMatrix(_wmat, _cm, kind, sp, c.spin, c.steer); for (const im of W) im.setMatrixAt(base * 4 + k, _wmat); });
-      n++;
     }
     for (const im of G.body) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.bodyLo) { im.count = nlo; im.instanceMatrix.needsUpdate = true; }
     for (const im of G.wheels) { im.count = nn * 4; im.instanceMatrix.needsUpdate = true; }
     for (const im of G.wheelsLo) { im.count = nf * 4; im.instanceMatrix.needsUpdate = true; }
   }
+  if (lampFX) { lampFX.count = nl; lampFX.instanceMatrix.needsUpdate = true; if (lampFX.instanceColor) lampFX.instanceColor.needsUpdate = true; }
 }
 const _up3 = new Vector3(0, 1, 0);
 
 // Ampeln: Leuchten als Instanzen, Farbe nach Phase
 const SIGNALS = [];   // { m: Matrix4, k: 0 rot / 1 gelb / 2 grün, ax }
-let signalMesh = null, signalPhase = '';
+let signalMesh = null;
 const SIG_ON = [new Color('#ff2a20').multiplyScalar(2.2), new Color('#ffae18').multiplyScalar(2.2), new Color('#2dff6c').multiplyScalar(2.2)], SIG_OFF = [new Color('#3a0c0c'), new Color('#3a2a08'), new Color('#0b3318')];
 function buildSignals() {
   if (!SIGNALS.length) return;
+  const near = v => { let k = 0; for (let i = 1; i < ROADS.length; i++) if (Math.abs(ROADS[i] - v) < Math.abs(ROADS[k] - v)) k = i; return k; };
+  for (const l of SIGNALS) { const e = l.m.elements; l.i = near(e[12]); l.j = near(e[14]); }
   signalMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 14), new THREE.MeshBasicMaterial({ toneMapped: false }), SIGNALS.length);
-  SIGNALS.forEach((l, i) => { signalMesh.setMatrixAt(i, l.m); signalMesh.setColorAt(i, SIG_OFF[l.k]); });
+  SIGNALS.forEach((l, i) => { signalMesh.setMatrixAt(i, l.m); signalMesh.setColorAt(i, SIG_OFF[l.k]); l.on = -1; });
   signalMesh.frustumCulled = false; scene.add(signalMesh);
 }
+let signalT = 0;
 function updateSignals(T) {
-  if (!signalMesh) return;
-  const ph = lightState('x', T) + lightState('z', T); if (ph === signalPhase) return; signalPhase = ph;
-  SIGNALS.forEach((l, i) => { const s = lightState(l.ax, T), on = (s === 'r' && l.k === 0) || (s === 'y' && l.k === 1) || (s === 'g' && l.k === 2); signalMesh.setColorAt(i, on ? SIG_ON[l.k] : SIG_OFF[l.k]); });
-  signalMesh.instanceColor.needsUpdate = true;
+  if (!signalMesh || Math.abs(T - signalT) < 0.15) return; signalT = T;
+  let ch = false;
+  SIGNALS.forEach((l, i) => {
+    const s = lightState(l.ax, T, l.i, l.j), on = (s === 'r' && l.k === 0) || (s === 'y' && l.k === 1) || (s === 'g' && l.k === 2) || (s === 'f' && l.k === 1 && T % 1.2 < 0.6) || (s === 'fr' && l.k === 0 && T % 1.2 < 0.6) ? 1 : 0;
+    if (on !== l.on) { l.on = on; signalMesh.setColorAt(i, on ? SIG_ON[l.k] : SIG_OFF[l.k]); ch = true; }
+  });
+  if (ch) signalMesh.instanceColor.needsUpdate = true;
 }
+

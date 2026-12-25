@@ -74,6 +74,30 @@ function ringAt(cx, cz, s) {
   const P = [[cx + t, cz - R, 0], [cx + R, cz + t, Math.PI / 2], [cx - t, cz + R, Math.PI], [cx - R, cz - t, -Math.PI / 2]][side];
   return P;
 }
+// Blöcke mit freiem Gehweg rundum (dort laufen Passanten)
+function TOUR_BLOCKS() { const m = new Map(); for (const [x, z] of NPC_SPOTS.rings) m.set(x + ',' + z, [x, z]); return [...m.values()]; }
+const _tourSet = new Set();
+const RING_R = 20.4, CORNER_S = { '-1,-1': 0, '1,-1': 2 * RING_R, '1,1': 4 * RING_R, '-1,1': 6 * RING_R };
+const CORNER_OF = [[-1, -1], [1, -1], [1, 1], [-1, 1]];   // Ecke bei s = k · 2R
+// Weg über die Straße von Ecke (sx, sz) des Blocks (cx, cz) zum Nachbarn in x- oder z-Richtung
+function crossingPlan(cx, cz, sx, sz, alongX) {
+  if (!_tourSet.size) for (const [x, z] of TOUR_BLOCKS()) _tourSet.add(x + ',' + z);
+  const nx = alongX ? cx + sx * 56 : cx, nz = alongX ? cz : cz + sz * 56;
+  if (!_tourSet.has(nx + ',' + nz)) return null;
+  const R = RING_R, pts = alongX
+    ? [[cx + sx * R, cz + sz * R], [cx + sx * 22.6, cz + sz * 21.7], [cx + sx * 33.4, cz + sz * 21.7], [cx + sx * (56 - R), cz + sz * R]]
+    : [[cx + sx * R, cz + sz * R], [cx + sx * 21.7, cz + sz * 22.6], [cx + sx * 21.7, cz + sz * 33.4], [cx + sx * R, cz + sz * (56 - R)]];
+  const i = ROADS.indexOf(alongX ? cx + sx * 28 : cx + sx * 28), j = ROADS.indexOf(alongX ? cz + sz * 28 : cz + sz * 28);
+  const mid = [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2];
+  return { pts, k: 0, i, j, ax: alongX ? 'z' : 'x', mid, to: [nx, nz], corner: alongX ? [-sx, sz] : [sx, -sz], waitT: 0 };
+}
+// Darf man jetzt rüber? Ampel: Autos auf der Straße haben noch mindestens 7 s Rot. Sonst: kein Auto in der Nähe.
+function pedMayCross(cr) {
+  const T = sharedTime(), ctl = NODE_CTRL[NODE(cr.i, cr.j)];
+  if (ctl === 'sig') return lightState(cr.ax, T, cr.i, cr.j) === 'r' && lightState(cr.ax, T + 7, cr.i, cr.j) === 'r';
+  for (const c of traffic) { const d2 = (c.x - cr.mid[0]) ** 2 + (c.z - cr.mid[1]) ** 2; if (d2 < 16 * 16 && (c.v > 0.5 || d2 < 7 * 7)) return false; }
+  return true;
+}
 let npcSeed = 1;
 function spawnNPC(model, opts) {
   const g = new THREE.Group(), holder = new THREE.Group(); g.add(holder); scene.add(g);
@@ -100,6 +124,22 @@ function initNPCs() {
     spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
   }
   for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  // Stadtbummler: laufen um ihren Block und gehen an den Ecken über den Zebrastreifen zum Nachbarblock (bei Fußgängergrün)
+  const blocks = TOUR_BLOCKS();
+  for (let i = 0; i < 24; i++) {
+    const [cx, cz] = blocks[(i * 5 + 2) % blocks.length];
+    spawnNPC(pickNpcModel(k++), { ring: [cx, cz], tour: true, s: ((i * 47) % 163) + 3, dir: i % 3 ? 1 : -1, speed: 1.1 + ((i * 29) % 10) / 36 });
+  }
+  // kleine Gruppen am Bordstein, die sich unterhalten
+  let gi = 0;
+  for (const [cx, cz] of blocks) {
+    if (gi++ % 2) continue;
+    const side = (gi * 3) % 4, [ox, oz, ry] = [[0, -22.05, 0], [22.05, 0, -Math.PI / 2], [0, 22.05, Math.PI], [-22.05, 0, Math.PI / 2]][side];
+    const tx = ox ? 0 : 1, tz = ox ? 1 : 0, sp = 0.55;
+    const x = cx + ox, z = cz + oz;
+    spawnNPC(pickNpcModel(k++), { x: x - tx * sp, z: z - tz * sp, yaw: Math.atan2(tx, tz), anim: 'talk', home: Math.atan2(tx, tz) });
+    spawnNPC(pickNpcModel(k++), { x: x + tx * sp, z: z + tz * sp, yaw: Math.atan2(-tx, -tz), anim: 'listen', home: Math.atan2(-tx, -tz) });
+  }
   if (typeof buildSideProps === 'function') buildSideProps();
 }
 function npcSwitch(n, st, ts = 1, once = false) {
@@ -156,15 +196,32 @@ function updateNPCs(dt) {
   for (const n of npcs) {
     if (n.cool > 0) n.cool -= dt;
     const R = n.react; if (R) { R.t -= dt; if (R.t <= 0) n.react = null; }
-    // Fußgänger laufen weiter, auch wenn man sie gerade nicht sieht
-    if (n.ring) {
+    // Stadtbummler an der Straße: zum Bordstein, warten, rüber, auf dem Nachbarblock weiter
+    if (n.cross) {
+      const cr = n.cross, A = cr.pts[cr.k], B = cr.pts[cr.k + 1];
+      let go = true;
+      if (cr.k === 1 && !cr.go) { cr.waitT += dt; if (pedMayCross(cr)) cr.go = true; else { go = false; if (cr.waitT > 40) cr.go = true; } }
+      n.pause = go ? 0 : 0.5;
+      n.onRoad = cr.k === 1 && go;
+      if (go) {
+        const dx = B[0] - n.x, dz = B[1] - n.z, d = Math.hypot(dx, dz), v = n.speed * (cr.k === 1 ? 1.25 : 1) * dt;
+        if (d <= v) { n.x = B[0]; n.z = B[1]; cr.k++; if (cr.k >= cr.pts.length - 1) { n.ring = cr.to; n.s = CORNER_S[cr.corner.join(',')] + n.dir * 0.05; n.cross = null; n.onRoad = false; } }
+        else { n.x += dx / d * v; n.z += dz / d * v; npcFaceTo(n, B[0], B[1], dt, 6); }
+      } else npcFaceTo(n, B[0], B[1], dt, 3);
+    } else if (n.ring) {
       const [x0, z0] = ringAt(n.ring[0], n.ring[1], n.s);
       const fx = -Math.sin(n.yaw), fz = -Math.cos(n.yaw), dx = pb.x - x0, dz = pb.z - z0, ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
       const blocked = ahead > 0 && ahead < 1.6 && lat < 0.7 && Math.abs(pb.y - 1.05) < 1.5;
       if (blocked) { n.blockT += dt; if (n.blockT > 0.6 && n.cool <= 0) { npcSay(n, rr(LINES.block)); n.cool = 8; } if (n.blockT > 3) { n.dir *= -1; n.blockT = 0; } }
       else n.blockT = Math.max(0, n.blockT - dt);
       n.pause = blocked || (R && !R.walk) ? 0.5 : Math.max(0, n.pause - dt);
+      const sOld = n.s;
       if (!n.pause) n.s += n.dir * n.speed * dt;
+      if (n.tour && !n.pause && Math.floor(sOld / (2 * RING_R)) !== Math.floor(n.s / (2 * RING_R)) && Math.random() < 0.45) {   // an einer Ecke: über die Straße?
+        const ci = ((Math.round(n.s / (2 * RING_R)) % 4) + 4) % 4, [sx, sz] = CORNER_OF[ci];
+        const opts = [crossingPlan(n.ring[0], n.ring[1], sx, sz, true), crossingPlan(n.ring[0], n.ring[1], sx, sz, false)].filter(Boolean);
+        if (opts.length) { n.cross = opts[Math.floor(Math.random() * opts.length)]; n.s = Math.round(n.s / (2 * RING_R)) * 2 * RING_R; }
+      }
       const [x, z, a] = ringAt(n.ring[0], n.ring[1], n.s);
       n.x = x; n.z = z;
       if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt);
@@ -173,7 +230,7 @@ function updateNPCs(dt) {
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
     n.g.position.set(n.x, 0.15, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
-    n.g.visible = dist < 130;
+    n.g.visible = dist < (Q.npc || 120) || (!!n.giver && dist < 140);
     if (n.mark) { n.mark.visible = sideJobOpen(n.giver); n.mark.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.07; }
     if (n.bubble) {
       if (n.talkT > 0) n.talkT -= dt; else n.bubble.classList.remove('on');
@@ -186,7 +243,8 @@ function updateNPCs(dt) {
       if (phs > 3.2 && n.cool <= 0) { npcReact(n, { anim: 'look', line: rr(LINES.bump), look: _pt, t: 2.5, face: true }); n.cool = 5; if (n.ring) n.s -= n.dir * 0.4; }
     }
     // Animation wählen
-    let st = n.ring ? (n.pause ? 'look' : 'stroll') : n.baseAnim, ts = n.ring && !n.pause ? n.speed / 1.15 : 1, once = false;
+    const walking = n.ring || n.cross;
+    let st = walking ? (n.pause ? (n.cross ? 'idle' : 'look') : 'stroll') : n.baseAnim, ts = walking && !n.pause ? n.speed * (n.onRoad ? 1.25 : 1) / 1.15 : 1, once = false;
     if (R && R.anim && n.baseAnim !== 'sit') { st = R.anim; ts = 1; once = R.anim === 'wave' || R.anim === 'cheer'; }
     else if (n.talking && n.baseAnim !== 'sit') st = 'talk';
     npcSwitch(n, st, ts, once);
@@ -198,7 +256,7 @@ function updateNPCs(dt) {
     if (dist < 30 && n.lookW > 0.02) { n.P.root.updateMatrixWorld(true); headLook(n, look || _pt, n.lookW); }
     const sh = dist < 40; if (n.sh !== sh) { n.sh = sh; n.P.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
     // Schritte der Passanten
-    if (n.ring && !n.pause && dist < 11) { n.stepT -= dt * n.speed; if (n.stepT <= 0) { n.stepT = 0.62; sfx.step('stone', 0.16, _hd.set(n.x, 0.2, n.z)); } }
+    if ((n.ring || n.cross) && !n.pause && dist < 11) { n.stepT -= dt * n.speed; if (n.stepT <= 0) { n.stepT = 0.62; sfx.step('stone', 0.16, _hd.set(n.x, 0.2, n.z)); } }
     // Wer ist zum Ansprechen nah genug und im Blick?
     if (pd < 2.4 && player.dead <= 0 && Math.abs(pb.y - 1.05) < 1.2) {
       const f = fwdVec(player.yaw, 0), dot = (-px * f.x - pz * f.z) / (pd || 1);

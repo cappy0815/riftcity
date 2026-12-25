@@ -482,10 +482,10 @@ const GradeShader = {
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l), c, 1.1);                                           // Sättigung
-      c = (c - 0.5) * 1.05 + 0.5;                                         // Kontrast
-      c += vec3(0.028, 0.012, -0.02) * smoothstep(0.45, 1.0, l);          // warme Lichter
-      c += vec3(-0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.35, l));    // kühle Schatten
+      c = mix(vec3(l), c, 1.14);                                          // Sättigung
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);                          // Kontrast (S-Kurve, Lichter laufen weich aus)
+      c += vec3(0.03, 0.014, -0.022) * smoothstep(0.45, 1.0, l);          // warme Lichter
+      c += vec3(-0.016, 0.006, 0.02) * (1.0 - smoothstep(0.0, 0.35, l));  // leicht türkise Schatten
       vec2 d = vUv - 0.5; d.x *= res.x / res.y;
       c *= 1.0 - vig * smoothstep(0.35, 1.05, length(d));                 // Vignette
       c += (h(vUv * res + fract(time) * 91.7) - 0.5) * 0.016;             // feines Filmkorn
@@ -545,7 +545,9 @@ buildDistrict();
 buildDetails();
 buildSecrets();
 buildScooters();
-buildTraffic(); buildSignals();
+buildDuoLab();
+buildStreetSigns();
+buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
 if (HOME.night) setNight(true);
@@ -567,7 +569,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, DUO, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

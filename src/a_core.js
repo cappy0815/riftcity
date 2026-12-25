@@ -83,15 +83,15 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
-const FOG = new Color('#e9a07a');
+const FOG = new Color('#dfae8e');
 scene.fog = new THREE.Fog(FOG, 110, 520);
 const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.05, 1600);
 camera.layers.enable(1);           // Layer 1: Arm mit Portal-Launcher (nur Hauptansicht), Layer 2: eigene Figur
 scene.add(camera);
 const QUALITY = {
-  niedrig: { pr: 0.75, shadow: 0, portal: 0.5, samples: 0, post: 0 },
-  mittel: { pr: 1.0, shadow: 2048, portal: 0.75, samples: 0, post: 1 },
-  hoch: { pr: 1.5, shadow: 4096, portal: 1, samples: 4, post: 2 }
+  niedrig: { pr: 0.75, shadow: 0, portal: 0.5, samples: 0, post: 0, npc: 70 },
+  mittel: { pr: 1.0, shadow: 2048, portal: 0.75, samples: 0, post: 1, npc: 110 },
+  hoch: { pr: 1.5, shadow: 4096, portal: 1, samples: 4, post: 2, npc: 140 }
 };
 let Q = QUALITY[settings.quality] || QUALITY.mittel;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();

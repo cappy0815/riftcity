@@ -131,6 +131,12 @@ Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (S
 - **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
 - **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
 
+### Verkehr
+
+Die Autos fahren auf einem Spurnetz und entscheiden an jeder Kreuzung neu: geradeaus, rechts oder links. Die Ampeln haben einen Versatz von Kreuzung zu Kreuzung, sodass nach Osten und Süden eine Grüne Welle entsteht. Linksabbieger warten in der Kreuzung auf eine Lücke im Gegenverkehr, niemand fährt in eine volle Kreuzung, und rechts abbiegen bei Rot ist nach dem Anhalten erlaubt (wie in den USA). An den Einmündungen in die Ringstraße am Stadtrand hat der Ring Vorfahrt (gelbes Blinklicht), die einmündende Straße hält an (rotes Blinklicht). Die Autos bremsen weich und fahren weich an, zeigen Bremslichter und blinken vor dem Abbiegen. Am Straßenrand parken Autos, an den Kreuzungen hängen grüne Straßenschilder.
+
+Fußgänger gehen an den Ecken über den Zebrastreifen, wenn ihre Seite Rot für die Autos hat, und die Autos halten für sie an. Wie weit man die Leute sieht, hängt von der Grafikstufe ab.
+
 ### E-Scooter
 
 An acht orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point und am Portal-Übungsplatz. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
@@ -222,6 +228,11 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 5. **Der Tresor** – zwei Kisten am Störfeld vorbei, Laser aus, Beute holen, dann ab zum Fluchtwagen.
 
 **Koop-Aufgabe „Sendeschluss“** (pinke Markierung **K** an der RIFT-FM-Sendezentrale östlich vom Platz): nur zu zweit oder mehr im LAN, unabhängig von den anderen Aufgaben spielbar. Beide stellen sich in die Markierung, damit jeder die Belohnung bekommt. Schalter, die nur solange etwas öffnen, wie jemand draufsteht, ein Schott, das Portale schließt, und am Ende müssen beide gleichzeitig auf Sendung gehen. Allein ist sie nicht zu schaffen.
+
+**Sungate Duo-Labor** (Tor in der Ostmauer, gegenüber der Ringstraße auf Höhe der Bank): zwei weitere Koop-Aufgaben, ebenfalls nur zu zweit.
+
+- **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
+- **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
 
 Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Die aktuelle Aufgabe und die To-do-Liste zeigt das **Handy** rechts oben (`J`). Der Spielstand wird im Browser gespeichert.
 

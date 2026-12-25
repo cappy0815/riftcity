@@ -365,7 +365,7 @@ function setNight(on) {
   if (D.hemi) { D.hemi.intensity = on ? 0.2 : D.hemiI; D.hemi.color.set(on ? '#6f7fb0' : '#ffd9b8'); D.hemi.groundColor.set(on ? '#1c1626' : '#5b4a72'); }
   if (D.amb) D.amb.intensity = on ? 0.08 : D.ambI;
   scene.environmentIntensity = on ? 0.16 : (D.env < 0.8 ? 0.85 : D.env);
-  scene.fog.color.set(on ? '#161a2e' : '#e9a07a');
+  scene.fog.color.set(on ? '#161a2e' : '#dfae8e');
   renderer.toneMappingExposure = on ? 1.3 : D.exp;
   sky.material.uniforms.night.value = on ? 1 : 0;
   WIN_U.litRatio.value = on ? 0.72 : 0.42;

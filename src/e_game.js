@@ -223,6 +223,7 @@ function updateEntities(dt, T) {
     d.mesh.scale.set(1, Math.max(0.001, s.y / d.size.y), 1);
   }
   for (const l of lasers) {
+    if (l.cond) l.active = l.cond();
     l.group.visible = l.active;
     if (!l.active || player.dead > 0) continue;
     const b = player.body, mn = b.pos.clone().sub(b.half), mx = b.pos.clone().add(b.half);
@@ -296,45 +297,166 @@ function syncCrateMeshes() {
 // Verkehr
 let sharedOffset = 0;
 const sharedTime = () => performance.now() / 1000 + sharedOffset;
-// Fahrzeuge folgen ihrer Runde: Abstand zum Vordermann, Kurventempo, rote Ampeln, Fußgänger auf der Fahrbahn
+// Raster für die Nachbarsuche (16-m-Zellen)
+const _tg = new Map(), _tq = [0, 0, 0], _nb = [];
+const tgCell = v => Math.floor((v + 512) / 16);
+function nearCars(c, R, out) {
+  out.length = 0; const r = Math.ceil(R / 16), cx = tgCell(c.x), cz = tgCell(c.z);
+  for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const l = _tg.get(((cx + a) << 7) | (cz + b)); if (l) for (const o of l) if (o !== c && (o.x - c.x) ** 2 + (o.z - c.z) ** 2 < R * R) out.push(o); }
+  return out;
+}
+// Punkt auf dem eigenen Weg in „dist“ Metern: 0 = Zufahrt, 1 = in der Kreuzung, 2 = dahinter
+function pathPoint(c, dist, out) {
+  let s = c.s + dist;
+  if (c.conn) { if (s < c.conn.L) { segAt(c.conn, s, out); return 1; } segAt(c.conn.outLane, s - c.conn.L, out); return 2; }
+  if (s < c.lane.L || !c.next) { segAt(c.lane, s, out); return 0; }
+  s -= c.lane.L; if (s < c.next.L) { segAt(c.next, s, out); return 1; }
+  segAt(c.next.outLane, s - c.next.L, out); return 2;
+}
+function hitCar(o, px, pz) {
+  const fx = Math.cos(o.yaw), fz = -Math.sin(o.yaw), dx = px - o.x, dz = pz - o.z;
+  return Math.abs(dx * fx + dz * fz) < o.len + 0.25 && Math.abs(dz * fx - dx * fz) < o.wid + 0.72;
+}
+// Vorfahrt in der Kreuzung: wer zuerst drin war, fährt zuerst
+function yieldTo(c, o, part) {
+  if (c.ghost > 0) return false;
+  if (!c.conn) return part === 0 ? true : 'line';
+  if (o.conn) return o.conn.node !== c.conn.node || o.connT < c.connT;
+  return part === 2;   // Wartende vor der Kreuzung haben keine Vorfahrt
+}
+function exitRoom(c, C) {
+  const out = C.outLane; let minRear = 1e9, slow = false;
+  for (const o of out.cars) { const r = o.s - o.len; if (r < minRear) { minRear = r; slow = o.v < 3.5; } }
+  let inBox = 0; for (const K of CONN_AT[C.node]) if (K.outLane === out) for (const o of K.cars) if (o !== c) inBox += o.len * 2 + 2.2;
+  const space = Math.min(minRear, 80) - inBox;
+  return space >= c.len * 2 + 2.6 || (!slow && space > 1.5);
+}
+function rightOnRedClear(c, C, T) {
+  for (const K of CONN_AT[C.node]) if (K.outLane === C.outLane) for (const o of K.cars) if (o !== c) return false;
+  const ln = LANE_IN[C.node + '_' + C.d2]; if (!ln) return true;
+  if (lightState(axOf(C.d2), T, ln.ti, ln.tj) === 'r') return true;
+  for (const o of ln.cars) { const dl = ln.L - o.s - o.len; if (dl < 42 && (o.v > 1 || dl < 6)) return false; }
+  return true;
+}
+// Nebenstraße an einer Vorfahrtkreuzung: erst fahren, wenn auf der Hauptstraße eine Lücke ist
+function minorClear(c, C, T) {
+  const node = C.node, pr = NODE_CTRL[node];
+  for (const K of CONN_AT[node]) if (axOf(K.d) === pr || K.outLane === C.outLane) for (const o of K.cars) if (o.s < K.L - 2) return false;
+  const dirs = C.kind === 'r' ? [C.d2] : pr === 'x' ? [0, 2] : [1, 3];
+  for (const d of dirs) {
+    const ln = LANE_IN[node + '_' + d]; if (!ln) continue;
+    const gap = c.redStop > 18 ? 1.3 : C.kind === 'r' ? 2.4 : 2.9;   // wer lange wartet, wird irgendwann reingelassen
+    for (const o of ln.cars) { const dlo = ln.L - o.s - o.len; if ((o.v > 0.8 && dlo < o.v * gap + 4) || (dlo < 2.5 && o.next && o.next.kind !== 'r')) return false; }
+  }
+  return true;
+}
+function mayEnter(c, T, dl) {
+  const C = c.next, ln = c.lane, st = lightState(axOf(ln.d), T, ln.ti, ln.tj);
+  if (c.commit) return true;
+  let go = st === 'g' || st === 'f' || (st === 'y' && dl < c.v * c.v / (2 * 3.6)), onRed = false;
+  if (!go && C.kind === 'r' && c.redStop > 1.1 && dl < 2.5 && rightOnRedClear(c, C, T)) { go = true; onRed = true; }
+  if (st === 'fr') { go = c.redStop > 0.5 && dl < 2.5 && minorClear(c, C, T); onRed = go; if (!go) { c.whyL2 = 'yieldsign'; return false; } }
+  if (!go) { c.whyL2 = 'light ' + st; return false; }
+  if (!onRed) for (const K of CONN_AT[C.node]) if ((K.d % 2) !== (ln.d % 2)) for (const o of K.cars) if (o.s < K.L - 2.5) { c.whyL2 = 'boxcross ' + o.id; return false; }   // Querverkehr noch in der Kreuzung
+  if (!exitRoom(c, C)) { c.whyL2 = 'exitroom'; return false; }
+  if (C.kind === 'l') for (const o of C.cars) if (o.s < C.waitS + 1.5) { c.whyL2 = 'leftq ' + o.id; return false; }   // nur einer wartet zum Linksabbiegen
+  if (dl < Math.max(3, c.v * c.v / (2 * 3.6) + 1)) c.commit = true;   // ab hier wird nicht mehr umentschieden
+  return true;
+}
+function leftMustWait(c, T) {
+  const C = c.conn, od = (C.d + 2) % 4;
+  for (const K of CONN_IN[C.node + '_' + od] || []) if (K.kind !== 'l') for (const o of K.cars) if (o.s < K.L - 3.5) return true;
+  const ln = LANE_IN[C.node + '_' + od];
+  if (ln && lightState(axOf(od), T, ln.ti, ln.tj) !== 'r') for (const o of ln.cars) { const dl = ln.L - o.s - o.len; if (o.next && o.next.kind !== 'l' && dl < Math.max(8, o.v * 3.4) && (o.v > 0.8 || dl < 1.5)) return true; }
+  for (const o of C.outLane.cars) if (o.s - o.len < c.len * 2 + 2 && o.v < 3) return true;
+  return false;
+}
+const IDM_B = 3.2;
+function idm(c, v0, gap, vl, s0) {
+  if (gap <= 0.05) return -99;
+  const v = c.v, ss = s0 + Math.max(0, v * c.hw + v * (v - vl) / (2 * Math.sqrt(c.acc * IDM_B)));
+  return c.acc * (1 - Math.pow(v / Math.max(v0, 0.1), 4) - (ss / gap) * (ss / gap));
+}
+function trafficAccel(c, T, peds, honk, dt) {
+  // Wunschtempo: Spur oder Abbiegeweg, vor Kurven rechtzeitig langsamer
+  let v0 = c.vmax;
+  if (c.conn) v0 = Math.min(v0, c.conn.vmax);
+  else if (c.next) v0 = Math.min(v0, Math.sqrt(c.next.vmax * c.next.vmax + 2 * 2.3 * Math.max(0, c.lane.L - c.s - 1.5)));
+  let acc = c.acc * (1 - Math.pow(c.v / Math.max(v0, 0.1), 4)), lineBlock = false; c.why = 'free';
+  // Autos und Fußgänger auf dem eigenen Weg
+  const look = Math.min(40, 10 + c.v * 2.6);
+  const nb = nearCars(c, look + 5, _nb);
+  let near = nb.length > 0;
+  if (!near) for (const p of peds) if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 < (look + 4) ** 2) { near = true; break; }
+  if (near) {
+    scan: for (let d = c.len + 0.4; d <= look; d += 1.1) {
+      const part = pathPoint(c, d, _tq), px = _tq[0], pz = _tq[1];
+      for (const o of nb) {
+        if (!hitCar(o, px, pz)) continue;
+        const cs = Math.cos(o.yaw - _tq[2]);
+        if (cs > 0.64) { const q = idm(c, v0, d - c.len, Math.max(0, o.v * cs), 2.0); if (q < acc) { acc = q; c.why = 'follow ' + o.id; } break scan; }   // hinterherfahren
+        const y = yieldTo(c, o, part);
+        if (y === 'line') { lineBlock = true; c.whyL = 'cross ' + o.id; break scan; }
+        if (y) { const q = idm(c, v0, d - c.len, 0, 1.2); if (q < acc) { acc = q; c.why = 'yield ' + o.id; } break scan; }
+      }
+      for (const p of peds) if (p.y < 3 && (p.x - px) ** 2 + (p.z - pz) ** 2 < 2.0) {
+        acc = Math.min(acc, idm(c, v0, Math.max(0.01, d - c.len - 0.8), 0, 1.5));
+        if (honk && c.honk <= 0 && d < 12 && p.y > 0.5) { sfx.honk(c.mesh.position); c.honk = 3.5; }
+        break scan;
+      }
+    }
+  }
+  // Haltelinie: Ampel, Platz hinter der Kreuzung, Querverkehr
+  c.atLine = false;
+  if (!c.conn && c.next) {
+    const dl = c.lane.L - c.s - c.len - 0.3;
+    if (dl < 60 && (lineBlock || !mayEnter(c, T, dl))) {
+      const q = idm(c, v0, Math.max(0.01, dl + 0.5), 0, 0.5); if (q < acc) { acc = q; c.why = 'line ' + (lineBlock ? c.whyL : c.whyL2); }
+      c.atLine = dl < 2.5;
+    }
+  }
+  c.redStop = c.atLine && c.v < 0.3 ? c.redStop + dt : 0;
+  // Linksabbieger warten in der Kreuzung auf eine Lücke im Gegenverkehr
+  if (c.conn && c.conn.kind === 'l' && c.s < c.conn.waitS && c.ghost <= 0 && leftMustWait(c, T))
+  { const q = idm(c, v0, Math.max(0.01, c.conn.waitS - c.s + 0.3), 0, 0.3); if (q < acc) { acc = q; c.why = 'leftwait'; } }
+  return Math.max(-9, Math.min(c.acc, acc));
+}
+function respawnCar(c, peds) {
+  for (let tries = 0; tries < 30; tries++) {
+    const ln = LANES[Math.floor(trnd() * LANES.length)], m = segAt(ln, ln.L / 2, _tq);
+    if (ln.cars.length > 3 || ln.cars.some(o => o.s < 16)) continue;
+    if (peds.some(p => (p.x - m[0]) ** 2 + (p.z - m[1]) ** 2 < 90 * 90)) continue;
+    c.lane = ln; c.conn = null; c.s = 3 + c.len; c.v = 4; c.next = chooseMove(ln); c.commit = false; c.stopT = 0; c.ghost = 0;
+    ln.cars.push(c); return true;
+  }
+  return false;
+}
 function stepTraffic(dt, T, peds, honk) {
+  _tg.clear();
+  for (const c of traffic) { const k = (tgCell(c.x) << 7) | tgCell(c.z); let l = _tg.get(k); if (!l) _tg.set(k, l = []); l.push(c); }
+  for (const l of LANES) l.cars.length = 0;
+  for (const C of CONNS) C.cars.length = 0;
+  for (const c of traffic) (c.conn ? c.conn.cars : c.lane.cars).push(c);
+  for (const c of traffic) c.a = trafficAccel(c, T, peds, honk, dt);
   for (const c of traffic) {
-    const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw);
-    let dStop = 1e9, blockedByCar = false;
-    for (const o of traffic) {
-      if (o === c) continue;
-      const dx = o.x - c.x, dz = o.z - c.z; if (dx * dx + dz * dz > 900) continue;
-      const ahead = dx * fx + dz * fz; if (ahead <= 0.5) continue;
-      if (Math.abs(dx * fz - dz * fx) > 1.7) continue;
-      if (c.wait > 5 && Math.cos(o.yaw - c.yaw) < 0.5) continue;   // Querverkehr: nicht ewig blockieren
-      const g = ahead - (c.len + o.len) - 1.8; if (g < dStop) { dStop = g; blockedByCar = true; }
+    c.v = c.a < -50 ? 0 : Math.max(0, c.v + c.a * dt);
+    c.s += c.v * dt;
+    for (let g = 0; g < 3; g++) {
+      if (c.conn) { if (c.s < c.conn.L) break; c.s -= c.conn.L; c.lane = c.conn.outLane; c.conn = null; c.next = chooseMove(c.lane); c.commit = false; }
+      else { if (c.s < c.lane.L) break; if (!c.next) { c.s = c.lane.L - 0.01; c.v = 0; break; } c.s -= c.lane.L; c.conn = c.next; c.connT = T + c.id * 1e-6; }
     }
-    for (const p of peds) {
-      const dx = p.x - c.x, dz = p.z - c.z, ahead = dx * fx + dz * fz;
-      if (ahead < 0 || ahead > 16 || Math.abs(dx * fz - dz * fx) > 1.6 || p.y > 3) continue;
-      dStop = Math.min(dStop, ahead - c.len * 0.5 - 1.6);
-      if (honk && c.honk <= 0 && ahead < 11) { sfx.honk(c.mesh.position); c.honk = 3.5; }
-    }
-    // Ampel vor dem Wagen
-    for (const st of c.path.stops) {
-      let ds = st.s - c.s; ds = ((ds % c.path.L) + c.path.L) % c.path.L;
-      if (ds > 45) continue;
-      const l = lightState(st.ax, T);
-      if (l === 'r' || (l === 'y' && ds > c.v * c.v / 8 + 1)) dStop = Math.min(dStop, ds - c.len + 1);
-      break;
-    }
-    // Kurventempo aus der Richtungsänderung voraus
-    const yA = samplePath(c.path, c.s + 6)[2], yB = samplePath(c.path, c.s)[2]; let dy = Math.abs(Math.atan2(Math.sin(yA - yB), Math.cos(yA - yB)));
-    const vCurve = dy > 0.05 ? Math.sqrt(3.2 / (dy / 6)) : 99;
-    const vT = Math.min(c.vmax, vCurve, Math.sqrt(2 * 4.5 * Math.max(0, dStop)));
-    c.v = c.v < vT ? Math.min(vT, c.v + 2.6 * dt) : Math.max(vT, c.v - 8 * dt);
-    if (dStop < 0.2) c.v = 0;
-    c.wait = c.v < 0.3 ? (blockedByCar ? c.wait + dt : 0) : 0;
-    c.s = (c.s + c.v * dt) % c.path.L;
-    const [x, z, yaw] = samplePath(c.path, c.s), yawA = samplePath(c.path, c.s + 2.6)[2];
-    let d = yawA - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    // festgefahren (sollte selten sein): außer Sicht neu einsetzen, sonst kurz durchlassen
+    c.stopT = c.v < 0.2 && !(c.atLine && !c.commit) ? c.stopT + dt : 0;
+    if (c.stopT > 30) { if (!respawnCar(c, peds) && c.stopT > 50) { c.ghost = 4; c.stopT = 0; } }
+    c.ghost -= dt;
+    // Lage, Lenkung, Bremslicht, Blinker
+    segAt(c.conn || c.lane, c.s, _tq); c.x = _tq[0]; c.z = _tq[1]; c.yaw = _tq[2];
+    pathPoint(c, 2.6, _tq); let d = _tq[2] - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     c.steer = lerp(c.steer, clamp(d * 1.6, -0.55, 0.55), Math.min(1, dt * 8));
-    c.x = x; c.z = z; c.yaw = yaw; c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;
+    c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;
+    c.brake = c.a < -0.9 || c.v < 0.3 ? 1 : 0;
+    const turn = c.conn ? c.conn.kind : (c.next && c.lane.L - c.s < 32 ? c.next.kind : 's');
+    c.blink = turn === 'r' ? 1 : turn === 'l' ? -1 : 0;
     c.honk -= dt;
   }
 }
@@ -350,11 +472,12 @@ function updateTraffic(dt) {
   const T = sharedTime();
   updateSignals(T);
   const off = !!(window.RIFT && window.RIFT.noTraffic);
-  for (const G of Object.values(TRAFFIC_GFX)) for (const im of [...G.body, ...G.wheels, ...G.wheelsLo]) im.visible = !off;
+  for (const G of Object.values(TRAFFIC_GFX)) for (const im of [...G.body, ...G.bodyLo, ...G.wheels, ...G.wheelsLo]) im.visible = !off;
   if (off) { for (const c of traffic) { c.mesh.visible = false; c.box.min.set(0, -200, 0); c.box.max.set(0.1, -199, 0.1); } return; }
-  if (!trafficWarm) { trafficWarm = true; for (let k = 0; k < 300; k++) stepTraffic(0.1, T - 30 + k * 0.1, [], false); }
+  if (!trafficWarm) { trafficWarm = true; for (let k = 0; k < 240; k++) stepTraffic(0.12, T - 29 + k * 0.12, [], false); }
   const peds = [player.body.pos]; for (const r of net.players.values()) if (r.body) peds.push(r.body.pos);
-  const n = Math.min(4, Math.ceil(dt / 0.034));
+  for (const n of npcs) if (n.onRoad) peds.push(n.g.position);
+  const n = dt > 0.04 ? 2 : 1;
   for (let k = 0; k < n; k++) stepTraffic(Math.min(dt, 0.1) / n, T, peds, k === 0);
   placeTrafficBoxes();
 }

@@ -105,6 +105,56 @@ for (let f = 0; f < 3; f++) {
   m.customProgramCacheKey = () => 'facadeWin' + f;
 }
 
+// Straßenbelag mit Gebrauchsspuren: Reifenspuren in den Spuren, Ölflecken vor den Ampeln, Flicken, Risse,
+// Schmutz an der Bordsteinkante; Fahrbahnmarkierungen abgefahren. Alles aus der Weltposition (Raster alle 56 m).
+const GRIME_GLSL = `
+  varying vec3 vWP;
+  float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1.0, 0.0)), f.x), mix(gh(i + vec2(0.0, 1.0)), gh(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float roadWear(vec2 p, out float oil) {
+    float lx = mod(p.x, 56.0) - 28.0, lz = mod(p.y, 56.0) - 28.0;
+    bool city = abs(p.x) < 146.0 && abs(p.y) < 146.0;
+    bool inV = city && abs(lx) < 5.0, inH = city && abs(lz) < 5.0;
+    float w = 0.0; oil = 0.0;
+    if (inV != inH) {   // Fahrbahn zwischen den Kreuzungen
+      float a = inV ? abs(lx) : abs(lz), along = inV ? p.y : p.x, toNode = inV ? abs(lz) : abs(lx);
+      float tr = exp(-pow(abs(a - 2.6) - 0.82, 2.0) / 0.05) * (0.55 + 0.45 * gn(vec2(along * 0.08, a)));
+      w += tr * 0.2;
+      float c = exp(-pow(a - 2.6, 2.0) / 0.18);
+      oil = c * (smoothstep(0.5, 0.8, gn(vec2(along * 0.6, a * 3.0))) * 0.6 + smoothstep(22.0, 9.0, toNode) * 0.5);
+      w += smoothstep(3.9, 5.0, a) * 0.22;   // Rinnstein
+    }
+    return w;
+  }`;
+{
+  const m = MATERIALS.asphalt;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRIME_GLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      float oilK; float wear = roadWear(vWP.xz, oilK);
+      vec2 cell = floor(vWP.xz / vec2(3.2, 4.6)); float pr = gh(cell + 17.0);
+      vec2 pf = fract(vWP.xz / vec2(3.2, 4.6));
+      float patchK = step(0.955, pr) * step(0.08, pf.x) * step(pf.x, 0.92) * step(0.1, pf.y) * step(pf.y, 0.9);
+      float crack = (1.0 - smoothstep(0.004, 0.016, abs(gn(vWP.xz * 1.1) - 0.5))) * smoothstep(0.55, 0.75, gn(vWP.xz * 0.13 + 5.0));
+      float big = 0.86 + 0.22 * gn(vWP.xz * 0.045) + 0.06 * gn(vWP.xz * 0.6);
+      diffuseColor.rgb *= vec3(0.9, 0.88, 0.86) * big * (1.0 - wear) * (1.0 - oilK * 0.32) * (1.0 - crack * 0.45) * mix(1.0, pr > 0.98 ? 1.18 : 0.78, patchK);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor - oilK * 0.35 - patchK * 0.05, 0.25, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'asphaltGrime';
+}
+{
+  const m = MATERIALS.paint;   // Fahrbahnmarkierungen: abgefahren
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRIME_GLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      if (vWP.y < 0.05) { float o; float w = roadWear(vWP.xz, o);
+        float wear = clamp(smoothstep(0.5, 0.78, gn(vWP.xz * 2.6)) * 0.55 + smoothstep(0.62, 0.9, gn(vWP.xz * 9.0)) * 0.35 + w * 1.6, 0.0, 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.155, 0.15), wear); }`);
+  };
+  m.customProgramCacheKey = () => 'paintWear';
+}
 // Fotomaterialien (Poly Haven, CC0) nachladen – bis dahin (oder offline) bleiben die gemalten Texturen
 const PHOTO_TEX = ['asphalt', 'sidewalk', 'pavers', 'roof', 'concrete', 'wood', 'sand'];
 (function loadPhotoTex() {
@@ -220,9 +270,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.Sha
     return mix(mix(hash(i), hash(i+vec2(1.,0.)), f.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), f.x), f.y); }
   float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 1.7; a *= .5; } return v; }
   void main(){ vec3 d = normalize(vd); float h = d.y;
-    vec3 zen = vec3(.16,.13,.36), mid = vec3(.62,.32,.52), hor = vec3(1.,.55,.32), low = vec3(.55,.32,.38);
+    vec3 zen = vec3(.11,.22,.5), mid = vec3(.5,.5,.68), hor = vec3(1.,.6,.36), low = vec3(.52,.38,.36);   // goldene Stunde: blauer Zenit, warmer Horizont
     vec3 c = h>0. ? mix(hor, mid, smoothstep(0.,.22,h)) : mix(hor, low, smoothstep(0.,-.2,h));
-    c = mix(c, zen, smoothstep(.2,.75,h));
+    c = mix(c, zen, smoothstep(.16,.7,h));
     float s = max(dot(d, sun), 0.);
     c += vec3(1.,.62,.3) * pow(s, 8.) * .55 + vec3(1.,.8,.55)*pow(s,64.)*.6;
     c = mix(c, vec3(1.,.95,.8), smoothstep(.9985,.9992,s));
@@ -231,8 +281,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.Sha
       float n = fbm(cp) * .65 + fbm(cp * 2.7 + 7.) * .35;
       float cl = smoothstep(.5, .74, n) * smoothstep(.0, .06, h) * (1. - smoothstep(.35, .7, h));
       float lit = pow(s, 3.);
-      vec3 cc = mix(vec3(.86,.5,.6), vec3(1.,.78,.5), lit) * (.8 + .5 * lit);
-      cc = mix(cc, vec3(.45,.3,.5), smoothstep(.6, .9, n) * .5);
+      vec3 cc = mix(vec3(.9,.62,.56), vec3(1.,.8,.52), lit) * (.82 + .5 * lit);
+      cc = mix(cc, vec3(.42,.38,.52), smoothstep(.6, .9, n) * .5);
       c = mix(c, cc, cl * .85);
     }
     if (night > 0.) {   // Nacht: dunkelblau, Lichtschein der Stadt am Horizont, Sterne, Mond
@@ -251,7 +301,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.Sha
 }));
 sky.frustumCulled = false; sky.renderOrder = -10;
 scene.add(sky);
-scene.add(new THREE.HemisphereLight('#ffd9b8', '#5b4a72', 0.55));
+scene.add(new THREE.HemisphereLight('#ffe0c0', '#5e4c48', 0.55));
 scene.add(new THREE.AmbientLight('#ffe4d0', 0.12));
 // Himmel als Umgebungslicht und für Spiegelungen
 {
@@ -506,8 +556,9 @@ function newsBox(x, z, ry, col) {
   for (const sx of [-0.18, 0.18]) addGeo('plain', new THREE.BoxGeometry(0.04, 0.42, 0.04), M4(x + Math.cos(ry) * sx, 0.36, z - Math.sin(ry) * sx), '#333');
   addBox(x - 0.28, 0.15, z - 0.28, x + 0.28, 1.1, z + 0.28, null, COLLIDE);
 }
+const TL_POLES = [];
 function trafficLight(x, z, ax, lit) {
-  const dark = '#2a2c30', y = 0.15;
+  const dark = '#2a2c30', y = 0.15; TL_POLES.push({ x, z, ax });
   addGeo('metal', new THREE.CylinderGeometry(0.08, 0.11, 5.4, 10, 1, true), M4(x, y + 2.7, z), dark);
   addGeo('metal', new THREE.CylinderGeometry(0.16, 0.2, 0.4, 10), M4(x, y + 0.2, z), dark);
   addGeo('metal', new THREE.CylinderGeometry(0.055, 0.055, 3.8, 8, 1, true), M4(x + ax * 1.9, y + 5.25, z, 0, 1, 1, 1, 0, Math.PI / 2), dark);
@@ -586,6 +637,61 @@ function genericBlock(i, j) {
   }
   sidewalkDecor(cx, cz);
   if (rnd() < 0.3 && !walkers) busStop(cx, cz + 21.85 - 1.45, 0);
+}
+
+// Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)
+const STREET_EW = ['Coral Avenue', 'Flamingo Street', 'Palmera Boulevard', 'Ocean Drive', 'Harbor Way', 'Bayfront Avenue'];   // Ost-West, von Nord nach Süd
+const STREET_NS = ['Pelican Road', 'Citrus Avenue', 'Neon Street', 'Marina Street', 'Vista Avenue', 'Breeze Road'];         // Nord-Süd, von West nach Ost
+function buildStreetSigns() {
+  const names = [...STREET_EW, ...STREET_NS], RH = 64;
+  const atlas = canvasTex(512, RH * names.length, (g, w) => {
+    names.forEach((n, k) => {
+      const y = k * RH; g.fillStyle = '#0f6b3a'; g.fillRect(0, y, w, RH); g.strokeStyle = '#f2f2f2'; g.lineWidth = 4; g.strokeRect(5, y + 5, w - 10, RH - 10);
+      g.fillStyle = '#ffffff'; g.font = '700 38px Oswald, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.toUpperCase(), w / 2, y + RH / 2 + 2, w - 30);
+    });
+  }, { repeat: false });
+  MATDEF.streetsign = { rough: 0.55 }; MATERIALS.streetsign = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.55, metalness: 0.1, vertexColors: true });
+  const used = new Set();
+  for (const P of TL_POLES) {
+    const X = ROADS.reduce((a, b) => Math.abs(b - P.x) < Math.abs(a - P.x) ? b : a), Z = ROADS.reduce((a, b) => Math.abs(b - P.z) < Math.abs(a - P.z) ? b : a);
+    const key = X + ',' + Z; if (used.has(key)) continue; used.add(key);
+    const ew = ROADS.indexOf(Z), ns = ROADS.indexOf(X);
+    for (const [row, along, y] of [[ew, 'x', 3.95], [STREET_EW.length + ns, 'z', 4.2]]) {
+      const geo = new THREE.BoxGeometry(along === 'x' ? 1.7 : 0.03, 0.26, along === 'x' ? 0.03 : 1.7), uv = geo.attributes.uv;
+      const v0 = 1 - (row + 1) / names.length, v1 = 1 - row / names.length;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
+      addGeo('streetsign', geo, M4(P.x + (along === 'x' ? Math.sign(X - P.x) * 0.75 : 0), y, P.z + (along === 'z' ? Math.sign(Z - P.z) * 0.75 : 0)), '#ffffff');
+    }
+    addGeo('metal', new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), M4(P.x, 4.05, P.z), '#2a2c30');
+  }
+}
+// Fassaden: Schmutzkante am Boden, leichte Regenschlieren; Gehweg: Flecken und Kaugummi, dunkler am Bordstein
+{
+  for (let f = 0; f < 3; f++) {
+    const m = MATERIALS['facade' + f], prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      prev(sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPf = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vWPf; float fgh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float fgn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fgh(i), fgh(i + vec2(1.0, 0.0)), f.x), mix(fgh(i + vec2(0.0, 1.0)), fgh(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        { float base = mix(0.7, 1.0, smoothstep(0.15, 1.7, vWPf.y)) * mix(0.92, 1.0, smoothstep(0.0, 0.35, vWPf.y));
+          float streak = 1.0 - 0.07 * smoothstep(0.55, 0.85, fgn(vec2((vWPf.x + vWPf.z) * 2.2, vWPf.y * 0.12)));
+          diffuseColor.rgb *= base * streak * (0.95 + 0.08 * fgn(vWPf.xz * 0.05 + vWPf.y * 0.02)); }`);
+    };
+  }
+  const m = MATERIALS.sidewalk;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRIME_GLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { float lx = abs(mod(vWP.x, 56.0) - 28.0), lz = abs(mod(vWP.z, 56.0) - 28.0), curb = min(lx, lz);
+        float gum = step(0.985, gh(floor(vWP.xz * 3.0))) * step(length(fract(vWP.xz * 3.0) - 0.5), 0.22);
+        float stain = smoothstep(0.62, 0.85, gn(vWP.xz * 0.35)) * 0.12;
+        diffuseColor.rgb *= (1.0 - smoothstep(6.2, 5.0, curb) * 0.16 * step(vWP.y, 0.2)) * (1.0 - gum * 0.35) * (1.0 - stain) * (0.94 + 0.1 * gn(vWP.xz * 0.08)); }`);
+  };
+  m.customProgramCacheKey = () => 'sidewalkGrime';
 }
 
 // Fahrbahnmarkierungen
