@@ -494,14 +494,15 @@ function buildTraffic() {
     const S = VEH[kind] || VEH.sedan; if (!S.lamps) carGeometry(kind, '#ffffff');
     const [rx, ry, rz, rw, rh] = S.lamps.rear, [fx, fy, fz] = S.lamps.front;
     G.lampM = [];
-    for (const sz of [-1, 1]) G.lampM.push(M4(rx, ry, sz * rz, -Math.PI / 2, Math.max(0.32, rw * 1.5), Math.max(0.22, rh * 2.6), 1));
+    for (const sz of [-1, 1]) G.lampM.push(M4(rx, ry, sz * rz, -Math.PI / 2, Math.max(0.32, rw * 1.5), Math.min(0.62, Math.max(0.22, rh * 1.5)), 1));
     for (const sz of [-1, 1]) G.lampM.push(M4(rx - 0.01, ry - 0.02, sz * (rz + rw * 0.35), -Math.PI / 2, 0.26, 0.2, 1));
     for (const sz of [-1, 1]) G.lampM.push(M4(fx, fy, sz * fz, Math.PI / 2, 0.26, 0.18, 1));
+    for (const sz of [-1, 1]) G.lampM.push(M4(fx + 0.01, fy + 0.04, sz * fz * 0.74, Math.PI / 2, 0.5, 0.3, 1));   // 6/7 Scheinwerfer
   }
   const glow = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.75)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { repeat: false });
-  lampFX = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), traffic.length * 6);
+  lampFX = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), traffic.length * 8);
   lampFX.frustumCulled = false; lampFX.count = 0; lampFX.renderOrder = 2;
-  for (let i = 0; i < traffic.length * 6; i++) lampFX.setColorAt(i, new Color(0, 0, 0));
+  for (let i = 0; i < traffic.length * 8; i++) lampFX.setColorAt(i, new Color(0, 0, 0));
   scene.add(lampFX);
 }
 let lampFX = null;
@@ -565,7 +566,7 @@ function drawParking() {
     for (const im of G.wheels) { im.count = nw * 4; im.instanceMatrix.needsUpdate = true; }
   }
 }
-const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Color('#ff2a1c').multiplyScalar(0.35), LAMP_BLINK = new Color('#ffa20a').multiplyScalar(2.6), LAMP_OFF = new Color(0, 0, 0);
+const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Color('#ff2a1c').multiplyScalar(0.35), LAMP_BLINK = new Color('#ffa20a').multiplyScalar(2.6), LAMP_OFF = new Color(0, 0, 0), LAMP_HEAD = new Color('#fff1d6').multiplyScalar(0.7), LAMP_HEAD_N = new Color('#fff1d6').multiplyScalar(2.2);
 const _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
 function drawTraffic() {
   drawParking();
@@ -590,8 +591,8 @@ function drawTraffic() {
       }
       if (lampFX && d2 < 130 * 130) {   // Bremslicht, Blinker
         const on = c.blink && (performance.now() % 760) < 380;
-        for (let k = 0; k < 6; k++) {
-          const side = k % 2 === 0 ? -1 : 1, col = k < 2 ? (c.brake ? LAMP_BRAKE : HOME.night ? LAMP_TAIL : LAMP_OFF) : (on && side === c.blink ? LAMP_BLINK : LAMP_OFF);
+        for (let k = 0; k < 8; k++) {
+          const side = k % 2 === 0 ? -1 : 1, col = k < 2 ? (c.brake ? LAMP_BRAKE : HOME.night ? LAMP_TAIL : LAMP_OFF) : k >= 6 ? (HOME.night ? LAMP_HEAD_N : LAMP_HEAD) : (on && side === c.blink ? LAMP_BLINK : LAMP_OFF);
           if (col === LAMP_OFF && k >= 2) continue;
           if (col === LAMP_OFF) continue;
           _wmat.multiplyMatrices(_cm, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
