@@ -7,6 +7,8 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 
+**Am einfachsten (Windows):** [RiftCity-Einfach.zip](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip) laden, entpacken und **`Rift City.exe`** doppelklicken. Das Programm holt das Spiel immer in der neuesten Version von GitHub, startet es im Vollbild und enthält den Mehrspieler-Server: Im Spiel unter „Mehrspieler (LAN)“ klickt einer „Ich bin der Server“ (das Spiel zeigt seine Adresse an), die anderen „Ich spiele mit“ und tippen die Adresse ein. Mit „Spiel beenden“ schließt sich das Programm mit. Voraussetzung: Internet sowie Chrome oder Edge. Das Programm ist nicht digital signiert, deshalb kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“) und nach dem Netzwerkzugriff fragen (für Mehrspieler „Zulassen“).
+
 ---
 
 ## Inhalt des Ordners
@@ -57,6 +59,8 @@ Ein Doppelklick auf `index.html` funktioniert nicht: Der Browser blockiert dann 
 Das Spiel startet auf **Englisch**. Unter **Settings → Language / Sprache** auf **Deutsch** umstellen; Menüs, Aufgaben, Texte und Stimmen wechseln sofort, die Schilder in der Stadt beim nächsten Start. Beim ersten Start werden rund 28 MB geladen (die Radiomusik erst, wenn du das Radio einschaltest), danach kommt das meiste aus dem Browser-Speicher.
 
 ## Mehrspieler im LAN
+
+Am einfachsten geht es mit **`Rift City.exe`** (siehe oben): Alle starten das Programm, einer wählt „Ich bin der Server“, die anderen „Ich spiele mit“. Der Weg mit Node.js:
 
 1. **Node.js** (Version 18 oder neuer) auf **einem** Rechner installieren: <https://nodejs.org> (LTS).
 2. Den Ordner dort entpacken und `start-server.bat` (Windows) bzw. `./start-server.sh` starten.
@@ -229,7 +233,7 @@ Benötigt einen aktuellen Browser mit WebGL 2 (Chrome, Edge, Firefox, Safari).
 
 ## Herkunft
 
-- **Figuren und Animationen:** [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT-Lizenz (Text in `assets/people/LICENSE-Rocketbox.txt`). Für das Spiel umgewandelt und verkleinert; für die Outfits wurden Körper und Kleidung von den Köpfen getrennt und die Hautfarbe an Mara bzw. Leon angepasst. Für Zoe, Lina, Finn und Kai färbt das Spiel diese Hautflächen beim Laden passend um (Hautmasken in `assets/people/skinmask.png`, Haarflächen in `hairmask.png`). Die Gesichter und Haare der sechs Figuren nutzen die vollen Originaltexturen (Zoe: Female_Party_02, Lina: Female_Adult_11, Finn: Male_Adult_06, Kai: Male_Adult_09).
+- **Figuren und Animationen:** [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT-Lizenz (Text in `assets/people/LICENSE-Rocketbox.txt`). Für das Spiel umgewandelt und verkleinert; für die Outfits wurden Körper und Kleidung von den Köpfen getrennt und die Hautfarbe an Mara bzw. Leon angepasst. Für Zoe, Lina, Finn und Kai färbt das Spiel diese Hautflächen beim Laden passend um (Hautmasken in `assets/people/skinmask.png`, Haarflächen in `hairmask.png`). Die Gesichter und Haare der sechs Figuren nutzen die vollen Originaltexturen (Zoe: Female_Party_02, Lina: Female_Party_01, Finn: Male_Adult_06, Kai: Male_Adult_09).
 - **Stimmen:** erzeugt mit der Sprachsynthese [Piper](https://github.com/rhasspy/piper); Stimmmodelle siehe `assets/LIZENZEN.txt`.
 - **Fotomaterialien, Himmelslicht, Blätter:** [Poly Haven](https://polyhaven.com), CC0.
 - **Geräusche:** [Freesound](https://freesound.org) und Kenney (CC0), Möwen von OpenGameArt (CC0). **Radiomusik:** The Cynic Project, ansimuz und omfgdude über OpenGameArt (CC0). Einzelnachweise in `assets/LIZENZEN.txt`.

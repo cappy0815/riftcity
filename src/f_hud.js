@@ -120,6 +120,7 @@ function buildLauncher(detail = 1, glowMat = launcherGlow, skin = 'standard') {
 }
 
 // ---------- Figuren (Rocketbox-Menschen, siehe Teil I) ----------
+let warmT = 0;
 function makeAvatar(outfit, name, glowCol = '#26e6ff') {
   const o = sanitizeOutfit(outfit);
   const g = new THREE.Group(), holder = new THREE.Group(); g.add(holder);
@@ -137,6 +138,7 @@ function makeAvatar(outfit, name, glowCol = '#26e6ff') {
     if (g.userData.disposed) return;
     PEOPLE.attachAccessories(P, o, gm);
     Object.assign(g.userData, P, { ready: true });
+    clearTimeout(warmT); warmT = setTimeout(() => { if (typeof warmPortalShaders === 'function') warmPortalShaders(); }, 800);   // neue Figur: Portal-Shader nachziehen
     if (g.userData.layer) g.traverse(x => x.layers.set(g.userData.layer));
   }).catch(e => console.warn('Character model failed to load', model, e));
   scene.add(g); return g;

@@ -210,6 +210,9 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #byebye{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#0b0614;color:#fff;font:600 22px Oswald,Arial,sans-serif;text-align:center}
 #byebye b{display:block;font:400 64px Anton,Impact,sans-serif;letter-spacing:.06em;color:#ffc93c}
 @media (max-height:820px){.big{gap:6px}.big button{padding-top:7px!important;padding-bottom:7px!important}.panel{padding:16px 24px!important}.panel h2{margin:0 0 8px!important}}
+#mpHostBox{margin:12px 0;padding:14px 16px;border-radius:8px;background:#0f1a2a;border:2px solid #26e6ff;font:600 17px var(--ui);line-height:1.5}
+#mpHostBox .ip{display:block;font:400 40px Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffc93c;margin:4px 0}
+.mpchoice{justify-content:flex-start;gap:10px}
 #menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(40,10,60,.25),rgba(10,0,20,.7));overflow:auto;padding:20px}
 .panel{width:min(760px,100%);background:var(--panel);border-radius:8px;padding:26px 30px;box-shadow:0 20px 60px rgba(0,0,0,.5);border-top:4px solid var(--pk)}
 .logo{font:400 clamp(56px,10vw,112px)/.9 var(--title);margin:0;letter-spacing:2px;color:#fff;transform:skewX(-7deg);text-align:center}
@@ -303,9 +306,15 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 
   <div class="panel hide" id="pMP">
     <h2><span class="l-en">LAN multiplayer</span><span class="l-de">Mehrspieler im LAN</span></h2>
-    <p><span class="l-en">One computer starts the included server (<kbd>start-server.bat</kbd> on Windows, <kbd>start-server.sh</kbd> on Linux/macOS or <kbd>node server.js</kbd>). Everyone then opens the address it shows, e.g. <kbd>http://192.168.1.20:8080</kbd>, and connects here.</span><span class="l-de">Ein Rechner startet den mitgelieferten Server (<kbd>start-server.bat</kbd> unter Windows, <kbd>start-server.sh</kbd> unter Linux/macOS oder <kbd>node server.js</kbd>). Alle öffnen dann die angezeigte Adresse, z. B. <kbd>http://192.168.1.20:8080</kbd>, und verbinden sich hier.</span></p>
+    <p id="mpIntro"><span class="l-en">One computer starts the included server (<kbd>start-server.bat</kbd> on Windows, <kbd>start-server.sh</kbd> on Linux/macOS or <kbd>node server.js</kbd>). Everyone then opens the address it shows, e.g. <kbd>http://192.168.1.20:8080</kbd>, and connects here.</span><span class="l-de">Ein Rechner startet den mitgelieferten Server (<kbd>start-server.bat</kbd> unter Windows, <kbd>start-server.sh</kbd> unter Linux/macOS oder <kbd>node server.js</kbd>). Alle öffnen dann die angezeigte Adresse, z. B. <kbd>http://192.168.1.20:8080</kbd>, und verbinden sich hier.</span></p>
     <div class="row"><label for="mName"><span class="l-en">Your name</span><span class="l-de">Dein Name</span></label><input type="text" id="mName" maxlength="16"></div>
-    <div class="row"><label for="mAddr">Server</label><input type="text" id="mAddr" placeholder="z. B. 192.168.1.20:8080"></div>
+    <div class="row" id="mpAddrRow"><label for="mAddr">Server</label><input type="text" id="mAddr" placeholder="z. B. 192.168.1.20:8080"></div>
+    <div id="mpEasy" class="hide">
+      <p><span class="l-en">Who opens the game for the others? One player is the <b>server</b>, everyone else joins with the server's address. All computers must be in the same home network.</span><span class="l-de">Wer lädt die anderen ein? Einer ist der <b>Server</b>, alle anderen spielen mit und tippen dessen Adresse ein. Alle Rechner müssen im selben Heimnetz sein.</span></p>
+      <div class="bar mpchoice"><button class="btn main" id="mHost"><span class="l-en">I am the server</span><span class="l-de">Ich bin der Server</span></button><button class="btn" id="mJoinShow"><span class="l-en">I'm joining</span><span class="l-de">Ich spiele mit</span></button></div>
+      <div id="mpHostBox" class="hide"></div>
+      <div id="mpJoinBox" class="hide"><div class="row"><label for="mJoinIp"><span class="l-en">Server address</span><span class="l-de">Adresse des Servers</span></label><input type="text" id="mJoinIp" placeholder="192.168.1.20"></div><div class="bar"><button class="btn main" id="mJoin"><span class="l-en">Join</span><span class="l-de">Mitspielen</span></button></div></div>
+    </div>
     <p id="mpstatus" class="note"></p>
     <div class="bar"><button class="btn" id="mConnect"><span class="l-en">Connect</span><span class="l-de">Verbinden</span></button><button class="btn" id="mDisc"><span class="l-en">Disconnect</span><span class="l-de">Trennen</span></button><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
     <p class="note"><span class="l-en">Everyone sees each other and can use the others' portals, crates are shared, and there is chat (<kbd>T</kbd>) and a player list (<kbd>Tab</kbd>).</span><span class="l-de">Alle sehen sich gegenseitig, können die Portale der anderen benutzen, Kisten werden geteilt, und es gibt Chat (<kbd>T</kbd>) und eine Spielerliste (<kbd>Tab</kbd>).</span></p>

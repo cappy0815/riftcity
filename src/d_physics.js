@@ -347,6 +347,31 @@ function renderPortalViews() {
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; p.light.visible = true; p.uni.res.value.set(W, H); }
 }
 
+// Shader für die Portal-Ansicht vorab übersetzen (mit Schnittebene und Zwischenbild): sonst hängt das Spiel kurz,
+// sobald das zweite Portal steht und zum ersten Mal durch ein Portal gerendert wird
+const _warmScene = new THREE.Scene();
+let _warmBusy = false;
+function warmPortalShaders() {
+  if (_warmBusy) return; _warmBusy = true;
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.samples });
+  vcam.matrix.copy(camera.matrixWorld); vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); vcam.updateMatrixWorld(true);
+  renderer.clippingPlanes = [_clip.set(new Vector3(0, 1, 0), 1e5)];
+  renderer.setRenderTarget(rt); renderer.render(_warmScene, vcam);   // stellt die Schnittebene ein
+  let done;
+  for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; }   // Portale erscheinen in Portal-Ansichten mit Ersatzmaterial
+  try { done = renderer.compileAsync(scene, vcam); } catch (e) { done = Promise.resolve(); }
+  for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; }
+  renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+  Promise.resolve(done).catch(() => { }).finally(() => { rt.dispose(); _warmBusy = false; });
+  for (const p of myPortals) ensureRT(p);   // Zwischenbilder der eigenen Portale schon anlegen
+  // Texturen vorab auf die Grafikkarte laden (in kleinen Portionen), damit neue Blickwinkel nicht ruckeln
+  const tex = new Set();
+  scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture) tex.add(v); });
+  const list = [...tex];
+  const step = () => { for (let i = 0; i < 6 && list.length; i++) { try { renderer.initTexture(list.pop()); } catch (e) { } } if (list.length) setTimeout(step, 16); };
+  step();
+}
+
 // ---------- Partikel & Schusslinie ----------
 const particles = [];
 function burst(pos, color, count = 18, speed = 4, life = 0.6, size = 0.35) {

@@ -210,6 +210,9 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #byebye{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#0b0614;color:#fff;font:600 22px Oswald,Arial,sans-serif;text-align:center}
 #byebye b{display:block;font:400 64px Anton,Impact,sans-serif;letter-spacing:.06em;color:#ffc93c}
 @media (max-height:820px){.big{gap:6px}.big button{padding-top:7px!important;padding-bottom:7px!important}.panel{padding:16px 24px!important}.panel h2{margin:0 0 8px!important}}
+#mpHostBox{margin:12px 0;padding:14px 16px;border-radius:8px;background:#0f1a2a;border:2px solid #26e6ff;font:600 17px var(--ui);line-height:1.5}
+#mpHostBox .ip{display:block;font:400 40px Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffc93c;margin:4px 0}
+.mpchoice{justify-content:flex-start;gap:10px}
 #menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(40,10,60,.25),rgba(10,0,20,.7));overflow:auto;padding:20px}
 .panel{width:min(760px,100%);background:var(--panel);border-radius:8px;padding:26px 30px;box-shadow:0 20px 60px rgba(0,0,0,.5);border-top:4px solid var(--pk)}
 .logo{font:400 clamp(56px,10vw,112px)/.9 var(--title);margin:0;letter-spacing:2px;color:#fff;transform:skewX(-7deg);text-align:center}
@@ -303,9 +306,15 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 
   <div class="panel hide" id="pMP">
     <h2><span class="l-en">LAN multiplayer</span><span class="l-de">Mehrspieler im LAN</span></h2>
-    <p><span class="l-en">One computer starts the included server (<kbd>start-server.bat</kbd> on Windows, <kbd>start-server.sh</kbd> on Linux/macOS or <kbd>node server.js</kbd>). Everyone then opens the address it shows, e.g. <kbd>http://192.168.1.20:8080</kbd>, and connects here.</span><span class="l-de">Ein Rechner startet den mitgelieferten Server (<kbd>start-server.bat</kbd> unter Windows, <kbd>start-server.sh</kbd> unter Linux/macOS oder <kbd>node server.js</kbd>). Alle öffnen dann die angezeigte Adresse, z. B. <kbd>http://192.168.1.20:8080</kbd>, und verbinden sich hier.</span></p>
+    <p id="mpIntro"><span class="l-en">One computer starts the included server (<kbd>start-server.bat</kbd> on Windows, <kbd>start-server.sh</kbd> on Linux/macOS or <kbd>node server.js</kbd>). Everyone then opens the address it shows, e.g. <kbd>http://192.168.1.20:8080</kbd>, and connects here.</span><span class="l-de">Ein Rechner startet den mitgelieferten Server (<kbd>start-server.bat</kbd> unter Windows, <kbd>start-server.sh</kbd> unter Linux/macOS oder <kbd>node server.js</kbd>). Alle öffnen dann die angezeigte Adresse, z. B. <kbd>http://192.168.1.20:8080</kbd>, und verbinden sich hier.</span></p>
     <div class="row"><label for="mName"><span class="l-en">Your name</span><span class="l-de">Dein Name</span></label><input type="text" id="mName" maxlength="16"></div>
-    <div class="row"><label for="mAddr">Server</label><input type="text" id="mAddr" placeholder="z. B. 192.168.1.20:8080"></div>
+    <div class="row" id="mpAddrRow"><label for="mAddr">Server</label><input type="text" id="mAddr" placeholder="z. B. 192.168.1.20:8080"></div>
+    <div id="mpEasy" class="hide">
+      <p><span class="l-en">Who opens the game for the others? One player is the <b>server</b>, everyone else joins with the server's address. All computers must be in the same home network.</span><span class="l-de">Wer lädt die anderen ein? Einer ist der <b>Server</b>, alle anderen spielen mit und tippen dessen Adresse ein. Alle Rechner müssen im selben Heimnetz sein.</span></p>
+      <div class="bar mpchoice"><button class="btn main" id="mHost"><span class="l-en">I am the server</span><span class="l-de">Ich bin der Server</span></button><button class="btn" id="mJoinShow"><span class="l-en">I'm joining</span><span class="l-de">Ich spiele mit</span></button></div>
+      <div id="mpHostBox" class="hide"></div>
+      <div id="mpJoinBox" class="hide"><div class="row"><label for="mJoinIp"><span class="l-en">Server address</span><span class="l-de">Adresse des Servers</span></label><input type="text" id="mJoinIp" placeholder="192.168.1.20"></div><div class="bar"><button class="btn main" id="mJoin"><span class="l-en">Join</span><span class="l-de">Mitspielen</span></button></div></div>
+    </div>
     <p id="mpstatus" class="note"></p>
     <div class="bar"><button class="btn" id="mConnect"><span class="l-en">Connect</span><span class="l-de">Verbinden</span></button><button class="btn" id="mDisc"><span class="l-en">Disconnect</span><span class="l-de">Trennen</span></button><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
     <p class="note"><span class="l-en">Everyone sees each other and can use the others' portals, crates are shared, and there is chat (<kbd>T</kbd>) and a player list (<kbd>Tab</kbd>).</span><span class="l-de">Alle sehen sich gegenseitig, können die Portale der anderen benutzen, Kisten werden geteilt, und es gibt Chat (<kbd>T</kbd>) und eine Spielerliste (<kbd>Tab</kbd>).</span></p>
@@ -2601,6 +2610,31 @@ function renderPortalViews() {
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; p.light.visible = true; p.uni.res.value.set(W, H); }
 }
 
+// Shader für die Portal-Ansicht vorab übersetzen (mit Schnittebene und Zwischenbild): sonst hängt das Spiel kurz,
+// sobald das zweite Portal steht und zum ersten Mal durch ein Portal gerendert wird
+const _warmScene = new THREE.Scene();
+let _warmBusy = false;
+function warmPortalShaders() {
+  if (_warmBusy) return; _warmBusy = true;
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.samples });
+  vcam.matrix.copy(camera.matrixWorld); vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); vcam.updateMatrixWorld(true);
+  renderer.clippingPlanes = [_clip.set(new Vector3(0, 1, 0), 1e5)];
+  renderer.setRenderTarget(rt); renderer.render(_warmScene, vcam);   // stellt die Schnittebene ein
+  let done;
+  for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; }   // Portale erscheinen in Portal-Ansichten mit Ersatzmaterial
+  try { done = renderer.compileAsync(scene, vcam); } catch (e) { done = Promise.resolve(); }
+  for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; }
+  renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+  Promise.resolve(done).catch(() => { }).finally(() => { rt.dispose(); _warmBusy = false; });
+  for (const p of myPortals) ensureRT(p);   // Zwischenbilder der eigenen Portale schon anlegen
+  // Texturen vorab auf die Grafikkarte laden (in kleinen Portionen), damit neue Blickwinkel nicht ruckeln
+  const tex = new Set();
+  scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture) tex.add(v); });
+  const list = [...tex];
+  const step = () => { for (let i = 0; i < 6 && list.length; i++) { try { renderer.initTexture(list.pop()); } catch (e) { } } if (list.length) setTimeout(step, 16); };
+  step();
+}
+
 // ---------- Partikel & Schusslinie ----------
 const particles = [];
 function burst(pos, color, count = 18, speed = 4, life = 0.6, size = 0.35) {
@@ -3223,7 +3257,7 @@ const PEOPLE = (() => {
   const heroOf = k => HEROES[k] || HEROES.f;
   // Hautflächen der Outfits (Maske im Atlas skinmask.png, 8×6 Felder) und Lab-Farbwerte der Haut darin: [Feld, L, a, b, sdL, sda, sdb, gültig]
   const SKIN = { cols: 8, rows: 6, outfits: {"f:freizeit":[0,60.08,17.62,21.15,9.25,2.36,1.88,1],"f:freizeit2":[1,63.36,16.38,22.29,11.15,2.1,2.17,1],"f:freizeit3":[2,63.36,16.59,22.16,6.85,1.95,2.09,1],"f:weekend":[3,63.32,16.58,22.16,6.89,2.08,2.03,1],"f:gemuetlich":[4,63.34,16.62,22.12,9.16,2.24,1.98,1],"f:city":[5,63.31,16.56,22.12,8.7,1.77,1.99,1],"f:smart":[6,63.33,16.57,22.25,9.17,2.05,1.9,1],"f:street":[7,63.36,16.47,22.18,4.96,1.87,2.07,1],"f:entdecker":[8,63.33,16.54,22.15,7.93,2.08,1.93,1],"f:herbst":[9,63.34,16.59,22.12,6.54,2.05,2.0,1],"f:kleid":[10,63.34,16.59,22.16,9.15,2.22,1.87,1],"f:bluse":[11,63.31,16.67,22.17,11.02,2.31,2.0,1],"f:festival":[12,63.39,16.55,22.18,6.2,2.32,2.16,1],"f:party":[13,63.29,16.52,22.09,9.03,2.63,2.22,1],"f:sport":[14,63.35,16.53,22.14,4.39,1.71,2.05,1],"f:bau":[15,63.24,16.21,22.35,9.13,2.33,2.19,1],"f:pilot":[16,63.35,16.46,22.2,3.66,1.92,1.73,1],"f:business":[17,63.29,16.49,22.29,9.1,2.27,2.53,1],"f:feuer":[18,60.0,12.0,15.0,8.0,3.0,3.0,0],"f:medizin":[19,63.35,16.5,22.27,4.44,2.07,2.01,1],"f:rettung":[20,63.36,16.48,22.23,13.08,3.48,4.38,1],"f:service":[21,63.36,16.57,21.99,9.13,2.08,1.97,1],"m:freizeit":[22,31.15,13.83,16.18,11.12,2.73,3.73,1],"m:hoodie":[23,32.9,13.77,16.41,6.7,2.54,2.3,1],"m:freizeit2":[24,32.9,13.62,16.46,7.77,2.6,3.2,1],"m:freizeit3":[25,32.9,13.63,16.44,4.04,2.74,2.79,1],"m:weekend":[26,32.9,13.67,16.45,8.05,2.41,2.74,1],"m:gemuetlich":[27,32.93,13.65,16.55,4.34,2.57,2.82,1],"m:city":[28,32.9,13.68,16.39,4.25,2.71,2.82,1],"m:smart":[29,32.92,13.88,16.43,5.51,2.55,2.53,1],"m:street":[30,32.91,13.8,16.4,9.25,2.54,3.81,1],"m:entdecker":[31,32.92,13.61,16.43,10.42,2.52,3.63,1],"m:herbst":[32,32.9,13.62,16.53,9.0,2.55,3.57,1],"m:adrett":[33,32.97,13.77,15.78,12.4,2.7,4.05,1],"m:retro":[34,32.92,13.64,16.56,4.98,2.49,3.73,1],"m:chill":[35,32.91,13.61,16.57,6.31,2.64,3.47,1],"m:strand":[36,32.91,13.73,16.49,7.19,2.63,3.32,1],"m:party":[37,32.9,13.65,16.4,5.72,2.72,3.47,1],"m:sport":[38,33.18,13.53,16.34,11.76,3.22,4.45,1],"m:bau":[39,32.93,13.77,16.25,11.15,2.6,4.07,1],"m:pilot":[40,32.92,13.62,16.46,9.59,2.51,2.64,1],"m:business":[41,32.89,13.6,16.48,9.28,2.53,3.17,1],"m:feuer":[42,60.0,12.0,15.0,8.0,3.0,3.0,0],"m:medizin":[43,32.92,13.58,16.43,9.2,2.56,3.2,1],"m:rettung":[44,32.93,13.59,16.48,6.27,2.49,3.28,1],"m:service":[45,33.04,13.59,16.29,11.9,3.2,4.39,1]},
-    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[61.41,16.18,27.2],sd:[7.97,2.11,2.08],fp:"#be8965",hairY:0.007},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064}} };
+    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[69.43,14.37,23.31],sd:[5.46,5.64,5.81],fp:"#d19f80",hairY:0.4285},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064}} };
   const OUTFITS = {
     f: [
       ["freizeit", "Female_Adult_12", ["Casual", "Freizeit"], "#1e1f22"],
@@ -3360,7 +3394,7 @@ const PEOPLE = (() => {
   };
   const TONES = [0, 60, 120, 180, 240, 300];
   // Haarflächen in den Kopftexturen (Atlas hairmask.png, 3×2 Felder): [Feld, mittlere Helligkeit]
-  const HAIRHEAD = { f: [0, 0.0118], f2: [1, 0.0095], f3: [2, 0.007], m: [3, 0.0058], m2: [4, 0.0234], m3: [5, 0.0147] };
+  const HAIRHEAD = { f: [0, 0.0118], f2: [1, 0.0095], f3: [2, 0.3735], m: [3, 0.0058], m2: [4, 0.0234], m3: [5, 0.0147] };
   let hairTex = null;
   const hairMask = () => hairTex || (hairTex = Object.assign(new THREE.TextureLoader().load(pUrl('hairmask.png')), { flipY: false, colorSpace: THREE.NoColorSpace }));
   let maskTex = null;
@@ -3660,6 +3694,7 @@ function buildLauncher(detail = 1, glowMat = launcherGlow, skin = 'standard') {
 }
 
 // ---------- Figuren (Rocketbox-Menschen, siehe Teil I) ----------
+let warmT = 0;
 function makeAvatar(outfit, name, glowCol = '#26e6ff') {
   const o = sanitizeOutfit(outfit);
   const g = new THREE.Group(), holder = new THREE.Group(); g.add(holder);
@@ -3677,6 +3712,7 @@ function makeAvatar(outfit, name, glowCol = '#26e6ff') {
     if (g.userData.disposed) return;
     PEOPLE.attachAccessories(P, o, gm);
     Object.assign(g.userData, P, { ready: true });
+    clearTimeout(warmT); warmT = setTimeout(() => { if (typeof warmPortalShaders === 'function') warmPortalShaders(); }, 800);   // neue Figur: Portal-Shader nachziehen
     if (g.userData.layer) g.traverse(x => x.layers.set(g.userData.layer));
   }).catch(e => console.warn('Character model failed to load', model, e));
   scene.add(g); return g;
@@ -6507,7 +6543,40 @@ function netConnect() {
   ws.onclose = () => { const was = net.connected; clearTimeout(fail); cleanupNet(); if (was) { toast(L('Disconnected from the server.', 'Verbindung zum Server getrennt.')); mpStatus(L('Disconnected.', 'Getrennt.')); } };
   ws.onerror = () => { if (!net.connected) mpStatus(L('Connection failed. ', 'Verbindung fehlgeschlagen. ') + mpHint(), true); };
 }
+// ---------- Starter „Rift City.exe“: liefert das Spiel lokal aus und enthält den LAN-Server ----------
+let LAUNCHER = null;
+if (location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  fetch('/__info', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || j.app !== 'riftcity') return;
+    LAUNCHER = j;
+    setInterval(() => fetch('/__alive', { cache: 'no-store' }).catch(() => { }), 10000);   // Lebenszeichen: Starter beendet sich mit dem Spiel
+    fetch('/__alive', { cache: 'no-store' }).catch(() => { });
+  }).catch(() => { });
+}
+function mpSetupPanel() {
+  const easy = !!LAUNCHER;
+  $('mpEasy').classList.toggle('hide', !easy);
+  for (const id of ['mpIntro', 'mpAddrRow', 'mConnect']) $(id).classList.toggle('hide', easy);
+  if (easy) $('mJoinIp').value = settings.joinIp || '';
+}
+function mpHostShow() {
+  const ips = (LAUNCHER && LAUNCHER.ips || []).map(ip => LAUNCHER.port === 47800 ? ip : ip + ':' + LAUNCHER.port);
+  $('mpHostBox').innerHTML = ips.length
+    ? L('You are the server. The others choose “I\'m joining” and type in:', 'Du bist der Server. Die anderen wählen „Ich spiele mit“ und tippen ein:') + ips.map(ip => `<span class="ip">${esc(ip)}</span>`).join('') +
+      L('Windows may ask whether Rift City may use the network: allow it for private networks.', 'Fragt Windows, ob Rift City das Netzwerk benutzen darf: für private Netzwerke erlauben.')
+    : L('No network address found. Is this computer connected to the home network?', 'Keine Netzwerk-Adresse gefunden. Ist der Rechner mit dem Heimnetz verbunden?');
+  $('mpHostBox').classList.remove('hide'); $('mpJoinBox').classList.add('hide');
+}
+$('mHost').onclick = () => { $('mAddr').value = location.host; mpHostShow(); netConnect(); };
+$('mJoinShow').onclick = () => { $('mpJoinBox').classList.remove('hide'); $('mpHostBox').classList.add('hide'); $('mJoinIp').focus(); };
+$('mJoin').onclick = () => {
+  let ip = $('mJoinIp').value.trim().replace(/^(wss?|https?):\/\//, '').replace(/\/.*$/, '');
+  if (!ip) { mpStatus(L('Please type in the address the server shows.', 'Bitte die Adresse eintippen, die beim Server angezeigt wird.'), true); return; }
+  settings.joinIp = ip; saveSettings();
+  $('mAddr').value = /:\d+$/.test(ip) ? ip : ip + ':47800'; netConnect();
+};
 function mpHint() {
+  if (LAUNCHER) return L('Is “Rift City.exe” running on the server computer, and is the address right? Windows may have to allow network access there.', 'Läuft „Rift City.exe“ auf dem Server-Rechner, und stimmt die Adresse? Dort muss Windows eventuell den Netzwerkzugriff erlauben.');
   return location.protocol === 'https:'
     ? L('If your browser blocks the connection (or you did not allow access to the local network), open the server address directly instead: http://server-ip:8080.', 'Falls der Browser die Verbindung blockiert (oder du den Zugriff aufs lokale Netzwerk nicht erlaubt hast), öffne stattdessen direkt die Server-Adresse: http://IP-des-Servers:8080.')
     : L('Multiplayer only works if you open the game through the LAN server (http://server-ip:8080).', 'Mehrspieler klappt nur, wenn du das Spiel über den LAN-Server öffnest (http://IP-des-Servers:8080).');
@@ -6618,7 +6687,7 @@ function closeChat(sendIt) {
 // ---------- Menüs ----------
 let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
-function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
+function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
 function lockPointer() {
   if (fallbackLook) return;
@@ -6636,6 +6705,7 @@ function enableFallback() {
 function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
   if (!started) { started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 }; }
+  setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
   if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
@@ -6843,9 +6913,10 @@ function updateCamera(dt) {
   if (mode === 'title') {
     const a = T * 0.04;
     camera.position.set(Math.sin(a) * 70, 34 + Math.sin(T * 0.1) * 4, Math.cos(a) * 70 + 10);
-    camera.lookAt(0, 6, -20); viewModel.visible = false;
+    camera.lookAt(0, 6, -20); viewModel.visible = false; if (fpBody) fpBody.visible = false;
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
+    if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)
     if (!ward.drag) ward.spin += dt * 0.2;
     animateAvatar(myAvatar, b.pos, ward.yaw + ward.spin, 0, 0, player.crouch, dt, { relaxed: !ward.showL });
     const feet = b.pos.y - (player.crouch ? 0.55 : 0.9);
@@ -7015,7 +7086,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

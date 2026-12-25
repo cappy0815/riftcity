@@ -9,3 +9,5 @@
 *.mp3 binary
 *.ico binary
 *.woff2 binary
+*.syso binary
+*.zip binary

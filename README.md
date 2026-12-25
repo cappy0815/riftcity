@@ -18,8 +18,19 @@ Du bist neu in Palmera Bay und hast den **Portal-Launcher** in der Hand: Er öff
 - E-Scooter zum Ausleihen – und ja, man kann damit durch Portale fahren
 - Hauptaufgaben, Nebenaufgaben, Testkammern, Freizeit (Arcade, Portal-Korb, Angeln)
 - Tag und Nacht, Verkehr, Leute zum Ansprechen, Radio
-- Mehrspieler im LAN mit dem mitgelieferten Server
+- Mehrspieler im LAN: mit `Rift City.exe` oder dem mitgelieferten Node-Server
 - Englisch und Deutsch, Tastenbelegung frei einstellbar
+
+## Am einfachsten: Rift City.exe (Windows)
+
+**[RiftCity-Einfach.zip herunterladen](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip)**, entpacken, **`Rift City.exe`** doppelklicken. Fertig.
+
+- holt das Spiel bei jedem Start in der neuesten Version von hier und startet es im Vollbild
+- enthält den Mehrspieler-Server: im Spiel unter *Mehrspieler (LAN)* klickt einer **„Ich bin der Server“** (das Spiel zeigt seine Adresse an), die anderen **„Ich spiele mit“** und tippen die Adresse ein
+- schließt sich mit „Spiel beenden“
+- braucht Internet sowie Chrome oder Edge; nicht digital signiert, daher kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“)
+
+Quelltext des Programms: [`launcher/`](launcher/) (Go).
 
 ## Herunterladen und lokal spielen
 

@@ -34,6 +34,13 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end('ok');
   }
+  if (url === '/__info' || url === '/__alive') {   // Spiel fragt nach dem Starter: hier gibt es das einfache Mehrspieler-Menü nur im LAN-Modus
+    if (url === '/__alive') { res.writeHead(204); return res.end(); }
+    const ips = [];
+    for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) ips.push(a.address);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(LOCAL ? { app: 'riftcity-local' } : { app: 'riftcity', version: 'node', port: PORT, ips }));
+  }
   const file = path.normalize(path.join(ROOT, url));
   if (!file.startsWith(ROOT) || !TYPES[path.extname(file)]) { res.writeHead(404); return res.end('Not found / Nicht gefunden'); }
   fs.readFile(file, (err, data) => {

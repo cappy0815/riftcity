@@ -24,7 +24,40 @@ function netConnect() {
   ws.onclose = () => { const was = net.connected; clearTimeout(fail); cleanupNet(); if (was) { toast(L('Disconnected from the server.', 'Verbindung zum Server getrennt.')); mpStatus(L('Disconnected.', 'Getrennt.')); } };
   ws.onerror = () => { if (!net.connected) mpStatus(L('Connection failed. ', 'Verbindung fehlgeschlagen. ') + mpHint(), true); };
 }
+// ---------- Starter „Rift City.exe“: liefert das Spiel lokal aus und enthält den LAN-Server ----------
+let LAUNCHER = null;
+if (location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  fetch('/__info', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || j.app !== 'riftcity') return;
+    LAUNCHER = j;
+    setInterval(() => fetch('/__alive', { cache: 'no-store' }).catch(() => { }), 10000);   // Lebenszeichen: Starter beendet sich mit dem Spiel
+    fetch('/__alive', { cache: 'no-store' }).catch(() => { });
+  }).catch(() => { });
+}
+function mpSetupPanel() {
+  const easy = !!LAUNCHER;
+  $('mpEasy').classList.toggle('hide', !easy);
+  for (const id of ['mpIntro', 'mpAddrRow', 'mConnect']) $(id).classList.toggle('hide', easy);
+  if (easy) $('mJoinIp').value = settings.joinIp || '';
+}
+function mpHostShow() {
+  const ips = (LAUNCHER && LAUNCHER.ips || []).map(ip => LAUNCHER.port === 47800 ? ip : ip + ':' + LAUNCHER.port);
+  $('mpHostBox').innerHTML = ips.length
+    ? L('You are the server. The others choose “I\'m joining” and type in:', 'Du bist der Server. Die anderen wählen „Ich spiele mit“ und tippen ein:') + ips.map(ip => `<span class="ip">${esc(ip)}</span>`).join('') +
+      L('Windows may ask whether Rift City may use the network: allow it for private networks.', 'Fragt Windows, ob Rift City das Netzwerk benutzen darf: für private Netzwerke erlauben.')
+    : L('No network address found. Is this computer connected to the home network?', 'Keine Netzwerk-Adresse gefunden. Ist der Rechner mit dem Heimnetz verbunden?');
+  $('mpHostBox').classList.remove('hide'); $('mpJoinBox').classList.add('hide');
+}
+$('mHost').onclick = () => { $('mAddr').value = location.host; mpHostShow(); netConnect(); };
+$('mJoinShow').onclick = () => { $('mpJoinBox').classList.remove('hide'); $('mpHostBox').classList.add('hide'); $('mJoinIp').focus(); };
+$('mJoin').onclick = () => {
+  let ip = $('mJoinIp').value.trim().replace(/^(wss?|https?):\/\//, '').replace(/\/.*$/, '');
+  if (!ip) { mpStatus(L('Please type in the address the server shows.', 'Bitte die Adresse eintippen, die beim Server angezeigt wird.'), true); return; }
+  settings.joinIp = ip; saveSettings();
+  $('mAddr').value = /:\d+$/.test(ip) ? ip : ip + ':47800'; netConnect();
+};
 function mpHint() {
+  if (LAUNCHER) return L('Is “Rift City.exe” running on the server computer, and is the address right? Windows may have to allow network access there.', 'Läuft „Rift City.exe“ auf dem Server-Rechner, und stimmt die Adresse? Dort muss Windows eventuell den Netzwerkzugriff erlauben.');
   return location.protocol === 'https:'
     ? L('If your browser blocks the connection (or you did not allow access to the local network), open the server address directly instead: http://server-ip:8080.', 'Falls der Browser die Verbindung blockiert (oder du den Zugriff aufs lokale Netzwerk nicht erlaubt hast), öffne stattdessen direkt die Server-Adresse: http://IP-des-Servers:8080.')
     : L('Multiplayer only works if you open the game through the LAN server (http://server-ip:8080).', 'Mehrspieler klappt nur, wenn du das Spiel über den LAN-Server öffnest (http://IP-des-Servers:8080).');
@@ -135,7 +168,7 @@ function closeChat(sendIt) {
 // ---------- Menüs ----------
 let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
-function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
+function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
 function lockPointer() {
   if (fallbackLook) return;
@@ -153,6 +186,7 @@ function enableFallback() {
 function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
   if (!started) { started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 }; }
+  setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
   if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
@@ -360,9 +394,10 @@ function updateCamera(dt) {
   if (mode === 'title') {
     const a = T * 0.04;
     camera.position.set(Math.sin(a) * 70, 34 + Math.sin(T * 0.1) * 4, Math.cos(a) * 70 + 10);
-    camera.lookAt(0, 6, -20); viewModel.visible = false;
+    camera.lookAt(0, 6, -20); viewModel.visible = false; if (fpBody) fpBody.visible = false;
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
+    if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)
     if (!ward.drag) ward.spin += dt * 0.2;
     animateAvatar(myAvatar, b.pos, ward.yaw + ward.spin, 0, 0, player.crouch, dt, { relaxed: !ward.showL });
     const feet = b.pos.y - (player.crouch ? 0.55 : 0.9);
@@ -532,7 +567,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },
