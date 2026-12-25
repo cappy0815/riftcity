@@ -614,6 +614,7 @@ function sidewalkDecor(cx, cz, skipSides = '') {
 const NPC_RINGS = [[0, 56, 3], [-56, -56, 3], [0, -112, 2], [-112, 0, 2], [112, 0, 2], [-56, 112, 2]];
 // weitere Runden (nur Fußgänger, ändern den Stadtaufbau nicht)
 const NPC_EXTRA = [[-56, -112, 2], [56, -112, 2], [-112, -56, 2], [112, -56, 2], [-112, 56, 2], [112, 56, 2], [0, 112, 3], [56, 112, 2], [-112, -112, 2], [112, 112, 2], [0, 56, 1], [-56, -56, 1], [-112, 0, 1], [112, 0, 1]];
+const GEN_BLD = [];   // Gebäude der normalen Blöcke mit Straßenseiten (für das Portal-Netz)
 function genericBlock(i, j) {
   const cx = blockC(i), cz = blockC(j);
   const walkers = NPC_RINGS.some(r => r[0] === cx && r[1] === cz);
@@ -629,9 +630,11 @@ function genericBlock(i, j) {
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
     building(x0, z0, x1, z1, h, { round: R });
+    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null }; GEN_BLD.push(B);
+    if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');
-      if (sides.length) shopFront(x0, z0, x1, z1, pick(sides), Math.max(1, R));
+      if (sides.length) { B.shop = pick(sides); shopFront(x0, z0, x1, z1, B.shop, Math.max(1, R)); }
     }
     if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) continue; if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
   }

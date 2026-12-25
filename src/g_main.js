@@ -354,6 +354,7 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
+  updateGulls(dt);
     updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
@@ -545,7 +546,7 @@ buildDistrict();
 buildDetails();
 buildSecrets();
 buildScooters();
-buildDuoLab();
+buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
@@ -569,7 +570,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, DUO, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

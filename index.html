@@ -331,6 +331,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <p><span class="l-en"><b style="color:#ff9a3d">E-scooters:</b> At the orange <b>Sungate Ride</b> stations (scooter symbol on the map) you can borrow a scooter for free: look at it and press <b>E</b>. <b>W</b> accelerates, <b>S</b> brakes, <b>A</b>/<b>D</b> steer, <b>Space</b> hops, <b>E</b> gets you off. Portals keep your speed – ride straight into a wall portal and you come out of the other one with the same speed. Try it on the <b>portal track</b> in the parking lot south-east of the plaza. Ride into something at full speed and you fall off.</span><span class="l-de"><b style="color:#ff9a3d">E-Scooter:</b> An den orangen <b>Sungate-Ride</b>-Stationen (Scooter-Symbol auf der Karte) leihst du dir kostenlos einen Scooter: anschauen und <b>E</b> drücken. <b>W</b> gibt Gas, <b>S</b> bremst, <b>A</b>/<b>D</b> lenken, <b>Leertaste</b> hüpft, <b>E</b> steigt ab. Portale behalten den Schwung: Fahr in ein Wandportal hinein, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Am besten ausprobieren auf dem <b>Portal-Übungsplatz</b> auf dem Parkplatz südöstlich vom Platz. Wer mit voller Fahrt gegen etwas fährt, fällt herunter.</span></p>
     <p><span class="l-en"><b style="color:#ffe07a">People:</b> Talk to passers-by with <b>E</b>. Anyone with a yellow <b>!</b> above their head has a job for you: Photo Safari, Mixtape, City Run and a runaway drone. Waving (<b>G</b>) and cheering (<b>H</b>) are contagious. <b>P</b> opens the photo mode; your pictures go to the photo album in the pause menu.</span><span class="l-de"><b style="color:#ffe07a">Leute:</b> Sprich Passanten mit <b>E</b> an. Wer ein gelbes <b>!</b> über dem Kopf hat, hat einen Auftrag für dich: Fotosafari, Mixtape, Stadtlauf und eine verirrte Drohne. Winken (<b>G</b>) und Jubeln (<b>H</b>) steckt an. Mit <b>P</b> öffnest du den Fotomodus, die Bilder landen im Fotoalbum im Pause-Menü.</span></p>
     <p><span class="l-en"><b style="color:#ff4fd8">Co-op:</b> The pink marker <b>C</b> at the RIFT FM broadcast center is a mission only for two (or more) players on the LAN. Both start it at the marker. Two more co-op missions (<b>C2</b> “Control Room”, <b>C3</b> “Synchron”) wait in the <b>Sungate Duo-Lab</b> behind the gate in the east wall.</span><span class="l-de"><b style="color:#ff4fd8">Koop:</b> Die pinke Markierung <b>K</b> an der RIFT-FM-Sendezentrale ist eine Aufgabe nur für zwei (oder mehr) Spieler im LAN. Beide starten sie an der Markierung. Zwei weitere Koop-Aufgaben (<b>K2</b> „Kontrollraum“, <b>K3</b> „Synchron“) warten im <b>Sungate Duo-Labor</b> hinter dem Tor in der Ostmauer.</span></p>
+    <p><span class="l-en"><b style="color:#20c9c0">Portal network:</b> Turquoise relays stand on more than 30 roofs. Each has a raised panel facing the street (hit it from across the street or from another roof), a floor panel on the roof to jump on, and a panel down on the facade. That way you can hop from roof to roof through the whole city. Marker <b>R</b> starts the <b>Rooftop Rally</b>, marker <b>P</b> the <b>Rooftop Courier</b> (both repeatable, best times count).</span><span class="l-de"><b style="color:#20c9c0">Portal-Netz:</b> Auf über 30 Dächern stehen türkise Relais. Jedes hat eine erhöhte Platte zur Straße (von der anderen Straßenseite oder einem anderen Dach aus zu treffen), eine Bodenplatte auf dem Dach zum Weiterspringen und eine Platte unten an der Fassade. So kommst du von Dach zu Dach durch die ganze Stadt. Markierung <b>R</b> startet die <b>Dach-Rallye</b>, Markierung <b>P</b> den <b>Dachkurier</b> (beide beliebig oft, die Bestzeit zählt).</span></p>
     <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
   </div>
 </div>
@@ -1244,6 +1245,7 @@ function sidewalkDecor(cx, cz, skipSides = '') {
 const NPC_RINGS = [[0, 56, 3], [-56, -56, 3], [0, -112, 2], [-112, 0, 2], [112, 0, 2], [-56, 112, 2]];
 // weitere Runden (nur Fußgänger, ändern den Stadtaufbau nicht)
 const NPC_EXTRA = [[-56, -112, 2], [56, -112, 2], [-112, -56, 2], [112, -56, 2], [-112, 56, 2], [112, 56, 2], [0, 112, 3], [56, 112, 2], [-112, -112, 2], [112, 112, 2], [0, 56, 1], [-56, -56, 1], [-112, 0, 1], [112, 0, 1]];
+const GEN_BLD = [];   // Gebäude der normalen Blöcke mit Straßenseiten (für das Portal-Netz)
 function genericBlock(i, j) {
   const cx = blockC(i), cz = blockC(j);
   const walkers = NPC_RINGS.some(r => r[0] === cx && r[1] === cz);
@@ -1259,9 +1261,11 @@ function genericBlock(i, j) {
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
     building(x0, z0, x1, z1, h, { round: R });
+    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null }; GEN_BLD.push(B);
+    if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');
-      if (sides.length) shopFront(x0, z0, x1, z1, pick(sides), Math.max(1, R));
+      if (sides.length) { B.shop = pick(sides); shopFront(x0, z0, x1, z1, B.shop, Math.max(1, R)); }
     }
     if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) continue; if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
   }
@@ -3551,6 +3555,7 @@ const soloDone = () => SOLO.filter(m => state.done.includes(m.id)).length;
 // Erledigte Aufgaben verschwinden (Koop bleibt sichtbar, solange ein Mitspieler sie noch braucht)
 function missionAvailable(i) {
   const m = MISSIONS[i];
+  if (m.repeat) return true;
   if (state.done.includes(m.id)) return !!m.coop && net.connected && [...net.players.values()].some(p => !(p.prog?.done || []).includes(m.id));
   if (m.coop) return true;
   return SOLO.indexOf(m) <= soloDone();
@@ -7199,6 +7204,160 @@ for (const m of [K2_MISSION, K3_MISSION]) {
   const g = makeMarker(m.color, m.label); g.position.copy(m.start); startMarkers[MISSIONS.length - 1] = g;
 }
 // ===================================================================
+// Teil U: Portal-Netz – Sungate-Relais auf vielen Dächern, damit man
+// mit Portalen durch die Stadt „springen“ kann.
+// Jede Station: Dachaufbau mit erhöhter Platte zur Straße (von der anderen
+// Straßenseite und von Nachbardächern aus zu treffen), eine Bodenplatte auf
+// dem Dach zum Weiterspringen, unten an der Fassade eine Platte, und ein
+// türkises Leuchtsignal oben drauf. Dazu die Aufgabe „Dach-Rallye“.
+// ===================================================================
+const PNET = [], PNET_REJ = [0, 0, 0, 0, 0, 0];
+function buildPortalNet() {
+  const special = new Set(['2,2', '2,1', '1,2', '3,1', '1,3', '3,3', '3,2']), R = mulberry32(5150), used = new Map();
+  const cand = GEN_BLD.filter(b => b.h >= 6 && b.h <= 40).map(b => ({ b, i: Math.round(b.cx / 56 + 2), j: Math.round(b.cz / 56 + 2) })).filter(c => !special.has(c.i + ',' + c.j));
+  cand.sort(() => R() - 0.5);
+  const free = (x0, y0, z0, x1, y1, z1) => !queryBoxes(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)).some(o => o.solid && !o.off && o.max.y > y0 && o.min.y < y1 && o.max.x > Math.min(x0, x1) && o.min.x < Math.max(x0, x1) && o.max.z > Math.min(z0, z1) && o.min.z < Math.max(z0, z1));
+  const beaconGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12);
+  for (const { b, i, j } of cand) {
+    if (PNET.length >= 40 || (used.get(i + ',' + j) || 0) >= 3) continue;
+    const cx = b.cx, cz = b.cz;
+    const opts = b.sides.map(sd => [sd, R()]).sort((a, c) => a[1] - c[1]).map(o => o[0]);
+    let ok = false;
+    for (const side of opts.flatMap(sd => [sd, sd, sd, sd, sd])) {   // je Seite mehrere Versuche mit anderem Versatz
+      const w = side === 'n' || side === 's' ? b.x1 - b.x0 - 2 * b.R : b.z1 - b.z0 - 2 * b.R, depth = side === 'n' || side === 's' ? b.z1 - b.z0 : b.x1 - b.x0;
+      if (w < 7.5 || depth < 12) continue;
+      const H = b.h, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, nz = side === 's' ? 1 : side === 'n' ? -1 : 0;
+      const fx = side === 'e' ? b.x1 : side === 'w' ? b.x0 : (b.x0 + b.x1) / 2, fz = side === 's' ? b.z1 : side === 'n' ? b.z0 : (b.z0 + b.z1) / 2;
+      const off = (R() - 0.5) * (w - 8), tx = nz ? off : 0, tz = nx ? off : 0;
+      const sx = nx ? 2.4 : 3.4, sz = nz ? 2.4 : 3.4, hx = fx - nx * (2.8 + sx / 2) + tx, hz = fz - nz * (2.8 + sz / 2) + tz;
+      const px0 = hx + nx * (sx / 2 + 0.31), pz0 = hz + nz * (sz / 2 + 0.31);
+      const gx = fx + tx * 0.4 + (nz ? -3.4 : 0), gz = fz + tz * 0.4 + (nx ? -3.4 : 0);   // Fassadenplatte (andere Seite als bei den Geheimplatten)
+      let dx = hx - nx * (sx / 2 + 3.2), dz = hz - nz * (sz / 2 + 3.2);                 // Bodenplatte hinter dem Aufbau, sonst daneben
+      if (!free(dx - 1.6, H + 0.1, dz - 1.6, dx + 1.6, H + 2.4, dz + 1.6)) for (const sgn of [1, -1]) {
+        const ex = hx + (nz ? sgn * (sx / 2 + 2.6) : -nx * 0.6), ez = hz + (nx ? sgn * (sz / 2 + 2.6) : -nz * 0.6);
+        if (free(ex - 1.6, H + 0.1, ez - 1.6, ex + 1.6, H + 2.4, ez + 1.6) && Math.abs(ex - fx) > 1.8 * Math.abs(nx) + 0.01 && Math.abs(ez - fz) > 1.8 * Math.abs(nz) + 0.01) { dx = ex; dz = ez; break; }
+      }
+      const sees = (ox, oy, oz) => { const o = new Vector3(ox, oy, oz), t = new Vector3(px0, H + 2.9, pz0), d = t.clone().sub(o), L0 = d.length(); d.normalize(); const h = raycast(o, d, L0, { shot: true }); return !h || h.t > L0 - 0.4; };
+      if (!free(hx - sx / 2 - 0.2, H + 0.2, hz - sz / 2 - 0.2, hx + sx / 2 + 0.2, H + 4.2, hz + sz / 2 + 0.2)) { PNET_REJ[0]++; continue; }
+      if (nx ? !free(px0, H + 0.2, hz - 1.3, fx - nx * 0.35, H + 2.6, hz + 1.3) : !free(hx - 1.3, H + 0.2, pz0, hx + 1.3, H + 2.6, fz - nz * 0.35)) { PNET_REJ[1]++; continue; }
+      if (!free(dx - 1.6, H + 0.1, dz - 1.6, dx + 1.6, H + 2.4, dz + 1.6)) { PNET_REJ[2]++; continue; }
+      // Weg um den Aufbau herum zur Bodenplatte
+      if (nx ? !free(hx - sx / 2 - 1, H + 0.2, hz + sz / 2 + 0.1, hx + sx / 2 + 1, H + 2.2, hz + sz / 2 + 1.4) && !free(hx - sx / 2 - 1, H + 0.2, hz - sz / 2 - 1.4, hx + sx / 2 + 1, H + 2.2, hz - sz / 2 - 0.1)
+        : !free(hx + sx / 2 + 0.1, H + 0.2, hz - sz / 2 - 1, hx + sx / 2 + 1.4, H + 2.2, hz + sz / 2 + 1) && !free(hx - sx / 2 - 1.4, H + 0.2, hz - sz / 2 - 1, hx - sx / 2 - 0.1, H + 2.2, hz + sz / 2 + 1)) continue;
+      if (![16, 22, 30].some(d => sees(gx + nx * d, 1.7, gz + nz * d))) { PNET_REJ[3]++; continue; }
+      if (!free(gx - (nz ? 1.0 : 0), 0.35, gz - (nx ? 1.0 : 0), gx + nx * 2.4 + (nz ? 1.0 : 0), 2.2, gz + nz * 2.4 + (nx ? 1.0 : 0))) { PNET_REJ[4]++; continue; }
+      if (b.shop === side && Math.abs(nx ? gz - (b.z0 + b.z1) / 2 : gx - (b.x0 + b.x1) / 2) < 6) continue;
+      // bauen
+      addBox(hx - sx / 2, H, hz - sz / 2, hx + sx / 2, H + 4.2, hz + sz / 2, 'plain', { col: '#eef2f4' });
+      addBox(hx - sx / 2 - 0.08, H + 4.2, hz - sz / 2 - 0.08, hx + sx / 2 + 0.08, H + 4.42, hz + sz / 2 + 0.08, 'plain', { col: '#20c9c0', solid: false });
+      addGeo('glow', beaconGeo, M4(hx, H + 4.67, hz), '#7ff7ee');
+      // Fanggitter an der Dachkante vor der Platte (durchschießbar), damit niemand mit Schwung vom Dach fliegt
+      { const [ax0, az0, ax1, az1] = nx ? [Math.min(fx - nx * 0.35, fx - nx * 0.5), hz - 3.5, Math.max(fx - nx * 0.35, fx - nx * 0.5), hz + 3.5] : [hx - 3.5, Math.min(fz - nz * 0.35, fz - nz * 0.5), hx + 3.5, Math.max(fz - nz * 0.35, fz - nz * 0.5)];
+        addBox(ax0, H, az0, ax1, H + 2.5, az1, 'fence', { shoot: true });
+        addBox(ax0 - 0.03, H + 2.5, az0 - 0.03, ax1 + 0.03, H + 2.58, az1 + 0.03, 'metal', { col: '#20c9c0', solid: false }); }
+      const px = hx + nx * (sx / 2), pz = hz + nz * (sz / 2);
+      const P1 = nx ? panel(Math.min(px, px + nx * 0.3), H + 1.6, hz - 1.4, Math.max(px, px + nx * 0.3), H + 4.05, hz + 1.4) : panel(hx - 1.4, H + 1.6, Math.min(pz, pz + nz * 0.3), hx + 1.4, H + 4.05, Math.max(pz, pz + nz * 0.3));
+      const P2 = nx ? panel(Math.min(gx, gx + nx * 0.3), 0.15, gz - 0.95, Math.max(gx, gx + nx * 0.3), 2.75, gz + 0.95) : panel(gx - 0.95, 0.15, Math.min(gz, gz + nz * 0.3), gx + 0.95, 2.75, Math.max(gz, gz + nz * 0.3));
+      const P3 = panel(dx - 1.45, H - 0.3, dz - 1.45, dx + 1.45, H + 0.08, dz + 1.45);
+      PNET.push({ P1, P2, P3, h: H, side, n: new Vector3(nx, 0, nz), land: new Vector3(px + nx * 1.6, H, pz + nz * 1.6), street: new Vector3(gx + nx * 2.2, 0.15, gz + nz * 2.2), b });
+      used.set(i + ',' + j, (used.get(i + ',' + j) || 0) + 1);
+      ok = true; break;
+    }
+    if (ok) continue;
+  }
+  // Route der Dach-Rallye: vom Platz aus von Dach zu Dach, je 25–80 m weiter
+  const ctr = B => B.min.clone().add(B.max).multiplyScalar(0.5);
+  const visible = (a, b) => {   // vom Rand der Bodenplatte von a aus die Vorderseite der Relais-Platte von b treffen?
+    const t = ctr(b.P1).addScaledVector(b.n, 0.2);
+    for (const [ox, oz] of [[2.1, 0], [-2.1, 0], [0, 2.1], [0, -2.1]]) {
+      const o = ctr(a.P3).add(new Vector3(ox, 1.75, oz)), d = t.clone().sub(o), L0 = d.length(); d.normalize();
+      if (d.dot(b.n) > -0.15) continue;
+      const h = raycast(o, d, L0 + 0.5, { shot: true });
+      if (!h || h.t > L0 - 0.3) return true;
+    }
+    return false;
+  };
+  const chain = first => { const left = PNET.filter(s => s !== first), out = [first]; let cur = first;
+    while (out.length < 7) { const nxt = left.filter(s => { const d = s.land.distanceTo(cur.land); return d > 18 && d < 110 && visible(cur, s); }).sort((a, c) => a.land.distanceTo(cur.land) - c.land.distanceTo(cur.land))[0]; if (!nxt) break; out.push(nxt); left.splice(left.indexOf(nxt), 1); cur = nxt; }
+    return out; };
+  let route = [];
+  for (const s of PNET.slice().sort((a, c) => a.land.length() - c.land.length())) { const r = chain(s); if (r.length > route.length) route = r; if (route.length >= 7) break; }
+  PNET.route = route;
+  // Paket für den Dachkurier: auf dem Dach des zweiten Relais, Ziel drei Relais weiter
+  if (route.length >= 5) {
+    const S1 = route[1], S2 = route[4], c = ctr(S1.P3), side = new Vector3(-S1.n.z, 0, S1.n.x);
+    let pos = null;
+    for (const k of [2.6, -2.6, 3.4, -3.4]) { const q = c.clone().addScaledVector(side, k); if (free(q.x - 0.5, S1.h + 0.1, q.z - 0.5, q.x + 0.5, S1.h + 1.2, q.z + 0.5)) { pos = q; break; } }
+    if (!pos) pos = S1.land.clone();
+    const cr = addCrate('pnetCrate', pos.x, S1.h + 0.02, pos.z, 'pnet');
+    dynamics.push(cr.box); cr.box.min.copy(cr.body.pos).sub(cr.body.half); cr.box.max.copy(cr.body.pos).add(cr.body.half);
+    PNET.courier = { from: S1, to: S2, crate: cr };
+    COURIER_MISSION.start = S1.street.clone(); COURIER_MISSION.cp = { pos: S1.street.clone(), yaw: 0 }; courierMarker.position.copy(COURIER_MISSION.start);
+  }
+  RALLY_MISSION.start = route.length ? route[0].street.clone() : new Vector3(0, 0.15, 30);
+  RALLY_MISSION.cp = { pos: RALLY_MISSION.start.clone(), yaw: 0 };
+  rallyMarker.position.copy(RALLY_MISSION.start);
+}
+// ---------- Aufgabe „Dach-Rallye“ (allein, beliebig oft) ----------
+const RALLY_MISSION = {
+  id: 'rally', repeat: true, label: 'R', color: '#20c9c0', title: ['Rooftop Rally', 'Dach-Rallye'], sub: ['Portal from roof to roof', 'Mit Portalen von Dach zu Dach'], reward: 6000,
+  start: new Vector3(0, 0.15, 30), cp: { pos: new Vector3(0, 0.15, 30), yaw: 0 },
+  setup() { mstate.k = 0; showHelp(L('Reach the turquoise relays on the roofs in order, as fast as you can. Every relay has a raised panel facing the street, a floor panel on the roof and one down on the facade. Shoot one portal at the next relay and the other at a panel you can walk into.', 'Erreiche die türkisen Relais auf den Dächern der Reihe nach, so schnell du kannst. Jedes Relais hat eine erhöhte Platte zur Straße, eine Bodenplatte auf dem Dach und eine unten an der Fassade. Ein Portal auf das nächste Relais, das andere auf eine Platte, in die du hineinlaufen kannst.'), 12); },
+  update() {
+    const r = PNET.route, me = player.body.pos;
+    if (!r || !r.length) return { fail: L('No relays found.', 'Keine Relais gefunden.') };
+    const s = r[mstate.k];
+    if (Math.hypot(me.x - s.land.x, me.z - s.land.z) < 3.6 && me.y > s.h + 0.5) {
+      mstate.k++; sfx.coin?.(); player.checkpoint = { pos: s.land.clone().setY(s.h + 0.2), yaw: player.yaw };
+      if (mstate.k >= r.length) return { done: true };
+      toast(L(`Relay ${mstate.k} of ${r.length}!`, `Relais ${mstate.k} von ${r.length}!`));
+    }
+    const t = r[mstate.k], secs = (performance.now() - mstate.t0) / 1000;
+    return { text: L(`Relay <em>${mstate.k + 1}</em> of ${r.length} (the turquoise light on the roof) · ${fmtTime(secs)}`, `Relais <em>${mstate.k + 1}</em> von ${r.length} (das türkise Licht auf dem Dach) · ${fmtTime(secs)}`), goal: t.land.clone().setY(t.h + 0.2) };
+  }
+};
+MISSIONS.push(RALLY_MISSION);
+const rallyMarker = makeMarker(RALLY_MISSION.color, RALLY_MISSION.label); startMarkers[MISSIONS.length - 1] = rallyMarker;
+
+// ---------- Aufgabe „Dachkurier“ (allein, beliebig oft, mit Zeitlimit) ----------
+const COURIER_MISSION = {
+  id: 'courier', repeat: true, label: 'P', color: '#ff9a3d', title: ['Rooftop Courier', 'Dachkurier'], sub: ['A parcel across the roofs', 'Ein Paket über die Dächer'], reward: 5000, time: 150,
+  start: new Vector3(0, 0.15, 40), cp: { pos: new Vector3(0, 0.15, 40), yaw: 0 },
+  setup() { const C = PNET.courier; if (C) { resetCrate(C.crate, false); netCrate(C.crate, true); } showHelp(L('The parcel waits on the roof above you, next to the turquoise relay. Get up there with portals and carry it to the relay marked on the map. You can carry crates through portals.', 'Das Paket wartet auf dem Dach über dir, neben dem türkisen Relais. Mit Portalen hoch und es zum markierten Relais bringen. Kisten kann man durch Portale tragen.'), 10); },
+  update() {
+    const C = PNET.courier; if (!C) return { fail: L('No parcel found.', 'Kein Paket gefunden.') };
+    const p = C.crate.body.pos, T = C.to;
+    if (Math.hypot(p.x - T.land.x, p.z - T.land.z) < 4.2 && p.y > T.h) return { done: true };
+    if (player.held === C.crate) return { text: L('Carry the parcel to the <em>marked relay</em>. Floor panel on this roof, other portal on the next relay.', 'Bring das Paket zum <em>markierten Relais</em>. Bodenplatte auf diesem Dach, das andere Portal aufs nächste Relais.'), goal: T.land.clone().setY(T.h + 0.2) };
+    return { text: L(`Get the <em>parcel</em> (${K('use')} picks it up).`, `Hol das <em>Paket</em> (${K('use')} hebt es auf).`), goal: p.clone() };
+  }
+};
+MISSIONS.push(COURIER_MISSION);
+const courierMarker = makeMarker(COURIER_MISSION.color, COURIER_MISSION.label); startMarkers[MISSIONS.length - 1] = courierMarker;
+// ---------- Möwen über Hafen und Strand ----------
+const GULLS = [];
+function buildGulls() {
+  const mat = new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: 0.8, side: THREE.DoubleSide });
+  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.12, 0, 0, 0.12, 0.62, 0.03, 0], 3)); wing.computeVertexNormals();
+  const body = new THREE.CapsuleGeometry(0.07, 0.3, 3, 6); body.rotateX(Math.PI / 2);
+  const R = mulberry32(31);
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group(), b = new THREE.Mesh(body, mat), wl = new THREE.Mesh(wing, mat), wr = new THREE.Mesh(wing, mat);
+    wr.scale.x = -1; g.add(b, wl, wr); scene.add(g);
+    const harbor = i < 9;
+    GULLS.push({ g, wl, wr, cx: harbor ? 10 + R() * 40 : 40 + R() * 60, cz: harbor ? 160 + R() * 30 : 130 + R() * 25, r: 8 + R() * 18, h: 9 + R() * 14, sp: (0.25 + R() * 0.25) * (R() < 0.5 ? -1 : 1), a: R() * 6.28, f: R() * 6 });
+  }
+}
+function updateGulls(dt) {
+  for (const q of GULLS) {
+    q.a += q.sp * dt; q.f += dt * (q.sp > 0 ? 7 : 7.5);
+    const x = q.cx + Math.cos(q.a) * q.r, z = q.cz + Math.sin(q.a) * q.r, y = q.h + Math.sin(q.a * 2) * 1.5;
+    q.g.position.set(x, y, z); q.g.rotation.y = -q.a + (q.sp > 0 ? 0 : Math.PI); q.g.rotation.z = Math.sin(q.a) * 0.15 * Math.sign(q.sp);
+    const flap = Math.sin(q.f) * 0.55 * (0.5 + 0.5 * Math.sin(q.f * 0.13) ** 2);
+    q.wl.rotation.z = flap; q.wr.rotation.z = -flap;
+  }
+}
+// ===================================================================
 // Teil G: Netzwerk, Menüs, Hauptschleife
 // ===================================================================
 // ---------- LAN-Mehrspieler ----------
@@ -7554,6 +7713,7 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
+  updateGulls(dt);
     updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
@@ -7745,7 +7905,7 @@ buildDistrict();
 buildDetails();
 buildSecrets();
 buildScooters();
-buildDuoLab();
+buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
@@ -7769,7 +7929,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, DUO, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

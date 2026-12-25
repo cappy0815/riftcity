@@ -131,6 +131,15 @@ Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (S
 - **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
 - **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
 
+### Portal-Netz
+
+Auf über 30 Dächern stehen **türkise Relais** (Leuchtsignal oben drauf). Jedes hat drei Platten: eine erhöhte Platte zur Straße hin (von der anderen Straßenseite oder von einem Nachbardach aus zu treffen, mit Zoom leichter), eine **Bodenplatte auf dem Dach** zum Weiterspringen und eine Platte unten an der Fassade. Vor der erhöhten Platte steht ein Fanggitter an der Dachkante, durch das man hindurchschießen kann. So geht es von Dach zu Dach: Bodenplatte auf deinem Dach, das andere Portal aufs nächste Relais, reinspringen.
+
+- **Dach-Rallye** (türkise Markierung **R**): sieben Relais der Reihe nach, so schnell wie möglich. Beliebig oft spielbar, die Bestzeit zählt.
+- **Dachkurier** (orange Markierung **P**): ein Paket vom Dach über dir drei Relais weiter bringen, in zweieinhalb Minuten. Kisten kann man durch Portale tragen.
+
+Über dem Hafen und dem Strand kreisen Möwen.
+
 ### Verkehr
 
 Die Autos fahren auf einem Spurnetz und entscheiden an jeder Kreuzung neu: geradeaus, rechts oder links. Die Ampeln haben einen Versatz von Kreuzung zu Kreuzung, sodass nach Osten und Süden eine Grüne Welle entsteht. Linksabbieger warten in der Kreuzung auf eine Lücke im Gegenverkehr, niemand fährt in eine volle Kreuzung, und rechts abbiegen bei Rot ist nach dem Anhalten erlaubt (wie in den USA). An den Einmündungen in die Ringstraße am Stadtrand hat der Ring Vorfahrt (gelbes Blinklicht), die einmündende Straße hält an (rotes Blinklicht). Die Autos bremsen weich und fahren weich an, zeigen Bremslichter und blinken vor dem Abbiegen. Am Straßenrand parken Autos, an den Kreuzungen hängen grüne Straßenschilder.

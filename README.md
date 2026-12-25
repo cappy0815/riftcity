@@ -20,6 +20,7 @@ Du bist neu in Palmera Bay und hast den **Portal-Launcher** in der Hand: Er öff
 - Tag und Nacht, Verkehr, Leute zum Ansprechen, Radio
 - Mehrspieler im LAN: mit `Rift City.exe` oder dem mitgelieferten Node-Server, drei Koop-Aufgaben (davon zwei im Sungate Duo-Labor)
 - Verkehr mit Ampeln, Abbiegen, Bremslicht und Blinker, parkende Autos, Fußgänger am Zebrastreifen
+- Portal-Netz auf über 30 Dächern mit Dach-Rallye und Dachkurier
 - Englisch und Deutsch, Tastenbelegung frei einstellbar
 
 ## Am einfachsten: Rift City.exe (Windows)

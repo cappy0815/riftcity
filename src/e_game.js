@@ -597,6 +597,7 @@ const soloDone = () => SOLO.filter(m => state.done.includes(m.id)).length;
 // Erledigte Aufgaben verschwinden (Koop bleibt sichtbar, solange ein Mitspieler sie noch braucht)
 function missionAvailable(i) {
   const m = MISSIONS[i];
+  if (m.repeat) return true;
   if (state.done.includes(m.id)) return !!m.coop && net.connected && [...net.players.values()].some(p => !(p.prog?.done || []).includes(m.id));
   if (m.coop) return true;
   return SOLO.indexOf(m) <= soloDone();
