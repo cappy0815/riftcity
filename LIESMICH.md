@@ -102,7 +102,7 @@ Hinweise:
 | Winken / Jubeln | `G` / `H` |
 | Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
 | E-Scooter: aufsteigen/absteigen · Gas · Bremse · lenken · hüpfen | `E` · `W` · `S` · `A`/`D` · Leertaste |
-| Handy mit Notizen (aktuelle Aufgabe, To-do-Liste) ein/aus | `J` |
+| Handy: Notizen → Navi → aus (Linkshänder-Belegung: `Y`) | `J` |
 | Zoomen (bis 5-fach, z. B. um weit entfernte Portalplatten zu finden) | Mausrad |
 | Chat (Mehrspieler) | `T` oder Enter |
 | Pause / Menü | `Esc` |
@@ -243,7 +243,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 - **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
 - **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
 
-Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Die aktuelle Aufgabe und die To-do-Liste zeigt das **Handy** rechts oben (`J`). Der Spielstand wird im Browser gespeichert.
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben (`J`) hat eine feste Größe und zwei Apps: **Notizen** mit der aktuellen Aufgabe und der To-do-Liste (lange Listen laufen langsam durch) und **Navi**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Ein weiterer Druck auf `J` blendet das Handy aus. Der Spielstand wird im Browser gespeichert.
 
 ## Selbst umbauen
 

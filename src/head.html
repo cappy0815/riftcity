@@ -72,16 +72,20 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #obj{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(860px,92vw);text-align:center;font:600 21px/1.35 system-ui,Arial,sans-serif}
 #obj em{font-style:normal;color:var(--gold)}#obj .c{color:var(--cy)}#obj .p{color:var(--pk)}
 #obj{display:none!important}
-#note{position:absolute;top:140px;right:24px;width:272px;padding:10px;border-radius:38px;background:linear-gradient(145deg,#2b2d33,#0b0c0f 60%);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 2px #3a3d45,inset 0 0 0 4px #0b0c0f;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1);transform:rotate(-2deg)}
+#note{position:absolute;top:140px;right:24px;--ph:min(568px,calc(100vh - 230px));height:var(--ph);width:calc(var(--ph) * 0.48);min-width:220px;max-width:272px;box-sizing:border-box;padding:10px;border-radius:38px;background:linear-gradient(145deg,#2b2d33,#0b0c0f 60%);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 2px #3a3d45,inset 0 0 0 4px #0b0c0f;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1);transform:rotate(-2deg)}
 #note.hide{opacity:0;transform:rotate(-2deg) translateY(60px)}
-#note .scr{border-radius:29px;overflow:hidden;background:#fbfaf6;color:#1c1d22;font:500 14px/1.45 system-ui,'Segoe UI',Arial,sans-serif;max-height:62vh}
+#note .scr{border-radius:29px;overflow:hidden;background:#fbfaf6;color:#1c1d22;font:500 14px/1.45 system-ui,'Segoe UI',Arial,sans-serif;height:100%;display:flex;flex-direction:column}
 #note .sb{display:flex;justify-content:space-between;align-items:center;padding:9px 20px 3px;font:700 13px var(--ui);letter-spacing:.3px;position:relative}
 #note .sb:after{content:'';position:absolute;left:50%;top:7px;width:74px;height:20px;margin-left:-37px;background:#0b0c0f;border-radius:12px}
 #note .ic{display:flex;gap:2px;align-items:flex-end}#note .ic i{display:block;width:3px;background:#1c1d22;border-radius:1px}
 #note .ic i:nth-child(1){height:4px}#note .ic i:nth-child(2){height:6px}#note .ic i:nth-child(3){height:8px}#note .ic i:nth-child(4){height:10px}
 #note .ic u{display:block;width:20px;height:10px;border:1.5px solid #1c1d22;border-radius:3px;margin-left:5px;background:linear-gradient(90deg,#1c1d22 70%,transparent 70%);background-clip:content-box;padding:1px;text-decoration:none}
 #note .nbar{display:flex;justify-content:space-between;padding:6px 16px 2px;color:#e0a500;font-weight:600;font-size:14px}
-#noteIn{padding:2px 16px 14px}
+#noteIn{padding:2px 16px 0;flex:1;overflow:hidden;position:relative;min-height:0}
+#noteIn .inner{will-change:transform;padding-bottom:14px}
+#note.navi #noteIn{display:none}#navi{display:none;flex:1;min-height:0;width:100%;background:#20232b}#note.navi #navi{display:block}
+#note .dots{display:flex;justify-content:center;gap:6px;padding:5px 0 7px}#note .dots i{width:6px;height:6px;border-radius:50%;background:#c8c8cf}#note .dots i.on{background:#e0a500}
+#note.navi .scr{background:#20232b;color:#fff}#note.navi .sb{color:#fff}#note.navi .ic i{background:#fff}#note.navi .ic u{border-color:#fff;background:linear-gradient(90deg,#fff 70%,transparent 70%);background-clip:content-box}#note.navi .nbar{color:#5ad1ff}
 #note h5{margin:2px 0 0;font:800 22px/1.2 system-ui,'Segoe UI',Arial,sans-serif;color:#111}
 #note .sub{margin:2px 0 8px;font-size:12.5px;color:#8a8b92}
 #note .obj{margin:0;font-weight:500}
@@ -153,7 +157,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
   <div id="use"></div>
   <div id="hold"><i id="holdbar"></i></div>
   <div id="obj" class="out"></div>
-  <div id="note"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span>‹ <span class="l-en">Notes</span><span class="l-de">Notizen</span></span><span>⋯</span></div><div id="noteIn"></div></div></div>
+  <div id="note"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span>‹ <span id="phoneApp">Notizen</span></span><span>⋯</span></div><div id="noteIn"><div class="inner"></div></div><canvas id="navi" width="480" height="720"></canvas><div class="dots"><i class="on"></i><i></i></div></div></div>
   <canvas id="map" width="420" height="420"></canvas>
   <div id="radio" class="out">RIFT FM 88.5</div>
   <div id="chat"><div id="chatlog"></div><input id="chatin" class="hide" maxlength="160" placeholder="Nachricht … (Enter senden, Esc abbrechen)"></div>

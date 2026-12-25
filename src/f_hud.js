@@ -314,12 +314,17 @@ function noteContent() {
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
   const extras = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
-  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${li.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length} · ${K('notes')} ${L('hide', 'ausblenden')}</p>`;
+  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${li.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length} · ${K('notes')} ${L('navigation', 'Navi')}</p>`;
 }
 function updateNote(dt) {
-  const el = $('note'); el.classList.toggle('hide', !settings.notes || photo.on || mode !== 'play');
+  const el = $('note'), app = phoneMode(), show = app !== 'off' && !photo.on && mode === 'play';
+  el.classList.toggle('hide', !show); el.classList.toggle('navi', app === 'navi');
+  if (!show) return;
+  if (app === 'navi') drawNavi(dt); else phoneScroll(dt);
   if ((noteT -= dt) > 0) return; noteT = 0.5; $('noteClock').textContent = $('clock').textContent;
-  const h = noteContent(); if (h !== noteHTML) { noteHTML = h; $('noteIn').innerHTML = h; }
+  $('phoneApp').textContent = app === 'navi' ? L('Navigation', 'Navi') : L('Notes', 'Notizen');
+  const dots = el.querySelectorAll('.dots i'); dots[0].classList.toggle('on', app === 'notes'); dots[1].classList.toggle('on', app === 'navi');
+  const h = noteContent(); if (h !== noteHTML) { noteHTML = h; el.querySelector('#noteIn .inner').innerHTML = h; PHONE.scroll = 0; PHONE.pause = 3; }
 }
 let helpT = 0;
 function showHelp(html, dur = 6) { $('help').innerHTML = html; $('help').classList.add('on'); helpT = dur; }
