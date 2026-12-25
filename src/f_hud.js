@@ -342,6 +342,7 @@ function buildMapImage() {
   for (const u of ROADS) { g.fillRect((u - 0.3 - MAP_X0) * MAP_S, (-145 - MAP_Z0) * MAP_S, 1.2, 290 * MAP_S); g.fillRect((-145 - MAP_X0) * MAP_S, (u - 0.3 - MAP_Z0) * MAP_S, 290 * MAP_S, 1.2); }
 }
 const mapC = $('map'), mapG = mapC.getContext('2d');
+const BLIP_HOOKS = [];   // weitere Teile tragen hier eigene Kartensymbole ein
 function blipsList() {
   const L = [];
   MISSIONS.forEach((m, i) => { if (startMarkers[i] ? startMarkers[i].visible : m.side && sideJobOpen(m.giver)) L.push({ p: m.start, kind: 'mission', label: m.side ? '!' : m.label || String(i + 1), col: m.side ? '#ffe07a' : m.color || '#ffc93a', edge: !m.side }); });
@@ -352,6 +353,7 @@ function blipsList() {
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
   for (const d of HOME.doors) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
+  for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
   return L;
 }
@@ -374,6 +376,11 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'ring') {   // Laufring
     g.strokeStyle = '#000'; g.lineWidth = 6 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke(); g.strokeStyle = b.col; g.lineWidth = 3.5 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke();
     if (b.label) { g.fillStyle = '#fff'; g.font = `700 ${11 * s}px Oswald, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.label, 0, 1); }
+  }
+  else if (b.kind === 'scooter') {   // E-Scooter-Station
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.strokeStyle = b.col; g.fillStyle = b.col; g.lineWidth = 2.2 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-6 * s, 4 * s); g.lineTo(4 * s, 4 * s); g.moveTo(3.5 * s, 4 * s); g.lineTo(1.5 * s, -6 * s); g.lineTo(-1 * s, -6 * s); g.stroke();
+    for (const x of [-6, 5]) { g.beginPath(); g.arc(x * s, 5 * s, 2.3 * s, 0, 7); g.fill(); }
   }
   else if (b.kind === 'drone') {   // Drohne
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.strokeStyle = b.col; g.lineWidth = 2 * s;

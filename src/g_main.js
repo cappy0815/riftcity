@@ -57,13 +57,13 @@ function addRemote(info) {
 }
 function netLook() { send({ t: 'look', look: currentOutfit() }); }
 function removeRemote(r) {
-  disposeAvatar(r.avatar);
+  disposeAvatar(r.avatar); if (r.scooter) scene.remove(r.scooter);
   for (const p of r.portals) { scene.remove(p.group); p.rt?.dispose(); const i = portals.indexOf(p); if (i >= 0) portals.splice(i, 1); }
   for (const c of crates) if (c.owner === r.id) { c.owner = 0; c.remote = null; c.remoteHeld = false; }
 }
 function applyRemoteState(r, s) {
   if (!s || !s.p) return;
-  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.emote = s.e || null; r.speed = s.v ? Math.hypot(s.v[0], s.v[2]) : 0;
+  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
   r.body.half.y = r.crouch ? 0.55 : 0.9;
   if (!r.seen) { r.body.pos.copy(r.target); r.yaw = r.tyaw; r.seen = true; }
   (s.po || []).forEach((d, i) => {
@@ -100,7 +100,7 @@ function netTick(dt) {
   if (net.sendT <= 0) {
     net.sendT = 0.05;
     const b = player.body;
-    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, e: player.emote ? player.emote.anim : 0, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
+    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
   }
   net.crateT -= dt;
   if (net.crateT <= 0) {
@@ -114,7 +114,7 @@ function netTick(dt) {
   for (const r of net.players.values()) {
     r.body.pos.lerp(r.target, Math.min(1, dt * 14));
     let dy = r.tyaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * Math.min(1, dt * 14);
-    animateAvatar(r.avatar, r.body.pos, r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined });
+    animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined });
   }
 }
 function chatLine(name, text) {
@@ -320,12 +320,12 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
-    updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt);
+    updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1) { stepSound -= dt * hs; if (stepSound <= 0) { stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride) { stepSound -= dt * hs; if (stepSound <= 0) { stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
@@ -350,6 +350,7 @@ function tick(dt) {
 }
 let kExitOn = null;
 let camDist = 3.2;
+const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
@@ -371,11 +372,11 @@ function updateCamera(dt) {
     if (innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   } else {
     player.eye = lerp(player.eye, player.crouch ? 0.35 : 0.7, Math.min(1, dt * 14));
-    const hs = Math.hypot(b.vel.x, b.vel.z);
+    const hs = player.ride ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : 0;
     if (b.onGround && hs > 0.5) player.bob += dt * hs * 1.35;
     const bob = settings.bob && b.onGround ? Math.sin(player.bob * 2) * 0.035 * Math.min(1, hs / 5) : 0;
     player.landKick = Math.max(0, player.landKick - dt * 1.2);
-    camera.position.set(b.pos.x, b.pos.y + player.eye + bob - player.landKick * 0.4, b.pos.z);
+    camera.position.set(b.pos.x, b.pos.y + player.eye + up + bob - player.landKick * 0.4, b.pos.z);
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
     viewModel.visible = player.dead <= 0 && !settings.third && !photo.on;
     if (settings.third) {
@@ -393,7 +394,7 @@ function updateCamera(dt) {
     viewModel.position.set(0.13 + Math.sin(player.bob) * 0.008 * (settings.bob ? 1 : 0), -0.17 - held * 0.06 + Math.abs(Math.cos(player.bob)) * 0.006, -0.38 + player.recoil * 0.06);
     viewModel.rotation.set(0.025 + player.recoil * 0.1, 0.035, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
-    animateAvatar(myAvatar, b.pos, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, anim: player.emote ? player.emote.anim : undefined });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, anim: player.emote ? player.emote.anim : undefined });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = viewModel.visible && fpBody && fpBody.userData.ready;
     if (fpBody) fpBody.visible = !!fpOn;
@@ -402,8 +403,8 @@ function updateCamera(dt) {
       camera.updateMatrixWorld(); viewModel.updateMatrixWorld(true);
       // beim Runterschauen den Körper nach hinten schieben: Kamera vor der Brust, Beine und Füße sichtbar statt Blick in den Körper
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
-      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
-      animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir, fpL: viewHand });
+      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
+      animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
     }
   }
   const speed = b.vel.length();
@@ -508,6 +509,7 @@ buildFun();
 buildDistrict();
 buildDetails();
 buildSecrets();
+buildScooters();
 buildTraffic(); buildSignals();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
@@ -530,7 +532,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

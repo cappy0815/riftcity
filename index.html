@@ -118,6 +118,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #arcade{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,4,12,.82);z-index:30;font:600 15px system-ui,Arial,sans-serif;color:#cfd6e4}
 #arcade.hide{display:none}
 #arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
+#speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}
 #zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
 #feed div{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:3px;animation:fin .3s}
@@ -157,7 +158,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
   <div id="radio" class="out">RIFT FM 88.5</div>
   <div id="chat"><div id="chatlog"></div><input id="chatin" class="hide" maxlength="160" placeholder="Nachricht … (Enter senden, Esc abbrechen)"></div>
   <div id="feed"></div>
-  <div id="zoomInd"></div>
+  <div id="speedo" class="hide"></div><div id="zoomInd"></div>
   <div id="funbox" class="hide"></div>
   <div id="sunny" class="hide"><i></i><div><b>SUNNY</b><span></span></div></div>
   <div id="board" class="hide">
@@ -318,6 +319,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <p><span class="l-en"><b style="color:var(--gold)">Rules:</b> Portals only stick to the <b>bright portal panels</b> with turquoise corners. You can shoot through mesh fences. <b>Disruption fields</b> (flickering blue) close your portals and destroy crates. Red lasers are deadly. If you fall into the harbor basin, you restart at the last checkpoint.</span><span class="l-de"><b style="color:var(--gold)">Regeln:</b> Portale halten nur auf den <b>hellen Portal-Platten</b> mit den türkisen Ecken. Durch Gitterzäune kannst du hindurchschießen. <b>Störfelder</b> (blau flimmernd) schließen deine Portale und zerlegen Kisten. Rote Laser sind tödlich. Wer ins Hafenbecken fällt, startet am letzten Kontrollpunkt.</span></p>
     <p><span class="l-en"><b style="color:var(--gold)">Missions</b> start at the yellow markers (see the map bottom left). Falling height turns into speed: jump deep into a floor portal and you shoot out of a wall at full force.</span><span class="l-de"><b style="color:var(--gold)">Aufgaben</b> starten an den gelben Markierungen (siehe Karte unten links). Fallhöhe wird zu Tempo: Springst du tief in ein Bodenportal, schießt du aus einer Wand mit voller Wucht wieder heraus.</span></p>
     <p><span class="l-en"><b style="color:#ff4fd8">Wardrobe:</b> In the boutique on the plaza (pink marker) or in the pause menu you choose one of six characters and their look: outfit, hair colour, clothing colour, glasses, headwear and launcher paint. Everyone keeps their own face, so in multiplayer you can tell each other apart at a glance; names above heads show each player's colour. More pieces are rewards for missions and are hidden in six <b>outfit packages</b> around town.</span><span class="l-de"><b style="color:#ff4fd8">Kleiderschrank:</b> In der Boutique am Platz (pinke Markierung) oder im Pause-Menü wählst du eine von sechs Figuren und ihren Look: Outfit, Haarfarbe, Kleidungsfarbe, Brille, Kopfbedeckung und Launcher-Lack. Jede Figur behält ihr Gesicht, so erkennt ihr euch im Mehrspieler sofort; die Namen über den Köpfen leuchten in der Farbe des Spielers. Weitere Teile gibt es als Belohnung für Aufgaben und in sechs versteckten <b>Outfit-Paketen</b> in der Stadt.</span></p>
+    <p><span class="l-en"><b style="color:#ff9a3d">E-scooters:</b> At the orange <b>Sungate Ride</b> stations (scooter symbol on the map) you can borrow a scooter for free: look at it and press <b>E</b>. <b>W</b> accelerates, <b>S</b> brakes, <b>A</b>/<b>D</b> steer, <b>Space</b> hops, <b>E</b> gets you off. Portals keep your speed – ride straight into a wall portal and you come out of the other one with the same speed. Try it on the <b>portal track</b> in the parking lot south-east of the plaza. Ride into something at full speed and you fall off.</span><span class="l-de"><b style="color:#ff9a3d">E-Scooter:</b> An den orangen <b>Sungate-Ride</b>-Stationen (Scooter-Symbol auf der Karte) leihst du dir kostenlos einen Scooter: anschauen und <b>E</b> drücken. <b>W</b> gibt Gas, <b>S</b> bremst, <b>A</b>/<b>D</b> lenken, <b>Leertaste</b> hüpft, <b>E</b> steigt ab. Portale behalten den Schwung: Fahr in ein Wandportal hinein, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Am besten ausprobieren auf dem <b>Portal-Übungsplatz</b> auf dem Parkplatz südöstlich vom Platz. Wer mit voller Fahrt gegen etwas fährt, fällt herunter.</span></p>
     <p><span class="l-en"><b style="color:#ffe07a">People:</b> Talk to passers-by with <b>E</b>. Anyone with a yellow <b>!</b> above their head has a job for you: Photo Safari, Mixtape, City Run and a runaway drone. Waving (<b>G</b>) and cheering (<b>H</b>) are contagious. <b>P</b> opens the photo mode; your pictures go to the photo album in the pause menu.</span><span class="l-de"><b style="color:#ffe07a">Leute:</b> Sprich Passanten mit <b>E</b> an. Wer ein gelbes <b>!</b> über dem Kopf hat, hat einen Auftrag für dich: Fotosafari, Mixtape, Stadtlauf und eine verirrte Drohne. Winken (<b>G</b>) und Jubeln (<b>H</b>) steckt an. Mit <b>P</b> öffnest du den Fotomodus, die Bilder landen im Fotoalbum im Pause-Menü.</span></p>
     <p><span class="l-en"><b style="color:#ff4fd8">Co-op:</b> The pink marker <b>C</b> at the RIFT FM broadcast center is a mission only for two (or more) players on the LAN. Both start it at the marker.</span><span class="l-de"><b style="color:#ff4fd8">Koop:</b> Die pinke Markierung <b>K</b> an der RIFT-FM-Sendezentrale ist eine Aufgabe nur für zwei (oder mehr) Spieler im LAN. Beide starten sie an der Markierung.</span></p>
     <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
@@ -2629,7 +2631,7 @@ function showTracer(a, b, col) {
 // ===================================================================
 const player = {
   body: makeBody(new Vector3(0, 1.05, 12), new Vector3(0.3, 0.9, 0.3), 'player'),
-  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
+  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
   checkpoint: { pos: new Vector3(0, 0.15, 12), yaw: 0 }, restartHold: 0, inJammer: false, lastFall: 0, stepT: 0
 };
 const state = Object.assign({ money: 0, done: [], cash: [], best: {}, items: [], char: 'f', outfits: {}, outfitChosen: false }, store.get('progress', {}));
@@ -2638,7 +2640,7 @@ let mission = null, mstate = {}, mtimer = 0;
 const K = a => `<kbd>${esc(bindLabel(a))}</kbd>`;
 
 const fwdVec = (yaw, pitch, out = new Vector3()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye);
+const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye + (player.ride ? 0.14 : 0));
 
 function setCrouch(want) {
   const b = player.body;
@@ -2657,6 +2659,9 @@ const _w = new Vector3(), _f = new Vector3(), _r = new Vector3();
 function playerStep(dt, input) {
   const b = player.body;
   if (player.dead > 0) { b.vel.set(0, 0, 0); return; }
+  const riding = !!player.ride, hs0 = Math.hypot(b.vel.x, b.vel.z);
+  if (riding) scooterDrive(dt, input);
+  else {
   setCrouch(input.crouch);
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
@@ -2678,12 +2683,14 @@ function playerStep(dt, input) {
   }
   if (input.jump) player.jumpBuf = 0.14; else player.jumpBuf -= dt;
   if (player.jumpBuf > 0 && player.coyote > 0) { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); }
+  }
   b.vel.y = Math.max(b.vel.y - GRAV * dt, -60);
   portalFunnel(b, dt);
   const before = b.vel.y, wasG = b.onGround;
   const tele = stepBody(b, dt);
   if (b.onGround && !wasG && before < -9) { player.landKick = Math.min(0.25, -before / 80); sfx.land(Math.min(1, -before / 30)); }
   if (tele) onPlayerTeleport(tele);
+  if (riding && player.ride) scooterAfterStep(hs0, wasG);
   // Fahrende Autos schubsen
   for (const c of traffic) {
     if (!overlap(b.pos, b.half, c.box)) continue;
@@ -2691,6 +2698,7 @@ function playerStep(dt, input) {
     const rel = b.pos.clone().sub(c.mesh.position); const s = Math.sign(rel.dot(side)) || 1;
     b.vel.copy(f.multiplyScalar(c.speed * 1.1)).addScaledVector(side, s * 6); b.vel.y = 6;
     b.pos.addScaledVector(side, s * 0.3); b.onGround = false;
+    if (player.ride) dismountScooter('thrown');
     if (c.honk <= 0) { sfx.honk(c.mesh.position); c.honk = 2; toast(L('Honk! Watch out for the cars.', 'Hup! Pass auf die Autos auf.')); }
   }
 }
@@ -2700,6 +2708,7 @@ function onPlayerTeleport(t) {
   const r = new Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).applyQuaternion(q);
   player.pitch = clamp(Math.asin(clamp(f.y, -1, 1)), -1.5, t.to.n.y > 0.7 ? 0.5 : 1.5);
   player.yaw = Math.abs(r.y) < 0.9 ? Math.atan2(-r.z, r.x) : Math.atan2(-f.x, -f.z);
+  scooterTeleport(q);
   sfx.whoosh(); burst(player.body.pos, t.to.color, 10, 3, 0.4); npcSeeTeleport(player.body.pos.clone(), player.body.vel.length());
   const h = player.held;
   if (h) {
@@ -2750,7 +2759,7 @@ function lookTarget() {
     if (r && (!best || r.t < best.t)) best = { t: r.t, kind: 'crate', obj: c };
   }
   for (const s of switches) {
-    if (!s.enabled) continue;
+    if (!s.enabled || (player.ride && s.scooter)) continue;
     const v = s.pos.clone().sub(o), t = v.dot(d);
     if (t > 0 && t < 2.8 && v.addScaledVector(d, -t).length() < 0.6 && (!best || t < best.t)) best = { t, kind: 'switch', obj: s };
   }
@@ -2758,6 +2767,7 @@ function lookTarget() {
   return best;
 }
 function useAction() {
+  if (player.ride) { dismountScooter(); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
   const t = lookTarget(); if (!t) { talkToNPC(); return; }
@@ -3872,6 +3882,7 @@ function buildMapImage() {
   for (const u of ROADS) { g.fillRect((u - 0.3 - MAP_X0) * MAP_S, (-145 - MAP_Z0) * MAP_S, 1.2, 290 * MAP_S); g.fillRect((-145 - MAP_X0) * MAP_S, (u - 0.3 - MAP_Z0) * MAP_S, 290 * MAP_S, 1.2); }
 }
 const mapC = $('map'), mapG = mapC.getContext('2d');
+const BLIP_HOOKS = [];   // weitere Teile tragen hier eigene Kartensymbole ein
 function blipsList() {
   const L = [];
   MISSIONS.forEach((m, i) => { if (startMarkers[i] ? startMarkers[i].visible : m.side && sideJobOpen(m.giver)) L.push({ p: m.start, kind: 'mission', label: m.side ? '!' : m.label || String(i + 1), col: m.side ? '#ffe07a' : m.color || '#ffc93a', edge: !m.side }); });
@@ -3882,6 +3893,7 @@ function blipsList() {
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
   for (const d of HOME.doors) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
+  for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
   return L;
 }
@@ -3904,6 +3916,11 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'ring') {   // Laufring
     g.strokeStyle = '#000'; g.lineWidth = 6 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke(); g.strokeStyle = b.col; g.lineWidth = 3.5 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke();
     if (b.label) { g.fillStyle = '#fff'; g.font = `700 ${11 * s}px Oswald, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.label, 0, 1); }
+  }
+  else if (b.kind === 'scooter') {   // E-Scooter-Station
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.strokeStyle = b.col; g.fillStyle = b.col; g.lineWidth = 2.2 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-6 * s, 4 * s); g.lineTo(4 * s, 4 * s); g.moveTo(3.5 * s, 4 * s); g.lineTo(1.5 * s, -6 * s); g.lineTo(-1 * s, -6 * s); g.stroke();
+    for (const x of [-6, 5]) { g.beginPath(); g.arc(x * s, 5 * s, 2.3 * s, 0, 7); g.fill(); }
   }
   else if (b.kind === 'drone') {   // Drohne
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.strokeStyle = b.col; g.lineWidth = 2 * s;
@@ -6165,6 +6182,306 @@ function updateSecrets(dt) {
   }
 }
 // ===================================================================
+// Teil S: E-Scooter – ausleihen, fahren, durch Portale fahren
+// Der Scooter ist kein eigener Körper: Wer fährt, bleibt der Spieler-Körper,
+// nur Antrieb, Lenkung und Darstellung ändern sich. Schwung bleibt durch
+// Portale erhalten, die Fahrtrichtung dreht sich mit dem Portal.
+// ===================================================================
+const SC = { max: 11, acc: 6.5, brake: 14, rev: 2.6, drag: 0.7, turn: 2.5, hop: 5.2, up: 0.14, half: 0.36 };
+const scooters = [], stations = [];
+const SCMAT = {
+  frame: new THREE.MeshStandardMaterial({ color: '#2a2d34', roughness: 0.38, metalness: 0.65 }),
+  accent: new THREE.MeshStandardMaterial({ color: '#ff9a3d', roughness: 0.42, metalness: 0.2 }),
+  grip: new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.92 }),
+  tire: new THREE.MeshStandardMaterial({ color: '#17171a', roughness: 0.88 }),
+  hub: new THREE.MeshStandardMaterial({ color: '#b9bec6', roughness: 0.25, metalness: 0.9 }),
+  lamp: new THREE.MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff3cc', emissiveIntensity: 1.8 }),
+  tail: new THREE.MeshStandardMaterial({ color: '#7a0a10', emissive: '#ff2230', emissiveIntensity: 1.3 }),
+  screen: new THREE.MeshStandardMaterial({ color: '#0b1a22', emissive: '#26e6ff', emissiveIntensity: 0.9 })
+};
+// Scooter-Modell: vorne = -z, Ursprung am Boden zwischen den Rädern
+const SC_GEO = (() => {
+  const G = {};
+  const cyl = (r0, r1, a, b, seg = 12) => {   // Zylinder von a nach b
+    const A = new Vector3(...a), B = new Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r1, r0, d.length(), seg);
+    g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), d.normalize())); g.translate(...A.clone().add(B).multiplyScalar(0.5).toArray()); return g;
+  };
+  const merge = list => { const B = newBuf(), I = new Matrix4(); for (const g of list) mergeInto(B, g, I, '#ffffff'); return bufToGeo(B); };
+  const deck = roundedBoxGeo(0.17, 0.05, 0.76, 0.02, 2); deck.translate(0, 0.115, -0.01);
+  const deckTop = new THREE.BoxGeometry(0.15, 0.006, 0.66); deckTop.translate(0, 0.143, 0.0);
+  const stem = cyl(0.022, 0.02, [0, 0.16, -0.39], [0, 1.0, -0.33]);
+  const fork = cyl(0.016, 0.016, [0, 0.17, -0.39], [0, 0.105, -0.445]);
+  const neck = roundedBoxGeo(0.07, 0.09, 0.09, 0.015, 2); neck.translate(0, 0.16, -0.37);
+  const bar = cyl(0.014, 0.014, [-0.24, 1.0, -0.33], [0.24, 1.0, -0.33]);
+  const fender = new THREE.TorusGeometry(0.125, 0.014, 6, 16, Math.PI * 0.62); fender.rotateY(Math.PI / 2); fender.rotateX(Math.PI * 0.2); fender.translate(0, 0.105, 0.42);
+  G.frame = merge([deck, stem, fork, neck, bar, fender]);
+  const stripeL = new THREE.BoxGeometry(0.004, 0.018, 0.6); stripeL.translate(0.087, 0.115, 0);
+  const stripeR = stripeL.clone(); stripeR.translate(-0.174, 0, 0);
+  const collar = cyl(0.026, 0.026, [0, 0.82, -0.343], [0, 0.88, -0.339]);
+  G.accent = merge([stripeL, stripeR, collar]);
+  G.grip = merge([cyl(0.019, 0.019, [-0.25, 1.0, -0.33], [-0.15, 1.0, -0.33]), cyl(0.019, 0.019, [0.15, 1.0, -0.33], [0.25, 1.0, -0.33]), deckTop]);
+  const lamp = new THREE.CylinderGeometry(0.03, 0.03, 0.025, 14); lamp.rotateX(Math.PI / 2); lamp.translate(0, 0.62, -0.375);
+  G.lamp = lamp;
+  const tail = new THREE.BoxGeometry(0.06, 0.02, 0.012); tail.translate(0, 0.205, 0.53); G.tail = tail;
+  const scr = new THREE.BoxGeometry(0.06, 0.012, 0.045); scr.rotateX(-0.5); scr.translate(0, 1.025, -0.315); G.screen = scr;
+  const tire = new THREE.TorusGeometry(0.083, 0.024, 8, 22); tire.rotateY(Math.PI / 2); G.tire = tire;
+  const hub = new THREE.CylinderGeometry(0.058, 0.058, 0.034, 14); hub.rotateZ(Math.PI / 2); G.hub = hub;
+  const stand = cyl(0.008, 0.008, [-0.09, 0.09, 0.08], [-0.16, 0.0, 0.12], 6); G.stand = stand;
+  return G;
+})();
+function scooterMesh() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  for (const k of ['frame', 'accent', 'grip', 'lamp', 'tail', 'screen']) { const m = new THREE.Mesh(SC_GEO[k], SCMAT[k]); m.castShadow = k === 'frame'; body.add(m); }
+  const wheels = [];
+  for (const z of [-0.445, 0.42]) {
+    const w = new THREE.Group(); w.position.set(0, 0.105, z);
+    w.add(new THREE.Mesh(SC_GEO.tire, SCMAT.tire), new THREE.Mesh(SC_GEO.hub, SCMAT.hub));
+    w.children[0].castShadow = true; body.add(w); wheels.push(w);
+  }
+  const stand = new THREE.Mesh(SC_GEO.stand, SCMAT.frame); body.add(stand);
+  g.userData = { body, wheels, stand };
+  scene.add(g); return g;
+}
+// ---------- Verleihstationen ----------
+const scLabel = s => () => L(player.ride ? 'Get off (E)' : 'Ride e-scooter (E)', player.ride ? 'Absteigen (E)' : 'E-Scooter fahren (E)');
+function spawnScooter(pos, yaw, station = null) {
+  const mesh = scooterMesh();
+  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null };
+  s.spot = { enabled: true, pos: new Vector3(), label: scLabel(s), onUse: () => mountScooter(s), btnMat: { emissive: new Color() }, scooter: s };
+  switches.push(s.spot); scooters.push(s); placeScooter(s); return s;
+}
+function placeScooter(s) {
+  s.mesh.position.copy(s.pos); s.mesh.rotation.set(0, s.yaw, 0);
+  const B = s.mesh.userData.body; B.rotation.set(0, 0, s.fallen ? 1.35 : s.rider ? -s.lean : 0.07); B.position.set(s.fallen ? 0.08 : 0, 0, 0);
+  s.mesh.userData.stand.visible = !s.rider && !s.fallen;
+  s.spot.pos.set(s.pos.x - Math.sin(s.yaw) * -0.15, s.pos.y + (s.fallen ? 0.25 : 0.75), s.pos.z - Math.cos(s.yaw) * -0.15);
+}
+// freie Stelle in der Nähe suchen (Boden waagerecht, nichts im Weg)
+function freeSpot(x, z, w, d, ry, search = 6) {
+  const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hx = (w * c + d * sn) / 2, hz = (w * sn + d * c) / 2;
+  for (let r = 0; r <= search; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
+    const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    const g = raycast(new Vector3(px, 6, pz), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
+    if (!g || g.point.y > 0.5) continue;
+    const y = g.point.y; let ok = true;
+    for (const b of queryBoxes(px - hx - 0.3, pz - hz - 0.3, px + hx + 0.3, pz + hz + 0.3)) {
+      if (!b.solid || b.dyn) continue;
+      if (b.max.y > y + 0.05 && b.min.y < y + 2.1 && b.max.x > px - hx - 0.25 && b.min.x < px + hx + 0.25 && b.max.z > pz - hz - 0.25 && b.min.z < pz + hz + 0.25) { ok = false; break; }
+    }
+    if (ok) return new Vector3(px, y, pz);
+  }
+  return null;
+}
+function buildStation(name, x, z, ry, n = 3) {
+  // Reihe aus n Scootern nebeneinander (quer zur Fahrtrichtung), dahinter Schild
+  const p = freeSpot(x, z, n * 0.75 + 0.6, 1.6, ry); if (!p) return null;
+  const side = new Vector3(Math.cos(ry), 0, -Math.sin(ry)), back = new Vector3(Math.sin(ry), 0, Math.cos(ry));
+  const st = { name, pos: p.clone(), yaw: ry, list: [] };
+  addBox(p.x - 0.05, p.y, p.z - 0.05, p.x + 0.05, p.y + 0.01, p.z + 0.05, null, { solid: false });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(n * 0.75 + 0.5, 1.5), new THREE.MeshStandardMaterial({ color: '#2b3a48', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+  pad.rotation.set(-Math.PI / 2, 0, ry); pad.position.copy(p).setY(p.y + 0.012); pad.receiveShadow = true; scene.add(pad);
+  for (let i = 0; i < n; i++) {
+    const o = p.clone().addScaledVector(side, (i - (n - 1) / 2) * 0.75);
+    st.list.push(spawnScooter(o, ry, st));
+  }
+  // Schildmast hinter der Reihe
+  const mp = p.clone().addScaledVector(side, (n / 2) * 0.75 + 0.15).addScaledVector(back, 0.55);
+  addBox(mp.x - 0.05, p.y, mp.z - 0.05, mp.x + 0.05, p.y + 2.6, mp.z + 0.05, 'metal', { col: '#2a2d34' });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: scSignTex(), toneMapped: false, side: THREE.DoubleSide }));
+  sg.position.set(mp.x, p.y + 2.2, mp.z); sg.rotation.y = ry; scene.add(sg);
+  stations.push(st); return st;
+}
+let _scSign = null;
+function scSignTex() {
+  if (_scSign) return _scSign;
+  _scSign = canvasTex(512, 256, g => {
+    g.fillStyle = '#16213e'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ff9a3d'; g.fillRect(0, 0, 512, 18); g.fillRect(0, 238, 512, 18);
+    g.fillStyle = '#ffc93c'; g.beginPath(); g.arc(70, 128, 44, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = '400 70px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText('SUNGATE RIDE', 130, 108);
+    g.font = '700 34px Oswald, Arial, sans-serif'; g.fillStyle = '#9fe9ff'; g.fillText(L('E-SCOOTER · FREE RENTAL', 'E-SCOOTER · KOSTENLOS LEIHEN'), 132, 176);
+  });
+  return _scSign;
+}
+function buildScooters() {
+  // Stationen: Platz, Hotel, Baustelle, Sendezentrale, Hafen, Strandbar, Sunset Point
+  buildStation('plaza', -15, 20.3, 0);
+  buildStation('hotel', 14, -33.8, 0);
+  buildStation('site', -31.5, 21.5, Math.PI / 2);
+  buildStation('coop', 31.2, 21.2, 0);
+  buildStation('harbor', 20, 163.6, 0);
+  buildStation('beach', 56, 140, 0);
+  buildStation('sunset', 214, 208, Math.PI / 4);
+  buildPortalTrack();
+}
+// Portal-Übungsplatz auf dem Parkplatz (56, 56): zwei Fahrgassen, an beiden Enden Wände mit Portalplatten.
+// Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren: Man fährt im Kreis durch die Wände.
+function buildPortalTrack() {
+  const W = [[74.2, 74.7, 1], [34.7, 35.2, -1]];   // x-Bereich, Seite der Platten (1 = Westseite der Ostwand)
+  for (const [x0, x1, sd] of W) {
+    addBox(x0, 0.15, 46, x1, 3.6, 65, 'concrete', { col: '#8d939a', top: 'concrete' });
+    const fx = sd > 0 ? x0 : x1;
+    for (const [z0, z1] of [[47, 53], [58, 64]]) panel(sd > 0 ? fx - 0.06 : fx, 0.15, z0, sd > 0 ? fx : fx + 0.06, 3.3, z1);
+  }
+  // Fahrtrichtung in beiden Gassen: nach Osten auf die Wand mit dem Schild zu
+  const arrowMat = new THREE.MeshBasicMaterial({ color: '#ff9a3d', transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+  for (const zc of [50, 61]) for (let x = 42; x <= 68; x += 6.5) {
+    const tri = new THREE.Mesh(new THREE.CircleGeometry(0.7, 3), arrowMat);
+    tri.rotation.set(-Math.PI / 2, 0, 0); tri.position.set(x, 0.165, zc); scene.add(tri);
+  }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: textTex(L('PORTAL TRACK · RIDE THROUGH THE WALL', 'PORTAL-ÜBUNGSPLATZ · DURCH DIE WAND FAHREN'), { w: 1024, h: 256, size: 64, color: '#fff', bg: '#16213e', glow: '#ff9a3d' }), toneMapped: false }));
+  sg.position.set(74.15, 4.4, 55.5); sg.rotation.y = -Math.PI / 2; scene.add(sg);
+  addBox(74.2, 3.6, 53.6, 74.7, 5.1, 57.4, 'metal', { col: '#2a2d34' });
+  buildStation('track', 38.5, 40.5, -Math.PI / 2);
+}
+// ---------- Auf- und Absteigen ----------
+function mountScooter(s) {
+  if (player.ride || s.rider || player.dead > 0) return;
+  if (player.held) dropCrate();
+  const b = player.body;
+  const want = new Vector3(s.pos.x, s.pos.y + b.half.y + 0.02, s.pos.z);
+  const list = queryBoxes(want.x - 1, want.z - 1, want.x + 1, want.z + 1);
+  if (!freeAt(b, want.x, want.y, want.z, list)) { toast(L('No room to get on here.', 'Hier ist kein Platz zum Aufsteigen.')); return; }
+  setCrouch(false);
+  b.pos.copy(want); b.vel.set(0, 0, 0);
+  s.fallen = 0; s.rider = 'me'; s.away = 0;
+  player.ride = s; player.yaw = s.yaw; player.pitch = Math.min(player.pitch, 0.1);
+  if (freeAt(b, b.pos.x, b.pos.y, b.pos.z, list)) { const h = b.half.x; b.half.x = b.half.z = SC.half; if (!freeAt(b, b.pos.x, b.pos.y, b.pos.z, queryBoxes(b.pos.x - 1, b.pos.z - 1, b.pos.x + 1, b.pos.z + 1))) b.half.x = b.half.z = h; }
+  s.spot.enabled = false; scLast = player.body.pos.clone();
+  sfx.metal(s.pos, 0.35); scHum(true);
+  if (!state.scooterHint) { state.scooterHint = true; saveProgress(); showHelp(L(`E-scooter: ${K('forward')} accelerate, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer, ${K('jump')} hop, ${K('use')} get off. Portals keep your speed – ride straight into one!`, `E-Scooter: ${K('forward')} Gas, ${K('back')} Bremse/Rückwärts, ${K('left')}${K('right')} lenken, ${K('jump')} hüpfen, ${K('use')} absteigen. Portale behalten den Schwung – fahr einfach hinein!`)); }
+  else toast(L('Ride on! E = get off', 'Los geht’s! E = absteigen'));
+  netScooter();
+}
+function dismountScooter(how = '') {
+  const s = player.ride; if (!s) return;
+  const b = player.body;
+  player.ride = null; s.rider = null; b.half.x = b.half.z = 0.3;
+  s.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); s.yaw = s.yaw; s.lean = 0;
+  if (how === 'crash' || how === 'thrown') s.fallen = 1;
+  if (how === 'lost' && s.dock) { s.pos.copy(s.dock.pos); s.yaw = s.dock.yaw; s.fallen = 0; }
+  // neben den Scooter treten
+  if (how === '' || how === 'crash') {
+    const side = new Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)), list = queryBoxes(b.pos.x - 1.5, b.pos.z - 1.5, b.pos.x + 1.5, b.pos.z + 1.5);
+    for (const k of [0.6, -0.6, 0.9, -0.9]) { const x = b.pos.x + side.x * k, z = b.pos.z + side.z * k; if (freeAt(b, x, b.pos.y, z, list)) { b.pos.x = x; b.pos.z = z; break; } }
+    b.vel.multiplyScalar(how === 'crash' ? 0.2 : 0.3);
+  }
+  s.spot.enabled = true; placeScooter(s); scHum(false); netScooter();
+}
+// ---------- Fahren (in playerStep statt Laufen) ----------
+const _sch = new Vector3(), _scr = new Vector3(), _scv = new Vector3();
+function scooterDrive(dt, input) {
+  const s = player.ride, b = player.body;
+  setCrouch(false);
+  _sch.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw)); _scr.set(Math.cos(s.yaw), 0, -Math.sin(s.yaw));
+  _scv.set(b.vel.x, 0, b.vel.z);
+  let v = _scv.dot(_sch), lat = _scv.dot(_scr);
+  const grounded = b.onGround;
+  if (grounded) {
+    if (input.fwd > 0) { if (v < 0) v = Math.min(0, v + SC.brake * dt); else if (v < SC.max) v = Math.min(SC.max, v + SC.acc * dt * (1 - v / (SC.max * 1.6))); }
+    else if (input.fwd < 0) { if (v > 0.3) v = Math.max(0, v - SC.brake * dt); else v = Math.max(-SC.rev, v - SC.acc * 0.5 * dt); }
+    else v -= Math.sign(v) * Math.min(Math.abs(v), SC.drag * dt);
+    if (v > SC.max) v -= (v - SC.max) * 0.8 * dt;           // Schwung aus Portalen baut sich langsam ab
+    lat *= Math.exp(-11 * dt);                                // Reifen haften seitlich
+    b.vel.x = _sch.x * v + _scr.x * lat; b.vel.z = _sch.z * v + _scr.z * lat;
+    player.coyote = 0.12;
+  } else player.coyote -= dt;
+  // Lenken: im Stand langsam, schnell weniger stark; rückwärts umgekehrt
+  const rate = SC.turn * clamp(Math.abs(v) / 2, 0.35, 1) / (1 + Math.abs(v) / 14) * (grounded ? 1 : 0.35);
+  const steer = -input.side * (v < -0.2 ? -1 : 1);
+  s.yaw += steer * rate * dt; s.steer = lerp(s.steer || 0, steer, Math.min(1, dt * 8));
+  s.lean = lerp(s.lean, s.steer * clamp(v / 9, 0, 1) * 0.28, Math.min(1, dt * 6));
+  if (grounded && Math.abs(v) > 0.3) { const ang = s.yaw - (s.prevYaw ?? s.yaw); player.yaw += ang * 0.85; }   // Blick dreht beim Lenken etwas mit
+  s.prevYaw = s.yaw;
+  if (input.jump) player.jumpBuf = 0.14; else player.jumpBuf -= dt;
+  if (player.jumpBuf > 0 && player.coyote > 0) { b.vel.y = SC.hop; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); }
+  s.spin += v * dt / 0.105;
+  s.speed = v;
+}
+// nach dem Schritt: Landung (Richtung an die Bewegung anpassen) und Aufprall
+function scooterAfterStep(before, wasGround) {
+  const s = player.ride, b = player.body; if (!s) return;
+  const hs = Math.hypot(b.vel.x, b.vel.z);
+  if (b.onGround && !wasGround && hs > 2.5) {
+    const a = Math.atan2(-b.vel.x, -b.vel.z); let d = a - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 1.9) { s.yaw = a; s.prevYaw = a; }
+  }
+  if (before > 6.5 && hs < before * 0.35 && !s.tele) {
+    sfx.thud(b.pos, Math.min(1, before / 12)); player.landKick = Math.min(0.3, before / 40);
+    if (before > 10.5) { toast(L('Crash! You fell off.', 'Unfall! Du bist abgestiegen.')); dismountScooter('crash'); return; }
+    b.vel.addScaledVector(_sch.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw)), -1.6);
+    if (!scBumped) { scBumped = true; toast(L('Ouch – brake earlier!', 'Autsch – früher bremsen!')); }
+  }
+  s.tele = false;
+}
+let scBumped = false, scLast = null;
+// Portal: Fahrtrichtung mitdrehen
+function scooterTeleport(q) {
+  const s = player.ride; if (!s) return;
+  const f = new Vector3(-Math.sin(s.yaw), 0, -Math.cos(s.yaw)).applyQuaternion(q);
+  if (Math.hypot(f.x, f.z) > 0.35) s.yaw = Math.atan2(-f.x, -f.z);
+  else { const r = new Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)).applyQuaternion(q); s.yaw = Math.atan2(-r.z, r.x); }
+  s.prevYaw = s.yaw; s.tele = true; scLast = null;
+  if (!state.scooterPortal) { state.scooterPortal = true; saveProgress(); toast(L('Through the portal on wheels!', 'Mit Rädern durchs Portal!')); }
+}
+// ---------- Jedes Bild ----------
+let scHumNodes = null;
+function scHum(on) {
+  const c = audio.ctx; if (!c) return;
+  if (on && !scHumNodes) {
+    const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o2.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0;
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(audio.sfx);
+    const n = c.createBufferSource(); n.buffer = audio.noise; n.loop = true; const nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 700; nf.Q.value = 0.7; const ng = c.createGain(); ng.gain.value = 0;
+    n.connect(nf); nf.connect(ng); ng.connect(audio.sfx);
+    o.start(); o2.start(); n.start(); scHumNodes = { o, o2, g, ng, n };
+  }
+  if (!on && scHumNodes) { const t = c.currentTime; scHumNodes.g.gain.setTargetAtTime(0, t, 0.05); scHumNodes.ng.gain.setTargetAtTime(0, t, 0.05); }
+}
+const _scq = new Vector3();
+function updateScooters(dt) {
+  const b = player.body, s = player.ride;
+  if (s) {
+    // Sprung ohne Portal (Tür, Neustart, Aufgabe): Scooter bleibt an der alten Stelle
+    if (scLast && scLast.distanceTo(b.pos) > 6) { const keep = scLast.clone(); dismountScooter('left'); s.pos.set(keep.x, keep.y - 0.9, keep.z); placeScooter(s); }
+    else if (player.dead > 0) dismountScooter('lost');
+    else {
+      s.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); placeScooter(s);
+      const W = s.mesh.userData.wheels; for (const w of W) w.rotation.x = -s.spin;
+      W[0].rotation.y = clamp(s.steer || 0, -1, 1) * 0.35;
+      scLast = b.pos.clone();
+    }
+    const v = Math.abs(s.speed || 0);
+    if (scHumNodes && audio.ctx) {
+      const t = audio.ctx.currentTime;
+      scHumNodes.o.frequency.setTargetAtTime(70 + v * 26, t, 0.05); scHumNodes.o2.frequency.setTargetAtTime(140 + v * 52, t, 0.05);
+      scHumNodes.g.gain.setTargetAtTime(b.onGround ? 0.012 + v * 0.0028 : 0.006, t, 0.08); scHumNodes.ng.gain.setTargetAtTime(b.onGround ? v * 0.006 : 0, t, 0.05);
+    }
+    $('speedo').classList.remove('hide'); $('speedo').innerHTML = `${Math.round(v * 3.6)}<small>km/h</small>`;
+  } else $('speedo').classList.add('hide');
+  // Verleih räumt auf: weit weg abgestellte Scooter kommen nach einer Weile zur Station zurück
+  for (const q of scooters) {
+    if (q.rider || !q.dock) continue;
+    const far = q.pos.distanceTo(q.dock.pos) > 30 && q.pos.distanceTo(b.pos) > 40;
+    q.away = far ? q.away + dt : 0;
+    if (q.away > 90) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
+  }
+  // Mitspieler auf Scootern
+  for (const r of net.players.values()) {
+    if (r.sc != null && r.body) {
+      if (!r.scooter) r.scooter = scooterMesh();
+      r.scooter.visible = true; r.scooter.position.set(r.body.pos.x, r.body.pos.y - 0.9, r.body.pos.z); r.scooter.rotation.y = r.sc;
+      r.scooter.userData.stand.visible = false;
+    } else if (r.scooter) r.scooter.visible = false;
+  }
+}
+function netScooter() { if (net.connected) net.sendT = 0; }
+// Karte
+BLIP_HOOKS.push(Lst => {
+  for (const st of stations) Lst.push({ p: st.pos, kind: 'scooter', col: '#ff9a3d' });
+  const mine = scooters.find(q => !q.rider && !q.dock?.pos.equals(q.pos) && q.pos.distanceTo(q.dock ? q.dock.pos : q.pos) > 3 && q.lastMine);
+  if (mine) Lst.push({ p: mine.pos, kind: 'scooter', col: '#ffd9a8' });
+});
+// ===================================================================
 // Teil G: Netzwerk, Menüs, Hauptschleife
 // ===================================================================
 // ---------- LAN-Mehrspieler ----------
@@ -6223,13 +6540,13 @@ function addRemote(info) {
 }
 function netLook() { send({ t: 'look', look: currentOutfit() }); }
 function removeRemote(r) {
-  disposeAvatar(r.avatar);
+  disposeAvatar(r.avatar); if (r.scooter) scene.remove(r.scooter);
   for (const p of r.portals) { scene.remove(p.group); p.rt?.dispose(); const i = portals.indexOf(p); if (i >= 0) portals.splice(i, 1); }
   for (const c of crates) if (c.owner === r.id) { c.owner = 0; c.remote = null; c.remoteHeld = false; }
 }
 function applyRemoteState(r, s) {
   if (!s || !s.p) return;
-  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.emote = s.e || null; r.speed = s.v ? Math.hypot(s.v[0], s.v[2]) : 0;
+  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
   r.body.half.y = r.crouch ? 0.55 : 0.9;
   if (!r.seen) { r.body.pos.copy(r.target); r.yaw = r.tyaw; r.seen = true; }
   (s.po || []).forEach((d, i) => {
@@ -6266,7 +6583,7 @@ function netTick(dt) {
   if (net.sendT <= 0) {
     net.sendT = 0.05;
     const b = player.body;
-    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, e: player.emote ? player.emote.anim : 0, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
+    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
   }
   net.crateT -= dt;
   if (net.crateT <= 0) {
@@ -6280,7 +6597,7 @@ function netTick(dt) {
   for (const r of net.players.values()) {
     r.body.pos.lerp(r.target, Math.min(1, dt * 14));
     let dy = r.tyaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * Math.min(1, dt * 14);
-    animateAvatar(r.avatar, r.body.pos, r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined });
+    animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined });
   }
 }
 function chatLine(name, text) {
@@ -6486,12 +6803,12 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
-    updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt);
+    updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1) { stepSound -= dt * hs; if (stepSound <= 0) { stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride) { stepSound -= dt * hs; if (stepSound <= 0) { stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
@@ -6516,6 +6833,7 @@ function tick(dt) {
 }
 let kExitOn = null;
 let camDist = 3.2;
+const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
@@ -6537,11 +6855,11 @@ function updateCamera(dt) {
     if (innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   } else {
     player.eye = lerp(player.eye, player.crouch ? 0.35 : 0.7, Math.min(1, dt * 14));
-    const hs = Math.hypot(b.vel.x, b.vel.z);
+    const hs = player.ride ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : 0;
     if (b.onGround && hs > 0.5) player.bob += dt * hs * 1.35;
     const bob = settings.bob && b.onGround ? Math.sin(player.bob * 2) * 0.035 * Math.min(1, hs / 5) : 0;
     player.landKick = Math.max(0, player.landKick - dt * 1.2);
-    camera.position.set(b.pos.x, b.pos.y + player.eye + bob - player.landKick * 0.4, b.pos.z);
+    camera.position.set(b.pos.x, b.pos.y + player.eye + up + bob - player.landKick * 0.4, b.pos.z);
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
     viewModel.visible = player.dead <= 0 && !settings.third && !photo.on;
     if (settings.third) {
@@ -6559,7 +6877,7 @@ function updateCamera(dt) {
     viewModel.position.set(0.13 + Math.sin(player.bob) * 0.008 * (settings.bob ? 1 : 0), -0.17 - held * 0.06 + Math.abs(Math.cos(player.bob)) * 0.006, -0.38 + player.recoil * 0.06);
     viewModel.rotation.set(0.025 + player.recoil * 0.1, 0.035, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
-    animateAvatar(myAvatar, b.pos, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, anim: player.emote ? player.emote.anim : undefined });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, anim: player.emote ? player.emote.anim : undefined });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = viewModel.visible && fpBody && fpBody.userData.ready;
     if (fpBody) fpBody.visible = !!fpOn;
@@ -6568,8 +6886,8 @@ function updateCamera(dt) {
       camera.updateMatrixWorld(); viewModel.updateMatrixWorld(true);
       // beim Runterschauen den Körper nach hinten schieben: Kamera vor der Brust, Beine und Füße sichtbar statt Blick in den Körper
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
-      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
-      animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir, fpL: viewHand });
+      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
+      animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
     }
   }
   const speed = b.vel.length();
@@ -6674,6 +6992,7 @@ buildFun();
 buildDistrict();
 buildDetails();
 buildSecrets();
+buildScooters();
 buildTraffic(); buildSignals();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
@@ -6696,7 +7015,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
-  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
+  get mission() { return mission ? mission.id : null; }, get myAvatar() { return myAvatar; }, state, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); } }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },

@@ -1,5 +1,5 @@
 #!/bin/sh
 # Baut index.html aus den Quellteilen
 cd "$(dirname "$0")"
-{ cat src/head.html; echo '<script type="module">'; cat src/a_core.js src/b_world.js src/b2_cars.js src/c_city.js src/d_physics.js src/e_game.js src/i_people.js src/f_hud.js src/h_ward.js src/j_npc.js src/k_side.js src/l_sungate.js src/m_home.js src/n_tests.js src/o_fun.js src/p_district.js src/q_detail.js src/r_secrets.js src/g_main.js; echo '</script>'; echo '</body>'; echo '</html>'; } > index.html
+{ cat src/head.html; echo '<script type="module">'; cat src/a_core.js src/b_world.js src/b2_cars.js src/c_city.js src/d_physics.js src/e_game.js src/i_people.js src/f_hud.js src/h_ward.js src/j_npc.js src/k_side.js src/l_sungate.js src/m_home.js src/n_tests.js src/o_fun.js src/p_district.js src/q_detail.js src/r_secrets.js src/s_scooter.js src/g_main.js; echo '</script>'; echo '</body>'; echo '</html>'; } > index.html
 echo "index.html: $(wc -c < index.html) Bytes"

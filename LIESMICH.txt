@@ -97,6 +97,7 @@ Hinweise:
 | Radio: nächster Song | `N` |
 | Winken / Jubeln | `G` / `H` |
 | Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
+| E-Scooter: aufsteigen/absteigen · Gas · Bremse · lenken · hüpfen | `E` · `W` · `S` · `A`/`D` · Leertaste |
 | Handy mit Notizen (aktuelle Aufgabe, To-do-Liste) ein/aus | `J` |
 | Zoomen (bis 5-fach, z. B. um weit entfernte Portalplatten zu finden) | Mausrad |
 | Chat (Mehrspieler) | `T` oder Enter |
@@ -125,6 +126,14 @@ Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (S
 - **Portale und Stunts:** Wer in der Nähe steht, staunt über neue Portale, Handyleute machen Fotos, und nach einem weiten Flug aus einem Portal jubeln alle.
 - **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
 - **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
+
+### E-Scooter
+
+An acht orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point und am Portal-Übungsplatz. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
+
+**Durch Portale fahren:** Der Schwung bleibt erhalten, und die Fahrtrichtung dreht sich mit dem Portal. Fahr in ein Wandportal, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Auf dem **Portal-Übungsplatz** (Parkplatz südöstlich vom Platz) gibt es zwei Fahrgassen mit Portalwänden an beiden Enden: Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren, und du fährst im Kreis durch die Wände.
+
+Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen einen ebenfalls vom Scooter. Abgestellte Scooter bleiben stehen, wo du sie lässt. Steht einer länger weit weg von seiner Station, holt der Verleih ihn nach einer Weile zurück. Im Mehrspieler sehen die anderen, wenn du Scooter fährst.
 
 ### Sonnenmünzen und versteckte Portalplatten
 

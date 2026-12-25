@@ -3,7 +3,7 @@
 // ===================================================================
 const player = {
   body: makeBody(new Vector3(0, 1.05, 12), new Vector3(0.3, 0.9, 0.3), 'player'),
-  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
+  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
   checkpoint: { pos: new Vector3(0, 0.15, 12), yaw: 0 }, restartHold: 0, inJammer: false, lastFall: 0, stepT: 0
 };
 const state = Object.assign({ money: 0, done: [], cash: [], best: {}, items: [], char: 'f', outfits: {}, outfitChosen: false }, store.get('progress', {}));
@@ -12,7 +12,7 @@ let mission = null, mstate = {}, mtimer = 0;
 const K = a => `<kbd>${esc(bindLabel(a))}</kbd>`;
 
 const fwdVec = (yaw, pitch, out = new Vector3()) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye);
+const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye + (player.ride ? 0.14 : 0));
 
 function setCrouch(want) {
   const b = player.body;
@@ -31,6 +31,9 @@ const _w = new Vector3(), _f = new Vector3(), _r = new Vector3();
 function playerStep(dt, input) {
   const b = player.body;
   if (player.dead > 0) { b.vel.set(0, 0, 0); return; }
+  const riding = !!player.ride, hs0 = Math.hypot(b.vel.x, b.vel.z);
+  if (riding) scooterDrive(dt, input);
+  else {
   setCrouch(input.crouch);
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
@@ -52,12 +55,14 @@ function playerStep(dt, input) {
   }
   if (input.jump) player.jumpBuf = 0.14; else player.jumpBuf -= dt;
   if (player.jumpBuf > 0 && player.coyote > 0) { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); }
+  }
   b.vel.y = Math.max(b.vel.y - GRAV * dt, -60);
   portalFunnel(b, dt);
   const before = b.vel.y, wasG = b.onGround;
   const tele = stepBody(b, dt);
   if (b.onGround && !wasG && before < -9) { player.landKick = Math.min(0.25, -before / 80); sfx.land(Math.min(1, -before / 30)); }
   if (tele) onPlayerTeleport(tele);
+  if (riding && player.ride) scooterAfterStep(hs0, wasG);
   // Fahrende Autos schubsen
   for (const c of traffic) {
     if (!overlap(b.pos, b.half, c.box)) continue;
@@ -65,6 +70,7 @@ function playerStep(dt, input) {
     const rel = b.pos.clone().sub(c.mesh.position); const s = Math.sign(rel.dot(side)) || 1;
     b.vel.copy(f.multiplyScalar(c.speed * 1.1)).addScaledVector(side, s * 6); b.vel.y = 6;
     b.pos.addScaledVector(side, s * 0.3); b.onGround = false;
+    if (player.ride) dismountScooter('thrown');
     if (c.honk <= 0) { sfx.honk(c.mesh.position); c.honk = 2; toast(L('Honk! Watch out for the cars.', 'Hup! Pass auf die Autos auf.')); }
   }
 }
@@ -74,6 +80,7 @@ function onPlayerTeleport(t) {
   const r = new Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).applyQuaternion(q);
   player.pitch = clamp(Math.asin(clamp(f.y, -1, 1)), -1.5, t.to.n.y > 0.7 ? 0.5 : 1.5);
   player.yaw = Math.abs(r.y) < 0.9 ? Math.atan2(-r.z, r.x) : Math.atan2(-f.x, -f.z);
+  scooterTeleport(q);
   sfx.whoosh(); burst(player.body.pos, t.to.color, 10, 3, 0.4); npcSeeTeleport(player.body.pos.clone(), player.body.vel.length());
   const h = player.held;
   if (h) {
@@ -124,7 +131,7 @@ function lookTarget() {
     if (r && (!best || r.t < best.t)) best = { t: r.t, kind: 'crate', obj: c };
   }
   for (const s of switches) {
-    if (!s.enabled) continue;
+    if (!s.enabled || (player.ride && s.scooter)) continue;
     const v = s.pos.clone().sub(o), t = v.dot(d);
     if (t > 0 && t < 2.8 && v.addScaledVector(d, -t).length() < 0.6 && (!best || t < best.t)) best = { t, kind: 'switch', obj: s };
   }
@@ -132,6 +139,7 @@ function lookTarget() {
   return best;
 }
 function useAction() {
+  if (player.ride) { dismountScooter(); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
   const t = lookTarget(); if (!t) { talkToNPC(); return; }

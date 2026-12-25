@@ -15,6 +15,7 @@ Läuft direkt im Browser (am besten Chrome oder Edge am PC, mit Maus und Tastatu
 Du bist neu in Palmera Bay und hast den **Portal-Launcher** in der Hand: Er öffnet zwei verbundene Portale – was in eins hineingeht, kommt aus dem anderen heraus, mitsamt Schwung. Damit löst du Aufgaben in der Stadt, im Hafen und im Testzentrum von Sungate Labs, sammelst versteckte Sonnenmünzen, richtest dir eine Wohnung ein und spielst am Strand.
 
 - Sechs Spielfiguren (Mara, Zoe, Lina, Leon, Finn, Kai), über 20 Outfits je Figur, Haar- und Kleidungsfarbe frei wählbar
+- E-Scooter zum Ausleihen – und ja, man kann damit durch Portale fahren
 - Hauptaufgaben, Nebenaufgaben, Testkammern, Freizeit (Arcade, Portal-Korb, Angeln)
 - Tag und Nacht, Verkehr, Leute zum Ansprechen, Radio
 - Mehrspieler im LAN mit dem mitgelieferten Server
