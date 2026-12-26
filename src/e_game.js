@@ -6,6 +6,7 @@ const player = {
   yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, car: null, holster: false, hol: 0, shotT: -1e9, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
   checkpoint: { pos: new Vector3(0, 0.15, 12), yaw: 0 }, restartHold: 0, inJammer: false, lastFall: 0, stepT: 0
 };
+const HAD_SAVE = store.get('progress', null) !== null;   // Spielstand beim Laden vorhanden (Weiterspielen beginnt in der Wohnung)
 const state = Object.assign({ money: 0, done: [], cash: [], best: {}, items: [], char: 'f', outfits: {}, outfitChosen: false }, store.get('progress', {}));
 const saveProgress = () => store.set('progress', state);
 let mission = null, mstate = {}, mtimer = 0;

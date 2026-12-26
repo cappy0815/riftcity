@@ -226,6 +226,17 @@ function setThird(on, quiet) {
   else { CAM.toFP = true; }
   if (!quiet) { saveSettings(); toast(on ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
 }
+// In Gebäuden (Wohnung, Penthouse, Burger Bro's, Sungate-Testzentrum) automatisch in die Ich-Ansicht, draußen wieder zurück
+function updateIndoorCam() {
+  const p = player.body.pos;
+  const inBro = typeof BRO_SITES !== 'undefined' && BRO_SITES.some(q => p.x > q.x0 + 0.3 && p.x < q.x1 - 0.3 && p.z > q.z0 + 0.3 && p.z < q.z1 - 0.3 && p.y < 4.5);
+  const indoor = !!HOME.in || inBro || !!(mission && mission.test);
+  if (indoor === !!CAM.indoor) return;
+  CAM.indoor = indoor;
+  if (settings.autoCam === false || player.ride || player.car) return;
+  if (indoor) { CAM.indoorPrev = settings.third; if (settings.third) setThird(false, true); }
+  else if (CAM.indoorPrev && !settings.third) setThird(true, true);
+}
 // Automatik: beim Fahren (Scooter) Schulteransicht, danach zurück in die Ich-Ansicht, wenn man vorher dort war
 function autoCam(reason) {
   if (!settings.autoCam) return;
@@ -243,7 +254,10 @@ function capturePhoto() {
   const src = renderer.domElement, W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
   const url = c.toDataURL('image/jpeg', 0.86);
-  album.list.unshift({ t: Date.now(), url }); album.list = album.list.slice(0, 12);
+  album.list.unshift({ t: Date.now(), url });
+  // höchstens 12 Fotos; Fotos an der Fotowand bleiben, es fliegt das älteste andere raus
+  const onWall = p => (state.wall || []).includes(p.t);
+  while (album.list.length > 12) { let k = album.list.length - 1; while (k > 0 && onWall(album.list[k])) k--; album.list.splice(k, 1); }
   for (let k = 0; k < 4; k++) { try { store.set('album', album.list); break; } catch (e) { album.list.pop(); } }
   sfx.camera(); const fl = $('flash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 120);
   const pol = $('polaroid'); pol.querySelector('img').src = url; pol.classList.remove('on'); void pol.offsetWidth; pol.classList.add('on');

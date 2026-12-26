@@ -208,7 +208,10 @@ function enableFallback() {
 }
 function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
-  if (!started) { started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 }; }
+  if (!started) {
+    started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 };
+    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome('apt'); }, 60);   // Weiterspielen beginnt in der Wohnung
+  }
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
@@ -348,6 +351,12 @@ addEventListener('keydown', e => {
   }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
+  if (mode === 'pose') {
+    if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); endPose(); return; }
+    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); photo.capture = true; return; }
+    const k = +e.key; if (k >= 1 && k <= POSES().length) { POSE.anim = POSES()[k - 1][0]; buildPoseUI(); return; }
+    codeDown(e.code); return;
+  }
   if (mode === 'play') {
     // Handy: Taste nimmt es in die Hand / legt es weg (direkt hier, damit die Maus danach wieder eingefangen werden darf)
     if (!e.repeat && settings.binds.notes.includes(e.code)) { e.preventDefault(); phoneHand(!PHONE.hand); return; }
@@ -360,7 +369,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { codeUp(e.code); });
 addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', e => {
-  if (mode === 'wardrobe') { ward.drag = true; return; }
+  if (mode === 'wardrobe' || mode === 'pose') { ward.drag = true; return; }
   if (mode !== 'play') return;
   if (PHONE.hand) { phoneHand(false); return; }   // Klick ins Spiel legt das Handy weg
   if (!document.pointerLockElement && !fallbackLook) { lockPointer(); return; }
@@ -376,7 +385,7 @@ addEventListener('mousedown', e => {
   e.preventDefault(); e.stopPropagation(); lastAssign = performance.now(); assignBind('Mouse' + e.button);
 }, true);
 addEventListener('contextmenu', e => { if (mode === 'play' || bindWait) e.preventDefault(); });
-addEventListener('mousemove', e => { if (mode === 'wardrobe' && ward.drag) ward.spin += (e.movementX || 0) * 0.012; if (mode === 'play' && (document.pointerLockElement === canvas || (fallbackLook && e.buttons === 0))) { mouseDX += e.movementX || 0; mouseDY += e.movementY || 0; } });
+addEventListener('mousemove', e => { if (mode === 'wardrobe' && ward.drag) ward.spin += (e.movementX || 0) * 0.012; if (mode === 'pose' && ward.drag) POSE.spin += (e.movementX || 0) * 0.012; if (mode === 'play' && (document.pointerLockElement === canvas || (fallbackLook && e.buttons === 0))) { mouseDX += e.movementX || 0; mouseDY += e.movementY || 0; } });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildPost(); });
 
 // ---------- Hauptschleife ----------
@@ -428,7 +437,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -462,13 +471,21 @@ const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
-  if (settings.third || mode === 'wardrobe') camera.layers.enable(2); else camera.layers.disable(2);
+  if (settings.third || mode === 'wardrobe' || mode === 'pose') camera.layers.enable(2); else camera.layers.disable(2);
   if (viewHand) viewHand.rotation.x = lerp(viewHand.rotation.x, 0, Math.min(1, dt * 10));
   const inAir = !player.body.onGround && Math.abs(player.body.vel.y) > 2;
   if (mode === 'title') {
     const a = T * 0.04;
     camera.position.set(Math.sin(a) * 70, 34 + Math.sin(T * 0.1) * 4, Math.cos(a) * 70 + 10);
     camera.lookAt(0, 6, -20); viewModel.visible = false; if (fpBody) fpBody.visible = false;
+  } else if (mode === 'pose') {   // vor dem Spiegel: Kamera hinter der Figur, Blick in den Spiegel
+    viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
+    const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
+    POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
+    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin, 0, 0, POSE.anim === 'crouch', dt, { relaxed: true, anim: POSE.anim === 'crouch' || POSE.anim === 'idle' ? undefined : POSE.anim });
+    const feet = b.pos.y - 0.9;
+    camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
+    camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
     if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)

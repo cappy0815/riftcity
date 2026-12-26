@@ -64,7 +64,10 @@ function phoneAppView(app) {
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
-      el.innerHTML = `<div class="phPic"><img src="${A[PHONE.pic].url}" alt=""></div><span class="phDate">${esc(new Date(A[PHONE.pic].t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`;
+      const P = A[PHONE.pic], W = state.wall || [];
+      const slots = [...Array(8).keys()].map(k => `<button data-wall="${k}" class="${W[k] === P.t ? 'on' : ''}">${k + 1}</button>`).join('');
+      el.innerHTML = `<div class="phPic"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`
+        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place):', 'An die Fotowand zu Hause hängen (Platz):'))}</small><div class="phWall">${slots}</div>`;
       return;
     }
     el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
@@ -89,6 +92,16 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  const wl = e.target.closest('[data-wall]');
+  if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
+    const P = album.list[PHONE.pic]; if (!P) return;
+    const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
+    for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
+    W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
+    if (HOME.in) fillFrames(HOME.in);
+    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
+    phoneAppView('album'); return;
+  }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
     sfx.ui('click'); const v = ph.dataset.ph;

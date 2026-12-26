@@ -113,7 +113,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
 #phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
 #phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
-#phApp .phBtns{display:flex;gap:8px;width:100%}#phApp .phBtns button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:18px;background:rgba(255,255,255,.14);font:700 13px system-ui,Arial}#phApp .phBtns button+button{background:#2f8cff}#note.dark[data-v=bro] .scr{background:linear-gradient(180deg,#c8102e,#8e0b1f)}
+#phApp .phWallT{display:block;margin:8px 0 4px;font-size:11px;color:#666}.phWall{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}#phApp .phWall button{border:1px solid #ccc;border-radius:6px;background:#fff;font:700 12px var(--ui);padding:4px 0;color:#333}#phApp .phWall button.on{background:#ffb020;border-color:#ffb020;color:#fff}
+.phBtns{display:flex;gap:8px;width:100%}#phApp .phBtns button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:18px;background:rgba(255,255,255,.14);font:700 13px system-ui,Arial}#phApp .phBtns button+button{background:#2f8cff}#note.dark[data-v=bro] .scr{background:linear-gradient(180deg,#c8102e,#8e0b1f)}
 #phApp .broHead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:2px}#phApp .broHead i{width:54px;height:54px;flex:none;border-radius:14px;background:#ffc72c center/112% no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}#phApp .broHead b{display:block;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.5px;color:#ffc72c}#phApp .broHead span{font-size:13px;opacity:.85}
 #phApp .broRow{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:1px 8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.13);cursor:pointer;text-align:left}#phApp .broRow:hover{background:rgba(255,255,255,.24)}
 #phApp .broRow b{font:700 14px/1.2 system-ui,Arial}#phApp .broRow b small{font-weight:600;font-size:10px;background:#ffc72c;color:#5a0a12;border-radius:6px;padding:1px 5px;margin-left:3px;vertical-align:1px}#phApp .broRow>span{grid-row:2;font-size:12px;opacity:.85}#phApp .broRow em{grid-row:1/3;grid-column:2;align-self:center;font:700 13px system-ui,Arial;font-style:normal;color:#ffc72c}
@@ -221,6 +222,10 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 <div id="fade"></div>
 
 <style>
+#pose{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+#pose .pp{pointer-events:auto;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(640px,calc(100vw - 30px));background:var(--panel);border-radius:8px;padding:10px 14px;border-top:4px solid #ff4fd8;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+#pose .pp>b{font:400 22px var(--title);color:#ff7ae6;letter-spacing:1px;display:block;margin-bottom:6px}
+#pose .bar{margin-top:8px}#pose .note{margin:6px 0 0}
 #ward{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
 #ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;max-height:calc(100vh - 40px);width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:14px 18px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 #ward h2{font:400 30px var(--title);margin:0 0 8px;color:#ff7ae6;letter-spacing:1px}
@@ -246,6 +251,14 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #pPause .pver,#sVer{margin:10px 0 0;font:600 13px var(--ui);color:#9a93ad;text-align:center}
 #wDone{background:#ff4fd8;border-color:#ff4fd8;color:#fff}
 </style>
+<div id="pose" class="hide">
+  <div class="pp">
+    <b><span class="l-en">Mirror</span><span class="l-de">Spiegel</span></b>
+    <div class="chips" id="poseBtns"></div>
+    <div class="bar"><button class="btn" id="poseShot"><span class="l-en">Mirror selfie</span><span class="l-de">Spiegel-Selfie</span></button><button class="btn" id="poseDone"><span class="l-en">Done</span><span class="l-de">Fertig</span></button></div>
+    <p class="note"><span class="l-en">Drag the mouse or A/D to turn · 1–8 poses · Space = photo · E/Esc = done</span><span class="l-de">Maus ziehen oder A/D zum Drehen · 1–8 Posen · Leertaste = Foto · E/Esc = fertig</span></p>
+  </div>
+</div>
 <div id="ward" class="hide">
   <div class="wp">
     <h2><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></h2>
@@ -358,7 +371,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sInvZoom"><span class="l-en">Invert mouse-wheel zoom</span><span class="l-de">Mausrad-Zoom umkehren</span></label><input type="checkbox" id="sInvZoom"></div>
     <div class="row"><label for="sPower"><span class="l-en">Power meter (sprinting and jumping cost power)</span><span class="l-de">Kraft-Pegel (Rennen und Springen kosten Kraft)</span></label><input type="checkbox" id="sPower"></div>
     <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
-    <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
+    <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving, buildings)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken, Gebäude)</span></label><input type="checkbox" id="sAutoCam"></div>
     <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
     <div class="row"><label for="sWipe"><span class="l-en">Everything (progress, settings, controls, photos, outfits)</span><span class="l-de">Alles (Fortschritt, Einstellungen, Tasten, Fotos, Outfits)</span></label><button class="btn" id="sWipe"><span class="l-en">Reset everything</span><span class="l-de">Alles zurücksetzen</span></button></div>
     <p class="note" id="sVer"></p>
@@ -3100,6 +3113,7 @@ const player = {
   yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, car: null, holster: false, hol: 0, shotT: -1e9, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
   checkpoint: { pos: new Vector3(0, 0.15, 12), yaw: 0 }, restartHold: 0, inJammer: false, lastFall: 0, stepT: 0
 };
+const HAD_SAVE = store.get('progress', null) !== null;   // Spielstand beim Laden vorhanden (Weiterspielen beginnt in der Wohnung)
 const state = Object.assign({ money: 0, done: [], cash: [], best: {}, items: [], char: 'f', outfits: {}, outfitChosen: false }, store.get('progress', {}));
 const saveProgress = () => store.set('progress', state);
 let mission = null, mstate = {}, mtimer = 0;
@@ -5601,6 +5615,8 @@ function closeWardrobe(toPause = false) {
   if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
 }
 $('wDone').onclick = () => closeWardrobe(false);
+$('poseDone').onclick = () => endPose();
+$('poseShot').onclick = () => { photo.capture = true; };
 $('wRand').onclick = randomOutfit;
 // ===================================================================
 // Teil J: Leute in der Stadt – Fußgänger, Gespräche, Reaktionen
@@ -6225,6 +6241,17 @@ function setThird(on, quiet) {
   else { CAM.toFP = true; }
   if (!quiet) { saveSettings(); toast(on ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
 }
+// In Gebäuden (Wohnung, Penthouse, Burger Bro's, Sungate-Testzentrum) automatisch in die Ich-Ansicht, draußen wieder zurück
+function updateIndoorCam() {
+  const p = player.body.pos;
+  const inBro = typeof BRO_SITES !== 'undefined' && BRO_SITES.some(q => p.x > q.x0 + 0.3 && p.x < q.x1 - 0.3 && p.z > q.z0 + 0.3 && p.z < q.z1 - 0.3 && p.y < 4.5);
+  const indoor = !!HOME.in || inBro || !!(mission && mission.test);
+  if (indoor === !!CAM.indoor) return;
+  CAM.indoor = indoor;
+  if (settings.autoCam === false || player.ride || player.car) return;
+  if (indoor) { CAM.indoorPrev = settings.third; if (settings.third) setThird(false, true); }
+  else if (CAM.indoorPrev && !settings.third) setThird(true, true);
+}
 // Automatik: beim Fahren (Scooter) Schulteransicht, danach zurück in die Ich-Ansicht, wenn man vorher dort war
 function autoCam(reason) {
   if (!settings.autoCam) return;
@@ -6242,7 +6269,10 @@ function capturePhoto() {
   const src = renderer.domElement, W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
   const url = c.toDataURL('image/jpeg', 0.86);
-  album.list.unshift({ t: Date.now(), url }); album.list = album.list.slice(0, 12);
+  album.list.unshift({ t: Date.now(), url });
+  // höchstens 12 Fotos; Fotos an der Fotowand bleiben, es fliegt das älteste andere raus
+  const onWall = p => (state.wall || []).includes(p.t);
+  while (album.list.length > 12) { let k = album.list.length - 1; while (k > 0 && onWall(album.list[k])) k--; album.list.splice(k, 1); }
   for (let k = 0; k < 4; k++) { try { store.set('album', album.list); break; } catch (e) { album.list.pop(); } }
   sfx.camera(); const fl = $('flash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 120);
   const pol = $('polaroid'); pol.querySelector('img').src = url; pol.classList.remove('on'); void pol.offsetWidth; pol.classList.add('on');
@@ -6750,7 +6780,14 @@ function buildPenthouse(O) {
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
 }
-// Fotos aus dem Album an die Wand
+// Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
+function wallPhoto(i) {
+  const W = state.wall || [], byT = t => album.list.find(p => p.t === t);
+  if (W[i]) { const p = byT(W[i]); if (p) return p; }
+  const free = album.list.filter(p => !W.includes(p.t)), auto = [];
+  for (let k = 0; k <= i; k++) if (!(W[k] && byT(W[k]))) auto.push(k);
+  return free[auto.indexOf(i)] || null;
+}
 function fillFrames(R) {
   if (R.frameGroup) { scene.remove(R.frameGroup); R.frameGroup.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); }
   const g = new THREE.Group(), F = R.frames, c = Math.cos(F.ry), s = Math.sin(F.ry); g.position.set(F.x, 0, F.z); g.rotation.y = F.ry; scene.add(g); R.frameGroup = g;
@@ -6758,7 +6795,7 @@ function fillFrames(R) {
   for (let i = 0; i < n; i++) {
     const col = i % F.cols, row = Math.floor(i / F.cols), x = (col - (F.cols - 1) / 2) * (F.w + 0.14), y = F.y + (0.5 - row) * (F.h + 0.14) + (col % 2 ? 0.05 : 0);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(F.w + 0.06, F.h + 0.06, 0.03), fr); frame.position.set(x, y, 0.015); g.add(frame);
-    const p = album.list[i], mat = new THREE.MeshStandardMaterial({ color: p ? '#ffffff' : '#e8e2d8', roughness: 0.4 });
+    const p = wallPhoto(i), mat = new THREE.MeshStandardMaterial({ color: p ? '#ffffff' : '#e8e2d8', roughness: 0.4 });
     if (p) new THREE.TextureLoader().load(p.url, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
     const ph = new THREE.Mesh(new THREE.PlaneGeometry(F.w, F.h), mat); ph.position.set(x, y, 0.032); g.add(ph);
   }
@@ -6820,6 +6857,124 @@ function entrance(f, col, sign) {
   addSign(textTex(sign, { w: 512, h: 128, size: 64, color: '#fff', glow: '#ffc93c' }), f.x, 3.35, z + f.n * 1.11, 1.9, 0.48, ry);
   return new Vector3(f.x, 0.15, z + f.n * 1.1);
 }
+// ---------- Spielereien in der Wohnung: Lichtschalter, Kaffeemaschine, Fernseher, Posen vor dem Spiegel ----------
+const TV_CH = () => [
+  ['SUNNY TV', '#ff9a1a'], [L('Palmera Weather', 'Palmera-Wetter'), '#2f80ff'], [L('Portal Kitchen', 'Portal-Küche'), '#e2483d'], ['RIFT FM', '#7d5bff']
+];
+function homeExtras(R, switches, coffee, tv, pose) {
+  const X = R.O.x, Z = R.O.z, Ht = R.def.Ht;
+  // Lichtschalter neben der Tür; Abdeckungen über den Deckenleuchten, wenn das Licht aus ist
+  const plate = new THREE.MeshStandardMaterial({ color: '#fbfaf7', roughness: 0.5 });
+  R.covers = R.def.lights.map(([lx, lz]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.01, 24), new THREE.MeshStandardMaterial({ color: '#cfcac2', roughness: 0.8 })); m.position.set(X + lx, Ht - 0.03, Z + lz); m.visible = false; scene.add(m); return m; });
+  for (const [sx, sy, sz] of switches) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.015), plate); m.position.set(X + sx, sy, Z + sz - 0.008); scene.add(m);
+    hotspot(new Vector3(X + sx, sy, Z + sz - 0.25), () => HOME.lightOff ? L('Light on', 'Licht an') : L('Light off', 'Licht aus'), () => { HOME.lightOff = !HOME.lightOff; sfx.ui('click'); lightsHome(); });
+  }
+  // Kaffeemaschine: ein Espresso gibt etwas Kraft
+  { const [cx, cy, cz] = coffee, g = new THREE.Group(); g.position.set(X + cx, cy, Z + cz);
+    const dark = new THREE.MeshStandardMaterial({ color: '#25272d', roughness: 0.35, metalness: 0.4 }), chrome = new THREE.MeshStandardMaterial({ color: '#d8dde3', roughness: 0.15, metalness: 1 });
+    const body = new THREE.Mesh(rb(0.22, 0.32, 0.26, 0.03), dark); body.position.y = 0.16; g.add(body);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), chrome); head.position.set(0, 0.17, 0.1); g.add(head);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.05, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 })); cup.position.set(0, 0.03, 0.1); g.add(cup);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: '#3ddc84', toneMapped: false })); led.position.set(0.07, 0.26, 0.131); g.add(led);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+    let busy = false;
+    hotspot(new Vector3(X + cx, cy + 0.3, Z + cz), () => busy ? L('Brewing …', 'Läuft …') : L('Make an espresso', 'Espresso machen'), () => {
+      if (busy) return; busy = true; led.material.color.set('#ff9a1a'); playSnd('splash', { vol: 0.2, rate: 0.6 }); toast(L('The machine hisses and gurgles …', 'Die Maschine zischt und blubbert …'));
+      setTimeout(() => { busy = false; led.material.color.set('#3ddc84'); state.power = Math.min(100, (state.power ?? 100) + 25); saveProgress(); playSnd('j_item', { vol: 0.4 });
+        toast(rr([L('Espresso! Power +25 %.', 'Espresso! Kraft +25 %.'), L('Double espresso. Your eyelid twitches. Power +25 %.', 'Doppelter Espresso. Dein Augenlid zuckt. Kraft +25 %.'), L('Coffee with a SUNNY latte art smile. Power +25 %.', 'Kaffee mit SUNNY-Milchschaum-Lächeln. Kraft +25 %.')])); }, 2600);
+    });
+  }
+  // Fernseher mit vier erfundenen Sendern
+  { const g = new THREE.Group(); g.position.set(X + tv.x, 0, Z + tv.z); g.rotation.y = tv.ry; scene.add(g);
+    const dark = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.3, metalness: 0.3 });
+    let y0 = tv.y0 || 0;
+    if (tv.stand) { const st = new THREE.Mesh(rb(1.7, 0.42, 0.4, 0.03), new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: 0.6 })); st.position.y = 0.21; g.add(st); y0 = 0.42; solid(X + tv.x, Z + tv.z, 1.7, 0.4, 0.42, tv.ry); }
+    const foot = new THREE.Mesh(rb(0.5, 0.03, 0.22, 0.01), dark); foot.position.y = y0 + 0.015; g.add(foot);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), dark); neck.position.y = y0 + 0.06; g.add(neck);
+    const frame = new THREE.Mesh(rb(tv.w + 0.04, tv.h + 0.04, 0.05, 0.01), dark); frame.position.y = y0 + 0.1 + tv.h / 2; g.add(frame);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * tv.h / tv.w);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(tv.w, tv.h), new THREE.MeshBasicMaterial({ color: '#050506', toneMapped: false }));
+    scr.position.set(0, y0 + 0.1 + tv.h / 2, 0.027); g.add(scr);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    R.tv = { on: -1, cv, tex, scr, t: 0 };
+    hotspot(new Vector3(X + tv.x, y0 + 0.5, Z + tv.z + Math.cos(tv.ry) * 0.5), () => R.tv.on < 0 ? L('TV on', 'Fernseher an') : R.tv.on < TV_CH().length - 1 ? L('Next channel', 'Nächster Sender') : L('TV off', 'Fernseher aus'), () => {
+      const T = R.tv; T.on = T.on + 1 >= TV_CH().length ? -1 : T.on + 1; sfx.ui('click');
+      if (T.on < 0) { T.scr.material.map = null; T.scr.material.color.set('#050506'); }
+      else { T.scr.material.map = T.tex; T.scr.material.color.set('#ffffff'); drawTV(T); toast(TV_CH()[T.on][0]); }
+      T.scr.material.needsUpdate = true;
+    });
+  }
+  // Spiegel: posen und sich drehen
+  hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
+}
+const TV_JOKES = () => [
+  L('Sungate Labs: we test so you don\'t have to. Mostly.', 'Sungate Labs: Wir testen, damit du es nicht musst. Meistens.'),
+  L('Breaking: man walks through wall, arrives on ceiling', 'Eilmeldung: Mann geht durch Wand, kommt an der Decke an'),
+  L('Burger Bro\'s: new Puck Nuggets, now 20 % more puck', 'Burger Bro\'s: neue Puck-Nuggets, jetzt mit 20 % mehr Puck'),
+  L('Traffic: scooter jam on Ocean Drive', 'Verkehr: Scooter-Stau am Ocean Drive'),
+  L('UNDER: we drive, you arrive', 'UNDER: wir fahren, du kommst an')
+];
+function drawTV(T) {
+  const c = T.cv, g = c.getContext('2d'), W = c.width, H = c.height, t = performance.now() / 1000, [name, col] = TV_CH()[T.on];
+  g.fillStyle = '#0d0f16'; g.fillRect(0, 0, W, H);
+  if (T.on === 0) {   // SUNNY TV: Sonne mit Lächeln und Laufband
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffcf5a'); gr.addColorStop(1, '#ff7a2a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H * 0.42, r = H * 0.22 + Math.sin(t * 2) * 3;
+    g.strokeStyle = '#fff6c8'; g.lineWidth = 6; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + t * 0.4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 1.2, cy + Math.sin(a) * r * 1.2); g.lineTo(cx + Math.cos(a) * r * 1.55, cy + Math.sin(a) * r * 1.55); g.stroke(); }
+    g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3a2410'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.15, r * 0.1, 0, 7); g.arc(cx + r * 0.35, cy - r * 0.15, r * 0.1, 0, 7); g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#3a2410'; g.beginPath(); g.arc(cx, cy + r * 0.05, r * 0.5, 0.2, Math.PI - 0.2); g.stroke();
+    g.fillStyle = '#1c1206'; g.fillRect(0, H - 46, W, 46); g.fillStyle = '#fff'; g.font = '600 24px Inter, Arial, sans-serif';
+    const txt = TV_JOKES().join('   •   '), tw = g.measureText(txt).width + 80; g.fillText(txt, W - ((t * 90) % (tw + W)), H - 15);
+  } else if (T.on === 1) {   // Wetter mit Uhrzeit
+    g.fillStyle = '#123a6e'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f6db5'; g.beginPath(); g.ellipse(W * 0.35, H * 0.55, W * 0.32, H * 0.3, -0.3, 0, 7); g.fill();
+    const night = HOME.night; g.font = '64px serif'; g.fillText(night ? '🌙' : TOD.w && TOD.w[0] > 0.5 ? '☀️' : '🌇', W * 0.28, H * 0.62);
+    g.fillStyle = '#fff'; g.font = '700 54px Oswald, Arial, sans-serif'; g.fillText((night ? 21 : 27) + '°', W * 0.62, H * 0.5);
+    g.font = '600 26px Inter, Arial, sans-serif'; g.fillText('Palmera Bay · ' + clockText(TOD.min), W * 0.62, H * 0.66);
+    g.fillText(L('Tomorrow: sunny again', 'Morgen: wieder sonnig'), W * 0.62, H * 0.78);
+  } else if (T.on === 2) {   // Kochsendung: Pfanne mit hüpfenden Nuggets
+    g.fillStyle = '#2b1b16'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a3c42'; g.beginPath(); g.ellipse(W / 2, H * 0.62, W * 0.28, H * 0.16, 0, 0, 7); g.fill();
+    g.fillRect(W / 2 + W * 0.26, H * 0.6, W * 0.2, 14);
+    for (let k = 0; k < 6; k++) { const ph = t * 5 + k * 1.3, jy = Math.abs(Math.sin(ph)) * H * 0.18; g.fillStyle = '#d89a3a'; g.beginPath(); g.ellipse(W / 2 - W * 0.18 + k * W * 0.07, H * 0.6 - jy, 18, 13, ph, 0, 7); g.fill(); }
+    g.fillStyle = '#fff'; g.font = '700 34px Oswald, Arial, sans-serif'; g.fillText(L('Today: Puck Nuggets', 'Heute: Puck-Nuggets'), 24, 52);
+  } else {   // Radio-Visualisierung
+    for (let k = 0; k < 24; k++) { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * (2 + k * 0.37) + k)); g.fillStyle = `hsl(${260 + k * 4},80%,${45 + v * 20}%)`; g.fillRect(16 + k * (W - 32) / 24, H - 30 - v * (H - 90), (W - 32) / 24 - 4, v * (H - 90)); }
+    g.fillStyle = '#fff'; g.font = '700 40px Oswald, Arial, sans-serif'; g.fillText('RIFT FM', 24, 52);
+  }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 18px Inter, Arial, sans-serif'; g.textAlign = 'right'; g.fillText(name, W - 14, 26); g.textAlign = 'left';
+  T.tex.needsUpdate = true;
+}
+function lightsHome() {
+  const off = !!HOME.lightOff;
+  for (const R of Object.values(HOME.rooms)) for (const m of R.covers || []) m.visible = off;
+  applyTime(true);
+}
+// Posen vor dem Spiegel: Kamera bleibt, die Figur dreht sich (Maus ziehen oder A/D), Posen per Knopf, Foto als Spiegel-Selfie
+const POSES = () => [['idle', L('Stand', 'Stehen')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')], ['look', L('Look around', 'Umschauen')], ['talk', L('Talk', 'Reden')], ['wait', L('Wait', 'Warten')], ['crouch', L('Crouch', 'Hocke')]];
+const POSE = { on: false, R: null, anim: 'idle', spin: 0, yaw: 0, pos: new Vector3() };
+function startPose(R) {
+  if (mode !== 'play') return;
+  // nächster Spiegel; Figur 1,3 m davor, mit dem Gesicht zum Spiegel
+  let best = null; for (const M of HOME.mirrors) { const d = M.m.position.distanceTo(player.body.pos); if (!best || d < best[1]) best = [M, d]; }
+  if (!best) return;
+  const M = best[0].m; M.updateMatrixWorld(); const n = new Vector3(0, 0, 1).applyQuaternion(M.quaternion).setY(0).normalize();
+  POSE.on = true; POSE.R = R; POSE.anim = 'idle'; POSE.spin = 0; POSE.yaw = player.yaw; POSE.M = M.position.clone(); POSE.n = n;
+  player.body.pos.set(M.position.x + n.x * 1.3, player.body.pos.y, M.position.z + n.z * 1.3); player.body.vel.set(0, 0, 0);
+  POSE.face = Math.atan2(n.x, n.z);   // Blick zum Spiegel (Gegenrichtung der Normale)
+  mode = 'pose'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();
+  $('hud').classList.add('hide'); buildPoseUI(); $('pose').classList.remove('hide');
+}
+function buildPoseUI() {
+  $('poseBtns').innerHTML = POSES().map(([k, l]) => `<button class="chip${POSE.anim === k ? ' on' : ''}" data-pose="${k}">${esc(l)}</button>`).join('');
+  $('poseBtns').querySelectorAll('[data-pose]').forEach(b => b.onclick = () => { POSE.anim = b.dataset.pose; sfx.ui('select'); buildPoseUI(); });
+}
+function endPose() {
+  if (mode !== 'pose') return;
+  POSE.on = false; mode = 'play'; $('pose').classList.add('hide'); $('hud').classList.remove('hide');
+  player.yaw = POSE.face + POSE.spin; lockPointer(); canvas.focus();
+}
 function buildHome() {
   // Wohnung: Nordseite des Blocks gegenüber vom Platz (Südseite der Straße)
   const fa = findFacade([7, 12.5, -12.5, 2.5, 0], 1.2, 34.6, 1) || { x: 6, z: 37, n: -1 };
@@ -6841,6 +6996,8 @@ function buildHome() {
     showBanner(L('PENTHOUSE BOUGHT!', 'PENTHOUSE GEKAUFT!'), L('Sea view, kitchen island and a lot of glass. Welcome home!', 'Meerblick, Kochinsel und viel Glas. Willkommen zuhause!'), 4);
     setTimeout(() => enterHome('pent'), 1800);
   });
+  homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
+  homeExtras(pent, [[5.65, 1.25, 5.49]], [3.6, 0.91, 4.5], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
@@ -6857,7 +7014,7 @@ function enterHome(kind) {
   const R = HOME.rooms[kind];
   fadeTo(() => {
     closeMyPortals(); dropCrate();
-    HOME.in = R; fillFrames(R); fillTrophies(R);
+    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome();
     if (R.viewNight !== HOME.nightK) renderView(R);
     player.checkpoint = { pos: R.S.door.clone().setY(0), yaw: 0 }; respawn();
     $('map').style.visibility = 'hidden';
@@ -6866,7 +7023,7 @@ function enterHome(kind) {
 }
 function leaveHome() {
   const R = HOME.in; if (!R) return;
-  fadeTo(() => { HOME.in = null; player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
 }
 function sleepInBed() {
   const plan = sleepPlan();
@@ -6919,6 +7076,13 @@ function applyTime(force) {
   if (D.hemi) { D.hemi.intensity = num(D.hemiI * 1.15, D.hemiI, 0.2); col(D.hemi.color, '#d7e6ff', '#ffd9b8', '#6f7fb0'); col(D.hemi.groundColor, '#776a5c', '#5b4a72', '#1c1626'); }
   if (D.amb) D.amb.intensity = num(D.ambI * 1.1, D.ambI, 0.08);
   scene.environmentIntensity = num(1.0, D.env < 0.8 ? 0.85 : D.env, 0.16);
+  // Licht in der Wohnung aus: nur noch Licht von draußen (Fensterbild bleibt hell, es leuchtet selbst)
+  if (HOME.in && HOME.lightOff) { const k = n > 0.5 ? 0.18 : 0.45; if (D.hemi) D.hemi.intensity *= k; if (D.amb) D.amb.intensity *= k; scene.environmentIntensity *= k; }
+  else if (HOME.in && n > 0) {   // nachts mit Licht an: die Deckenleuchten machen es drinnen warm und hell
+    if (D.hemi) { D.hemi.intensity = lerp(D.hemi.intensity, D.hemiI * 0.75, n); D.hemi.color.lerp(_tA.set('#ffe0bd'), n); }
+    if (D.amb) D.amb.intensity = lerp(D.amb.intensity, D.ambI * 0.8, n);
+    scene.environmentIntensity = lerp(scene.environmentIntensity, 0.5, n);
+  }
   col(scene.fog.color, '#bdd1e7', '#dfae8e', '#161a2e');
   renderer.toneMappingExposure = num(D.exp * 0.9, D.exp, 1.3);
   SUN_CUR.copy(SUN_DIR).lerp(SUN_DAY, d).normalize();
@@ -6945,6 +7109,7 @@ function bedLabel() {
   return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
 function updateHome(dt) {
+  const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
 
@@ -8811,7 +8976,10 @@ function phoneAppView(app) {
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
-      el.innerHTML = `<div class="phPic"><img src="${A[PHONE.pic].url}" alt=""></div><span class="phDate">${esc(new Date(A[PHONE.pic].t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`;
+      const P = A[PHONE.pic], W = state.wall || [];
+      const slots = [...Array(8).keys()].map(k => `<button data-wall="${k}" class="${W[k] === P.t ? 'on' : ''}">${k + 1}</button>`).join('');
+      el.innerHTML = `<div class="phPic"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`
+        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place):', 'An die Fotowand zu Hause hängen (Platz):'))}</small><div class="phWall">${slots}</div>`;
       return;
     }
     el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
@@ -8836,6 +9004,16 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  const wl = e.target.closest('[data-wall]');
+  if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
+    const P = album.list[PHONE.pic]; if (!P) return;
+    const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
+    for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
+    W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
+    if (HOME.in) fillFrames(HOME.in);
+    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
+    phoneAppView('album'); return;
+  }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
     sfx.ui('click'); const v = ph.dataset.ph;
@@ -9984,8 +10162,20 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.7';
+const VERSION = '2026-12-26.8';
 const CHANGES = [
+  { v: '2026-12-26.8', en: [
+      "Continuing a saved game now starts in your apartment",
+      "Inside buildings (home, Burger Bro's, Sungate test center) the camera switches to first person automatically and back outside (setting “Camera switches automatically”)",
+      "Mirror at home: “Pose in front of the mirror” – turn with the mouse or A/D, eight poses, mirror selfie straight into the photo album",
+      "Photo wall: in the phone's photo app you choose which photo hangs on which of the 8 places; photos on the wall are kept in the album",
+      "Home gadgets: light switch by the door, espresso machine (+25 % power), TV with four channels (SUNNY TV, Palmera Weather, Portal Kitchen, RIFT FM)"],
+    de: [
+      "Weiterspielen mit Spielstand beginnt jetzt in deiner Wohnung",
+      "In Gebäuden (Wohnung, Burger Bro's, Sungate-Testzentrum) schaltet die Kamera automatisch in die Ich-Ansicht und draußen wieder zurück (Einstellung „Kamera wechselt automatisch“)",
+      "Spiegel zu Hause: „Vor dem Spiegel posen“ – mit Maus oder A/D drehen, acht Posen, Spiegel-Selfie direkt ins Fotoalbum",
+      "Fotowand: In der Foto-App im Handy wählst du, welches Foto auf welchem der 8 Plätze hängt; Fotos an der Wand bleiben im Album",
+      "Spielereien zu Hause: Lichtschalter an der Tür, Espressomaschine (+25 % Kraft), Fernseher mit vier Sendern (SUNNY TV, Palmera-Wetter, Portal-Küche, RIFT FM)"] },
   { v: '2026-12-26.7', en: [
       "Time of day: the clock now runs through the whole day (one game day = 72 minutes) – bright day with blue sky, golden evening, night with stars and street lights, with smooth transitions",
       "Bed: from 8 pm to 3 am you sleep until 10 am the next morning, from 3 am to 3 pm you take a 2-hour nap, otherwise you're not tired",
@@ -10343,7 +10533,10 @@ function enableFallback() {
 }
 function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
-  if (!started) { started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 }; }
+  if (!started) {
+    started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 };
+    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome('apt'); }, 60);   // Weiterspielen beginnt in der Wohnung
+  }
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
@@ -10483,6 +10676,12 @@ addEventListener('keydown', e => {
   }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
+  if (mode === 'pose') {
+    if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); endPose(); return; }
+    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); photo.capture = true; return; }
+    const k = +e.key; if (k >= 1 && k <= POSES().length) { POSE.anim = POSES()[k - 1][0]; buildPoseUI(); return; }
+    codeDown(e.code); return;
+  }
   if (mode === 'play') {
     // Handy: Taste nimmt es in die Hand / legt es weg (direkt hier, damit die Maus danach wieder eingefangen werden darf)
     if (!e.repeat && settings.binds.notes.includes(e.code)) { e.preventDefault(); phoneHand(!PHONE.hand); return; }
@@ -10495,7 +10694,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { codeUp(e.code); });
 addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', e => {
-  if (mode === 'wardrobe') { ward.drag = true; return; }
+  if (mode === 'wardrobe' || mode === 'pose') { ward.drag = true; return; }
   if (mode !== 'play') return;
   if (PHONE.hand) { phoneHand(false); return; }   // Klick ins Spiel legt das Handy weg
   if (!document.pointerLockElement && !fallbackLook) { lockPointer(); return; }
@@ -10511,7 +10710,7 @@ addEventListener('mousedown', e => {
   e.preventDefault(); e.stopPropagation(); lastAssign = performance.now(); assignBind('Mouse' + e.button);
 }, true);
 addEventListener('contextmenu', e => { if (mode === 'play' || bindWait) e.preventDefault(); });
-addEventListener('mousemove', e => { if (mode === 'wardrobe' && ward.drag) ward.spin += (e.movementX || 0) * 0.012; if (mode === 'play' && (document.pointerLockElement === canvas || (fallbackLook && e.buttons === 0))) { mouseDX += e.movementX || 0; mouseDY += e.movementY || 0; } });
+addEventListener('mousemove', e => { if (mode === 'wardrobe' && ward.drag) ward.spin += (e.movementX || 0) * 0.012; if (mode === 'pose' && ward.drag) POSE.spin += (e.movementX || 0) * 0.012; if (mode === 'play' && (document.pointerLockElement === canvas || (fallbackLook && e.buttons === 0))) { mouseDX += e.movementX || 0; mouseDY += e.movementY || 0; } });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildPost(); });
 
 // ---------- Hauptschleife ----------
@@ -10563,7 +10762,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -10597,13 +10796,21 @@ const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
-  if (settings.third || mode === 'wardrobe') camera.layers.enable(2); else camera.layers.disable(2);
+  if (settings.third || mode === 'wardrobe' || mode === 'pose') camera.layers.enable(2); else camera.layers.disable(2);
   if (viewHand) viewHand.rotation.x = lerp(viewHand.rotation.x, 0, Math.min(1, dt * 10));
   const inAir = !player.body.onGround && Math.abs(player.body.vel.y) > 2;
   if (mode === 'title') {
     const a = T * 0.04;
     camera.position.set(Math.sin(a) * 70, 34 + Math.sin(T * 0.1) * 4, Math.cos(a) * 70 + 10);
     camera.lookAt(0, 6, -20); viewModel.visible = false; if (fpBody) fpBody.visible = false;
+  } else if (mode === 'pose') {   // vor dem Spiegel: Kamera hinter der Figur, Blick in den Spiegel
+    viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
+    const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
+    POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
+    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin, 0, 0, POSE.anim === 'crouch', dt, { relaxed: true, anim: POSE.anim === 'crouch' || POSE.anim === 'idle' ? undefined : POSE.anim });
+    const feet = b.pos.y - 0.9;
+    camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
+    camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
     if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)

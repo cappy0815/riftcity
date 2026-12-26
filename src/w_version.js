@@ -1,6 +1,18 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.7';
+const VERSION = '2026-12-26.8';
 const CHANGES = [
+  { v: '2026-12-26.8', en: [
+      "Continuing a saved game now starts in your apartment",
+      "Inside buildings (home, Burger Bro's, Sungate test center) the camera switches to first person automatically and back outside (setting “Camera switches automatically”)",
+      "Mirror at home: “Pose in front of the mirror” – turn with the mouse or A/D, eight poses, mirror selfie straight into the photo album",
+      "Photo wall: in the phone's photo app you choose which photo hangs on which of the 8 places; photos on the wall are kept in the album",
+      "Home gadgets: light switch by the door, espresso machine (+25 % power), TV with four channels (SUNNY TV, Palmera Weather, Portal Kitchen, RIFT FM)"],
+    de: [
+      "Weiterspielen mit Spielstand beginnt jetzt in deiner Wohnung",
+      "In Gebäuden (Wohnung, Burger Bro's, Sungate-Testzentrum) schaltet die Kamera automatisch in die Ich-Ansicht und draußen wieder zurück (Einstellung „Kamera wechselt automatisch“)",
+      "Spiegel zu Hause: „Vor dem Spiegel posen“ – mit Maus oder A/D drehen, acht Posen, Spiegel-Selfie direkt ins Fotoalbum",
+      "Fotowand: In der Foto-App im Handy wählst du, welches Foto auf welchem der 8 Plätze hängt; Fotos an der Wand bleiben im Album",
+      "Spielereien zu Hause: Lichtschalter an der Tür, Espressomaschine (+25 % Kraft), Fernseher mit vier Sendern (SUNNY TV, Palmera-Wetter, Portal-Küche, RIFT FM)"] },
   { v: '2026-12-26.7', en: [
       "Time of day: the clock now runs through the whole day (one game day = 72 minutes) – bright day with blue sky, golden evening, night with stars and street lights, with smooth transitions",
       "Bed: from 8 pm to 3 am you sleep until 10 am the next morning, from 3 am to 3 pm you take a 2-hour nap, otherwise you're not tired",

@@ -224,7 +224,14 @@ function buildPenthouse(O) {
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
 }
-// Fotos aus dem Album an die Wand
+// Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
+function wallPhoto(i) {
+  const W = state.wall || [], byT = t => album.list.find(p => p.t === t);
+  if (W[i]) { const p = byT(W[i]); if (p) return p; }
+  const free = album.list.filter(p => !W.includes(p.t)), auto = [];
+  for (let k = 0; k <= i; k++) if (!(W[k] && byT(W[k]))) auto.push(k);
+  return free[auto.indexOf(i)] || null;
+}
 function fillFrames(R) {
   if (R.frameGroup) { scene.remove(R.frameGroup); R.frameGroup.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); }
   const g = new THREE.Group(), F = R.frames, c = Math.cos(F.ry), s = Math.sin(F.ry); g.position.set(F.x, 0, F.z); g.rotation.y = F.ry; scene.add(g); R.frameGroup = g;
@@ -232,7 +239,7 @@ function fillFrames(R) {
   for (let i = 0; i < n; i++) {
     const col = i % F.cols, row = Math.floor(i / F.cols), x = (col - (F.cols - 1) / 2) * (F.w + 0.14), y = F.y + (0.5 - row) * (F.h + 0.14) + (col % 2 ? 0.05 : 0);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(F.w + 0.06, F.h + 0.06, 0.03), fr); frame.position.set(x, y, 0.015); g.add(frame);
-    const p = album.list[i], mat = new THREE.MeshStandardMaterial({ color: p ? '#ffffff' : '#e8e2d8', roughness: 0.4 });
+    const p = wallPhoto(i), mat = new THREE.MeshStandardMaterial({ color: p ? '#ffffff' : '#e8e2d8', roughness: 0.4 });
     if (p) new THREE.TextureLoader().load(p.url, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
     const ph = new THREE.Mesh(new THREE.PlaneGeometry(F.w, F.h), mat); ph.position.set(x, y, 0.032); g.add(ph);
   }
@@ -294,6 +301,124 @@ function entrance(f, col, sign) {
   addSign(textTex(sign, { w: 512, h: 128, size: 64, color: '#fff', glow: '#ffc93c' }), f.x, 3.35, z + f.n * 1.11, 1.9, 0.48, ry);
   return new Vector3(f.x, 0.15, z + f.n * 1.1);
 }
+// ---------- Spielereien in der Wohnung: Lichtschalter, Kaffeemaschine, Fernseher, Posen vor dem Spiegel ----------
+const TV_CH = () => [
+  ['SUNNY TV', '#ff9a1a'], [L('Palmera Weather', 'Palmera-Wetter'), '#2f80ff'], [L('Portal Kitchen', 'Portal-Küche'), '#e2483d'], ['RIFT FM', '#7d5bff']
+];
+function homeExtras(R, switches, coffee, tv, pose) {
+  const X = R.O.x, Z = R.O.z, Ht = R.def.Ht;
+  // Lichtschalter neben der Tür; Abdeckungen über den Deckenleuchten, wenn das Licht aus ist
+  const plate = new THREE.MeshStandardMaterial({ color: '#fbfaf7', roughness: 0.5 });
+  R.covers = R.def.lights.map(([lx, lz]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.01, 24), new THREE.MeshStandardMaterial({ color: '#cfcac2', roughness: 0.8 })); m.position.set(X + lx, Ht - 0.03, Z + lz); m.visible = false; scene.add(m); return m; });
+  for (const [sx, sy, sz] of switches) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.015), plate); m.position.set(X + sx, sy, Z + sz - 0.008); scene.add(m);
+    hotspot(new Vector3(X + sx, sy, Z + sz - 0.25), () => HOME.lightOff ? L('Light on', 'Licht an') : L('Light off', 'Licht aus'), () => { HOME.lightOff = !HOME.lightOff; sfx.ui('click'); lightsHome(); });
+  }
+  // Kaffeemaschine: ein Espresso gibt etwas Kraft
+  { const [cx, cy, cz] = coffee, g = new THREE.Group(); g.position.set(X + cx, cy, Z + cz);
+    const dark = new THREE.MeshStandardMaterial({ color: '#25272d', roughness: 0.35, metalness: 0.4 }), chrome = new THREE.MeshStandardMaterial({ color: '#d8dde3', roughness: 0.15, metalness: 1 });
+    const body = new THREE.Mesh(rb(0.22, 0.32, 0.26, 0.03), dark); body.position.y = 0.16; g.add(body);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), chrome); head.position.set(0, 0.17, 0.1); g.add(head);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.05, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 })); cup.position.set(0, 0.03, 0.1); g.add(cup);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: '#3ddc84', toneMapped: false })); led.position.set(0.07, 0.26, 0.131); g.add(led);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+    let busy = false;
+    hotspot(new Vector3(X + cx, cy + 0.3, Z + cz), () => busy ? L('Brewing …', 'Läuft …') : L('Make an espresso', 'Espresso machen'), () => {
+      if (busy) return; busy = true; led.material.color.set('#ff9a1a'); playSnd('splash', { vol: 0.2, rate: 0.6 }); toast(L('The machine hisses and gurgles …', 'Die Maschine zischt und blubbert …'));
+      setTimeout(() => { busy = false; led.material.color.set('#3ddc84'); state.power = Math.min(100, (state.power ?? 100) + 25); saveProgress(); playSnd('j_item', { vol: 0.4 });
+        toast(rr([L('Espresso! Power +25 %.', 'Espresso! Kraft +25 %.'), L('Double espresso. Your eyelid twitches. Power +25 %.', 'Doppelter Espresso. Dein Augenlid zuckt. Kraft +25 %.'), L('Coffee with a SUNNY latte art smile. Power +25 %.', 'Kaffee mit SUNNY-Milchschaum-Lächeln. Kraft +25 %.')])); }, 2600);
+    });
+  }
+  // Fernseher mit vier erfundenen Sendern
+  { const g = new THREE.Group(); g.position.set(X + tv.x, 0, Z + tv.z); g.rotation.y = tv.ry; scene.add(g);
+    const dark = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.3, metalness: 0.3 });
+    let y0 = tv.y0 || 0;
+    if (tv.stand) { const st = new THREE.Mesh(rb(1.7, 0.42, 0.4, 0.03), new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: 0.6 })); st.position.y = 0.21; g.add(st); y0 = 0.42; solid(X + tv.x, Z + tv.z, 1.7, 0.4, 0.42, tv.ry); }
+    const foot = new THREE.Mesh(rb(0.5, 0.03, 0.22, 0.01), dark); foot.position.y = y0 + 0.015; g.add(foot);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), dark); neck.position.y = y0 + 0.06; g.add(neck);
+    const frame = new THREE.Mesh(rb(tv.w + 0.04, tv.h + 0.04, 0.05, 0.01), dark); frame.position.y = y0 + 0.1 + tv.h / 2; g.add(frame);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * tv.h / tv.w);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(tv.w, tv.h), new THREE.MeshBasicMaterial({ color: '#050506', toneMapped: false }));
+    scr.position.set(0, y0 + 0.1 + tv.h / 2, 0.027); g.add(scr);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    R.tv = { on: -1, cv, tex, scr, t: 0 };
+    hotspot(new Vector3(X + tv.x, y0 + 0.5, Z + tv.z + Math.cos(tv.ry) * 0.5), () => R.tv.on < 0 ? L('TV on', 'Fernseher an') : R.tv.on < TV_CH().length - 1 ? L('Next channel', 'Nächster Sender') : L('TV off', 'Fernseher aus'), () => {
+      const T = R.tv; T.on = T.on + 1 >= TV_CH().length ? -1 : T.on + 1; sfx.ui('click');
+      if (T.on < 0) { T.scr.material.map = null; T.scr.material.color.set('#050506'); }
+      else { T.scr.material.map = T.tex; T.scr.material.color.set('#ffffff'); drawTV(T); toast(TV_CH()[T.on][0]); }
+      T.scr.material.needsUpdate = true;
+    });
+  }
+  // Spiegel: posen und sich drehen
+  hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
+}
+const TV_JOKES = () => [
+  L('Sungate Labs: we test so you don\'t have to. Mostly.', 'Sungate Labs: Wir testen, damit du es nicht musst. Meistens.'),
+  L('Breaking: man walks through wall, arrives on ceiling', 'Eilmeldung: Mann geht durch Wand, kommt an der Decke an'),
+  L('Burger Bro\'s: new Puck Nuggets, now 20 % more puck', 'Burger Bro\'s: neue Puck-Nuggets, jetzt mit 20 % mehr Puck'),
+  L('Traffic: scooter jam on Ocean Drive', 'Verkehr: Scooter-Stau am Ocean Drive'),
+  L('UNDER: we drive, you arrive', 'UNDER: wir fahren, du kommst an')
+];
+function drawTV(T) {
+  const c = T.cv, g = c.getContext('2d'), W = c.width, H = c.height, t = performance.now() / 1000, [name, col] = TV_CH()[T.on];
+  g.fillStyle = '#0d0f16'; g.fillRect(0, 0, W, H);
+  if (T.on === 0) {   // SUNNY TV: Sonne mit Lächeln und Laufband
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffcf5a'); gr.addColorStop(1, '#ff7a2a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H * 0.42, r = H * 0.22 + Math.sin(t * 2) * 3;
+    g.strokeStyle = '#fff6c8'; g.lineWidth = 6; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + t * 0.4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 1.2, cy + Math.sin(a) * r * 1.2); g.lineTo(cx + Math.cos(a) * r * 1.55, cy + Math.sin(a) * r * 1.55); g.stroke(); }
+    g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3a2410'; g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.15, r * 0.1, 0, 7); g.arc(cx + r * 0.35, cy - r * 0.15, r * 0.1, 0, 7); g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#3a2410'; g.beginPath(); g.arc(cx, cy + r * 0.05, r * 0.5, 0.2, Math.PI - 0.2); g.stroke();
+    g.fillStyle = '#1c1206'; g.fillRect(0, H - 46, W, 46); g.fillStyle = '#fff'; g.font = '600 24px Inter, Arial, sans-serif';
+    const txt = TV_JOKES().join('   •   '), tw = g.measureText(txt).width + 80; g.fillText(txt, W - ((t * 90) % (tw + W)), H - 15);
+  } else if (T.on === 1) {   // Wetter mit Uhrzeit
+    g.fillStyle = '#123a6e'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f6db5'; g.beginPath(); g.ellipse(W * 0.35, H * 0.55, W * 0.32, H * 0.3, -0.3, 0, 7); g.fill();
+    const night = HOME.night; g.font = '64px serif'; g.fillText(night ? '🌙' : TOD.w && TOD.w[0] > 0.5 ? '☀️' : '🌇', W * 0.28, H * 0.62);
+    g.fillStyle = '#fff'; g.font = '700 54px Oswald, Arial, sans-serif'; g.fillText((night ? 21 : 27) + '°', W * 0.62, H * 0.5);
+    g.font = '600 26px Inter, Arial, sans-serif'; g.fillText('Palmera Bay · ' + clockText(TOD.min), W * 0.62, H * 0.66);
+    g.fillText(L('Tomorrow: sunny again', 'Morgen: wieder sonnig'), W * 0.62, H * 0.78);
+  } else if (T.on === 2) {   // Kochsendung: Pfanne mit hüpfenden Nuggets
+    g.fillStyle = '#2b1b16'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a3c42'; g.beginPath(); g.ellipse(W / 2, H * 0.62, W * 0.28, H * 0.16, 0, 0, 7); g.fill();
+    g.fillRect(W / 2 + W * 0.26, H * 0.6, W * 0.2, 14);
+    for (let k = 0; k < 6; k++) { const ph = t * 5 + k * 1.3, jy = Math.abs(Math.sin(ph)) * H * 0.18; g.fillStyle = '#d89a3a'; g.beginPath(); g.ellipse(W / 2 - W * 0.18 + k * W * 0.07, H * 0.6 - jy, 18, 13, ph, 0, 7); g.fill(); }
+    g.fillStyle = '#fff'; g.font = '700 34px Oswald, Arial, sans-serif'; g.fillText(L('Today: Puck Nuggets', 'Heute: Puck-Nuggets'), 24, 52);
+  } else {   // Radio-Visualisierung
+    for (let k = 0; k < 24; k++) { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * (2 + k * 0.37) + k)); g.fillStyle = `hsl(${260 + k * 4},80%,${45 + v * 20}%)`; g.fillRect(16 + k * (W - 32) / 24, H - 30 - v * (H - 90), (W - 32) / 24 - 4, v * (H - 90)); }
+    g.fillStyle = '#fff'; g.font = '700 40px Oswald, Arial, sans-serif'; g.fillText('RIFT FM', 24, 52);
+  }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 18px Inter, Arial, sans-serif'; g.textAlign = 'right'; g.fillText(name, W - 14, 26); g.textAlign = 'left';
+  T.tex.needsUpdate = true;
+}
+function lightsHome() {
+  const off = !!HOME.lightOff;
+  for (const R of Object.values(HOME.rooms)) for (const m of R.covers || []) m.visible = off;
+  applyTime(true);
+}
+// Posen vor dem Spiegel: Kamera bleibt, die Figur dreht sich (Maus ziehen oder A/D), Posen per Knopf, Foto als Spiegel-Selfie
+const POSES = () => [['idle', L('Stand', 'Stehen')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')], ['look', L('Look around', 'Umschauen')], ['talk', L('Talk', 'Reden')], ['wait', L('Wait', 'Warten')], ['crouch', L('Crouch', 'Hocke')]];
+const POSE = { on: false, R: null, anim: 'idle', spin: 0, yaw: 0, pos: new Vector3() };
+function startPose(R) {
+  if (mode !== 'play') return;
+  // nächster Spiegel; Figur 1,3 m davor, mit dem Gesicht zum Spiegel
+  let best = null; for (const M of HOME.mirrors) { const d = M.m.position.distanceTo(player.body.pos); if (!best || d < best[1]) best = [M, d]; }
+  if (!best) return;
+  const M = best[0].m; M.updateMatrixWorld(); const n = new Vector3(0, 0, 1).applyQuaternion(M.quaternion).setY(0).normalize();
+  POSE.on = true; POSE.R = R; POSE.anim = 'idle'; POSE.spin = 0; POSE.yaw = player.yaw; POSE.M = M.position.clone(); POSE.n = n;
+  player.body.pos.set(M.position.x + n.x * 1.3, player.body.pos.y, M.position.z + n.z * 1.3); player.body.vel.set(0, 0, 0);
+  POSE.face = Math.atan2(n.x, n.z);   // Blick zum Spiegel (Gegenrichtung der Normale)
+  mode = 'pose'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();
+  $('hud').classList.add('hide'); buildPoseUI(); $('pose').classList.remove('hide');
+}
+function buildPoseUI() {
+  $('poseBtns').innerHTML = POSES().map(([k, l]) => `<button class="chip${POSE.anim === k ? ' on' : ''}" data-pose="${k}">${esc(l)}</button>`).join('');
+  $('poseBtns').querySelectorAll('[data-pose]').forEach(b => b.onclick = () => { POSE.anim = b.dataset.pose; sfx.ui('select'); buildPoseUI(); });
+}
+function endPose() {
+  if (mode !== 'pose') return;
+  POSE.on = false; mode = 'play'; $('pose').classList.add('hide'); $('hud').classList.remove('hide');
+  player.yaw = POSE.face + POSE.spin; lockPointer(); canvas.focus();
+}
 function buildHome() {
   // Wohnung: Nordseite des Blocks gegenüber vom Platz (Südseite der Straße)
   const fa = findFacade([7, 12.5, -12.5, 2.5, 0], 1.2, 34.6, 1) || { x: 6, z: 37, n: -1 };
@@ -315,6 +440,8 @@ function buildHome() {
     showBanner(L('PENTHOUSE BOUGHT!', 'PENTHOUSE GEKAUFT!'), L('Sea view, kitchen island and a lot of glass. Welcome home!', 'Meerblick, Kochinsel und viel Glas. Willkommen zuhause!'), 4);
     setTimeout(() => enterHome('pent'), 1800);
   });
+  homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
+  homeExtras(pent, [[5.65, 1.25, 5.49]], [3.6, 0.91, 4.5], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
@@ -331,7 +458,7 @@ function enterHome(kind) {
   const R = HOME.rooms[kind];
   fadeTo(() => {
     closeMyPortals(); dropCrate();
-    HOME.in = R; fillFrames(R); fillTrophies(R);
+    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome();
     if (R.viewNight !== HOME.nightK) renderView(R);
     player.checkpoint = { pos: R.S.door.clone().setY(0), yaw: 0 }; respawn();
     $('map').style.visibility = 'hidden';
@@ -340,7 +467,7 @@ function enterHome(kind) {
 }
 function leaveHome() {
   const R = HOME.in; if (!R) return;
-  fadeTo(() => { HOME.in = null; player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
 }
 function sleepInBed() {
   const plan = sleepPlan();
@@ -393,6 +520,13 @@ function applyTime(force) {
   if (D.hemi) { D.hemi.intensity = num(D.hemiI * 1.15, D.hemiI, 0.2); col(D.hemi.color, '#d7e6ff', '#ffd9b8', '#6f7fb0'); col(D.hemi.groundColor, '#776a5c', '#5b4a72', '#1c1626'); }
   if (D.amb) D.amb.intensity = num(D.ambI * 1.1, D.ambI, 0.08);
   scene.environmentIntensity = num(1.0, D.env < 0.8 ? 0.85 : D.env, 0.16);
+  // Licht in der Wohnung aus: nur noch Licht von draußen (Fensterbild bleibt hell, es leuchtet selbst)
+  if (HOME.in && HOME.lightOff) { const k = n > 0.5 ? 0.18 : 0.45; if (D.hemi) D.hemi.intensity *= k; if (D.amb) D.amb.intensity *= k; scene.environmentIntensity *= k; }
+  else if (HOME.in && n > 0) {   // nachts mit Licht an: die Deckenleuchten machen es drinnen warm und hell
+    if (D.hemi) { D.hemi.intensity = lerp(D.hemi.intensity, D.hemiI * 0.75, n); D.hemi.color.lerp(_tA.set('#ffe0bd'), n); }
+    if (D.amb) D.amb.intensity = lerp(D.amb.intensity, D.ambI * 0.8, n);
+    scene.environmentIntensity = lerp(scene.environmentIntensity, 0.5, n);
+  }
   col(scene.fog.color, '#bdd1e7', '#dfae8e', '#161a2e');
   renderer.toneMappingExposure = num(D.exp * 0.9, D.exp, 1.3);
   SUN_CUR.copy(SUN_DIR).lerp(SUN_DAY, d).normalize();
@@ -419,5 +553,6 @@ function bedLabel() {
   return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
 function updateHome(dt) {
+  const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
