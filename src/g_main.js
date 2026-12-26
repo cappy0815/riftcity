@@ -353,7 +353,7 @@ addEventListener('keydown', e => {
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
   if (mode === 'pose') {
     if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); endPose(); return; }
-    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); photo.capture = true; return; }
+    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); if (!(POSE.selfie > 0)) POSE.selfie = 0.6; return; }   // Spiegel-Selfie: Handy hoch, dann Foto
     const k = +e.key; if (k >= 1 && k <= POSES().length) { POSE.anim = POSES()[k - 1][0]; buildPoseUI(); return; }
     codeDown(e.code); return;
   }
@@ -491,11 +491,21 @@ function updateCamera(dt) {
     viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
     const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
     POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
-    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null;
-    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: mp });
+    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null, selfie = POSE.selfie > 0;
+    if (selfie) POSE.selfie -= dt;
+    // Spiegel-Selfie: Figur schaut in den Spiegel und hält das Handy vors Gesicht; das Foto entsteht aus Sicht des Handys
+    animateAvatar(myAvatar, b.pos, selfie ? POSE.face : POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: selfie || mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: selfie ? 'selfie' : mp });
+    const ph = posePhone(); ph.visible = selfie;
     const feet = b.pos.y - 0.9;
-    camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
-    camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
+    if (selfie && myAvatar.userData.bones?.Bip01_R_Hand) {
+      const toM = _cd2.set(-n.x, 0, -n.z); myAvatar.userData.bones.Bip01_R_Hand.getWorldPosition(ph.position);
+      ph.position.addScaledVector(toM, 0.05).y += 0.04; ph.lookAt(_cd3.copy(ph.position).add(toM));
+      if (POSE.selfie <= 0) { camera.position.copy(ph.position).addScaledVector(toM, 0.03); camera.lookAt(_cd3.copy(camera.position).addScaledVector(toM, 2).setY(camera.position.y - 0.12)); POSE.shot = true; photo.capture = true; }
+      else { camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42); camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1); }
+    } else {
+      camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
+      camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
+    }
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
     if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)
@@ -563,7 +573,7 @@ function updateCamera(dt) {
     }
   }
   const speed = b.vel.length();
-  const fov = photo.on ? photo.fov : mode === 'wardrobe' ? clamp(2 * Math.atan(1.12 / (ward.dist || 3)) * 180 / Math.PI, 30, 80) : (mode === 'play' && ZOOM.level > 1 ? settings.fov / ZOOM.level : settings.fov + (mode === 'play' ? clamp((speed - 9) * 0.6, 0, 14) : 0));
+  const fov = photo.on ? photo.fov : mode === 'pose' && POSE.shot ? 66 : mode === 'wardrobe' ? clamp(2 * Math.atan(1.12 / (ward.dist || 3)) * 180 / Math.PI, 30, 80) : (mode === 'play' && ZOOM.level > 1 ? settings.fov / ZOOM.level : settings.fov + (mode === 'play' ? clamp((speed - 9) * 0.6, 0, 14) : 0));
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 5)); camera.updateProjectionMatrix(); }
   // Sonne folgt dem Spieler (für scharfe Schatten in der Nähe)
   const c = mode === 'play' ? b.pos : new Vector3(0, 0, -10);
@@ -639,6 +649,15 @@ function buildPost() {
   POST.comp = comp; POST.grade = grade; POST.ao = ao;
 }
 let _mmTick = 0, _instList = null; const _instHid = [];
+const _cd2 = new Vector3(), _cd3 = new Vector3();
+// Handy für das Spiegel-Selfie: nur im Spiegel zu sehen (Ebene 3), die Kamera sitzt ja direkt davor
+let _posePhone = null;
+function posePhone() {
+  if (_posePhone) return _posePhone;
+  const g = new THREE.Group(), body = new THREE.Mesh(roundedBoxGeo(0.072, 0.15, 0.009, 0.006, 2), new THREE.MeshStandardMaterial({ color: '#1c1d22', roughness: 0.35, metalness: 0.4 }));
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12), new THREE.MeshStandardMaterial({ color: '#08090b', roughness: 0.1 })); lens.rotation.x = Math.PI / 2; lens.position.set(-0.018, 0.055, 0.006);
+  g.add(body, lens); g.traverse(o => o.layers.set(3)); g.visible = false; scene.add(g); return (_posePhone = g);
+}
 function render() {
   RENDER_TICK++; IN_RENDER = true;
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;

@@ -90,8 +90,11 @@ function buildBirds() {
   }
 }
 // Laute: Quaken (nasal, zwei Stöße), Gurren (tiefer Ton mit Vibrato), Möwenruf (gleitender Pfeifton), Flattern (Rauschstöße)
+let _birdCallT = 0;
 function birdSound(B, what) {
   const c = audio.ctx; if (!c || !audio.noise) return;
+  // Rufe sparsam: höchstens einer alle 7 s (Möwen 12 s), sonst piepst es dauernd
+  if (what !== 'flap') { const now = performance.now(), gap = what === 'gull' ? 12000 : 7000; if (now - _birdCallT < gap) return; _birdCallT = now; }
   const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = what === 'gull' ? 6 : 2.5; pn.rolloffFactor = 1.3; pn.maxDistance = 160;
   setPos3(pn, _bv.set(B.x, B.y + 0.2, B.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.2; pn.connect(sg); sg.connect(audio.rev); }
   const t0 = c.currentTime + 0.02;
@@ -100,9 +103,9 @@ function birdSound(B, what) {
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); ns.connect(f); f.connect(g); g.connect(pn); ns.start(t, Math.random()); ns.stop(t + 0.07); }
     return;
   }
-  const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 3;
+  const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 2;
   for (let k = 0; k < N; k++) {
-    const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.22 : 0);
+    const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.3 : 0);
     const o = c.createOscillator(), g = c.createGain(); o.start(t);
     if (what === 'quack') {
       o.type = 'sawtooth'; o.frequency.setValueAtTime(310, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.12);
@@ -113,9 +116,9 @@ function birdSound(B, what) {
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 18; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 0.75);
       o.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72); o.stop(t + 0.75);
     } else {
-      const f0 = 1500 + Math.random() * 300; o.type = 'triangle'; o.frequency.setValueAtTime(f0 * 0.8, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.05); o.frequency.exponentialRampToValueAtTime(f0 * 0.6, t + 0.2);
+      const f0 = 1050 + Math.random() * 200; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.75, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.06); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + 0.24);   // heiseres „Kjaa“ statt Piepton
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 1.2; o.connect(f); f.connect(g);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.stop(t + 0.22);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.stop(t + 0.26);
     }
     g.connect(pn);
   }

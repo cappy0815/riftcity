@@ -1,6 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.19';
+const VERSION = '2026-12-26.20';
 const CHANGES = [
+  { v: '2026-12-26.20', en: [
+      "High heels: now closed shoes (the old model was an open flat with the bare foot showing)",
+      "Mirror selfies are taken from the character's phone into the mirror (portrait), with the phone held up – no more over-the-shoulder shot",
+      "Penthouse: the photo wall now hangs above the big TV instead of behind it",
+      "Gull calls much rarer and softer (they sounded like constant beeping on the beach)"
+    ], de: [
+      "High Heels: jetzt geschlossene Schuhe (das alte Modell war ein offener Ballerina mit nacktem Fuß)",
+      "Spiegel-Selfies entstehen aus Sicht des Handys in den Spiegel (Hochformat), die Figur hält das Handy hoch – kein Schulterblick mehr",
+      "Penthouse: Die Fotowand hängt jetzt über dem großen Fernseher statt dahinter",
+      "Möwenrufe viel seltener und leiser (klang am Strand wie Dauerpiepen)"
+    ] },
   { v: '2026-12-26.19', en: [
       "Penthouse: a real spiral staircase with railing up to a roof hatch (no more bookshelf look)",
       "Rounded roofs: the parapets are now solid everywhere – no more walking through them and falling off",

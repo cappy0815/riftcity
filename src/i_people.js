@@ -84,7 +84,7 @@ const PEOPLE = (() => {
   // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'smart', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      heels: { from: 'bluse', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
       hboots: { from: 'kleid', ang: 0.46, r: [0.019, 0.0095], col: '#2a1a12', boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
     }, m: {}
   };

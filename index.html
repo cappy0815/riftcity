@@ -4070,7 +4070,7 @@ const PEOPLE = (() => {
   // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'smart', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      heels: { from: 'bluse', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
       hboots: { from: 'kleid', ang: 0.46, r: [0.019, 0.0095], col: '#2a1a12', boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
     }, m: {}
   };
@@ -5160,6 +5160,9 @@ function modelPose(av, B, kind) {
   else if (kind === 'shoulder') {   // Rücken zum Spiegel, Blick über die Schulter zurück
     hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
     tilt(B.Bip01_Spine2, _mpU, -0.35); tilt(B.Bip01_Neck, _mpU, -0.45); tilt(B.Bip01_Head, _mpU, -0.5);
+  }
+  else if (kind === 'selfie') {   // Handy vors Gesicht halten (Spiegel-Selfie), andere Hand locker an die Hüfte
+    hand(1, B.Bip01_Head, 0.13, -0.1, 0.34, -0.3, 0.15, -1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
   }
   else if (kind === 'cross') {   // Arme verschränkt
     hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
@@ -6937,8 +6940,16 @@ addEventListener('wheel', e => {
 const album = { list: store.get('album', []) };
 // Wird direkt nach dem Rendern aufgerufen: Bild aus dem Canvas holen
 function capturePhoto() {
-  const src = renderer.domElement, W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
-  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
+  const src = renderer.domElement, selfie = typeof POSE !== 'undefined' && POSE.shot;
+  let c;
+  if (selfie) {   // Spiegel-Selfie im Hochformat (3:4) aus der Bildmitte
+    POSE.shot = false;
+    const sh = src.height, sw = Math.min(src.width, Math.round(sh * 0.75)), sx = Math.round((src.width - sw) / 2), H = Math.min(1600, sh), W = Math.round(H * sw / sh);
+    c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, sx, 0, sw, sh, 0, 0, W, H);
+  } else {
+    const W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
+    c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
+  }
   const url = c.toDataURL('image/jpeg', 0.86);
   album.list.unshift({ t: Date.now(), url });
   // höchstens 12 Fotos; Fotos an der Fotowand bleiben, es fliegt das älteste andere raus
@@ -7384,7 +7395,7 @@ function makeMirror(x, y, z, ry, w, h) {
     fragmentShader: 'uniform sampler2D tex; varying vec4 vU; void main(){ gl_FragColor = vec4(texture2DProj(tex, vU).rgb * vec3(.93,.95,.96), 1.); }'
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); m.updateMatrixWorld();
-  const cam = new THREE.PerspectiveCamera(); cam.layers.disableAll(); cam.layers.enable(0); cam.layers.enable(2);
+  const cam = new THREE.PerspectiveCamera(); cam.layers.disableAll(); cam.layers.enable(0); cam.layers.enable(2); cam.layers.enable(3);   // 3: Selfie-Handy
   HOME.mirrors.push({ m, rt, tm, cam });
 }
 const _mp = new Vector3(), _cp2 = new Vector3(), _mn = new Vector3(), _mv = new Vector3(), _mt = new Vector3(), _ml = new Vector3(), _mr = new Matrix4(), _pl = new THREE.Plane(), _cl = new THREE.Vector4(), _q4 = new THREE.Vector4();
@@ -7532,7 +7543,7 @@ function buildPenthouse(O) {
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
   return { O, S, def, kind: 'pent', name: 'Penthouse',
-    frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
+    frames: { x: X + 1.6, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 2.72 },   // Fotowand über dem großen Fernseher
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
     shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
@@ -11697,8 +11708,11 @@ function buildBirds() {
   }
 }
 // Laute: Quaken (nasal, zwei Stöße), Gurren (tiefer Ton mit Vibrato), Möwenruf (gleitender Pfeifton), Flattern (Rauschstöße)
+let _birdCallT = 0;
 function birdSound(B, what) {
   const c = audio.ctx; if (!c || !audio.noise) return;
+  // Rufe sparsam: höchstens einer alle 7 s (Möwen 12 s), sonst piepst es dauernd
+  if (what !== 'flap') { const now = performance.now(), gap = what === 'gull' ? 12000 : 7000; if (now - _birdCallT < gap) return; _birdCallT = now; }
   const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = what === 'gull' ? 6 : 2.5; pn.rolloffFactor = 1.3; pn.maxDistance = 160;
   setPos3(pn, _bv.set(B.x, B.y + 0.2, B.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.2; pn.connect(sg); sg.connect(audio.rev); }
   const t0 = c.currentTime + 0.02;
@@ -11707,9 +11721,9 @@ function birdSound(B, what) {
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); ns.connect(f); f.connect(g); g.connect(pn); ns.start(t, Math.random()); ns.stop(t + 0.07); }
     return;
   }
-  const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 3;
+  const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 2;
   for (let k = 0; k < N; k++) {
-    const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.22 : 0);
+    const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.3 : 0);
     const o = c.createOscillator(), g = c.createGain(); o.start(t);
     if (what === 'quack') {
       o.type = 'sawtooth'; o.frequency.setValueAtTime(310, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.12);
@@ -11720,9 +11734,9 @@ function birdSound(B, what) {
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 18; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 0.75);
       o.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72); o.stop(t + 0.75);
     } else {
-      const f0 = 1500 + Math.random() * 300; o.type = 'triangle'; o.frequency.setValueAtTime(f0 * 0.8, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.05); o.frequency.exponentialRampToValueAtTime(f0 * 0.6, t + 0.2);
+      const f0 = 1050 + Math.random() * 200; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.75, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.06); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + 0.24);   // heiseres „Kjaa“ statt Piepton
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 1.2; o.connect(f); f.connect(g);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.stop(t + 0.22);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.stop(t + 0.26);
     }
     g.connect(pn);
   }
@@ -11947,8 +11961,19 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.19';
+const VERSION = '2026-12-26.20';
 const CHANGES = [
+  { v: '2026-12-26.20', en: [
+      "High heels: now closed shoes (the old model was an open flat with the bare foot showing)",
+      "Mirror selfies are taken from the character's phone into the mirror (portrait), with the phone held up – no more over-the-shoulder shot",
+      "Penthouse: the photo wall now hangs above the big TV instead of behind it",
+      "Gull calls much rarer and softer (they sounded like constant beeping on the beach)"
+    ], de: [
+      "High Heels: jetzt geschlossene Schuhe (das alte Modell war ein offener Ballerina mit nacktem Fuß)",
+      "Spiegel-Selfies entstehen aus Sicht des Handys in den Spiegel (Hochformat), die Figur hält das Handy hoch – kein Schulterblick mehr",
+      "Penthouse: Die Fotowand hängt jetzt über dem großen Fernseher statt dahinter",
+      "Möwenrufe viel seltener und leiser (klang am Strand wie Dauerpiepen)"
+    ] },
   { v: '2026-12-26.19', en: [
       "Penthouse: a real spiral staircase with railing up to a roof hatch (no more bookshelf look)",
       "Rounded roofs: the parapets are now solid everywhere – no more walking through them and falling off",
@@ -12574,7 +12599,7 @@ addEventListener('keydown', e => {
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
   if (mode === 'pose') {
     if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); endPose(); return; }
-    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); photo.capture = true; return; }
+    if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); if (!(POSE.selfie > 0)) POSE.selfie = 0.6; return; }   // Spiegel-Selfie: Handy hoch, dann Foto
     const k = +e.key; if (k >= 1 && k <= POSES().length) { POSE.anim = POSES()[k - 1][0]; buildPoseUI(); return; }
     codeDown(e.code); return;
   }
@@ -12712,11 +12737,21 @@ function updateCamera(dt) {
     viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
     const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
     POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
-    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null;
-    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: mp });
+    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null, selfie = POSE.selfie > 0;
+    if (selfie) POSE.selfie -= dt;
+    // Spiegel-Selfie: Figur schaut in den Spiegel und hält das Handy vors Gesicht; das Foto entsteht aus Sicht des Handys
+    animateAvatar(myAvatar, b.pos, selfie ? POSE.face : POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: selfie || mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: selfie ? 'selfie' : mp });
+    const ph = posePhone(); ph.visible = selfie;
     const feet = b.pos.y - 0.9;
-    camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
-    camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
+    if (selfie && myAvatar.userData.bones?.Bip01_R_Hand) {
+      const toM = _cd2.set(-n.x, 0, -n.z); myAvatar.userData.bones.Bip01_R_Hand.getWorldPosition(ph.position);
+      ph.position.addScaledVector(toM, 0.05).y += 0.04; ph.lookAt(_cd3.copy(ph.position).add(toM));
+      if (POSE.selfie <= 0) { camera.position.copy(ph.position).addScaledVector(toM, 0.03); camera.lookAt(_cd3.copy(camera.position).addScaledVector(toM, 2).setY(camera.position.y - 0.12)); POSE.shot = true; photo.capture = true; }
+      else { camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42); camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1); }
+    } else {
+      camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
+      camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);
+    }
   } else if (mode === 'wardrobe') {
     viewModel.visible = false; myAvatar.visible = true;
     if (fpBody) fpBody.visible = false;   // Körper der Ich-Ansicht ausblenden (sonst stehen seine Greif-Arme im Kleiderschrank mit im Bild)
@@ -12784,7 +12819,7 @@ function updateCamera(dt) {
     }
   }
   const speed = b.vel.length();
-  const fov = photo.on ? photo.fov : mode === 'wardrobe' ? clamp(2 * Math.atan(1.12 / (ward.dist || 3)) * 180 / Math.PI, 30, 80) : (mode === 'play' && ZOOM.level > 1 ? settings.fov / ZOOM.level : settings.fov + (mode === 'play' ? clamp((speed - 9) * 0.6, 0, 14) : 0));
+  const fov = photo.on ? photo.fov : mode === 'pose' && POSE.shot ? 66 : mode === 'wardrobe' ? clamp(2 * Math.atan(1.12 / (ward.dist || 3)) * 180 / Math.PI, 30, 80) : (mode === 'play' && ZOOM.level > 1 ? settings.fov / ZOOM.level : settings.fov + (mode === 'play' ? clamp((speed - 9) * 0.6, 0, 14) : 0));
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 5)); camera.updateProjectionMatrix(); }
   // Sonne folgt dem Spieler (für scharfe Schatten in der Nähe)
   const c = mode === 'play' ? b.pos : new Vector3(0, 0, -10);
@@ -12860,6 +12895,15 @@ function buildPost() {
   POST.comp = comp; POST.grade = grade; POST.ao = ao;
 }
 let _mmTick = 0, _instList = null; const _instHid = [];
+const _cd2 = new Vector3(), _cd3 = new Vector3();
+// Handy für das Spiegel-Selfie: nur im Spiegel zu sehen (Ebene 3), die Kamera sitzt ja direkt davor
+let _posePhone = null;
+function posePhone() {
+  if (_posePhone) return _posePhone;
+  const g = new THREE.Group(), body = new THREE.Mesh(roundedBoxGeo(0.072, 0.15, 0.009, 0.006, 2), new THREE.MeshStandardMaterial({ color: '#1c1d22', roughness: 0.35, metalness: 0.4 }));
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12), new THREE.MeshStandardMaterial({ color: '#08090b', roughness: 0.1 })); lens.rotation.x = Math.PI / 2; lens.position.set(-0.018, 0.055, 0.006);
+  g.add(body, lens); g.traverse(o => o.layers.set(3)); g.visible = false; scene.add(g); return (_posePhone = g);
+}
 function render() {
   RENDER_TICK++; IN_RENDER = true;
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;

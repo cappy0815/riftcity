@@ -430,8 +430,16 @@ addEventListener('wheel', e => {
 const album = { list: store.get('album', []) };
 // Wird direkt nach dem Rendern aufgerufen: Bild aus dem Canvas holen
 function capturePhoto() {
-  const src = renderer.domElement, W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
-  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
+  const src = renderer.domElement, selfie = typeof POSE !== 'undefined' && POSE.shot;
+  let c;
+  if (selfie) {   // Spiegel-Selfie im Hochformat (3:4) aus der Bildmitte
+    POSE.shot = false;
+    const sh = src.height, sw = Math.min(src.width, Math.round(sh * 0.75)), sx = Math.round((src.width - sw) / 2), H = Math.min(1600, sh), W = Math.round(H * sw / sh);
+    c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, sx, 0, sw, sh, 0, 0, W, H);
+  } else {
+    const W = Math.min(1600, src.width), H = Math.round(W * src.height / src.width);
+    c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
+  }
   const url = c.toDataURL('image/jpeg', 0.86);
   album.list.unshift({ t: Date.now(), url });
   // höchstens 12 Fotos; Fotos an der Fotowand bleiben, es fliegt das älteste andere raus

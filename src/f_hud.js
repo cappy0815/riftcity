@@ -192,6 +192,9 @@ function modelPose(av, B, kind) {
     hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
     tilt(B.Bip01_Spine2, _mpU, -0.35); tilt(B.Bip01_Neck, _mpU, -0.45); tilt(B.Bip01_Head, _mpU, -0.5);
   }
+  else if (kind === 'selfie') {   // Handy vors Gesicht halten (Spiegel-Selfie), andere Hand locker an die Hüfte
+    hand(1, B.Bip01_Head, 0.13, -0.1, 0.34, -0.3, 0.15, -1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
+  }
   else if (kind === 'cross') {   // Arme verschränkt
     hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
   }

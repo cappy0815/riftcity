@@ -157,7 +157,7 @@ function makeMirror(x, y, z, ry, w, h) {
     fragmentShader: 'uniform sampler2D tex; varying vec4 vU; void main(){ gl_FragColor = vec4(texture2DProj(tex, vU).rgb * vec3(.93,.95,.96), 1.); }'
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); m.updateMatrixWorld();
-  const cam = new THREE.PerspectiveCamera(); cam.layers.disableAll(); cam.layers.enable(0); cam.layers.enable(2);
+  const cam = new THREE.PerspectiveCamera(); cam.layers.disableAll(); cam.layers.enable(0); cam.layers.enable(2); cam.layers.enable(3);   // 3: Selfie-Handy
   HOME.mirrors.push({ m, rt, tm, cam });
 }
 const _mp = new Vector3(), _cp2 = new Vector3(), _mn = new Vector3(), _mv = new Vector3(), _mt = new Vector3(), _ml = new Vector3(), _mr = new Matrix4(), _pl = new THREE.Plane(), _cl = new THREE.Vector4(), _q4 = new THREE.Vector4();
@@ -305,7 +305,7 @@ function buildPenthouse(O) {
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
   return { O, S, def, kind: 'pent', name: 'Penthouse',
-    frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
+    frames: { x: X + 1.6, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 2.72 },   // Fotowand über dem großen Fernseher
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
     shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
