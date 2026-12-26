@@ -8,6 +8,19 @@
 //      per Portal durchs Gitter, und beide halten gemeinsam die Schalter.
 // ===================================================================
 const DUO = { k2: {}, k3: {} };
+// Solo-Weg im Kontrollraum: Ohne Mitspieler steuert SUNNY – aber stur nach ihrem Takt. Brücken, Laser und Schott gehen
+// im Wechsel auf und zu, man muss den richtigen Moment abpassen (länger und schwieriger als zu zweit).
+const DUO_SOLO = { on: false, t: 0, bridge: false, laserOff: false, shutter: false };
+const SOLO_CYCLE = { bridge: [5, 6], laser: [2.4, 4.6], shutter: [6, 7] };   // [an, aus] in Sekunden
+function duoSoloTick(dt) {
+  const S = DUO_SOLO; S.t += dt;
+  const ph = (c, off = 0) => { const T = c[0] + c[1], u = ((S.t + off) % T + T) % T; return [u < c[0], u < c[0] ? c[0] - u : T - u]; };
+  let r;
+  r = ph(SOLO_CYCLE.bridge); S.bridge = r[0]; S.bridgeLeft = r[1];
+  r = ph(SOLO_CYCLE.laser, 1.3); S.laserOff = r[0]; S.laserLeft = r[1];
+  r = ph(SOLO_CYCLE.shutter, 2.1); S.shutter = r[0]; S.shutterLeft = r[1];
+}
+function duoSoloStop() { Object.assign(DUO_SOLO, { on: false, t: 0, bridge: false, laserOff: false, shutter: false }); }
 const DUO_WALL = { col: '#f3efe8' }, DUO_DARK = { col: '#3a3f48' };
 function duoSign(text, x, y, z, w, h, ry, glow, color = '#ffffff', bg = null) {
   return addSign(textTex(text, { w: 1024, h: Math.round(1024 * h / w), size: Math.round(1024 * h / w * 0.62), color, glow, bg }), x, y, z, w, h, ry, !bg);
@@ -68,18 +81,18 @@ function buildDuoLab() {
   const tag = (b, text, col) => { duoSign(text, b.pos.x, 7.6, -119.4, 5.2, 1.1, 0, '#000', col, '#14161c'); addBox(b.pos.x - 1.3, 5, -119.5, b.pos.x + 1.3, 5.05, -116.5, 'glow', { col, solid: false }); };
   tag(K.bBridge, L('BRIDGES', 'BRÜCKEN'), '#ffcf3a'); tag(K.bLaser, 'LASER', '#ff3030'); tag(K.bShutter, L('SHUTTER', 'SCHOTT'), '#3a86ff');
   // Brücken fahren aus dem Sockel der Galerie, solange Gelb gedrückt ist
-  K.br1 = addDoor('k2br1', 181.8, -0.2, -104, 192.2, 0.15, -100, { col: '#ffcf3a', stripe: true, slide: new Vector3(0, 0, 14), speed: 0.55, cond: () => K.bBridge.pressed });
-  K.br2 = addDoor('k2br2', 201.8, -0.2, -104, 212.2, 0.15, -100, { col: '#ffcf3a', stripe: true, slide: new Vector3(0, 0, 14), speed: 0.55, cond: () => K.bBridge.pressed });
+  K.br1 = addDoor('k2br1', 181.8, -0.2, -104, 192.2, 0.15, -100, { col: '#ffcf3a', stripe: true, slide: new Vector3(0, 0, 14), speed: 0.55, cond: () => K.bBridge.pressed || DUO_SOLO.bridge });
+  K.br2 = addDoor('k2br2', 201.8, -0.2, -104, 212.2, 0.15, -100, { col: '#ffcf3a', stripe: true, slide: new Vector3(0, 0, 14), speed: 0.55, cond: () => K.bBridge.pressed || DUO_SOLO.bridge });
   // Lasergitter quer über den Gang, aus, solange Rot gedrückt ist
   const curtain = [];
   for (let y = 0.45; y < 4.8; y += 0.45) curtain.push([[199.15, y, -99.9], [199.15, y, -72.6]]);
   for (let z = -98.5; z < -73; z += 3) curtain.push([[199.15, 0.3, z], [199.15, 4.6, z]]);
-  K.curtain = addLaser('k2curtain', curtain); K.curtain.cond = () => !K.bLaser.pressed;
+  K.curtain = addLaser('k2curtain', curtain); K.curtain.cond = () => !K.bLaser.pressed && !DUO_SOLO.laserOff;
   addBox(198.9, 0.15, -100, 199.4, 5, -99.6, 'metal', { col: '#2a2f3a' }); addBox(198.9, 0.15, -72.9, 199.4, 5, -72.5, 'metal', { col: '#2a2f3a' });
   // Turm mit Zielplattform (Höhe 5), Portalplatte hinter dem blauen Schott, Bodenplatte davor
   addBox(231, -1, -100, 235.5, 5, -90, 'concrete', { col: '#b9b2a8' });
   K.panelHigh = panel(235.3, 5, -97.2, 235.5, 7.45, -92.8);
-  K.shutter = addDoor('k2shutter', 234.95, 5, -97.4, 235.3, 7.7, -92.6, { col: '#3a86ff', stripe: true, speed: 1.4, cond: () => K.bShutter.pressed });
+  K.shutter = addDoor('k2shutter', 234.95, 5, -97.4, 235.3, 7.7, -92.6, { col: '#3a86ff', stripe: true, speed: 1.4, cond: () => K.bShutter.pressed || DUO_SOLO.shutter });
   K.shutter.fizzle = K.panelHigh;
   K.panelFloor = panel(214, -0.5, -92, 217.4, 0.17, -86);
   K.bGate = addButton('k2gate', 233.2, 5, -98.2);
@@ -140,8 +153,12 @@ const K2X = { onGallery: p => p.z < -100.1 && p.y > 4.6 && p.x > 160.5 && p.x < 
 const K2_MISSION = {
   id: 'coop2', coop: true, label: L('C2', 'K2'), color: '#ff4fd8', title: ['Control Room', 'Kontrollraum'], sub: ['Co-op: one steers, one runs', 'Koop: einer steuert, einer läuft'], reward: 12000,
   start: new Vector3(168, 0.15, -68), cp: { pos: new Vector3(168, 0.15, -76), yaw: 0 },
-  setup() { mstate.hold = 0; mstate.cpStage = -9; showHelp(L('Co-op: one of you goes up the stairs to the control gallery, the other runs the course below. Your teammate should start the mission at the marker too to get the reward.', 'Koop: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours. Dein Mitspieler sollte die Aufgabe ebenfalls an der Markierung starten, damit er auch die Belohnung bekommt.'), 10); },
+  soloOk: true, cleanup() { duoSoloStop(); },
+  setup() { mstate.hold = 0; mstate.cpStage = -9; mstate.solo = !(net.connected && net.players.size > 0); duoSoloStop(); DUO_SOLO.on = mstate.solo;
+    if (mstate.solo) { showHelp(L('Solo run: no teammate, so SUNNY steers the control room – strictly on her own timer. The bridges, the laser grid and the blue shutter go on and off in turn. Watch the countdown in the objective and time your moves. Sprint helps.', 'Solo-Lauf: Ohne Mitspieler steuert SUNNY den Kontrollraum – stur nach ihrem eigenen Takt. Brücken, Lasergitter und das blaue Schott gehen im Wechsel an und aus. Achte auf den Countdown in der Aufgabe und pass den richtigen Moment ab. Rennen hilft.')); return; }
+    showHelp(L('Co-op: one of you goes up the stairs to the control gallery, the other runs the course below. Your teammate should start the mission at the marker too to get the reward.', 'Koop: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours. Dein Mitspieler sollte die Aufgabe ebenfalls an der Markierung starten, damit er auch die Belohnung bekommt.'), 10); },
   update(dt) {
+    if (mstate.solo) return k2Solo(dt);
     const f = needTeam(); if (f) return f;
     const D = DUO.k2, me = player.body.pos, others = teamPos(), st = K2X.stage(me);
     // Kontrollpunkte für den Läufer
@@ -165,6 +182,19 @@ const K2_MISSION = {
     return { text: L('Go in through the door of the control room. One goes up to the gallery, the other runs the course.', 'Geht durch die Tür in den Kontrollraum. Einer geht hoch auf die Galerie, der andere läuft den Parcours.'), goal: new Vector3(168, 0.15, -74) };
   }
 };
+function k2Solo(dt) {
+  duoSoloTick(dt);
+  const S = DUO_SOLO, me = player.body.pos, st = K2X.stage(me), sec = v => Math.max(1, Math.ceil(v));
+  if ((st === 1 || st === 2 || st === 3) && st !== mstate.cpStage) { mstate.cpStage = st; player.checkpoint = { pos: new Vector3([195.5, 200.6, 214][st - 1], 0.15, -88), yaw: -Math.PI / 2 }; }
+  if (K2X.onLedge(me)) { mstate.hold += dt; if (mstate.hold > 1) { duoSoloStop(); return { done: true }; } return { text: L('Made it – alone!', 'Geschafft – ganz allein!') }; }
+  mstate.hold = 0;
+  const br = S.bridge ? L(`bridge <em>out</em>, ${sec(S.bridgeLeft)} s left`, `Brücke <em>draußen</em>, noch ${sec(S.bridgeLeft)} s`) : L(`bridge comes out in ${sec(S.bridgeLeft)} s`, `Brücke kommt in ${sec(S.bridgeLeft)} s`);
+  if (st === 0 || st === 0.5) return { text: L(`Solo: SUNNY steers on her timer. First pit: ${br}. Cross quickly (${K('sprint')}).`, `Solo: SUNNY steuert nach Takt. Erste Grube: ${br}. Schnell rüber (${K('sprint')}).`), goal: new Vector3(195.5, 0.15, -88) };
+  if (st === 1) return { text: S.laserOff ? L(`Laser grid <em>off</em> – go! ${sec(S.laserLeft)} s`, `Lasergitter <em>aus</em> – los! ${sec(S.laserLeft)} s`) : L(`Laser grid on. It switches off in ${sec(S.laserLeft)} s – stand ready.`, `Lasergitter an. Es geht in ${sec(S.laserLeft)} s aus – mach dich bereit.`), goal: new Vector3(200.6, 0.15, -88) };
+  if (st === 2 || st === 2.5) return { text: L(`Second pit: ${br}.`, `Zweite Grube: ${br}.`), goal: new Vector3(214, 0.15, -88) };
+  if (st === 3) return { text: (S.shutter ? L(`Blue shutter <em>open</em>, ${sec(S.shutterLeft)} s: `, `Blaues Schott <em>offen</em>, ${sec(S.shutterLeft)} s: `) : L(`Shutter opens in ${sec(S.shutterLeft)} s. Then quickly: `, `Schott geht in ${sec(S.shutterLeft)} s auf. Dann schnell: `)) + L(`one portal on the panel behind the shutter, the other on the <em>floor panel</em> in front of you, and in you go. If it closes, the portal fizzles.`, `ein Portal auf die Platte hinter dem Schott, das andere auf die <em>Bodenplatte</em> vor dir, und rein. Geht es zu, verpufft das Portal.`), goal: new Vector3(222, 0.15, -88) };
+  return { text: L('Solo run: go in through the door of the control room and take the course on the ground floor – SUNNY steers.', 'Solo-Lauf: Durch die Tür in den Kontrollraum und unten den Parcours nehmen – SUNNY steuert.'), goal: new Vector3(168, 0.15, -76) };
+}
 const K3X = { lane: p => p.x < 197 ? 'A' : 'B', zone: p => p.z > -48 && p.z < -6 && p.x > 162 && p.x < 232 && p.y < 5 ? (p.z < -38 ? 0 : p.z < -28 ? 1 : p.z < -18 ? 2 : 3) : -1 };
 const K3_MISSION = {
   id: 'coop3', coop: true, label: L('C3', 'K3'), color: '#ff4fd8', title: ['Synchron', 'Synchron'], sub: ['Co-op: two lanes, one plan', 'Koop: zwei Bahnen, ein Plan'], reward: 14000,

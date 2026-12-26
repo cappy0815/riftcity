@@ -682,7 +682,7 @@ function updateMissions(dt) {
     if (avail && player.dead <= 0) {
       const d = player.body.pos.clone().sub(MISSIONS[i].start); d.y = 0;
       const inside = d.length() < 1.3 && Math.abs(player.body.pos.y - MISSIONS[i].start.y - 0.9) < 1.5;
-      if (inside && MISSIONS[i].coop && !(net.connected && net.players.size > 0)) {
+      if (inside && MISSIONS[i].coop && !MISSIONS[i].soloOk && !(net.connected && net.players.size > 0)) {
         if (!g.userData.hinted) { g.userData.hinted = true; showHelp(L(`Co-op mission “${tx(MISSIONS[i].title)}”: you need a teammate for this one. Connect with someone under “Multiplayer (LAN)” in the pause menu.`, `Koop-Aufgabe „${tx(MISSIONS[i].title)}“: Die geht nur zu zweit. Verbinde dich im Pause-Menü unter „Mehrspieler (LAN)“ mit einem Mitspieler.`), 9); }
       } else if (inside) startMission(MISSIONS[i]);
       if (!inside) g.userData.hinted = false;

@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.13';
+const VERSION = '2026-12-26.14';
 const CHANGES = [
+  { v: '2026-12-26.14', en: [
+      "Duo-Lab 'Control Room' (C2) can now be played solo: SUNNY steers on her own timer – bridges, laser grid and shutter switch on and off in turn, a countdown shows when to go"
+    ], de: [
+      "Duo-Labor „Kontrollraum“ (K2) jetzt auch allein spielbar: SUNNY steuert nach ihrem eigenen Takt – Brücken, Lasergitter und Schott gehen im Wechsel an und aus, ein Countdown zeigt, wann es losgeht"
+    ] },
   { v: '2026-12-26.13', en: [
       "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",
       "Shoulder view: hold Ctrl and move the mouse to look at your character from all sides",
