@@ -289,10 +289,11 @@ function bank() {
   addBox(61.85, 0.16, -66.15, 62.15, 3.3, -65.85, 'metal', { col: '#222' });
   // Schalter in der Lobby + Deko
   addBox(39, 0.16, -50, 45, 1.15, -42, 'wood', { col: '#7a4a2a' }); addBox(39, 1.15, -50, 45, 1.25, -42, 'plain', { col: '#f0e8dc' });
+  BRO_LATE.push(() => { broFlyer(41.2, -44.5, 1.25, 0.6); broFlyer(43.6, -48.2, 1.25, -0.4); });   // Bestell-Flyer liegen sogar in der Bank
   for (const [x, z] of [[39.5, -40], [72.5, -40], [72.5, -50.5]]) { addGeo('plain', new THREE.CylinderGeometry(0.35, 0.3, 0.7, 10), M4(x, 0.5, z), '#9a5a3a'); addGeo('grass', new THREE.SphereGeometry(0.7, 8, 6), M4(x, 1.3, z), '#ffffff'); }
   addCrate('bankCrateA', 66, 0.16, -44, 'bank'); addCrate('bankCrateB', 69, 0.16, -46.5, 'bank');
   for (const z of [-45, -58, -69]) for (const x of [44, 56, 68]) addBox(x - 1.5, H - 0.12, z - 0.6, x + 1.5, H - 0.02, z + 0.6, 'glow', { col: '#fff1d6', solid: false, bottom: true });
-  parkedCar(64, -30.6, Math.PI, 'sedan', '#26262a');
+  // der Fluchtwagen (64, -30.6) ist fahrbar: Teil X (buildGetaway)
   AREA.getaway = new Vector3(60.5, 0, -29);
   for (const x of [35.5, 76.5]) palm(x, -35.5);
   for (let x = 39; x <= 73; x += 2.2) if (x < 52 || x > 60) bush(x, -36.4, 0.6);

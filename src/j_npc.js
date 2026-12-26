@@ -36,7 +36,13 @@ const LINES = {
     ['By the pond in the park it gets really quiet in the evening.', 'Im Park am Teich ist es abends richtig schön ruhig.'],
     ['Have you ever taken a photo from the hotel roof? The view is insane.', 'Hast du schon mal ein Foto vom Hoteldach gemacht? Die Aussicht ist irre.']
   ],
-  launcher: [['Is that thing dangerous? Looks like a hair dryer with ambitions.', 'Ist das Ding da gefährlich? Sieht aus wie ein Föhn mit Ambitionen.'], ['Cool gadget. Does it really make holes in the wall?', 'Cooles Gerät. Macht das wirklich Löcher in die Wand?'], ['Is that one of those portal launchers? My grandma would be scared.', 'Ist das so ein Portal-Launcher? Meine Oma hätte Angst.']],
+  launcher: [['Is that thing dangerous? Looks like a hair dryer with ambitions.', 'Ist das Ding da gefährlich? Sieht aus wie ein Föhn mit Ambitionen.'], ['Cool gadget. Does it really make holes in the wall?', 'Cooles Gerät. Macht das wirklich Löcher in die Wand?'], ['Is that one of those portal launchers? My grandma would be scared.', 'Ist das so ein Portal-Launcher? Meine Oma hätte Angst.'],
+    ['What on earth is that thing?', 'Was ist das denn für ein Ding?'], ['Is that a hair dryer? Can I borrow it?', 'Ist das ein Föhn? Kann ich mal?'], ['Does that thing make coffee too?', 'Macht das Ding auch Kaffee?'],
+    ['Are you even allowed to carry that around here?', 'Darf man so was hier überhaupt mit sich rumtragen?'], ['Looks expensive. Is that from Sungate?', 'Sieht teuer aus. Ist das von Sungate?'],
+    ["My brother-in-law has one of those. No, wait … he doesn't.", 'Mein Schwager hat auch so eins. Nee, Moment … doch nicht.'], ['You again with your glowing gadget!', 'Schon wieder du mit deinem Leuchtding!'],
+    ['Could you put that thing away? It makes me nervous.', 'Kannst du das Teil mal wegstecken? Das macht mich nervös.'], ['Does it always glow like that? Even at night?', 'Leuchtet das immer so? Auch nachts?'],
+    ['Is that art, or can it go in the bin?', 'Ist das Kunst oder kann das weg?'], ['Does that thing have Wi-Fi?', 'Hat das Ding WLAN?']],
+  holstered: [['Oh, where is your glowing thing?', 'Nanu, wo ist denn dein Leuchtding?'], ['Much better without that gadget.', 'Ohne das Gerät siehst du viel entspannter aus.']],
   look: {
     feuer: ["Is something on fire? Oh, it's just your outfit.", 'Brennt es irgendwo? Ach so, nur dein Outfit.'], bau: ['Done for the day at the construction site?', 'Na, Feierabend auf der Baustelle?'], pilot: ['Captain! Where is the next flight going?', "Käpt'n! Wohin geht der nächste Flug?"],
     business: ['So fancy today? Big meeting?', 'So schick heute? Großes Meeting?'], sport: ['Jogging in this weather? Respect.', 'Joggen bei dem Wetter? Respekt.'],
@@ -162,7 +168,7 @@ function npcSay(n, text, voice = true, vol) {
   let b = n.bubble;
   if (!b) { b = document.createElement('div'); b.className = 'bubble'; b.style.display = 'none'; $('hud').appendChild(b); n.bubble = b; bubbles.push(n); }
   const parts = lineParts(text), full = parts.join(' ');
-  b.innerHTML = `<b>${esc(npcName(n))}</b>${esc(full)}`; b.classList.add('on'); n.talkT = 2.2 + full.length * 0.055;
+  b.innerHTML = `<b>${esc(npcName(n))}</b>${esc(full)}`; b.classList.add('on'); b._w = 0; n.talkT = 2.2 + full.length * 0.055;
   // Stimme: direkte Gespräche immer, Zurufe höchstens alle paar Sekunden (sonst wird's ein Chor)
   const now = performance.now();
   if (voice === 'force' || (voice && now - npcSayT > 3500)) {
@@ -189,13 +195,13 @@ function npcFaceTo(n, x, z, dt, k = 4) {
   const want = Math.atan2(-(x - n.x), -(z - n.z));
   let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * k);
 }
-let npcChatT = 25, murmur = null;
+let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0;
 const _npcFrus = new THREE.Frustum(), _npcSph = new THREE.Sphere(), _npcC = new Vector3(), _npcM = new Matrix4();
 function updateNPCs(dt) {
   const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
   camera.updateMatrixWorld(); _npcFrus.setFromProjectionMatrix(_npcM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   _pt.set(pb.x, pb.y + player.eye, pb.z);
-  let nearTalk = null, nearD = 99;
+  let nearTalk = null, nearD = 99, nagN = null, nagD = 99;
   for (const n of npcs) {
     if (n.cool > 0) n.cool -= dt;
     const R = n.react; if (R) { R.t -= dt; if (R.t <= 0) n.react = null; }
@@ -262,6 +268,9 @@ function updateNPCs(dt) {
     // Schritte der Passanten
     if ((n.ring || n.cross) && !n.pause && dist < 11) { n.stepT -= dt * n.speed; if (n.stepT <= 0) { n.stepT = 0.62; sfx.step('stone', 0.16, _hd.set(n.x, 0.2, n.z)); } }
     // Wer ist zum Ansprechen nah genug und im Blick?
+    if (pd < 4.5 && pd < nagD && !n.giver && n.cool <= 0 && n.baseAnim !== 'sit' && Math.abs(pb.y - 1.05) < 1.2) {
+      const fx = -Math.sin(n.yaw), fz = -Math.cos(n.yaw); if ((px * fx + pz * fz) / (pd || 1) > -0.2) { nagD = pd; nagN = n; }
+    }
     if (pd < 2.4 && player.dead <= 0 && Math.abs(pb.y - 1.05) < 1.2) {
       const f = fwdVec(player.yaw, 0), dot = (-px * f.x - pz * f.z) / (pd || 1);
       if (dot > 0.45 && pd < nearD) { nearD = pd; nearTalk = n; }
@@ -276,6 +285,16 @@ function updateNPCs(dt) {
     if (!murmur) murmur = playSnd('murmur', { loop: true, vol: 0, pos: new Vector3(tn[0].x, 1.6, tn[0].z), ref: 2.5, roll: 1.6, vary: 0, rev: 0.1 });
     if (murmur) { setPos3(murmur.panner, _hd.set(tn[0].x, 1.6, tn[0].z)); murmur.out.gain.value = tn[1] < 14 ? 0.55 : 0; }
   }
+  // Launcher in der Hand: Leute in der Nähe fragen ständig, was das ist (stecke ihn weg, dann ist Ruhe)
+  nagT -= dt;
+  if (nagT <= 0) {
+    nagT = 1;
+    if (nagN && mode === 'play' && !mission && !launcherAway() && player.dead <= 0 && performance.now() - player.shotT > 7000) {
+      nagT = 14 + Math.random() * 12;
+      npcReact(nagN, { anim: 'talk', line: rr(LINES.launcher), look: _pt, t: 3, face: true }); nagN.cool = 20;
+      if (++nagCount === 2 && !state.holsterHint) { state.holsterHint = true; saveProgress(); setTimeout(() => toast(L(`Tip: ${bindLabel('holster')} puts the launcher away – then people stop asking.`, `Tipp: Mit ${bindLabel('holster')} steckst du den Launcher weg – dann hört die Fragerei auf.`)), 2500); }
+    }
+  }
   // Ab und zu spricht dich jemand von selbst an
   npcChatT -= dt;
   if (npcChatT <= 0) {
@@ -284,12 +303,18 @@ function updateNPCs(dt) {
     if (n && mode === 'play' && !mission) { npcReact(n, { anim: 'talk', line: smallTalk(n), look: _pt, t: 3, face: true }); n.cool = 20; }
   }
 }
+// Sprechblase knapp über dem Kopf; am Bildrand wird sie ins Bild geschoben (Gesprächspartner direkt vor dir: oben im Bild)
 function placeBubble(n, dist) {
   const H = n.P.bones.Bip01_Head; if (!H) return;
-  H.getWorldPosition(_hp); _hp.y += 0.42; _hp.project(camera);
-  const b = n.bubble, vis = _hp.z < 1 && Math.abs(_hp.x) < 1.1 && Math.abs(_hp.y) < 1.1 && dist < 28;
+  H.getWorldPosition(_hp); _hp.y += 0.2; _hp.project(camera);
+  const b = n.bubble, vis = _hp.z < 1 && Math.abs(_hp.x) < 1.5 && _hp.y > -1.2 && dist < 28;
   b.style.display = vis ? 'block' : 'none';
-  if (vis) { b.style.left = ((_hp.x + 1) / 2 * innerWidth) + 'px'; b.style.top = ((1 - _hp.y) / 2 * innerHeight) + 'px'; b.style.transform = `translate(-50%,-100%) scale(${clamp(1.3 - dist / 30, 0.6, 1.1)})`; }
+  if (!vis) return;
+  const sc = clamp(1.25 - dist / 30, 0.75, 1.1);
+  if (!b._w) { b._w = b.offsetWidth; b._h = b.offsetHeight; }
+  const w = b._w * sc, h = b._h * sc, m = 10;
+  const x = clamp((_hp.x + 1) / 2 * innerWidth, w / 2 + m, innerWidth - w / 2 - m), y = clamp((1 - _hp.y) / 2 * innerHeight, h + m + 6, innerHeight - 150);
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.transform = `translate(-50%,-100%) scale(${sc})`;
 }
 let npcTalkTarget = null;
 function smallTalk(n) {
@@ -297,13 +322,14 @@ function smallTalk(n) {
   const fame = Object.keys(LINES.fame).filter(id => state.done.includes(id));
   if (r < 0.22 && LINES.look[o.look]) return resLine(LINES.look[o.look]);
   if (r < 0.42 && fame.length) return LINES.fame[rr(fame)]();
-  if (r < 0.55) return rr(LINES.launcher);
+  if (r < 0.55) return rr(player.holster ? (Math.random() < 0.4 ? LINES.holstered : LINES.small) : LINES.launcher);
   return rr(LINES.small);
 }
 // E gedrückt, kein anderes Ziel: mit der Person reden
 function talkToNPC() {
   const n = npcTalkTarget; if (!n) return false;
   sfx.ui('select');
+  if (n.giver === 'bro') { npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true; }
   if (n.giver && sideTalk(n)) return true;
   const first = !n.met; n.met = true;
   const line = first ? [rr(LINES.hi), LINES.intro(npcName(n)), smallTalk(n)] : smallTalk(n);
@@ -335,7 +361,7 @@ function npcSeeTeleport(pos, speed) {
     npcReact(n, { anim: big ? 'cheer' : 'look', line, look: pos, t: big ? 3 : 2 });
     if (big) crowd++;
   }
-  if (crowd >= 2) sfx.cheer(pos.clone(), Math.min(1, 0.4 + crowd * 0.15));
+  if (crowd >= 4) sfx.cheer(pos.clone(), Math.min(0.8, crowd * 0.12));
 }
 // Emotes des Spielers: Winken und Jubeln stecken an
 function npcSeeEmote(kind) {
@@ -347,7 +373,7 @@ function npcSeeEmote(kind) {
     if (line) { spoke = true; n.cool = 5; }
     setTimeout(() => npcReact(n, { anim: kind, line, look: _pt.clone(), t: 2.6, face: true }), 150 + Math.random() * 450);
   }
-  if (kind === 'cheer' && npcs.filter(n => n.ready && Math.hypot(n.x - pb.x, n.z - pb.z) < 14).length >= 3) setTimeout(() => sfx.cheer(pb.clone(), 0.6), 500);
+  { const c = npcs.filter(n => n.ready && Math.hypot(n.x - pb.x, n.z - pb.z) < 14).length; if (kind === 'cheer' && c >= 5) setTimeout(() => sfx.cheer(pb.clone(), Math.min(0.6, c * 0.07)), 500); }   // Jubel-Menge nur, wenn auch genug Leute da sind
 }
 // Blitz vom Handy
 let flashSprite = null;

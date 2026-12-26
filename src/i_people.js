@@ -144,6 +144,7 @@ const PEOPLE = (() => {
       else if (have !== sk && have.boneInverses.every((m, i) => m.equals(sk.boneInverses[i]))) o.bind(have, o.bindMatrix);
     });
   }
+  const baseMat = new WeakMap();   // Mesh -> Material aus dem Modell-Cache (geteilt, nie freigeben)
   const loadModel = name => {
     if (!models.has(name)) models.set(name, loader.loadAsync(pUrl(name + '.glb')).then(g => {
       mergeParts(g.scene);
@@ -168,7 +169,7 @@ const PEOPLE = (() => {
   async function instance(name, holder, gender) {
     const g = gender || genderOf(name);
     const [gltf, clips] = await Promise.all([loadModel(name), loadAnims(g)]);
-    const root = ADD.SkeletonUtils.clone(gltf.scene); shareSkeletons(root);
+    const root = ADD.SkeletonUtils.clone(gltf.scene); shareSkeletons(root); root.traverse(m => { if (m.isMesh) baseMat.set(m, m.material); });
     root.rotation.y = Math.PI;   // Modelle schauen nach +z, Spielfiguren nach -z
     const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(root), actions = {};
@@ -195,15 +196,46 @@ const PEOPLE = (() => {
         const c = m.clone(), sk = m.skeleton;
         if (!skMap.has(sk)) skMap.set(sk, new THREE.Skeleton(sk.bones.map(b => P.bones[b.name] || b), sk.boneInverses));
         c.bind(skMap.get(sk), m.bindMatrix);
-        c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.userData.ident = true;
+        c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.userData.ident = true; baseMat.set(c, c.material);
+        if (/_head$/.test(c.material.name)) { c.material.side = THREE.DoubleSide; c.material.shadowSide = THREE.FrontSide; }   // dünne Teile (Ohrringe, Kragenrand) auch von hinten
         (parent || P.root).add(c);
       });
       neckFill(P, o); neckBridge(P, o);
     }
     styleCharacter(P, o, hero);
+    // Kleidung beidseitig zeichnen: Säume und Kragen sind nach innen umgeschlagen, ihre Innenseite wäre sonst durchsichtig
+    // (schmale Ritzen am Ausschnitt, Blick durch Ärmel und Hosenbeine)
+    P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.side = THREE.DoubleSide; m.material.shadowSide = THREE.FrontSide; } });
+    // alles, was nur zu dieser Figur gehört, beim Abbau mit freigeben (Materialkopien, Streifen, Skelett-Texturen)
+    P.root.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt !== baseMat.get(m)) mt.userData.inst = true; });
+    holder.userData.models = [model, id]; useModel(model, 1); useModel(id, 1);
     await precompile(P.root);
     holder.visible = true;
     return P;
+  }
+  // Outfit-Modelle im Speicher halten, aber nicht unbegrenzt: wer im Kleiderschrank alles durchprobiert, hätte sonst jedes
+  // Outfit samt 2K-Texturen im Grafikspeicher. Nicht benutzte Outfits werden nach den 6 zuletzt benutzten freigegeben.
+  const modelUse = new Map(), modelLast = new Map();
+  function useModel(name, d) {
+    modelUse.set(name, (modelUse.get(name) || 0) + d); modelLast.set(name, performance.now());
+    if (d >= 0) return;
+    const idle = [...models.keys()].filter(n => /^o_/.test(n) && !(modelUse.get(n) > 0)).sort((a, b) => (modelLast.get(b) || 0) - (modelLast.get(a) || 0));
+    for (const n of idle.slice(6)) {
+      const pr = models.get(n); models.delete(n); modelUse.delete(n); modelLast.delete(n);
+      pr.then(g => g.scene.traverse(o => {
+        if (!o.isMesh) return; o.geometry.dispose();
+        for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) { for (const k in mt) if (mt[k] && mt[k].isTexture) mt[k].dispose(); mt.dispose(); }
+      })).catch(() => { });
+    }
+  }
+  function releaseCharacter(holder) {
+    holder.traverse(o => {
+      if (o.isSkinnedMesh && o.skeleton && !o.skeleton._freed) { o.skeleton.dispose(); o.skeleton._freed = true; }
+      if (!o.isMesh) return;
+      if (o.userData.neckBridge || o.userData.neckFill) o.geometry.dispose();
+      for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) if (mt.userData.inst) mt.dispose();
+    });
+    const ms = holder.userData.models; if (ms) { holder.userData.models = null; for (const n of ms) useModel(n, -1); }
   }
   // Kopf einer anderen Figur auf fremdem Körper: Der Ausschnitt des Outfits passt zum ursprünglichen Kopf, nicht zum neuen.
   // Wo zwischen dem unteren Rand des neuen Kopfnetzes und dem Ausschnitt des Körpers Luft bleibt (durchsichtige Stellen an
@@ -213,7 +245,7 @@ const PEOPLE = (() => {
   // Ergebnis: Schleifen aus [Netz, Eckpunkt]-Paaren
   function meshLoops(meshes) {
     const box = new THREE.Box3(); for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
-    const q = box.getSize(new Vector3()).length() * 2e-5 || 1e-6, key = new Map(), ref = [], edges = new Map();
+    const q = box.getSize(new Vector3()).length() * 2e-5 || 1e-6, key = new Map(), ref = [], edges = new Map(), opp = new Map();
     for (const m of meshes) {
       const g = m.geometry, pos = g.attributes.position, idx = g.index, n = pos.count, weld = new Int32Array(n);
       for (let i = 0; i < n; i++) {
@@ -224,40 +256,65 @@ const PEOPLE = (() => {
       for (let t = 0; t + 2 < tri; t += 3) for (let e = 0; e < 3; e++) {
         const a = weld[at(t + e)], b = weld[at(t + (e + 1) % 3)]; if (a === b) continue;
         const k = a < b ? a * 1e7 + b : b * 1e7 + a; edges.set(k, (edges.get(k) || 0) + 1);
+        const third = weld[at(t + (e + 2) % 3)]; if (!opp.has(k)) opp.set(k, third);
       }
     }
     const nb = new Map(), add = (a, b) => { if (!nb.has(a)) nb.set(a, []); nb.get(a).push(b); };
-    for (const [k, c] of edges) if (c === 1) { const a = Math.floor(k / 1e7), b = k - a * 1e7; add(a, b); add(b, a); }
+    const inner = new Map();   // Randpunkt -> gegenüberliegender Punkt eines Randdreiecks (liegt auf dem Netz, nicht im Loch)
+    for (const [k, c] of edges) if (c === 1) { const a = Math.floor(k / 1e7), b = k - a * 1e7; add(a, b); add(b, a); const o = opp.get(k); if (!inner.has(a)) inner.set(a, o); if (!inner.has(b)) inner.set(b, o); }
     const used = new Set(), loops = [];
     for (const s0 of nb.keys()) {
       if (used.has(s0)) continue;
       const loop = [s0]; used.add(s0); let prev = -1, cur = s0;
       for (;;) { const nx = (nb.get(cur) || []).find(v => v !== prev && !used.has(v)); if (nx === undefined) break; loop.push(nx); used.add(nx); prev = cur; cur = nx; }
-      if (loop.length >= 8 && (nb.get(cur) || []).includes(s0)) loops.push(loop.map(w => ref[w]));
+      if (loop.length >= 8 && (nb.get(cur) || []).includes(s0)) loops.push(loop.map(w => ref[w].concat([ref[inner.get(w)]])));
     }
     return loops;
   }
-  // Farbe der Kopf-Textur an einem Eckpunkt (lineare Werte, 3×3 gemittelt auf einer verkleinerten Kopie der Textur)
-  const texCache = new WeakMap();
-  function texSkin(mesh, vi) {
-    const map = mesh.material && mesh.material.map, uv = mesh.geometry.attributes.uv, img = map && map.image;
-    if (!img || !uv || !(img.width > 0)) return null;
-    let c = texCache.get(img);
+  // Texturproben auf der CPU (verkleinerte Kopie je Bild und Größe; 3×3 gemittelt, durchsichtige Punkte zählen nicht)
+  const _imgData = new WeakMap();
+  function sampleImg(img, u, v, size) {
+    if (!img || !(img.width > 0)) return null;
+    let per = _imgData.get(img); if (!per) _imgData.set(img, per = {});
+    let c = per[size];
     if (!c) {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d', { willReadFrequently: true });
-      try { x.drawImage(img, 0, 0, 256, 256); c = x.getImageData(0, 0, 256, 256).data; } catch (e) { return null; }
-      texCache.set(img, c);
+      const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d', { willReadFrequently: true });
+      try { x.drawImage(img, 0, 0, size, size); c = per[size] = x.getImageData(0, 0, size, size).data; } catch (e) { return null; }
     }
-    let u = uv.getX(vi), v = uv.getY(vi); if (map.flipY) v = 1 - v;
     u -= Math.floor(u); v -= Math.floor(v);
-    const X = Math.min(255, Math.max(0, Math.round(u * 255))), Y = Math.min(255, Math.max(0, Math.round(v * 255))), rgb = [0, 0, 0];
-    let n = 0;
+    const X = Math.round(u * (size - 1)), Y = Math.round(v * (size - 1)), rgb = [0, 0, 0]; let n = 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const xx = Math.min(255, Math.max(0, X + dx)), yy = Math.min(255, Math.max(0, Y + dy)), k = (yy * 256 + xx) * 4;
+      const xx = Math.min(size - 1, Math.max(0, X + dx)), yy = Math.min(size - 1, Math.max(0, Y + dy)), k = (yy * size + xx) * 4;
       if (c[k + 3] < 128) continue; for (let j = 0; j < 3; j++) rgb[j] += c[k + j]; n++;
     }
-    if (!n) return null;
-    return rgb.map(t => { t = t / n / 255; return t <= 0.04045 ? t / 12.92 : Math.pow((t + 0.055) / 1.055, 2.4); });
+    return n ? rgb.map(t => t / n / 255) : null;
+  }
+  // UV eines Eckpunkts so, wie der Shader die Textur liest (Texturmatrix aus dem glTF, flipY)
+  function texUV(tex, u, v) {
+    if (tex.matrixAutoUpdate) tex.updateMatrix();
+    const e = tex.matrix.elements; let uu = e[0] * u + e[3] * v + e[6], vv = e[1] * u + e[4] * v + e[7];
+    if (tex.flipY) vv = 1 - vv; return [uu - Math.floor(uu), vv - Math.floor(vv)];
+  }
+  const toLin = t => t <= 0.04045 ? t / 12.92 : Math.pow((t + 0.055) / 1.055, 2.4);
+  function sampleTex(tex, u, v, size, srgb) {
+    const [uu, vv] = texUV(tex, u, v), s = sampleImg(tex.image, uu, vv, size);
+    return s && srgb ? s.map(toLin) : s;
+  }
+  function texSkin(mesh, vi) {
+    const map = mesh.material && mesh.material.map, uv = mesh.geometry.attributes.uv;
+    return map && uv ? sampleTex(map, uv.getX(vi), uv.getY(vi), 256, true) : null;
+  }
+  // lineares RGB <-> Lab, wie LAB_GLSL
+  function rgbToLab(c) {
+    const r = Math.max(0, c[0]), g = Math.max(0, c[1]), b = Math.max(0, c[2]);
+    const x = [(0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047, 0.2126729 * r + 0.7151522 * g + 0.0721750 * b, (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883];
+    const f = x.map(t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])];
+  }
+  function labToRgb(l) {
+    const fy = (l[0] + 16) / 116, f = [fy + l[1] / 500, fy, fy - l[2] / 200];
+    const x = f.map(t => t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787); x[0] *= 0.95047; x[2] *= 1.08883;
+    return [3.2404542 * x[0] - 1.5371385 * x[1] - 0.4985314 * x[2], -0.9692660 * x[0] + 1.8760108 * x[1] + 0.0415560 * x[2], 0.0556434 * x[0] - 0.2040259 * x[1] + 1.0572252 * x[2]].map(t => Math.max(0, t));
   }
   function neckBridge(P, o) {
     const B = P.bones, head = B.Bip01_Head, neck = B.Bip01_Neck, lc = B.Bip01_L_Clavicle, rc = B.Bip01_R_Clavicle;
@@ -273,62 +330,111 @@ const PEOPLE = (() => {
     const world = (m, i) => m.getVertexPosition(i, new Vector3()).applyMatrix4(m.matrixWorld);
     // Schleifen eines Netzes als Weltpunkte, nur solche, die einmal um den Hals laufen
     const ringsOf = ms => meshLoops(ms).map(l => {
-      const pts = l.map(([m, i]) => world(m, i)); let wind = 0, cen = new Vector3();
+      const pts = l.map(([m, i]) => world(m, i)), ins = l.map(([m, i, r]) => r ? world(r[0], r[1]) : null); let wind = 0, cen = new Vector3();
       const ang = pts.map(p => { const d = p.clone().sub(c); return Math.atan2(d.dot(e2), d.dot(e1)); });
       for (let i = 0; i < pts.length; i++) { let d = ang[(i + 1) % pts.length] - ang[i]; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; wind += d; cen.add(pts[i]); }
       cen.divideScalar(pts.length);
-      return { l, pts, ang, wind, cen, dist: cen.distanceTo(c), h: cen.clone().sub(c).dot(up) };
+      return { l, pts, ins, ang, wind, cen, dist: cen.distanceTo(c), h: cen.clone().sub(c).dot(up) };
     }).filter(r => Math.abs(r.wind) > 5.5 && r.dist < 0.6);
     const bRings = ringsOf(bodies), iRings = ringsOf(ids);
+    P.root.userData.bridgeInfo = { b: bRings.map(r => [r.pts.length, +r.dist.toFixed(3), +r.h.toFixed(3), +r.wind.toFixed(2)]), i: iRings.map(r => [r.pts.length, +r.dist.toFixed(3), +r.h.toFixed(3), +r.wind.toFixed(2)]) };
     if (!bRings.length || !iRings.length) return;
     const bR = bRings.reduce((a, b) => a.dist <= b.dist ? a : b), iR = iRings.reduce((a, b) => a.h <= b.h ? a : b);
     if (iR.h > 0.02) return;      // unterer Kopfrand nicht gefunden: kein Streifen über dem Hals
-    // Schnittpunkt der Schleife mit dem Strahl im Winkel th (in der Ebene quer zum Hals), dazu der nächste Netz-Eckpunkt
-    const cross = (R, th) => {
-      let best = null;
-      for (let i = 0; i < R.pts.length; i++) {
-        const j = (i + 1) % R.pts.length; let a0 = R.ang[i], d = R.ang[j] - a0; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
-        let t = th - a0; t -= Math.round(t / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(d) < 1e-9) continue; t /= d;
-        if (t < 0 || t > 1) continue;
-        const p = R.pts[i].clone().lerp(R.pts[j], t), r = p.clone().sub(c); r.addScaledVector(up, -r.dot(up));
-        const rad = r.length(); if (!best || rad < best.rad) best = { p, rad, mv: t < 0.5 ? R.l[i] : R.l[j] };
-      }
-      return best;
+    // Beide Schleifen in Umlaufrichtung ordnen und den Winkel um den Hals fortlaufend zählen (Kerben und Zipfel laufen dabei
+    // ein Stück zurück, das ist gewollt: sie bekommen Fächer aus Dreiecken)
+    const ordered = R => {
+      const n = R.pts.length, ix = [...Array(n).keys()]; if (R.wind < 0) ix.reverse();
+      const out = []; let phi = R.ang[ix[0]];
+      for (let k = 0; k < n; k++) { if (k) { let d = R.ang[ix[k]] - R.ang[ix[k - 1]]; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; phi += d; } out.push({ p: R.pts[ix[k]], mv: R.l[ix[k]], inn: R.ins[ix[k]], phi }); }
+      return out;
     };
-    const N = 120, bSk = body.skeleton, bIdx = new Map(bSk.bones.map((b, i) => [b.name, i]));
-    const pos = [], si = [], sw = [], tmpI = new THREE.Vector4(), tmpW = new THREE.Vector4();
-    const S = new Matrix4(), M = new Matrix4(), Mi = new Matrix4(), bindInv = body.bindMatrix.clone().invert();
-    const rows = [[], []], vcol = [];
-    for (let s = 0; s < N; s++) {
-      const th = (s / N) * 2 * Math.PI - Math.PI, A = cross(iR, th), Bp = cross(bR, th);
-      if (!A || !Bp) return;     // Schleife nicht sauber um den Hals: lieber nichts als etwas Falsches
-      const skin = texSkin(A.mv[0], A.mv[1]);    // Hautfarbe direkt am Kopfrand (gleich für beide Ränder dieses Winkels)
-      for (const [k, X] of [[0, A], [1, Bp]]) {
-        const [mesh, vi] = X.mv;
-        // Kopfrand nach innen (unter den Kopf), Körperrand nach außen (unter den Ausschnitt) schieben: überlappt, keine Ritze
-        const p = X.p.clone(), r = p.clone().sub(c); r.addScaledVector(up, -r.dot(up)).normalize(); p.addScaledVector(r, k ? 0.006 : -0.006);
-        p.addScaledVector(r.clone().add(up).normalize(), -0.003);   // etwas in den Körper hinein, damit er nirgends über der Haut liegt
-        tmpI.fromBufferAttribute(mesh.geometry.attributes.skinIndex, vi); tmpW.fromBufferAttribute(mesh.geometry.attributes.skinWeight, vi);
-        const bi = [0, 0, 0, 0], bw = [0, 0, 0, 0];
-        for (let q = 0; q < 4; q++) { const w = tmpW.getComponent(q); if (!w) continue; const bn = mesh.skeleton.bones[tmpI.getComponent(q)]; const ix = bn && bIdx.get(bn.name); if (ix === undefined) continue; bi[q] = ix; bw[q] = w; }
-        const sum = bw[0] + bw[1] + bw[2] + bw[3]; if (!sum) return; for (let q = 0; q < 4; q++) bw[q] /= sum;
-        // Weltpunkt in den Netzraum des Körpers zurückrechnen (Umkehrung der Skinning-Mischung im aktuellen Stand)
-        S.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        for (let q = 0; q < 4; q++) if (bw[q]) { M.multiplyMatrices(bSk.bones[bi[q]].matrixWorld, bSk.boneInverses[bi[q]]); for (let e = 0; e < 16; e++) S.elements[e] += M.elements[e] * bw[q]; }
-        Mi.copy(S).invert(); p.applyMatrix4(Mi).applyMatrix4(bindInv);
-        rows[k].push(pos.length / 3); pos.push(p.x, p.y, p.z); si.push(...bi); sw.push(...bw); vcol.push(...(skin || [-1, -1, -1]));
-      }
+    const Al = ordered(iR); let Bl = ordered(bR);
+    { // B so drehen, dass es beim Winkel des ersten A-Punkts beginnt
+      const a0 = Al[0].phi; let best = 0, bd = 1e9;
+      Bl.forEach((q, k) => { let d = q.phi - a0; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(d) < bd) { bd = Math.abs(d); best = k; } });
+      const rot = Bl.slice(best).concat(Bl.slice(0, best)); let phi = a0 + (() => { let d = rot[0].phi - a0; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; return d; })();
+      Bl = rot.map((q, k) => { if (k) { let d = rot[k].phi - rot[k - 1].phi; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; phi += d; } return { p: q.p, mv: q.mv, inn: q.inn, phi }; });
     }
-    const index = [];
-    for (let s = 0; s < N; s++) { const t = (s + 1) % N, a0 = rows[0][s], a1 = rows[0][t], b0 = rows[1][s], b1 = rows[1][t]; index.push(a0, b0, a1, a1, b0, b1); }
+    const nA = Al.length, nB = Bl.length, endA = Al[0].phi + 2 * Math.PI, endB = Bl[0].phi + 2 * Math.PI;
+    const phiA = i => i < nA ? Al[i].phi : endA, phiB = j => j < nB ? Bl[j].phi : endB;
+    const bSk = body.skeleton, bIdx = new Map(bSk.bones.map((b, i) => [b.name, i]));
+    const pos = [], si = [], sw = [], vcol = [], tmpI = new THREE.Vector4(), tmpW = new THREE.Vector4();
+    const S = new Matrix4(), M = new Matrix4(), Mi = new Matrix4(), bindInv = body.bindMatrix.clone().invert();
+    // Farbe am Körperrand genau so, wie der Körper-Shader sie zeichnet (Haut umgefärbt, Kleidung im gewählten Farbton)
+    const rec = SKIN.outfits[o.body + ':' + o.look], me = SKIN.idents[o.who || o.body], hero = (HEROES[o.who || o.body] || {});
+    const tint = (o.who || o.body) !== hero.g && rec && rec[7] && me, tone = TONES[+o.tone || 0] || 0;
+    const maskImg = rec && rec[7] && skinMask().image, cell = rec ? rec[0] : 0;
+    const bodyCol = (mesh, vi) => {     // [Farbe, ist Haut]
+      const uv = mesh.geometry.attributes.uv, map = mesh.material.map; if (!uv || !map) return [null, false];
+      const t = sampleTex(map, uv.getX(vi), uv.getY(vi), 256, true); if (!t) return [null, false];
+      const [mu, mv] = texUV(map, uv.getX(vi), uv.getY(vi));
+      const sk = maskImg ? (sampleImg(maskImg, (cell % SKIN.cols + mu) / SKIN.cols, (Math.floor(cell / SKIN.cols) + mv) / SKIN.rows, 2048) || [0])[0] : 0;
+      return [bodyTint(t, tint ? sk : 0), sk > 0.5];
+    };
+    const bodyTint = (t, sk) => {
+      if (!(tint || tone)) return t;
+      const lab = rgbToLab(t); let cl = lab.slice();
+      if (tone) { const h = tone * Math.PI / 180, c = Math.cos(h), sn = Math.sin(h), sat = 1.12; cl = [lab[0], (c * lab[1] - sn * lab[2]) * sat, (sn * lab[1] + c * lab[2]) * sat]; }
+      let sl = lab;
+      if (tint) { const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]]; sl = [0, 1, 2].map(i => (lab[i] - rec[1 + i]) * clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1]) + me.mu[i]); }
+      return labToRgb([0, 1, 2].map(i => cl[i] + (sl[i] - cl[i]) * sk));
+    };
+    const vert = (X, isB, near) => {
+      const [mesh, vi] = X.mv;
+      // Kopfrand nach innen (unter den Kopf), Körperrand vom Loch weg (unter den Ausschnitt): überlappt, keine Ritze
+      // (quer zur Randlinie, vom gegenüberliegenden Rand weg; die Randlinie selbst kommt aus den Nachbarpunkten)
+      const p = X.p.clone(), r = p.clone().sub(c); r.addScaledVector(up, -r.dot(up)).normalize();
+      // Richtung: zum gegenüberliegenden Punkt eines Randdreiecks, also auf dem eigenen Netz entlang (nicht in die Luft)
+      const d = X.inn ? X.inn.clone().sub(p) : p.clone().sub(near); d.addScaledVector(X.t, -d.dot(X.t)); if (d.lengthSq() < 1e-10) d.copy(isB ? r : r.clone().negate());
+      p.addScaledVector(d.normalize(), isB ? 0.009 : 0.007);
+      if (isB) p.addScaledVector(X.p.clone().sub(near).normalize(), 0.005);   // Ecken: zusätzlich vom Hals weg, damit auch spitze Zipfel zugedeckt sind
+      p.addScaledVector(r.clone().add(up).normalize(), -0.0025);   // etwas in den Körper hinein, damit er nirgends über Haut oder Stoff liegt
+      tmpI.fromBufferAttribute(mesh.geometry.attributes.skinIndex, vi); tmpW.fromBufferAttribute(mesh.geometry.attributes.skinWeight, vi);
+      const bi = [0, 0, 0, 0], bw = [0, 0, 0, 0];
+      for (let q = 0; q < 4; q++) { const w = tmpW.getComponent(q); if (!w) continue; const bn = mesh.skeleton.bones[tmpI.getComponent(q)]; const ix = bn && bIdx.get(bn.name); if (ix === undefined) continue; bi[q] = ix; bw[q] = w; }
+      const sum = bw[0] + bw[1] + bw[2] + bw[3]; if (!sum) return -1; for (let q = 0; q < 4; q++) bw[q] /= sum;
+      // Weltpunkt in den Netzraum des Körpers zurückrechnen (Umkehrung der Skinning-Mischung im aktuellen Stand)
+      S.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      for (let q = 0; q < 4; q++) if (bw[q]) { M.multiplyMatrices(bSk.bones[bi[q]].matrixWorld, bSk.boneInverses[bi[q]]); for (let e = 0; e < 16; e++) S.elements[e] += M.elements[e] * bw[q]; }
+      Mi.copy(S).invert(); p.applyMatrix4(Mi).applyMatrix4(bindInv);
+      // Körperrand: Farbe des Körpers dort. Kopfrand: Haut des Kopfs, außer der Körper daneben ist Stoff (dann läuft der Stoff
+      // bis an den Hals, wie ein Kragen; sonst entstünde ein Hautfleck mitten im T-Shirt)
+      let col;
+      if (isB) { const [cb, skin] = bodyCol(mesh, vi); col = cb; X.cloth = !skin && !!cb; }
+      else { const nb = nearestQ(Bl, X.p); col = nb && nb.cloth ? nb.col : texSkin(mesh, vi); }
+      X.col = col;
+      pos.push(p.x, p.y, p.z); si.push(...bi); sw.push(...bw); vcol.push(...(col || [-1, -1, -1]));
+      return pos.length / 3 - 1;
+    };
+    // nächster Punkt der jeweils anderen Schleife (im Raum) und Tangente der eigenen Randlinie
+    const nearestQ = (L, p) => { let best = L[0], bd = 1e9; for (const q of L) { const d = q.p.distanceToSquared(p); if (d < bd) { bd = d; best = q; } } return best; };
+    const nearest = (L, p) => nearestQ(L, p).p;
+    for (const L of [Al, Bl]) L.forEach((q, k) => { q.t = L[(k + 1) % L.length].p.clone().sub(L[(k + L.length - 1) % L.length].p).normalize(); });
+    const vB = Bl.map(q => vert(q, true, nearest(Al, q.p)));   // erst der Körperrand (Stoff oder Haut?)
+    // einzelne „Haut“-Punkte zwischen Stoff sind Kragenkanten in der Textur: auch Stoff (sonst schräge Hautstreifen im Shirt)
+    for (let pass = 0; pass < 2; pass++) Bl.forEach((q, k) => {
+      if (q.cloth) return; const n = Bl.length, a = Bl[(k + n - 1) % n], b = Bl[(k + 1) % n], a2 = Bl[(k + n - 2) % n], b2 = Bl[(k + 2) % n];
+      const src = (a.cloth && (b.cloth || b2.cloth)) ? a : (b.cloth && (a.cloth || a2.cloth)) ? b : null;
+      if (src) { q.cloth = true; q.col = src.col; const o3 = vB[k] * 3; for (let j = 0; j < 3; j++) vcol[o3 + j] = src.col[j]; }
+    });
+    const vA = Al.map(q => vert(q, false, nearest(Bl, q.p)));
+    P.root.userData.bridgeDbg = { A: Al.map(q => [q.phi, q.p.clone().sub(c).dot(up), q.p.clone().sub(c).addScaledVector(up, -q.p.clone().sub(c).dot(up)).length()]), B: Bl.map(q => [q.phi, q.p.clone().sub(c).dot(up), q.p.clone().sub(c).addScaledVector(up, -q.p.clone().sub(c).dot(up)).length()]) };
+    if (vA.includes(-1) || vB.includes(-1)) return;
+    // Zwei Schleifen verweben: jeweils auf der Seite weitergehen, deren nächster Punkt den kleineren Winkel hat
+    const index = []; let i = 0, j = 0;
+    while (i < nA || j < nB) {
+      if (j >= nB || (i < nA && phiA(i + 1) <= phiB(j + 1))) { index.push(vA[i % nA], vB[j % nB], vA[(i + 1) % nA]); i++; }
+      else { index.push(vA[i % nA], vB[j % nB], vB[(j + 1) % nB]); j++; }
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(index); geo.computeVertexNormals();
-    const me = SKIN.idents[o.who || o.body], col = new THREE.Color(me ? me.fp : '#c89f86').multiplyScalar(0.92);
+    const col = new THREE.Color(me ? me.fp : '#c89f86').multiplyScalar(0.92);
     // fehlende Texturproben (Bild noch nicht da) mit dem Mittel der übrigen, sonst mit dem Hautton der Figur füllen
-    const ok = []; for (let i = 0; i < vcol.length; i += 3) if (vcol[i] >= 0) ok.push(i);
-    const avg = [0, 1, 2].map(j => ok.length ? ok.reduce((a, i) => a + vcol[i + j], 0) / ok.length : [col.r, col.g, col.b][j]);
-    for (let i = 0; i < vcol.length; i += 3) if (vcol[i] < 0) { vcol[i] = avg[0]; vcol[i + 1] = avg[1]; vcol[i + 2] = avg[2]; }
+    const ok = []; for (let k = 0; k < vcol.length; k += 3) if (vcol[k] >= 0) ok.push(k);
+    const avg = [0, 1, 2].map(q => ok.length ? ok.reduce((t, k) => t + vcol[k + q], 0) / ok.length : [col.r, col.g, col.b][q]);
+    for (let k = 0; k < vcol.length; k += 3) if (vcol[k] < 0) { vcol[k] = avg[0]; vcol[k + 1] = avg[1]; vcol[k + 2] = avg[2]; }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(vcol, 3));
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 });
     const br = new THREE.SkinnedMesh(geo, mat); br.name = 'neckBridge'; br.frustumCulled = false; br.receiveShadow = true; br.userData.neckBridge = true;
@@ -424,7 +530,7 @@ const PEOPLE = (() => {
         const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
         U.rcScale.value.set(...[0, 1, 2].map(i => clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
       }
-      P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { m.material = m.material.clone(); bodyShader(m.material, U); } });
+      P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true; } });
     }
     const hc = HAIR[o.hair], hh = HAIRHEAD[key];
     if (hc && me) {
@@ -506,7 +612,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, outfitEntry, outfitModel, fpColors, instance, character, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------

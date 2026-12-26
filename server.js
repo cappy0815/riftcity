@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const dgram = require('dgram');
 
 const PORT = Number(process.argv.slice(2).find(a => /^\d+$/.test(a)) || process.env.PORT || 8080);
 const LOCAL = process.argv.includes('--local');   // nur dieser Rechner (Kiosk-Start, keine Firewall-Abfrage)
@@ -33,6 +34,10 @@ const server = http.createServer((req, res) => {
     try { fs.writeFileSync(QUIT_FILE, 'quit'); } catch (e) { }
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end('ok');
+  }
+  if (url === '/__lan') {   // Mitspieler-Suche: andere Rift-City-Server im Heimnetz per UDP-Rundruf finden
+    if (LOCAL) { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end('{"servers":[]}'); }
+    return lanSearch(list => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ servers: list })); });
   }
   if (url === '/__info' || url === '/__alive') {   // Spiel fragt nach dem Starter: hier gibt es das einfache Mehrspieler-Menü nur im LAN-Modus
     if (url === '/__alive') { res.writeHead(204); return res.end(); }
@@ -175,6 +180,39 @@ server.on('error', e => {
   else console.error(e);
   process.exit(1);
 });
+
+// ---------- LAN-Suche: UDP-Port 47615, Frage „RIFTCITY?“, Antwort mit Name, Port und Spielerzahl ----------
+const LAN_PORT = 47615;
+function myIPv4() { const out = []; for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a); return out; }
+function bcastAddrs() {   // 255.255.255.255 und die Rundruf-Adresse jedes Netzes
+  const out = new Set(['255.255.255.255']);
+  for (const a of myIPv4()) { const ip = a.address.split('.').map(Number), m = (a.netmask || '255.255.255.0').split('.').map(Number); out.add(ip.map((v, i) => (v | (~m[i] & 255))).join('.')); }
+  return [...out];
+}
+if (!LOCAL) {
+  const udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+  udp.on('message', (msg, r) => {
+    if (msg.toString() !== 'RIFTCITY?') return;
+    const ready = [...clients.values()].filter(c => c.ready).length;
+    udp.send(JSON.stringify({ app: 'riftcity', port: PORT, name: os.hostname(), players: ready, max: MAX_PLAYERS }), r.port, r.address);
+  });
+  udp.on('error', e => console.log('  LAN search unavailable / LAN-Suche nicht verfügbar:', e.code || e.message));
+  udp.bind(LAN_PORT);
+}
+function lanSearch(done) {
+  const found = new Map(), mine = new Set(myIPv4().map(a => a.address)), s = dgram.createSocket('udp4');
+  let fin = false; const end = () => { if (fin) return; fin = true; try { s.close(); } catch (e) { } done([...found.values()]); };
+  s.on('error', end);
+  s.on('message', (msg, r) => {
+    try { const d = JSON.parse(msg.toString()); if (d.app === 'riftcity' && Number(d.port)) found.set(r.address + ':' + d.port, { host: r.address, port: Number(d.port), name: String(d.name || '').slice(0, 40), players: Number(d.players) || 0, self: mine.has(r.address) }); } catch (e) { }
+  });
+  s.bind(0, () => {
+    s.setBroadcast(true);
+    for (const a of bcastAddrs()) s.send('RIFTCITY?', LAN_PORT, a, () => { });
+    setTimeout(() => { for (const a of bcastAddrs()) s.send('RIFTCITY?', LAN_PORT, a, () => { }); }, 350);
+    setTimeout(end, 1300);
+  });
+}
 
 server.listen(PORT, LOCAL ? '127.0.0.1' : '0.0.0.0', () => {
   const ips = [];

@@ -71,21 +71,45 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #help kbd,#obj kbd,.panel kbd{font-family:var(--ui);background:#fff;color:#000;border-radius:3px;padding:0 5px;font-size:.9em}
 #obj{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(860px,92vw);text-align:center;font:600 21px/1.35 system-ui,Arial,sans-serif}
 #obj em{font-style:normal;color:var(--gold)}#obj .c{color:var(--cy)}#obj .p{color:var(--pk)}
-#obj{display:none!important}
+#obj{opacity:0;transition:opacity .45s;pointer-events:none;font-size:19px;padding:6px 14px;border-radius:10px;background:rgba(8,10,14,.42);width:auto;max-width:min(860px,80vw)}#obj.on{opacity:1}#obj:empty{display:none}
 #note{position:absolute;top:140px;right:24px;--ph:min(568px,calc(100vh - 230px));height:var(--ph);width:calc(var(--ph) * 0.48);min-width:220px;max-width:272px;box-sizing:border-box;padding:10px;border-radius:38px;background:linear-gradient(145deg,#2b2d33,#0b0c0f 60%);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 0 0 2px #3a3d45,inset 0 0 0 4px #0b0c0f;transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1);transform:rotate(-2deg)}
 #note.hide{opacity:0;transform:rotate(-2deg) translateY(60px)}
 #note .scr{border-radius:29px;overflow:hidden;background:#fbfaf6;color:#1c1d22;font:500 14px/1.45 system-ui,'Segoe UI',Arial,sans-serif;height:100%;display:flex;flex-direction:column}
 #note .sb{display:flex;justify-content:space-between;align-items:center;padding:9px 20px 3px;font:700 13px var(--ui);letter-spacing:.3px;position:relative}
 #note .sb:after{content:'';position:absolute;left:50%;top:7px;width:74px;height:20px;margin-left:-37px;background:#0b0c0f;border-radius:12px}
+#mpFind{margin:8px 0 2px}#mpFound{display:flex;flex-direction:column;gap:6px;margin-top:8px}#mpFound button{all:unset;cursor:pointer;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font:600 14px system-ui,Arial,sans-serif;color:#fff}#mpFound button:hover{background:rgba(255,201,60,.18);border-color:#ffc93c}#mpFound small{opacity:.7;font-weight:500;margin-left:6px}#mpFound p{margin:0;font:14px system-ui,Arial,sans-serif;opacity:.8}
 #note .ic{display:flex;gap:2px;align-items:flex-end}#note .ic i{display:block;width:3px;background:#1c1d22;border-radius:1px}
 #note .ic i:nth-child(1){height:4px}#note .ic i:nth-child(2){height:6px}#note .ic i:nth-child(3){height:8px}#note .ic i:nth-child(4){height:10px}
 #note .ic u{display:block;width:20px;height:10px;border:1.5px solid #1c1d22;border-radius:3px;margin-left:5px;background:linear-gradient(90deg,#1c1d22 70%,transparent 70%);background-clip:content-box;padding:1px;text-decoration:none}
 #note .nbar{display:flex;justify-content:space-between;padding:6px 16px 2px;color:#e0a500;font-weight:600;font-size:14px}
-#noteIn{padding:2px 16px 0;flex:1;overflow:hidden;position:relative;min-height:0}
-#noteIn .inner{will-change:transform;padding-bottom:14px}
-#note.navi #noteIn{display:none}#navi{display:none;flex:1;min-height:0;width:100%;background:#20232b}#note.navi #navi{display:block}
-#note .dots{display:flex;justify-content:center;gap:6px;padding:5px 0 7px}#note .dots i{width:6px;height:6px;border-radius:50%;background:#c8c8cf}#note .dots i.on{background:#e0a500}
-#note.navi .scr{background:#20232b;color:#fff}#note.navi .sb{color:#fff}#note.navi .ic i{background:#fff}#note.navi .ic u{border-color:#fff;background:linear-gradient(90deg,#fff 70%,transparent 70%);background-clip:content-box}#note.navi .nbar{color:#5ad1ff}
+#noteIn{padding:2px 16px 0;flex:1;overflow:hidden;position:relative;min-height:0;display:none;scrollbar-width:thin;scrollbar-color:#c8c8cf transparent;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+#noteIn .inner{padding-bottom:18px}
+#navi{display:none;flex:1;min-height:0;width:100%;background:#20232b}
+#phHome,#phRadio{display:none;flex:1;min-height:0}
+#note[data-v=notes] #noteIn,#note[data-v=navi] #navi{display:block}#note[data-v=home] #phHome{display:grid}#note[data-v=radio] #phRadio{display:flex}
+#note.hand{pointer-events:auto;transform:rotate(0) scale(1.16) translate(-26px,14px);transform-origin:100% 0;z-index:6}
+#note.hand #noteIn{overflow-y:auto;-webkit-mask-image:none;mask-image:none}
+#note .nbar #phBack,#note .nbar #phX{cursor:pointer}#note:not(.hand) #phX{visibility:hidden}
+#phHome{grid-template-columns:repeat(3,1fr);align-content:start;gap:14px 6px;padding:18px 12px;background:radial-gradient(120% 80% at 30% 0%,#3b2a63,#141a2e 60%,#0b0e18)}
+#phHome button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;font:600 11.5px system-ui,'Segoe UI',Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+#phHome button i{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.4)}#phHome button i svg{width:28px;height:28px}
+#phHome button:hover i{filter:brightness(1.15);transform:translateY(-1px)}
+#phRadio{flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;background:linear-gradient(170deg,#ff4f8b,#7b2cbf 55%,#1b1036);color:#fff;text-align:center}
+#phRadio .disc{width:96px;height:96px;border-radius:50%;background:conic-gradient(#222,#444,#222,#555,#222);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}#phRadio .disc i{width:30px;height:30px;border-radius:50%;background:#ffc93c}
+#phRadio.on .disc{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#phRadio b{font:400 24px Anton,Impact,sans-serif;letter-spacing:.04em}#phRadio span{font:500 13px system-ui,Arial,sans-serif;opacity:.9;min-height:34px}
+#phRadio .btns{display:flex;gap:14px}#phRadio button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px}#phRadio button:hover{background:rgba(255,255,255,.3)}
+#note:not(.hand) #phRadio button{pointer-events:none}
+#flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
+#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp{display:flex}
+#note.dark[data-v=weather] .scr{background:linear-gradient(180deg,#3aa0ff,#7fd0ff)}#note.dark[data-v=stats] .scr{background:#0f2a22}#note.dark[data-v=flash] .scr{background:#fff}#note.dark[data-v=flash] .sb,#note.dark[data-v=flash] .nbar{color:#555}#note[data-v=flash] #phApp{color:#555}
+#phApp .big{font:300 54px/1 system-ui,Arial;letter-spacing:-1px}#phApp .sun{width:70px;height:70px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 10px rgba(255,210,63,.35),0 0 40px #ffd23f}
+#phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
+#phHome button.off i{filter:saturate(.85)}#phHome button.wig i{animation:wig .45s}@keyframes wig{20%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+#phHint{display:none;text-align:center;font:600 11px var(--ui);color:#8a8b92;padding:3px 0 0}#note:not(.hand) #phHint{display:block}
+#phBar{display:flex;justify-content:center;padding:6px 0 8px}#phBar i{width:84px;height:5px;border-radius:3px;background:#c8c8cf}#note.hand #phBar{cursor:pointer}#note.hand #phBar:hover i{background:#e0a500}
+#note.dark .scr{background:#20232b;color:#fff}#note.dark .sb{color:#fff}#note.dark .ic i{background:#fff}#note.dark .ic u{border-color:#fff;background:linear-gradient(90deg,#fff 70%,transparent 70%);background-clip:content-box}#note.dark .nbar{color:#5ad1ff}#note.dark[data-v=home] .scr{background:#141a2e}#note.dark[data-v=radio] .scr{background:#1b1036}
 #note h5{margin:2px 0 0;font:800 22px/1.2 system-ui,'Segoe UI',Arial,sans-serif;color:#111}
 #note .sub{margin:2px 0 8px;font-size:12.5px;color:#8a8b92}
 #note .obj{margin:0;font-weight:500}
@@ -122,7 +146,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #arcade{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,4,12,.82);z-index:30;font:600 15px system-ui,Arial,sans-serif;color:#cfd6e4}
 #arcade.hide{display:none}
 #arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
-#speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}
+#speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}#natInfo{opacity:.65;font-size:12px;display:block}#speedo .bat{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px Oswald,Arial,sans-serif;color:#dfe7ee;letter-spacing:.04em;margin-top:-4px}#speedo .bat i{position:relative;display:block;width:46px;height:14px;border:2px solid #dfe7ee;border-radius:3px}#speedo .bat i:after{content:'';position:absolute;right:-6px;top:3px;width:3px;height:4px;background:#dfe7ee;border-radius:0 2px 2px 0}#speedo .bat i b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}
 #zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
 #feed div{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:3px;animation:fin .3s}
@@ -157,7 +181,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
   <div id="use"></div>
   <div id="hold"><i id="holdbar"></i></div>
   <div id="obj" class="out"></div>
-  <div id="note"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span>‹ <span id="phoneApp">Notizen</span></span><span>⋯</span></div><div id="noteIn"><div class="inner"></div></div><canvas id="navi" width="480" height="720"></canvas><div class="dots"><i class="on"></i><i></i></div></div></div>
+  <div id="flyer"></div>
+  <div id="note" data-v="notes"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span id="phBack">‹ <span id="phoneApp">Notizen</span></span><span id="phX">✕</span></div><div id="noteIn"><div class="inner"></div></div><canvas id="navi" width="480" height="720"></canvas><div id="phHome"></div><div id="phRadio"><div class="disc"><i></i></div><b>RIFT FM 88.5</b><span id="phTrack"></span><div class="btns"><button data-r="toggle" id="phPlay">▶</button><button data-r="next">⏭</button></div></div><div id="phApp"></div><div id="phHint"></div><div id="phBar"><i></i></div></div></div>
   <canvas id="map" width="420" height="420"></canvas>
   <div id="radio" class="out">RIFT FM 88.5</div>
   <div id="chat"><div id="chatlog"></div><input id="chatin" class="hide" maxlength="160" placeholder="Nachricht … (Enter senden, Esc abbrechen)"></div>
@@ -233,8 +258,13 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .row label{font-weight:600}
 .row input[type=range]{width:220px;accent-color:var(--pk)}
 .row select,.row input[type=text]{font-size:16px;padding:8px 10px;background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:4px;min-height:40px}
-.binds{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px 30px;gap:6px 8px;align-items:center;margin:10px 0 16px}
-.binds .k{background:#16121f;border:2px solid #3a3150;color:#fff;border-radius:4px;padding:6px 8px;font:700 15px var(--ui);min-height:36px;text-align:center}
+.bindcols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin:6px 0 4px}
+.binds{display:grid;grid-template-columns:minmax(0,1fr) 108px 108px 18px;gap:4px 6px;align-items:center;font-size:14.5px}
+.binds .k{background:#16121f;border:2px solid #3a3150;color:#fff;border-radius:4px;padding:2px 6px;font:700 13.5px var(--ui);min-height:28px;text-align:center}
+#pKeys{width:min(1180px,100%)}#pKeys .bar{margin-top:8px}#pKeys .bar .btn{font-size:16px;min-height:36px;padding:6px 12px}#pKeys p.note{margin:0 0 6px}
+#news{position:fixed;right:18px;top:18px;width:min(300px,calc(50vw - 400px));min-width:240px;max-height:calc(100vh - 36px);overflow:auto;box-sizing:border-box;z-index:30;background:#16121f;border:2px solid var(--gold);border-radius:8px;padding:12px 14px;text-align:left;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#news h3{margin:0 0 6px;font:700 18px var(--ui);color:var(--gold)}#news ul{margin:0 0 10px;padding-left:18px;color:#ddd;font-size:13.5px;line-height:1.38}#news li{margin:2px 0}#news .btn{font-size:16px;min-height:34px;padding:5px 14px}
+.newer{max-width:560px;margin:10px auto 0;padding:8px 12px;border-radius:6px;background:#2a1830;border:2px solid var(--pk);color:#fff;font-size:14.5px;text-align:center}.newer a{color:var(--gold)}
 .binds .k.wait{border-color:var(--gold);color:var(--gold);animation:blink .8s infinite}
 .binds .x{background:none;border:0;color:#999;font-size:18px}
 @keyframes blink{50%{opacity:.4}}
@@ -258,7 +288,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
       <button id="bHelp"><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></button>
       <button class="kioskonly hide" id="bExit"><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
     </div>
-    <p class="foot"><span class="l-en">An independent fan game with portal mechanics. All characters, places and brands are made up.</span><span class="l-de">Ein eigenständiges Fan-Spiel mit Portal-Mechanik. Alle Figuren, Orte und Marken sind erfunden.</span></p>
+    <div id="news" class="hide"></div>
+    <p class="foot"><span id="verTag"></span> · <span class="l-en">An independent fan game with portal mechanics. All characters, places and brands are made up.</span><span class="l-de">Ein eigenständiges Fan-Spiel mit Portal-Mechanik. Alle Figuren, Orte und Marken sind erfunden.</span></p>
   </div>
 
   <div class="panel hide" id="pPause">
@@ -297,6 +328,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sVol"><span class="l-en">Effects volume</span><span class="l-de">Lautstärke Effekte</span></label><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sMus"><span class="l-en">Radio volume</span><span class="l-de">Lautstärke Radio</span></label><input type="range" id="sMus" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sVoice"><span class="l-en">Voices</span><span class="l-de">Stimmen</span></label><input type="checkbox" id="sVoice"></div>
+    <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
+    <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
     <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
     <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
   </div>
@@ -319,6 +352,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
       <div id="mpHostBox" class="hide"></div>
       <div id="mpJoinBox" class="hide"><div class="row"><label for="mJoinIp"><span class="l-en">Server address</span><span class="l-de">Adresse des Servers</span></label><input type="text" id="mJoinIp" placeholder="192.168.1.20"></div><div class="bar"><button class="btn main" id="mJoin"><span class="l-en">Join</span><span class="l-de">Mitspielen</span></button></div></div>
     </div>
+    <div id="mpFind"><button class="btn" id="mFind"><span class="l-en">Search the home network</span><span class="l-de">Im Heimnetz suchen</span></button><div id="mpFound"></div></div>
     <p id="mpstatus" class="note"></p>
     <div class="bar"><button class="btn" id="mConnect"><span class="l-en">Connect</span><span class="l-de">Verbinden</span></button><button class="btn" id="mDisc"><span class="l-en">Disconnect</span><span class="l-de">Trennen</span></button><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
     <p class="note"><span class="l-en">Everyone sees each other and can use the others' portals, crates are shared, and there is chat (<kbd>T</kbd>) and a player list (<kbd>Tab</kbd>).</span><span class="l-de">Alle sehen sich gegenseitig, können die Portale der anderen benutzen, Kisten werden geteilt, und es gibt Chat (<kbd>T</kbd>) und eine Spielerliste (<kbd>Tab</kbd>).</span></p>

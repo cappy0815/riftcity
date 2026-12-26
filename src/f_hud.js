@@ -144,7 +144,7 @@ function makeAvatar(outfit, name, glowCol = '#26e6ff') {
   scene.add(g); return g;
 }
 function setAvatarLayer(g, layer) { g.userData.layer = layer; g.traverse(x => x.layers.set(layer)); }
-function disposeAvatar(g) { g.userData.disposed = true; scene.remove(g); g.traverse(o => { if (o.isSprite) o.material.map?.dispose(); }); g.userData.mixer?.stopAllAction(); }
+function disposeAvatar(g) { g.userData.disposed = true; scene.remove(g); g.traverse(o => { if (o.isSprite) o.material.map?.dispose(); }); g.userData.mixer?.stopAllAction(); PEOPLE.releaseCharacter(g); }
 // Grundbewegung wählen und weich überblenden
 function playState(U, st, ts = 1) {
   const A = U.actions; if (!A[st]) st = 'idle';
@@ -157,12 +157,15 @@ function playState(U, st, ts = 1) {
 }
 const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion();
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
-  const U = av.userData;
-  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z); av.rotation.y = yaw;
+  const U = av.userData, R = opt.ride;
+  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z);
+  av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? -(R.lean || 0) : 0);
+  if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
   if (!U.ready) return;
   let st = 'idle', ts = 1;
   if (opt.anim) st = opt.anim;
+  else if (R) st = 'idle';
   else if (crouch) { st = 'crouch'; ts = speed > 0.4 ? 1.8 : 1; }
   else if (opt.air) { st = 'run'; ts = 0.35; }
   else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
@@ -170,16 +173,29 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (speed > 0.35) { st = 'walk'; ts = Math.max(0.6, speed / 1.6); }
   playState(U, st, ts);
   U.mixer.update(dt);
-  const piv = U.pivot, B = U.bones;
-  if (opt.relaxed || opt.anim || !B.Bip01_R_UpperArm) { piv.visible = false; return; }
-  const L = opt.fpL || U.launcher;
-  piv.visible = !opt.fpL;
-  if (opt.fpL && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
-  if (opt.fpL && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
+  const piv = U.pivot, B = U.bones, fp = opt.fp || !!opt.fpL;
+  if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
+  if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
     const cp = m => { const c = m.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [U.clip]; return c; };
     U.root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(cp) : cp(o.material); });
   }
+  if (opt.relaxed || opt.anim || opt.holster || R || !B.Bip01_R_UpperArm) {
+    piv.visible = false;
+    av.updateMatrixWorld(true);
+    // weggesteckt (oder beim Winken/Fahren): Launcher hängt schräg auf dem Rücken
+    if (!opt.relaxed && !fp && B.Bip01_Spine2 && B.Bip01_Neck) {
+      B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh); const bz = _sh.z;
+      B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh);
+      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125);
+      piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); piv.scale.setScalar(0.85); piv.visible = true;
+    }
+    if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
+    if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
+    return;
+  }
+  const L = opt.fpL || U.launcher;
+  piv.visible = !opt.fpL;
   av.updateMatrixWorld(true);
   // Oberkörper leicht mit dem Blick neigen
   const aimP = clamp(pitch, -1.1, 1.1), sf = opt.fpL ? (pitch < 0 ? 0.2 : 0.55) : 1;
@@ -189,7 +205,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     // Schulterstütze an der rechten Schulter, Gerät zielt mit dem Blick
     B.Bip01_R_UpperArm.getWorldPosition(_sh); av.worldToLocal(_sh);
     piv.position.set(_sh.x - 0.045, _sh.y - 0.075, _sh.z - 0.05);
-    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05, 0);
+    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05, 0, 'XYZ'); piv.scale.setScalar(1);
     piv.updateMatrixWorld(true);
   } else L.updateMatrixWorld(true);
   if (opt.fpL) _gp.set(0.02, -0.03, 0.055); else _gp.set(0.018, -0.07, 0.04);
@@ -205,13 +221,49 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   if (fr) { _gp.set(-0.045, 0.0, -0.01).add(L.userData.gripR); L.localToWorld(_gp); aimBone(B.Bip01_R_Hand, fr, _gp); }
   if (fl) { _gp.set(0.045, 0.01, -0.01).add(L.userData.gripL); L.localToWorld(_gp); aimBone(B.Bip01_L_Hand, fl, _gp); }
   if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
-  // Finger um den Griff krümmen
-  // (absolut setzen: die Finger haben keine Animationsspur, sonst würde es sich jedes Bild aufaddieren)
+  curlFingers(B, 1);
+}
+// Finger um einen Griff krümmen
+// (absolut setzen: die Finger haben keine Animationsspur, sonst würde es sich jedes Bild aufaddieren)
+function curlFingers(B, f) {
   for (const S of ['R', 'L']) for (const k of [1, 2, 3, 4]) for (const [j, c] of [['', 0.85], ['1', 1.0], ['2', 0.6]]) {
     const fb = B[`Bip01_${S}_Finger${k}${j}`]; if (!fb) continue;
     if (fb.userData.z0 === undefined) fb.userData.z0 = fb.rotation.z;
-    fb.rotation.z = fb.userData.z0 + c;
+    fb.rotation.z = fb.userData.z0 + c * f;
   }
+}
+// Auf dem Scooter: Füße hintereinander aufs Trittbrett, Oberkörper leicht vor, Hände an die Lenkergriffe
+const _rk = new Vector3(), _rt = new Vector3(), _rf = new Vector3();
+function rideIK(av, U, B, R) {
+  const sb = R.body; sb.updateMatrixWorld(true);
+  _rf.set(0, 0, -1).applyQuaternion(av.quaternion);   // vorn
+  // Beine: links vorn (am Lenker), rechts hinten und etwas nach außen gedreht
+  for (const [S, z, x, turn] of [['L', -0.15, 0.025, 0.12], ['R', 0.2, -0.02, -0.55]]) {
+    const T = B[`Bip01_${S}_Thigh`], C = B[`Bip01_${S}_Calf`], F = B[`Bip01_${S}_Foot`], O = B[`Bip01_${S}_Toe0`]; if (!T || !C || !F) continue;
+    F.getWorldPosition(_rt); const fy = sb.worldToLocal(_rt).y;
+    let toe = null;
+    if (O) { O.getWorldPosition(_rk); F.getWorldPosition(_rt); toe = av.worldToLocal(_rk.clone()).sub(av.worldToLocal(_rt.clone())); }
+    const tgt = sb.localToWorld(_rt.set(x, Math.max(fy, 0.2), z));
+    _pole.copy(_rf).multiplyScalar(1).addScaledVector(_ax.set(S === 'L' ? 0.25 : -0.25, 0, 0).applyQuaternion(av.quaternion), 1).normalize();
+    ikArm(T, C, F, tgt, _pole);
+    if (O && toe) {
+      const c = Math.cos(turn), sn = Math.sin(turn); _rk.set(toe.x * c + toe.z * sn, toe.y, -toe.x * sn + toe.z * c).applyQuaternion(av.quaternion);
+      aimBone(F, O, _rk.add(tgt));
+    }
+  }
+  // Oberkörper etwas nach vorn zum Lenker
+  _ax.set(1, 0, 0).applyQuaternion(av.quaternion);
+  for (const [n, f] of [['Bip01_Spine', -0.1], ['Bip01_Spine1', -0.1], ['Bip01_Spine2', -0.06], ['Bip01_Head', 0.18]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_ax, f));
+  // Arme: Handgelenk knapp hinter den Griff, Ellbogen nach außen-hinten
+  for (const [S, sx] of [['R', 1], ['L', -1]]) {
+    const UA = B[`Bip01_${S}_UpperArm`], FA = B[`Bip01_${S}_Forearm`], HA = B[`Bip01_${S}_Hand`], FI = B[`Bip01_${S}_Finger2`]; if (!UA || !FA || !HA) continue;
+    const grip = sb.localToWorld(_rk.set(sx * 0.2, 1.0, -0.33));
+    const wrist = sb.localToWorld(_rt.set(sx * 0.17, 1.03, -0.28));
+    _pole.set(sx * 0.9, -0.5, 0.5).applyQuaternion(av.quaternion).normalize();
+    ikArm(UA, FA, HA, wrist, _pole);
+    if (FI) aimBone(HA, FI, sb.localToWorld(_rt.set(sx * 0.215, 0.985, -0.37)));
+  }
+  curlFingers(B, 1.1);
 }
 
 // ---------- Ich-Ansicht: Launcher mit beiden Händen ----------
@@ -292,7 +344,8 @@ function toast(text) {
   while ($('feed').children.length > 5) $('feed').firstChild.remove();
 }
 let objHTML = '';
-function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; } }
+let objShowT = 0;
+function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
 const SIDE_WHERE = { foto: ['northeast corner of the plaza', 'Nordost-Ecke vom Platz'], tapes: ['southwest corner of the plaza', 'Südwest-Ecke vom Platz'], run: ['east side of the plaza', 'Ostseite vom Platz'], drone: ['northwest corner of the plaza', 'Nordwest-Ecke vom Platz'] };
@@ -314,17 +367,23 @@ function noteContent() {
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
   const extras = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
-  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${li.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length} · ${K('notes')} ${L('navigation', 'Navi')}</p>`;
+  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${li.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length}</p>`;
 }
 function updateNote(dt) {
-  const el = $('note'), app = phoneMode(), show = app !== 'off' && !photo.on && mode === 'play';
-  el.classList.toggle('hide', !show); el.classList.toggle('navi', app === 'navi');
+  if (PHONE.hand && (mode !== 'play' || photo.on)) { PHONE.hand = false; PHONE.view = null; $('note').classList.remove('hand'); }
+  const el = $('note'), app = PHONE.hand ? PHONE.view : phoneMode(), show = (PHONE.hand || app !== 'off') && !photo.on && mode === 'play';
+  // Aufgabe als Untertitel: nach jeder Änderung ein paar Sekunden, und dauerhaft, solange das Handy nicht die Notizen zeigt
+  objShowT -= dt;
+  $('obj').classList.toggle('on', !!objHTML && mode === 'play' && !photo.on && (objShowT > 0 || (!!mission && app !== 'notes')));
+  el.classList.toggle('hide', !show);
   if (!show) return;
-  if (app === 'navi') drawNavi(dt); else phoneScroll(dt);
+  if (el.dataset.v !== app) { el.dataset.v = app; el.classList.toggle('dark', app !== 'notes'); noteT = 0; }
+  if (app === 'navi') drawNavi(dt);
   if ((noteT -= dt) > 0) return; noteT = 0.5; $('noteClock').textContent = $('clock').textContent;
-  $('phoneApp').textContent = app === 'navi' ? L('Navigation', 'Navi') : L('Notes', 'Notizen');
-  const dots = el.querySelectorAll('.dots i'); dots[0].classList.toggle('on', app === 'notes'); dots[1].classList.toggle('on', app === 'navi');
-  const h = noteContent(); if (h !== noteHTML) { noteHTML = h; el.querySelector('#noteIn .inner').innerHTML = h; PHONE.scroll = 0; PHONE.pause = 3; }
+  $('phoneApp').textContent = app === 'home' ? 'Sungate OS' : tx((PH_APPS.find(a => a[0] === app) || PH_APPS[0])[1]);
+  $('phHint').innerHTML = L(`${K('notes')} take phone`, `${K('notes')} Handy nehmen`);
+  if (app === 'radio') { const t = RADIO_TRACKS[radio.idx % RADIO_TRACKS.length]; $('phTrack').innerHTML = radio.on ? `${esc(t[1])}<br><small>${esc(t[2])}</small>` : L('Radio off', 'Radio aus'); $('phPlay').textContent = radio.on ? '⏸' : '▶'; $('phRadio').classList.toggle('on', radio.on); }
+  const h = noteContent(); if (h !== noteHTML) { noteHTML = h; el.querySelector('#noteIn .inner').innerHTML = h; }
 }
 let helpT = 0;
 function showHelp(html, dur = 6) { $('help').innerHTML = html; $('help').classList.add('on'); helpT = dur; }
@@ -455,9 +514,9 @@ function drawBigMap() {
 
 // ---------- Sound: echte Aufnahmen (CC0) mit Raumhall und 3D-Ton ----------
 // Quellen: Freesound (CC0), Kenney-Pakete (CC0), Musik von OpenGameArt (CC0). Details in assets/LIZENZEN.txt
-const audio = { ctx: null, buf: {}, amb: {}, engines: [], gullT: 4, listenerOK: false };
+const audio = { ctx: null, buf: {}, amb: {}, engines: [], gullT: 4, listenerOK: false, crowdT: 0, crowd: 1 };
 const SFX_VAR = { step_stone: [0, 6], step_grass: [0, 5], step_metal: [0, 5], step_wood: [0, 5], gull: [1, 5], cloth: [1, 4] };
-const SFX_ONE = ['land', 'land2', 'woosh', 'portal_shot', 'portal_open', 'portal_long', 'teleport', 'teleport2', 'door_slide', 'door_slide2', 'button', 'switch', 'box_drop', 'box_drop2', 'box_fall', 'splash', 'car_pass', 'engine', 'horn', 'horn2', 'cheer', 'cheer2', 'murmur', 'camera', 'alarm', 'hum', 'zap', 'notify', 'cassette', 'coins', 'coins2', 'pick', 'ff0', 'ff1', 'metal', 'ui_click', 'ui_select', 'ui_confirm', 'ui_error', 'j_win_steel', 'j_win_sax', 'j_fail', 'j_start', 'j_item', 'j_side', 'amb_city', 'amb_plaza', 'amb_harbor', 'amb_roof', 'amb_birds'];
+const SFX_ONE = ['land', 'land2', 'woosh', 'portal_shot', 'portal_open', 'portal_long', 'teleport', 'teleport2', 'door_slide', 'door_slide2', 'button', 'switch', 'box_drop', 'box_drop2', 'box_fall', 'splash', 'car_pass', 'engine', 'horn', 'horn2', 'cheer', 'murmur', 'camera', 'alarm', 'hum', 'zap', 'notify', 'cassette', 'coins', 'coins2', 'pick', 'ff0', 'ff1', 'metal', 'ui_click', 'ui_select', 'ui_confirm', 'ui_error', 'j_win_steel', 'j_win_sax', 'j_fail', 'j_start', 'j_item', 'j_side', 'amb_city', 'amb_plaza', 'amb_harbor', 'amb_roof', 'amb_birds'];
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume?.(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -563,12 +622,12 @@ const sfx = {
   power() { playSnd('ff1', { vol: 0.6, rate: 0.6, rev: 0.3 }) || synth.power(); },
   step(surf = 'stone', vol = 0.4, pos) { playSnd('step_' + surf, { vol, pos, rev: 0.1, vary: 0.08 }) || (pos ? null : synth.step()); },
   stinger() { playSnd('j_start', { vol: 0.75, rev: 0.12 }) || synth.stinger(); },
-  passed() { if (!playSnd('j_win_steel', { vol: 0.85, rev: 0.15 })) return synth.passed(); playSnd('j_win_sax', { vol: 0.55, at: 0.04, rev: 0.15 }); playSnd('cheer2', { vol: 0.3, at: 0.3, rev: 0.1 }); },
+  passed() { if (!playSnd('j_win_steel', { vol: 0.85, rev: 0.15 })) return synth.passed(); playSnd('j_win_sax', { vol: 0.55, at: 0.04, rev: 0.15 }); },
   failed() { playSnd('j_fail', { vol: 0.8, rev: 0.12 }) || synth.failed(); },
   item() { playSnd('j_item', { vol: 0.7, rev: 0.12 }) || synth.cash(); },
   side() { playSnd('j_side', { vol: 0.7, rev: 0.12 }) || synth.cash(); },
   camera(pos) { playSnd('camera', { vol: 0.8, pos, rev: 0.05 }) || noiseHit(0.08, 0.2, 'highpass', 3000); },
-  cheer(pos, v = 1) { playSnd(Math.random() < 0.5 ? 'cheer' : 'cheer2', { vol: v, pos, ref: 6, hrtf: false, rev: 0.25 }); },
+  cheer(pos, v = 1) { playSnd('cheer', { vol: v, pos, ref: 6, hrtf: false, rev: 0.25 }); },   // nur Erwachsene: die zweite Jubel-Aufnahme klang nach Kindern, die es in der Stadt nicht gibt
   ui(kind = 'click') { playSnd('ui_' + kind, { vol: 0.45, rev: 0, vary: 0 }) || tone(kind === 'error' ? 220 : 880, 0.05, 'sine', 0.06); },
   cassette() { playSnd('cassette', { vol: 0.8 }); },
   metal(pos, v = 1) { playSnd('metal', { vol: v, pos }); }
@@ -605,7 +664,9 @@ function updateAudio(dt) {
   const p = _al, harborF = clamp((p.z - 118) / 30, 0, 1), roofF = clamp((p.y - 8) / 14, 0, 1);
   const plazaF = clamp(1 - (Math.hypot(p.x, p.z) - 14) / 26, 0, 1), parkF = clamp(1 - (Math.hypot(p.x + 56, p.z - 56) - 16) / 22, 0, 1);
   ambGain('amb_city', 0.55 * (1 - harborF * 0.75) * (1 - roofF * 0.45), dt);
-  ambGain('amb_plaza', 0.5 * plazaF * (1 - roofF * 0.6), dt);
+  // Stimmengewirr auf dem Platz nur so laut, wie dort auch Leute zu sehen sind
+  if ((audio.crowdT -= dt) <= 0) { audio.crowdT = 0.5; let n = 0; for (const q of npcs) if (q.ready && Math.hypot(q.x - p.x, q.z - p.z) < 26) n++; audio.crowd = clamp((n - 2) / 8, 0, 1); }
+  ambGain('amb_plaza', 0.5 * plazaF * (1 - roofF * 0.6) * (0.25 + 0.75 * (audio.crowd ?? 1)), dt);
   ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6) * (1 - roofF * 0.5), dt);
   ambGain('amb_harbor', 0.75 * harborF, dt);
   ambGain('amb_roof', 0.8 * roofF, dt);
@@ -660,6 +721,8 @@ function say(text, who = {}, vol = 1, interrupt = true) {
   if (!interrupt && speaking()) return false;
   if (interrupt) stopSpeech();
   const parts = Array.isArray(text) ? text : [text], lang = settings.lang === 'de' ? 'de' : 'en', v = voiceOf(who), my = ++vbank.seq;
+  // Passanten: natürliche Online-Stimmen des Browsers, falls vorhanden (SUNNY und Radio bleiben bei den eigenen Aufnahmen)
+  if (!who.voice) { const nv = natVoices(lang, who.gender); if (nv.length) { natSay(parts.join(' '), who, vol, nv); return true; } }
   const rate = who.voice === 'ai' ? 1.05 : who.voice ? 1 : 0.96 + ((Math.abs(who.seed | 0) * 0.37) % 1) * 0.08;   // jede Person klingt etwas anders, SUNNY etwas heller
   Promise.all(parts.map(t => clipBuffer(lang, v, t))).then(bufs => {
     if (my !== vbank.seq) return;
@@ -676,9 +739,29 @@ function say(text, who = {}, vol = 1, interrupt = true) {
 }
 // Notlösung: Stimme des Browsers
 const voice = { ok: typeof speechSynthesis !== 'undefined', list: [] };
-function loadVoices() { if (voice.ok) voice.list = speechSynthesis.getVoices(); }
+function loadVoices() { if (voice.ok) voice.list = speechSynthesis.getVoices(); if (typeof natInfo === 'function') natInfo(); }
 if (voice.ok) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-const FEMALE_VOICE = /katja|hedda|anna|petra|marlene|vicki|helena|sabine|female|frau|seraphina|amala|elke|louisa|tanja|klarissa|zira|aria|jenny|samantha|susan|hazel|libby|sonia/i, MALE_VOICE = /conrad|stefan|hans|markus|yannick|martin|daniel|male|mann|killian|florian|jonas|bernd|ralf|christoph|david|mark|guy|george|ryan|alex/i;
+const FEMALE_VOICE = /katja|hedda|anna|petra|marlene|vicki|helena|sabine|female|frau|seraphina|amala|elke|louisa|tanja|klarissa|zira|aria|jenny|samantha|susan|hazel|libby|sonia|emma|ava\b|michelle|natasha|clara|jane|nancy|sara\b|ingrid|leni|kerstin|maja|ruth|aria|sonja|ivy|amber|ashley|cora|elizabeth|monica|jessa|ella/i, MALE_VOICE = /conrad|stefan|hans|markus|yannick|martin|daniel|\bmale|mann|killian|florian|jonas|bernd|ralf|christoph|david|mark|guy|george|ryan|alex|eric|roger|steffan|brian|andrew|thomas|william|davis|tony|jason|connor|mitchell|kasper|klaus|\bjan\b|tim\b|liam|noah|ken\b|oliver|elliot|alfie|ethan|ollie/i;
+// Kinderstimmen gibt es bei manchen Diensten (z. B. Gisela, Ana, Maisie) – in der Stadt laufen keine Kinder herum, also nie verwenden
+const CHILD_VOICE = /gisela|\bana\b|maisie|child|kind/i, NATURAL_VOICE = /natural|neural|online/i;
+function natVoices(lang, gender) {
+  if (!voice.ok || settings.natVoices === false || !voice.list.length) return [];
+  const pre = lang === 'de' ? /^de/i : /^en/i;
+  const L = voice.list.filter(v => pre.test(v.lang) && NATURAL_VOICE.test(v.name) && !/undefined/i.test(v.name) && !CHILD_VOICE.test(v.name));
+  return L.filter(v => gender === 'm' ? MALE_VOICE.test(v.name) && !FEMALE_VOICE.test(v.name) : FEMALE_VOICE.test(v.name) && !MALE_VOICE.test(v.name)).sort((a, b) => a.name < b.name ? -1 : 1);
+}
+function natSay(text, who, vol, pool) {
+  const u = new SpeechSynthesisUtterance(text), k = Math.abs(who.seed | 0);
+  u.voice = pool[k % pool.length]; u.lang = u.voice.lang;
+  u.rate = 1; u.pitch = 1 + (((k * 0.37) % 1) - 0.5) * 0.12;   // jede Person etwas anders (manche Online-Stimmen ignorieren die Tonhöhe)
+  u.volume = clamp(vol * settings.volume * 1.15, 0, 1);
+  speechSynthesis.speak(u);
+}
+function natInfo() {
+  const el = $('natInfo'); if (!el) return;
+  const lg = settings.lang === 'de' ? 'de' : 'en', f = natVoices(lg, 'f').length, m = natVoices(lg, 'm').length;
+  el.textContent = settings.natVoices === false ? '' : f + m ? L(`(found: ${f} female, ${m} male)`, `(gefunden: ${f} weiblich, ${m} männlich)`) : L('(none found – e.g. Microsoft Edge has them)', '(keine gefunden – z. B. Microsoft Edge hat welche)');
+}
 function browserSay(text, who, vol) {
   if (!voice.ok) return;
   const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE();

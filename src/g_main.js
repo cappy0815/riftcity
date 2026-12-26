@@ -56,6 +56,22 @@ $('mJoin').onclick = () => {
   settings.joinIp = ip; saveSettings();
   $('mAddr').value = /:\d+$/.test(ip) ? ip : ip + ':47800'; netConnect();
 };
+// Heimnetz durchsuchen: der eigene Starter (EXE) bzw. LAN-Server ruft per UDP-Rundruf nach anderen Rift-City-Rechnern
+$('mFind').onclick = async () => {
+  const box = $('mpFound');
+  if (location.protocol !== 'http:' || !/^(localhost|127\.|\d+\.\d+\.\d+\.\d+|[\w-]+)(:\d+)?$/.test(location.host)) { box.innerHTML = `<p>${esc(L('The search only works in the Rift City program (Rift City.exe) or when the game was opened through the LAN server.', 'Die Suche klappt nur im Rift-City-Programm (Rift City.exe) oder wenn das Spiel über den LAN-Server geöffnet wurde.'))}</p>`; return; }
+  box.innerHTML = `<p>${esc(L('Searching …', 'Suche läuft …'))}</p>`; sfx.ui('select');
+  let list = null;
+  try { const r = await fetch('/__lan', { cache: 'no-store' }); if (r.ok) list = (await r.json()).servers; } catch (e) { }
+  if (!list) { box.innerHTML = `<p>${esc(L('Search not possible here (old program version?).', 'Suche hier nicht möglich (alte Programmversion?).'))}</p>`; return; }
+  if (!list.length) { box.innerHTML = `<p>${esc(L('No Rift City found in the home network. Is the game running on the other computer, and did Windows allow network access there?', 'Kein Rift City im Heimnetz gefunden. Läuft das Spiel auf dem anderen Rechner, und hat Windows dort den Netzwerkzugriff erlaubt?'))}</p>`; return; }
+  box.innerHTML = list.map((v, i) => `<button data-i="${i}">${esc(v.name || v.host)}${v.self ? ' · ' + esc(L('this computer', 'dieser Rechner')) : ''}<small>${esc(v.host)}:${v.port} · ${v.players} ${esc(v.players === 1 ? L('player', 'Spieler') : L('players', 'Spieler'))}</small></button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const v = list[+b.dataset.i], addr = v.host + ':' + v.port;
+    if (LAUNCHER) { $('mJoinIp').value = v.port === 47800 ? v.host : addr; settings.joinIp = $('mJoinIp').value; saveSettings(); }
+    $('mAddr').value = v.self && LAUNCHER ? location.host : addr; netConnect();
+  });
+};
 function mpHint() {
   if (LAUNCHER) return L('Is “Rift City.exe” running on the server computer, and is the address right? Windows may have to allow network access there.', 'Läuft „Rift City.exe“ auf dem Server-Rechner, und stimmt die Adresse? Dort muss Windows eventuell den Netzwerkzugriff erlauben.');
   return location.protocol === 'https:'
@@ -96,7 +112,7 @@ function removeRemote(r) {
 }
 function applyRemoteState(r, s) {
   if (!s || !s.p) return;
-  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
+  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.holster = !!s.h; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
   r.body.half.y = r.crouch ? 0.55 : 0.9;
   if (!r.seen) { r.body.pos.copy(r.target); r.yaw = r.tyaw; r.seen = true; }
   (s.po || []).forEach((d, i) => {
@@ -133,7 +149,7 @@ function netTick(dt) {
   if (net.sendT <= 0) {
     net.sendT = 0.05;
     const b = player.body;
-    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
+    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, h: player.holster ? 1 : 0, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
   }
   net.crateT -= dt;
   if (net.crateT <= 0) {
@@ -147,7 +163,8 @@ function netTick(dt) {
   for (const r of net.players.values()) {
     r.body.pos.lerp(r.target, Math.min(1, dt * 14));
     let dy = r.tyaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * Math.min(1, dt * 14);
-    animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined });
+    const rr = r.sc != null && r.scooter ? { body: r.scooter.userData.body, lean: 0 } : null;
+    animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, rr ? r.sc : r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined, holster: !!r.holster, ride: rr });
   }
 }
 function chatLine(name, text) {
@@ -194,7 +211,7 @@ function play() {
 }
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }
 function pause() { if (mode !== 'play') return; photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !fallbackLook) { if (chatOpen) closeChat(false); pause(); } });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !fallbackLook && !PHONE.hand) { if (chatOpen) closeChat(false); pause(); } });
 document.addEventListener('pointerlockerror', () => enableFallback());
 
 $('bPlay').onclick = () => { menuBack = 'pPause'; play(); };
@@ -209,8 +226,12 @@ $('mConnect').onclick = netConnect; $('mDisc').onclick = netDisconnect;
 // Tastenbelegung
 let bindWait = null;
 function buildBinds() {
-  const el = $('binds');
-  el.innerHTML = L('<b>Action</b><b>Key 1</b><b>Key 2</b><span></span>', '<b>Aktion</b><b>Taste 1</b><b>Taste 2</b><span></span>') + ACTIONS.map(([a, label]) => `<span>${esc(tx(label))}</span>` + [0, 1].map(i => `<button class="k${bindWait && bindWait[0] === a && bindWait[1] === i ? ' wait' : ''}" data-a="${a}" data-i="${i}">${bindWait && bindWait[0] === a && bindWait[1] === i ? L('Press a key …', 'Taste drücken …') : esc(keyName(settings.binds[a][i]))}</button>`).join('') + `<button class="x" data-clear="${a}" title="${L('Clear', 'Leeren')}" aria-label="${esc(tx(label))} ${L('clear', 'leeren')}">✕</button>`).join('');
+  const el = $('binds'), head = L('<b>Action</b><b>Key 1</b><b>Key 2</b><span></span>', '<b>Aktion</b><b>Taste 1</b><b>Taste 2</b><span></span>');
+  // zwei Spalten nebeneinander, damit alles ohne Scrollen auf den Bildschirm passt
+  const row = ([a, label]) => `<span>${esc(tx(label))}</span>` + [0, 1].map(i => `<button class="k${bindWait && bindWait[0] === a && bindWait[1] === i ? ' wait' : ''}" data-a="${a}" data-i="${i}">${bindWait && bindWait[0] === a && bindWait[1] === i ? L('Press a key …', 'Taste drücken …') : esc(keyName(settings.binds[a][i]))}</button>`).join('') + `<button class="x" data-clear="${a}" title="${L('Clear', 'Leeren')}" aria-label="${esc(tx(label))} ${L('clear', 'leeren')}">✕</button>`;
+  const half = Math.ceil(ACTIONS.length / 2);
+  el.className = 'bindcols';
+  el.innerHTML = [ACTIONS.slice(0, half), ACTIONS.slice(half)].map(part => `<div class="binds">${head}${part.map(row).join('')}</div>`).join('');
   el.querySelectorAll('.k').forEach(b => b.onclick = e => { e.stopPropagation(); if (performance.now() - lastAssign < 400) return; bindWait = [b.dataset.a, +b.dataset.i]; buildBinds(); });
   el.querySelectorAll('.x').forEach(b => b.onclick = () => { settings.binds[b.dataset.clear] = ['', '']; saveSettings(); buildBinds(); });
 }
@@ -223,12 +244,12 @@ function assignBind(code) {
 }
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { settings.binds = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset])); saveSettings(); buildBinds(); $('bindmsg').textContent = L('Preset applied.', 'Vorlage übernommen.'); });
 function buildHelp() {
-  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Sprint', 'Sprinten')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view', 'Ich-Ansicht / Schulteransicht')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone: notes (task and to-dos) → navigation → off', 'Handy: Notizen (Aufgabe und To-dos) → Navi → aus')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
+  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Sprint', 'Sprinten')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view', 'Ich-Ansicht / Schulteransicht')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
   $('helpkeys').innerHTML = `<b>${esc(bindLabel('forward'))} ${esc(bindLabel('left'))} ${esc(bindLabel('back'))} ${esc(bindLabel('right'))}</b><span>${L('Walk, mouse = look around', 'Laufen, Maus = Umsehen')}</span>` + rows.map(([a, t]) => `<b>${esc(bindLabel(a))}</b><span>${t}</span>`).join('');
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
-function loadSetUI() { $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; }
+function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
   const de = settings.lang === 'de';
@@ -253,7 +274,9 @@ function exitGame() {
   setTimeout(() => { $('byebye').classList.add('hide'); toast(L('If the window stays open: press Alt+F4.', 'Falls das Fenster offen bleibt: Alt+F4 drücken.')); }, 3500);
 }
 if (KIOSK) for (const id of ['bExit', 'bExit2', 'kExit']) { $(id).classList.remove('hide'); $(id).onclick = exitGame; }
+$('sAutoCam').onchange = e => { settings.autoCam = e.target.checked; saveSettings(); if (!settings.autoCam) CAM.auto = null; };
 $('sVoice').onchange = e => { settings.voices = e.target.checked; saveSettings(); if (!settings.voices) stopSpeech(); };
+$('sNat').onchange = e => { settings.natVoices = e.target.checked; saveSettings(); stopSpeech(); natInfo(); };
 $('sSens').oninput = e => { settings.sens = +e.target.value; saveSettings(); };
 $('sInv').onchange = e => { settings.invertY = e.target.checked; saveSettings(); };
 $('sFov').oninput = e => { settings.fov = +e.target.value; saveSettings(); };
@@ -280,6 +303,9 @@ addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
   if (mode === 'play') {
+    // Handy: Taste nimmt es in die Hand / legt es weg (direkt hier, damit die Maus danach wieder eingefangen werden darf)
+    if (!e.repeat && settings.binds.notes.includes(e.code)) { e.preventDefault(); phoneHand(!PHONE.hand); return; }
+    if (PHONE.hand && e.code === 'Escape') { e.preventDefault(); phoneHand(false); return; }
     if (e.code === 'Escape' && fallbackLook) { pause(); return; }
     if (isBound(e.code) || e.code === 'Tab' || e.code === 'Space') e.preventDefault();
     codeDown(e.code);
@@ -290,6 +316,7 @@ addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', e => {
   if (mode === 'wardrobe') { ward.drag = true; return; }
   if (mode !== 'play') return;
+  if (PHONE.hand) { phoneHand(false); return; }   // Klick ins Spiel legt das Handy weg
   if (!document.pointerLockElement && !fallbackLook) { lockPointer(); return; }
   e.preventDefault(); codeDown('Mouse' + e.button);
 });
@@ -331,12 +358,12 @@ function tick(dt) {
     if (pressed.has('portalB')) firePortal(1);
     if (pressed.has('use')) useAction();
     if (pressed.has('closePortals')) closeMyPortals(L('Portals closed.', 'Portale geschlossen.'));
+    if (pressed.has('holster')) toggleHolster();
     if (pressed.has('radio')) radioToggle();
-    if (pressed.has('notes')) cyclePhone();
     if (pressed.has('radioNext')) radioNext();
     for (const k of ['wave', 'cheer']) if (pressed.has(k) && !player.held && player.dead <= 0) { player.emote = { anim: k, t: k === 'wave' ? 2.2 : 2.6 }; npcSeeEmote(k); if (!settings.third) toast(k === 'wave' ? 'Du winkst.' : 'Du jubelst!'); }
     if (pressed.has('chat')) openChat();
-    if (pressed.has('view')) { settings.third = !settings.third; saveSettings(); toast(settings.third ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
+    if (pressed.has('view')) { CAM.auto = null; setThird(!(settings.third && !CAM.toFP), false); }
     if (isDown('restart') && player.dead <= 0) { player.restartHold += dt; if (player.restartHold > 0.8) { player.restartHold = -10; restartAtCheckpoint(); } }
     else if (!isDown('restart')) player.restartHold = 0;
     $('hold').style.opacity = player.restartHold > 0.05 ? 1 : 0; $('holdbar').style.width = clamp(player.restartHold / 0.8, 0, 1) * 100 + '%';
@@ -360,7 +387,7 @@ function tick(dt) {
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride) { stepSound -= dt * hs; if (stepSound <= 0) { stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
@@ -408,31 +435,47 @@ function updateCamera(dt) {
     if (innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   } else {
     player.eye = lerp(player.eye, player.crouch ? 0.35 : 0.7, Math.min(1, dt * 14));
-    const hs = player.ride ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : 0;
+    const hs = player.ride || player.car ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : player.car ? 0.25 : 0;
     if (b.onGround && hs > 0.5) player.bob += dt * hs * 1.35;
     const bob = settings.bob && b.onGround ? Math.sin(player.bob * 2) * 0.035 * Math.min(1, hs / 5) : 0;
     player.landKick = Math.max(0, player.landKick - dt * 1.2);
     camera.position.set(b.pos.x, b.pos.y + player.eye + up + bob - player.landKick * 0.4, b.pos.z);
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
-    viewModel.visible = player.dead <= 0 && !settings.third && !photo.on;
+    const fpView = player.dead <= 0 && !settings.third && !photo.on;
+    player.hol = clamp(player.hol + (launcherAway() ? dt : -dt) * 4.5, 0, 1);
+    viewModel.visible = fpView && player.hol < 0.97 && !player.car;
+    // Scooter und Winken/Jubeln: automatisch Schulteransicht (wie in vielen Ich-Spielen bei Fahrzeugen und Emotes)
+    autoCam(player.ride || player.car ? 'ride' : player.emote && hs < 0.5 ? 'emote' : null);
+    if (player.car && !photo.on) {   // im Auto: Blick zieht langsam in Fahrtrichtung nach (wie in Fahrspielen)
+      const want = player.car.yaw - Math.PI / 2; let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      player.yaw += dy * Math.min(1, dt * (Math.abs(player.car.speed) > 2 ? 2.2 : 0.6)); player.pitch = lerp(player.pitch, -0.2, Math.min(1, dt * 1.5));
+    }
     if (settings.third) {
-      const f = fwdVec(player.yaw, player.pitch, _cd);
-      const want = camera.position.clone().addScaledVector(f, -3.2).add(new Vector3(Math.cos(player.yaw) * 0.55, 0.3, -Math.sin(player.yaw) * 0.55));
+      // Winken/Jubeln: Kamera schwenkt nach vorn, damit man die eigene Figur sieht
+      const emo = !!player.emote && hs < 0.5, orb = emo ? 2.5 : 0;
+      CAM.orb = lerp(CAM.orb || 0, orb, Math.min(1, dt * 3));
+      const D = player.car ? 6.4 : settings.camDist * (emo ? 0.85 : 1) * (player.ride ? 1.15 : 1), sh = player.car ? 0 : clamp((D - 1) / 2.2, 0.25, 1);
+      const f = fwdVec(player.yaw + CAM.orb, emo ? -0.15 : player.pitch, _cd);
+      const want = camera.position.clone().addScaledVector(f, -D).add(new Vector3(Math.cos(player.yaw + CAM.orb) * 0.55 * sh, 0.3 * sh, -Math.sin(player.yaw + CAM.orb) * 0.55 * sh));
       const dir = want.sub(camera.position), len = dir.length(); dir.normalize();
       const h = raycast(camera.position, dir, len, { skip: bb => bb.crate || bb.tag === 'switch' || bb.tag === 'car' });
-      const tgt = h ? Math.max(0.35, h.t - 0.3) : len;
-      camDist = tgt < camDist ? tgt : lerp(camDist, tgt, Math.min(1, dt * 4));
+      const tgt = CAM.toFP ? 0 : h ? Math.max(0.35, h.t - 0.3) : len;
+      camDist = tgt < camDist ? (CAM.toFP ? lerp(camDist, 0, Math.min(1, dt * 7)) : tgt) : lerp(camDist, tgt, Math.min(1, dt * 4));
       camera.position.addScaledVector(dir, camDist);
-      myAvatar.visible = camDist > 0.8;
+      if (CAM.orb > 0.02) camera.lookAt(b.pos.x, b.pos.y + player.eye - 0.15, b.pos.z);
+      myAvatar.visible = camDist > 0.8 && !player.car;
+      if (CAM.toFP && camDist < 0.3) { CAM.toFP = false; settings.third = false; CAM.orb = 0; }
     } else myAvatar.visible = true;
     player.recoil = Math.max(0, player.recoil - dt * 6);
     const held = player.held ? 1 : 0;
-    viewModel.position.set(0.13 + Math.sin(player.bob) * 0.008 * (settings.bob ? 1 : 0), -0.17 - held * 0.06 + Math.abs(Math.cos(player.bob)) * 0.006, -0.38 + player.recoil * 0.06);
-    viewModel.rotation.set(0.025 + player.recoil * 0.1, 0.035, 0); viewModel.scale.setScalar(0.8);
+    const hol = player.hol * player.hol * (3 - 2 * player.hol);
+    viewModel.position.set(0.13 + Math.sin(player.bob) * 0.008 * (settings.bob ? 1 : 0) + hol * 0.06, -0.17 - held * 0.06 + Math.abs(Math.cos(player.bob)) * 0.006 - hol * 0.42, -0.38 + player.recoil * 0.06 + hol * 0.1);
+    viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, anim: player.emote ? player.emote.anim : undefined });
+    const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
-    const fpOn = viewModel.visible && fpBody && fpBody.userData.ready;
+    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
     if (fpBody) fpBody.visible = !!fpOn;
     if (viewHand) for (const c of viewHand.children) if (c.userData.fpArm) c.visible = !fpOn;
     if (fpOn) {
@@ -440,7 +483,9 @@ function updateCamera(dt) {
       // beim Runterschauen den Körper nach hinten schieben: Kamera vor der Brust, Beine und Füße sichtbar statt Blick in den Körper
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
       _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
-      animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
+      if (RD) animateAvatar(fpBody, _rp.copy(b.pos).setY(b.pos.y + up), player.ride.yaw, 0, 0, false, dt, { fp: true, ride: RD });   // Fahren: Hände am Lenker
+      else if (away) animateAvatar(fpBody, _cp, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, fp: true, relaxed: true });   // weggesteckt: Arme frei
+      else animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
     }
   }
   const speed = b.vel.length();
@@ -550,7 +595,7 @@ buildFun();
 buildDistrict();
 buildDetails();
 buildSecrets();
-buildScooters();
+buildScooters(); buildGetaway(); buildBurgers();
 buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
@@ -569,12 +614,12 @@ buildMapImage();
 const boutiqueMarker = makeMarker('#ff4fd8', ''); boutiqueMarker.position.copy(AREA.boutique); boutiqueMarker.visible = true;
 applyQuality(); setMyPalette(0);
 camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-showPanel('pTitle');
+showPanel('pTitle'); showNews();
 requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  THREE, scene, camera, renderer, PEOPLE, carMesh, SECRETS, ZOOM, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

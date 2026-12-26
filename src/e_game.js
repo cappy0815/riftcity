@@ -3,7 +3,7 @@
 // ===================================================================
 const player = {
   body: makeBody(new Vector3(0, 1.05, 12), new Vector3(0.3, 0.9, 0.3), 'player'),
-  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
+  yaw: 0, pitch: 0, crouch: false, eye: 0.7, held: null, ride: null, car: null, holster: false, hol: 0, shotT: -1e9, dead: 0, coyote: 0, jumpBuf: 0, bob: 0, landKick: 0, recoil: 0,
   checkpoint: { pos: new Vector3(0, 0.15, 12), yaw: 0 }, restartHold: 0, inJammer: false, lastFall: 0, stepT: 0
 };
 const state = Object.assign({ money: 0, done: [], cash: [], best: {}, items: [], char: 'f', outfits: {}, outfitChosen: false }, store.get('progress', {}));
@@ -31,8 +31,9 @@ const _w = new Vector3(), _f = new Vector3(), _r = new Vector3();
 function playerStep(dt, input) {
   const b = player.body;
   if (player.dead > 0) { b.vel.set(0, 0, 0); return; }
-  const riding = !!player.ride, hs0 = Math.hypot(b.vel.x, b.vel.z);
+  const riding = !!player.ride, driving = !!player.car, hs0 = Math.hypot(b.vel.x, b.vel.z);
   if (riding) scooterDrive(dt, input);
+  else if (driving) carDrive(dt, input);
   else {
   setCrouch(input.crouch);
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -63,9 +64,11 @@ function playerStep(dt, input) {
   if (b.onGround && !wasG && before < -9) { player.landKick = Math.min(0.25, -before / 80); sfx.land(Math.min(1, -before / 30)); }
   if (tele) onPlayerTeleport(tele);
   if (riding && player.ride) scooterAfterStep(hs0, wasG);
+  if (driving && player.car) carAfterStep(hs0);
   // Fahrende Autos schubsen
   for (const c of traffic) {
     if (!overlap(b.pos, b.half, c.box)) continue;
+    if (player.car) { carBump(c); continue; }
     const f = new Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)), side = new Vector3(-f.z, 0, f.x);
     const rel = b.pos.clone().sub(c.mesh.position); const s = Math.sign(rel.dot(side)) || 1;
     b.vel.copy(f.multiplyScalar(c.speed * 1.1)).addScaledVector(side, s * 6); b.vel.y = 6;
@@ -75,6 +78,7 @@ function playerStep(dt, input) {
   }
 }
 function onPlayerTeleport(t) {
+  countStat('tele');
   const q = t.q;
   const f = fwdVec(player.yaw, player.pitch).applyQuaternion(q);
   const r = new Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).applyQuaternion(q);
@@ -140,6 +144,7 @@ function lookTarget() {
 }
 function useAction() {
   if (player.ride) { dismountScooter(); return; }
+  if (player.car) { toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
   const t = lookTarget(); if (!t) { talkToNPC(); return; }
@@ -147,10 +152,22 @@ function useAction() {
   else if (t.kind === 'switch') { t.obj.onUse(); t.obj.btnMat.emissive.set('#40ff60'); setTimeout(() => t.obj.btnMat.emissive.set('#ffb000'), 600); }
 }
 
+// Launcher wegstecken / ziehen. Auf dem Scooter steckt er automatisch weg (beide Hände am Lenker).
+const launcherAway = () => player.holster || !!player.ride || !!player.car;
+function toggleHolster(want = !player.holster, quiet = false) {
+  if (player.ride || want === player.holster) return;
+  player.holster = want; playSnd('cloth', { vol: 0.4, rev: 0.05 }); playSnd('switch', { vol: 0.12, rate: 1.5, at: 0.12 });
+  if (!quiet) toast(want ? L('Launcher put away.', 'Launcher weggesteckt.') : L('Launcher ready.', 'Launcher gezogen.'));
+  if (net.connected) net.sendT = 0;
+}
 // Portal schießen
 function firePortal(slot) {
   if (player.dead > 0) return;
   if (player.held) { if (slot === 0) dropCrate(true); return; }
+  if (player.car) return;
+  if (player.ride) { if (!player.rideShotHint) { player.rideShotHint = true; toast(L('Get off first – on the scooter both hands stay on the handlebar.', 'Erst absteigen – auf dem Scooter bleiben beide Hände am Lenker.')); } return; }
+  if (player.holster) { player.holster = false; player.hol = Math.min(player.hol, 0.35); }   // Klick: Launcher kommt von selbst wieder
+  player.shotT = performance.now();
   const o = eyePos(); let d = fwdVec(player.yaw, player.pitch);
   if (settings.third) {
     const cd = new Vector3(); camera.getWorldDirection(cd);
@@ -164,7 +181,7 @@ function firePortal(slot) {
   if (viewHand) viewHand.rotation.x = 0.12;
   const tip = viewTip();
   if (res.ok) {
-    showTracer(tip, res.point, p.color); burst(res.point.clone().addScaledVector(res.normal, 0.1), p.color, 22, 5, 0.5); sfx.portal(slot, res.point); netPortals(); npcSeePortal(res.point); sunnyEvent('hello');
+    countStat('portals'); showTracer(tip, res.point, p.color); burst(res.point.clone().addScaledVector(res.normal, 0.1), p.color, 22, 5, 0.5); sfx.portal(slot, res.point); netPortals(); npcSeePortal(res.point); sunnyEvent('hello');
   } else {
     sfx.fizzle();
     if (res.point) { showTracer(tip, res.point, p.color); burst(res.point.clone().addScaledVector(res.normal, 0.05), p.color, 10, 2.5, 0.35, 0.25); }
@@ -549,18 +566,20 @@ const MISSIONS = [
     start: new Vector3(56, 0.15, -34.6), cp: { pos: new Vector3(56, 0.16, -41), yaw: 0 },
     setup() {
       resetCrate(AREA.bankCrateA, false); resetCrate(AREA.bankCrateB, false); netCrate(AREA.bankCrateA, true); netCrate(AREA.bankCrateB, true);
-      AREA.laser.active = true; AREA.loot.taken = false; AREA.loot.mesh.visible = true; mstate.alarm = false;
+      AREA.laser.active = true; AREA.loot.taken = false; AREA.loot.mesh.visible = true; mstate.alarm = false; if (!player.car) carHome();
     },
     update(dt) {
       const loot = AREA.loot;
       if (mstate.alarm) {
+        const h = heistUpdate(dt);
+        if (h && (h.fail || h.done)) return h;
+        if (HEIST.state === 'chase') { if (h && !mstate.offAlarm && player.body.pos.distanceTo(AREA.getaway) > 40) { mstate.offAlarm = true; alarmOn(false); } return h; }
         mtimer -= dt;
         if (mtimer <= 0) return { fail: L('The police were faster.', 'Die Polizei war schneller.') };
-        if (player.body.pos.distanceTo(AREA.getaway) < 2.2) return { done: true };
-        return { text: L('<em>Alarm!</em> Get to the <em>getaway car</em> in front of the bank!', '<em>Alarm!</em> Ab zum <em>Fluchtwagen</em> vor der Bank!'), goal: AREA.getaway, timer: mtimer };
+        return { text: L(`<em>Alarm!</em> Get to the <em>getaway car</em> in front of the bank and get in (${K('use')})!`, `<em>Alarm!</em> Ab zum <em>Fluchtwagen</em> vor der Bank und einsteigen (${K('use')})!`), goal: AREA.getaway, timer: mtimer };
       }
       if (!AREA.laser.active && player.body.pos.distanceTo(loot.pos) < 1.6) {
-        loot.taken = true; loot.mesh.visible = false; mstate.alarm = true; mtimer = 60; sfx.cash(); alarmOn(true); showBanner('ALARM!', L('Get to the getaway car', 'Ab zum Fluchtwagen'), 2, true);
+        loot.taken = true; loot.mesh.visible = false; mstate.alarm = true; mtimer = 60; sfx.cash(); alarmOn(true); heistAlarm(); showBanner('ALARM!', L('Get to the getaway car', 'Ab zum Fluchtwagen'), 2, true);
       }
       if (AREA.vaultDoor.open < 0.9 && !(player.body.pos.z < -64.5)) {
         const n = (AREA.btnA.pressed ? 1 : 0) + (AREA.btnB.pressed ? 1 : 0);
@@ -569,7 +588,8 @@ const MISSIONS = [
       if (AREA.laser.active) return { text: L('The vault is open. Turn off the <em>lasers</em> at the switch box on the gallery.', 'Der Tresor ist offen. Schalte die <em>Laser</em> über den Schaltkasten auf der Empore ab.'), goal: AREA.laserSwitch.pos };
       return { text: L('Lasers off! Grab the <em>loot</em>.', 'Laser aus! Schnapp dir die <em>Beute</em>.'), goal: loot.pos };
     },
-    cleanup() { alarmOn(false); }
+    cleanup() { alarmOn(false); heistReset(mstate.won); },
+    finish() { mstate.won = true; }
   },
   {
     id: 'coop', item: 'head:phones', coop: true, label: L('C', 'K'), color: '#ff4fd8', title: ['Off Air', 'Sendeschluss'], sub: ['Co-op: take over RIFT FM', 'Koop: RIFT FM übernehmen'], reward: 10000,
@@ -619,6 +639,7 @@ function startMission(m) {
 }
 function endMission(success, reason) {
   const m = mission; if (!m) return;
+  if (success) m.finish?.();
   m.cleanup?.(); mission = null; goalMarker.visible = false; $('timer').classList.add('hide');
   if (success) {
     const first = !state.done.includes(m.id);

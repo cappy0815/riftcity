@@ -49,7 +49,8 @@ const SC_GEO = (() => {
 function scooterMesh() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const detail = [];
-  for (const k of ['frame', 'accent', 'grip', 'lamp', 'tail', 'screen']) { const m = new THREE.Mesh(SC_GEO[k], SCMAT[k]); m.castShadow = k === 'frame'; body.add(m); if (k !== 'frame' && k !== 'accent') detail.push(m); }
+  const screenMat = SCMAT.screen.clone();
+  for (const k of ['frame', 'accent', 'grip', 'lamp', 'tail', 'screen']) { const m = new THREE.Mesh(SC_GEO[k], k === 'screen' ? screenMat : SCMAT[k]); m.castShadow = k === 'frame'; body.add(m); if (k !== 'frame' && k !== 'accent') detail.push(m); }
   const wheels = [];
   for (const z of [-0.445, 0.42]) {
     const w = new THREE.Group(); w.position.set(0, 0.105, z);
@@ -57,14 +58,14 @@ function scooterMesh() {
     w.children[0].castShadow = true; body.add(w); wheels.push(w); detail.push(w.children[1]);
   }
   const stand = new THREE.Mesh(SC_GEO.stand, SCMAT.frame); body.add(stand);
-  g.userData = { body, wheels, stand, detail };
+  g.userData = { body, wheels, stand, detail, screenMat };
   scene.add(g); return g;
 }
 // ---------- Verleihstationen ----------
 const scLabel = s => () => L(player.ride ? 'Get off (E)' : 'Ride e-scooter (E)', player.ride ? 'Absteigen (E)' : 'E-Scooter fahren (E)');
 function spawnScooter(pos, yaw, station = null) {
   const mesh = scooterMesh();
-  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null };
+  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null, bat: 0.6 + Math.random() * 0.4 };
   s.spot = { enabled: true, pos: new Vector3(), label: scLabel(s), onUse: () => mountScooter(s), btnMat: { emissive: new Color() }, scooter: s };
   switches.push(s.spot); scooters.push(s); placeScooter(s); return s;
 }
@@ -161,13 +162,13 @@ function mountScooter(s) {
   if (!freeAt(b, want.x, want.y, want.z, list)) { toast(L('No room to get on here.', 'Hier ist kein Platz zum Aufsteigen.')); return; }
   setCrouch(false);
   b.pos.copy(want); b.vel.set(0, 0, 0);
-  s.fallen = 0; s.rider = 'me'; s.away = 0;
+  s.fallen = 0; s.rider = 'me'; s.away = 0; s.lowWarn = s.bat < 0.15; s.emptyWarn = s.bat <= 0;
   player.ride = s; player.yaw = s.yaw; player.pitch = Math.min(player.pitch, 0.1);
   if (freeAt(b, b.pos.x, b.pos.y, b.pos.z, list)) { const h = b.half.x; b.half.x = b.half.z = SC.half; if (!freeAt(b, b.pos.x, b.pos.y, b.pos.z, queryBoxes(b.pos.x - 1, b.pos.z - 1, b.pos.x + 1, b.pos.z + 1))) b.half.x = b.half.z = h; }
   s.spot.enabled = false; scLast = player.body.pos.clone();
   sfx.metal(s.pos, 0.35); scHum(true);
   if (!state.scooterHint) { state.scooterHint = true; saveProgress(); showHelp(L(`E-scooter: ${K('forward')} accelerate, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer, ${K('jump')} hop, ${K('use')} get off. Portals keep your speed – ride straight into one!`, `E-Scooter: ${K('forward')} Gas, ${K('back')} Bremse/Rückwärts, ${K('left')}${K('right')} lenken, ${K('jump')} hüpfen, ${K('use')} absteigen. Portale behalten den Schwung – fahr einfach hinein!`)); }
-  else toast(L('Ride on! E = get off', 'Los geht’s! E = absteigen'));
+  else toast(s.bat < 0.15 ? L(`Battery almost empty (${Math.round(s.bat * 100)} %) – better take another one.`, `Akku fast leer (${Math.round(s.bat * 100)} %) – nimm lieber einen anderen.`) : L(`Ride on! Battery ${Math.round(s.bat * 100)} % · E = get off`, `Los geht’s! Akku ${Math.round(s.bat * 100)} % · E = absteigen`));
   netScooter();
 }
 function dismountScooter(how = '') {
@@ -194,8 +195,10 @@ function scooterDrive(dt, input) {
   _scv.set(b.vel.x, 0, b.vel.z);
   let v = _scv.dot(_sch), lat = _scv.dot(_scr);
   const grounded = b.onGround;
+  // Akku: leer = nur noch mit dem Fuß anschieben, schwach = gedrosselt
+  const cap = s.bat <= 0 ? 2.4 : s.bat < 0.15 ? SC.max * 0.55 : SC.max, acc = s.bat <= 0 ? SC.acc * 0.3 : SC.acc;
   if (grounded) {
-    if (input.fwd > 0) { if (v < 0) v = Math.min(0, v + SC.brake * dt); else if (v < SC.max) v = Math.min(SC.max, v + SC.acc * dt * (1 - v / (SC.max * 1.6))); }
+    if (input.fwd > 0) { if (v < 0) v = Math.min(0, v + SC.brake * dt); else if (v < cap) v = Math.min(cap, v + acc * dt * (1 - v / (SC.max * 1.6))); }
     else if (input.fwd < 0) { if (v > 0.3) v = Math.max(0, v - SC.brake * dt); else v = Math.max(-SC.rev, v - SC.acc * 0.5 * dt); }
     else v -= Math.sign(v) * Math.min(Math.abs(v), SC.drag * dt);
     if (v > SC.max) v -= (v - SC.max) * 0.8 * dt;           // Schwung aus Portalen baut sich langsam ab
@@ -256,7 +259,7 @@ function scHum(on) {
   if (!on && scHumNodes) { const t = c.currentTime; scHumNodes.g.gain.setTargetAtTime(0, t, 0.05); scHumNodes.ng.gain.setTargetAtTime(0, t, 0.05); }
 }
 const _scq = new Vector3();
-let scLodT = 0;
+let scLodT = 0, scChargeT = 0, scSpeedHTML = '';
 function updateScooters(dt) {
   const b = player.body, s = player.ride;
   // Detailstufen: weiter weg nur Rahmen und Reifen, ganz weit weg gar nicht (jeder Scooter sind sonst 11 Zeichenaufrufe)
@@ -278,21 +281,35 @@ function updateScooters(dt) {
       W[0].rotation.y = clamp(s.steer || 0, -1, 1) * 0.35;
       scLast = b.pos.clone();
     }
-    const v = Math.abs(s.speed || 0);
-    if (scHumNodes && audio.ctx) {
+    const v = Math.abs(s.speed || 0); if (v > 0.5) countStat('ride', v * dt);
+    // Akku entlädt sich mit dem Fahren (volle Fahrt: gut zwei Minuten)
+    if (s.bat > 0) {
+      s.bat = Math.max(0, s.bat - dt * (0.0012 + 0.0058 * v / SC.max));
+      if (s.bat < 0.15 && !s.lowWarn) { s.lowWarn = true; toast(L('Battery low – top speed reduced.', 'Akku schwach – Höchstgeschwindigkeit gedrosselt.')); sfx.ui('error'); }
+      if (s.bat <= 0 && !s.emptyWarn) { s.emptyWarn = true; scHum(false); toast(L('Battery empty! You can still kick along – or get off, the rental service picks it up and charges it.', 'Akku leer! Mit dem Fuß anschieben geht noch – oder steig ab, der Verleih holt ihn ab und lädt ihn auf.')); }
+    }
+    if (scHumNodes && audio.ctx && s.bat > 0) {
       const t = audio.ctx.currentTime;
       scHumNodes.o.frequency.setTargetAtTime(70 + v * 26, t, 0.05); scHumNodes.o2.frequency.setTargetAtTime(140 + v * 52, t, 0.05);
       scHumNodes.g.gain.setTargetAtTime(b.onGround ? 0.012 + v * 0.0028 : 0.006, t, 0.08); scHumNodes.ng.gain.setTargetAtTime(b.onGround ? v * 0.006 : 0, t, 0.05);
     }
-    $('speedo').classList.remove('hide'); $('speedo').innerHTML = `${Math.round(v * 3.6)}<small>km/h</small>`;
+    const pc = Math.round(s.bat * 100), col = s.bat <= 0 ? '#ff4757' : s.bat < 0.15 ? '#ff9a3d' : s.bat < 0.4 ? '#ffd23f' : '#3ddc84';
+    const html = `${Math.round(v * 3.6)}<small>km/h</small><div class="bat"><i><b style="width:${Math.max(0, Math.min(100, pc)) * 0.4}px;background:${col}"></b></i>${pc} %</div>`;
+    if (html !== scSpeedHTML) { scSpeedHTML = html; $('speedo').innerHTML = html; }
+    $('speedo').classList.remove('hide');
   } else $('speedo').classList.add('hide');
-  // Verleih räumt auf: weit weg abgestellte Scooter kommen nach einer Weile zur Station zurück
+  // Verleih räumt auf: weit weg abgestellte (oder leer gefahrene) Scooter kommen zur Station zurück und laden dort
+  scChargeT -= dt; const cdt = scChargeT <= 0 ? 0.5 : 0; if (cdt) scChargeT = 0.5;
   for (const q of scooters) {
-    if (q.rider || !q.dock) continue;
-    const far = q.pos.distanceTo(q.dock.pos) > 30 && q.pos.distanceTo(b.pos) > 40;
-    q.away = far ? q.away + dt : 0;
-    if (q.away > 90) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
+    if (!cdt || q.rider || !q.dock) continue;
+    const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
+    if (atDock) { q.bat = Math.min(1, q.bat + cdt * 0.025); q.lowWarn = q.emptyWarn = false; }
+    const empty = q.bat < 0.05 && !atDock && pd > 25;
+    q.away = (q.pos.distanceTo(q.dock.pos) > 30 && pd > 40) || empty ? q.away + cdt : 0;
+    if (q.away > (empty ? 25 : 90)) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
   }
+  // Display am Lenker zeigt den Akkustand
+  if (cdt) for (const q of scooters) { const m = q.mesh.userData.screenMat, c = q.bat <= 0 ? 0xff3040 : q.bat < 0.15 ? 0xff9a3d : q.bat < 0.4 ? 0xffd23f : 0x26e6ff; if (m.userData.c !== c) { m.userData.c = c; m.emissive.setHex(c); } }
   // Mitspieler auf Scootern
   for (const r of net.players.values()) {
     if (r.sc != null && r.body) {

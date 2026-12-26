@@ -53,7 +53,12 @@ Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/
   SUNNY (die Labor-KI) nutzt en_US-kristin-medium bzw. de_DE-kerstin-medium, im Spiel mit Klangeffekt.
   Wenn die Aufnahmen nicht laden, spricht ersatzweise die Sprachausgabe des Browsers.
 
-Sungate Labs, SUNNY, RIFT FM, Palmera Bay und alle Firmen und Marken im Spiel sind frei erfunden.
+Burger Bro's (assets/tex/broface.png und das gezeichnete Logo): Comic-Bild nach einer Fotovorlage aus dem Projekt;
+  Vereinswappen und Markenlogos wurden entfernt. Die Imbisskette ist frei erfunden.
+Die „Palmera Bay Police“ ist frei erfunden; es werden keine echten Abzeichen verwendet. Sirenen werden im Spiel erzeugt.
+Natürliche Online-Stimmen (falls aktiviert) stammen aus dem Browser (z. B. Microsoft Edge) und werden nicht mitgeliefert.
+
+Sungate Labs, SUNNY, RIFT FM, Palmera Bay, Burger Bro's und alle Firmen und Marken im Spiel sind frei erfunden.
 Autos sind echten Fahrzeugtypen nachempfunden, zeigen aber keine echten Marken oder Logos.
 
 3D-Bibliothek (three.module.min.js, three.addons.js)

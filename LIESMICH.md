@@ -7,7 +7,7 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 
-**Am einfachsten (Windows):** [RiftCity-Einfach.zip](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip) laden, entpacken und **`Rift City.exe`** doppelklicken. Das Programm holt das Spiel immer in der neuesten Version von GitHub, startet es im Vollbild und enthält den Mehrspieler-Server: Im Spiel unter „Mehrspieler (LAN)“ klickt einer „Ich bin der Server“ (das Spiel zeigt seine Adresse an), die anderen „Ich spiele mit“ und tippen die Adresse ein. Mit „Spiel beenden“ schließt sich das Programm mit. Voraussetzung: Internet sowie Chrome oder Edge. Das Programm ist nicht digital signiert, deshalb kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“) und nach dem Netzwerkzugriff fragen (für Mehrspieler „Zulassen“).
+**Am einfachsten (Windows):** [RiftCity-Einfach.zip](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip) laden, entpacken und **`Rift City.exe`** doppelklicken. Das Programm holt das Spiel immer in der neuesten Version von GitHub, startet es im Vollbild und enthält den Mehrspieler-Server: Im Spiel unter „Mehrspieler (LAN)“ klickt einer „Ich bin der Server“ (das Spiel zeigt seine Adresse an), die anderen „Ich spiele mit“ und klicken „Im Heimnetz suchen“ (oder tippen die Adresse ein). Mit „Spiel beenden“ schließt sich das Programm mit. Voraussetzung: Internet sowie Edge oder Chrome (bei neuen Installationen nimmt das Programm Edge, wegen der natürlicheren Stimmen; wer schon mit Chrome gespielt hat, bleibt bei Chrome, damit der Spielstand erhalten bleibt). Das Programm ist nicht digital signiert, deshalb kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“) und nach dem Netzwerkzugriff fragen (für Mehrspieler „Zulassen“).
 
 ---
 
@@ -60,6 +60,8 @@ Das Spiel startet auf **Englisch**. Unter **Settings → Language / Sprache** au
 
 ## Mehrspieler im LAN
 
+**Im Heimnetz suchen:** Im Menü „Mehrspieler (LAN)“ sucht der Knopf nach laufenden Spielen im selben Netz (UDP-Port 47615) und zeigt sie mit Rechnername und Spielerzahl an – ein Klick verbindet. Das geht im Rift-City-Programm (EXE) und wenn das Spiel über `server.js` geöffnet wurde, nicht in der reinen Browser-Version.
+
 Am einfachsten geht es mit **`Rift City.exe`** (siehe oben): Alle starten das Programm, einer wählt „Ich bin der Server“, die anderen „Ich spiele mit“. Der Weg mit Node.js:
 
 1. **Node.js** (Version 18 oder neuer) auf **einem** Rechner installieren: <https://nodejs.org> (LTS).
@@ -94,6 +96,7 @@ Hinweise:
 | Sprinten | Shift links |
 | Kiste aufheben/ablegen, Schalter, Leute ansprechen | `E` oder `F` |
 | Eigene Portale schließen | `Q` |
+| Launcher wegstecken / ziehen (Klicken zieht ihn automatisch) | `X` |
 | Zurück zum Kontrollpunkt | `R` gedrückt halten |
 | Ich-Ansicht / Schulteransicht | `V` |
 | Karte & Spielerliste | `Tab` gedrückt halten |
@@ -102,8 +105,8 @@ Hinweise:
 | Winken / Jubeln | `G` / `H` |
 | Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
 | E-Scooter: aufsteigen/absteigen · Gas · Bremse · lenken · hüpfen | `E` · `W` · `S` · `A`/`D` · Leertaste |
-| Handy: Notizen → Navi → aus (Linkshänder-Belegung: `Y`) | `J` |
-| Zoomen (bis 5-fach, z. B. um weit entfernte Portalplatten zu finden) | Mausrad |
+| Handy in die Hand nehmen / weglegen (Apps mit der Maus, Mausrad scrollt; Linkshänder-Belegung: `Y`) | `J` |
+| Zoomen (bis 5-fach); in der Ich-Ansicht ganz rauszoomen wechselt in die Schulteransicht, dort ganz reinzoomen zurück | Mausrad |
 | Chat (Mehrspieler) | `T` oder Enter |
 | Pause / Menü | `Esc` |
 
@@ -152,7 +155,7 @@ An acht orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausl
 
 **Durch Portale fahren:** Der Schwung bleibt erhalten, und die Fahrtrichtung dreht sich mit dem Portal. Fahr in ein Wandportal, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Auf dem **Portal-Übungsplatz** (Parkplatz südöstlich vom Platz) gibt es zwei Fahrgassen mit Portalwänden an beiden Enden: Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren, und du fährst im Kreis durch die Wände.
 
-Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen einen ebenfalls vom Scooter. Abgestellte Scooter bleiben stehen, wo du sie lässt. Steht einer länger weit weg von seiner Station, holt der Verleih ihn nach einer Weile zurück. Im Mehrspieler sehen die anderen, wenn du Scooter fährst.
+Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen einen ebenfalls vom Scooter. Abgestellte Scooter bleiben stehen, wo du sie lässt. Steht einer länger weit weg von seiner Station, holt der Verleih ihn nach einer Weile zurück. Beim Fahren steckt der Launcher auf dem Rücken, beide Hände sind am Lenker. Der **Akku** (Anzeige unter dem Tacho und am Lenker-Display) wird beim Fahren leer: unter 15 % ist das Tempo gedrosselt, bei 0 % geht nur noch Anschieben mit dem Fuß. Leer gefahrene Scooter holt der Verleih bald ab; an den Stationen laden sie wieder auf. Im Mehrspieler sehen die anderen, wenn du Scooter fährst.
 
 ### Sonnenmünzen und versteckte Portalplatten
 
@@ -209,6 +212,18 @@ Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
 
 Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders (Stein, Gras, Metall, Holz), die Stadt rauscht, am Platz hört man Leute und Vögel, am Hafen Wellen und Möwen, oben auf den Dächern den Wind. Autos kommen mit 3D-Ton und Dopplereffekt vorbei, und überall liegt ein leichter Stadthall. Das Radio RIFT FM spielt vier echte Songs (`N` springt weiter), der DJ sagt zwischendurch etwas an, ab und zu läuft Werbung von Sungate Labs.
 
+### Burger Bro's
+
+Die Imbisskette **Burger Bro's** hat vier Filialen: am Park (Neon Street), an der Uferpromenade West, am Hafen und am Strand. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
+
+### Launcher und Leute
+
+Mit `X` steckst du den Portal-Launcher weg (er hängt dann auf dem Rücken); ein Klick zum Schießen holt ihn automatisch wieder. Solange du ihn in der Hand hast, fragen dich Leute in der Nähe ständig, was das für ein Ding ist. Sprechblasen erscheinen knapp über dem Kopf und bleiben immer im Bild. Das Stimmengewirr auf dem Platz ist nur so laut, wie dort auch Leute stehen.
+
+### Stimmen
+
+Passanten sprechen mit eigenen Aufnahmen (Piper). Hat der Browser **natürliche Online-Stimmen** (z. B. Microsoft Edge: „… Online (Natural)“), nutzen die Passanten diese – abschaltbar unter „Einstellungen“, dort steht auch, wie viele gefunden wurden. SUNNY und das Radio bleiben bei den eigenen Aufnahmen.
+
 ### Grafik und Verkehr
 
 - **Verkehr:** Rund 150 Autos in acht Bauarten, angelehnt an echte Fahrzeugtypen, aber ohne Marken: Limousine, Kleinwagen, SUV, Sportwagen, Muscle-Car, Pick-up, Transporter und Taxi, mit Alufelgen, Bremsscheiben, Scheinwerfern, Rückleuchten und Kennzeichen aus Palmera Bay. Sie fahren um die Blocks und über die Kreuzungen, halten Abstand, bremsen vor Kurven, warten an roten Ampeln (die Ampeln schalten wirklich) und hupen, wenn du auf der Fahrbahn stehst. Die Räder drehen sich passend zum Tempo, die Vorderräder lenken ein. Im LAN-Spiel sieht jeder seinen eigenen Verkehr.
@@ -235,7 +250,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 2. **Express-Lieferung** – eine Kiste mit Zeitlimit durch die Portale aufs Hoteldach bringen.
 3. **Die Baustelle** – über den Zaun, die Kiste von der Betonplattform holen, den Schalter drücken.
 4. **Hafensprung** – vom Gerüst ins Bodenportal und mit Schwung rüber auf den Pier.
-5. **Der Tresor** – zwei Kisten am Störfeld vorbei, Laser aus, Beute holen, dann ab zum Fluchtwagen.
+5. **Der Tresor** – zwei Kisten am Störfeld vorbei, Laser aus, Beute holen, dann ab zum Fluchtwagen vor der Bank und mit `E` einsteigen. Drei Streifenwagen der (frei erfundenen) Palmera Bay Police kommen mit Blaulicht und Sirene: abhängen (weit genug weg, dann geben sie auf) und den Wagen im **Versteck** auf dem Parkplatz am Portal-Übungsplatz abstellen. Wer stehen bleibt, während eine Streife dicht dran ist, wird gestellt.
 
 **Koop-Aufgabe „Sendeschluss“** (pinke Markierung **K** an der RIFT-FM-Sendezentrale östlich vom Platz): nur zu zweit oder mehr im LAN, unabhängig von den anderen Aufgaben spielbar. Beide stellen sich in die Markierung, damit jeder die Belohnung bekommt. Schalter, die nur solange etwas öffnen, wie jemand draufsteht, ein Schott, das Portale schließt, und am Ende müssen beide gleichzeitig auf Sendung gehen. Allein ist sie nicht zu schaffen.
 
@@ -244,7 +259,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 - **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
 - **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
 
-Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben (`J`) hat eine feste Größe und zwei Apps: **Notizen** mit der aktuellen Aufgabe und der To-do-Liste (lange Listen laufen langsam durch) und **Navi**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Ein weiterer Druck auf `J` blendet das Handy aus. Der Spielstand wird im Browser gespeichert.
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben zeigt die zuletzt gewählte App. Mit `J` nimmst du es in die Hand: Die Maus wird frei, du tippst Apps an, scrollst mit dem Mausrad, und `J`, `Esc` oder ein Klick ins Spiel legen es wieder weg. Apps: **Notizen** (aktuelle Aufgabe und To-do-Liste), **Navi**, **Radio**, **Kamera** (Fotomodus), **Wetter**, **Schritte** (deine Statistik), **Taschenlampe**, **Burger Bro's** (geht nicht, nur ein Spruch) und **Wegstecken**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Der Spielstand wird im Browser gespeichert.
 
 ## Selbst umbauen
 

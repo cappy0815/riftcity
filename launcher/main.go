@@ -1,6 +1,6 @@
 // Rift City.exe – ein Programm für alles:
 //   - holt das Spiel immer in der neuesten Version von GitHub (mit Zwischenspeicher auf der Festplatte),
-//   - liefert es lokal aus und öffnet es in Chrome/Edge im Vollbild,
+//   - liefert es lokal aus und öffnet es in Edge/Chrome im Vollbild,
 //   - enthält den Mehrspieler-Server fürs Heimnetz (Protokoll wie server.js).
 //
 // Im Spiel wählt man unter „Mehrspieler“: Server oder Mitspieler. Das Programm beendet sich mit dem Spiel.
@@ -32,7 +32,7 @@ const (
 	gameBase    = "https://cappy0815.github.io/riftcity"
 	defaultPort = 47800
 	maxPlayers  = 8
-	version     = "1.0"
+	version     = "1.1"
 )
 
 var port int
@@ -143,6 +143,11 @@ func serveGame(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(map[string]any{"app": "riftcity", "version": version, "port": port, "ips": lanIPs()})
+		return
+	case "/__lan": // Mitspieler-Suche: andere Rift-City-Rechner im Heimnetz per UDP-Rundruf finden
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(map[string]any{"servers": lanSearch()})
 		return
 	case "/__alive": // Lebenszeichen des Spiels
 		aliveMu.Lock()
@@ -561,19 +566,154 @@ func lanIPs() []string {
 	return out
 }
 
+// ---------- LAN-Suche: UDP-Port 47615, Frage „RIFTCITY?“, Antwort mit Name, Port und Spielerzahl ----------
+const lanPort = 47615
+
+type lanServer struct {
+	Host    string `json:"host"`
+	Port    int    `json:"port"`
+	Name    string `json:"name"`
+	Players int    `json:"players"`
+	Self    bool   `json:"self"`
+}
+
+func lanAnswer() {
+	c, err := net.ListenUDP("udp4", &net.UDPAddr{Port: lanPort})
+	if err != nil {
+		logf("LAN-Suche nicht verfügbar: %v", err)
+		return
+	}
+	host, _ := os.Hostname()
+	buf := make([]byte, 64)
+	for {
+		n, from, err := c.ReadFromUDP(buf)
+		if err != nil {
+			return
+		}
+		if string(buf[:n]) != "RIFTCITY?" {
+			continue
+		}
+		mu.Lock()
+		ready := 0
+		for _, p := range players {
+			if p.ready {
+				ready++
+			}
+		}
+		mu.Unlock()
+		b, _ := json.Marshal(map[string]any{"app": "riftcity", "port": port, "name": host, "players": ready, "max": maxPlayers})
+		c.WriteToUDP(b, from)
+	}
+}
+
+func bcastAddrs() []*net.UDPAddr {
+	out := []*net.UDPAddr{{IP: net.IPv4bcast, Port: lanPort}}
+	ifs, _ := net.Interfaces()
+	for _, i := range ifs {
+		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagLoopback != 0 || i.Flags&net.FlagBroadcast == 0 {
+			continue
+		}
+		addrs, _ := i.Addrs()
+		for _, a := range addrs {
+			ipn, ok := a.(*net.IPNet)
+			if !ok || ipn.IP.To4() == nil {
+				continue
+			}
+			ip, m := ipn.IP.To4(), ipn.Mask
+			if len(m) == 16 {
+				m = m[12:]
+			}
+			b := make(net.IP, 4)
+			for k := 0; k < 4; k++ {
+				b[k] = ip[k] | ^m[k]
+			}
+			out = append(out, &net.UDPAddr{IP: b, Port: lanPort})
+		}
+	}
+	return out
+}
+
+func lanSearch() []lanServer {
+	c, err := net.ListenUDP("udp4", nil)
+	if err != nil {
+		return []lanServer{}
+	}
+	defer c.Close()
+	mine := map[string]bool{}
+	for _, ip := range lanIPs() {
+		mine[ip] = true
+	}
+	for _, a := range bcastAddrs() {
+		c.WriteToUDP([]byte("RIFTCITY?"), a)
+	}
+	found := map[string]lanServer{}
+	deadline := time.Now().Add(1300 * time.Millisecond)
+	resent := false
+	buf := make([]byte, 512)
+	for time.Now().Before(deadline) {
+		if !resent && time.Until(deadline) < 950*time.Millisecond {
+			resent = true
+			for _, a := range bcastAddrs() {
+				c.WriteToUDP([]byte("RIFTCITY?"), a)
+			}
+		}
+		c.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
+		n, from, err := c.ReadFromUDP(buf)
+		if err != nil {
+			continue
+		}
+		var d struct {
+			App     string `json:"app"`
+			Port    int    `json:"port"`
+			Name    string `json:"name"`
+			Players int    `json:"players"`
+		}
+		if json.Unmarshal(buf[:n], &d) != nil || d.App != "riftcity" || d.Port <= 0 {
+			continue
+		}
+		h := from.IP.String()
+		if len(d.Name) > 40 {
+			d.Name = d.Name[:40]
+		}
+		found[fmt.Sprintf("%s:%d", h, d.Port)] = lanServer{Host: h, Port: d.Port, Name: d.Name, Players: d.Players, Self: mine[h]}
+	}
+	out := make([]lanServer, 0, len(found))
+	for _, v := range found {
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Players > out[j].Players })
+	return out
+}
+
 // ---------- Browser ----------
 var browserCmd *exec.Cmd
 
 func findBrowser() string {
 	env := os.Getenv
-	for _, c := range []string{
+	chrome := []string{
 		filepath.Join(env("ProgramFiles"), `Google\Chrome\Application\chrome.exe`),
 		filepath.Join(env("ProgramFiles(x86)"), `Google\Chrome\Application\chrome.exe`),
 		filepath.Join(env("LOCALAPPDATA"), `Google\Chrome\Application\chrome.exe`),
+	}
+	edge := []string{
 		filepath.Join(env("ProgramFiles(x86)"), `Microsoft\Edge\Application\msedge.exe`),
 		filepath.Join(env("ProgramFiles"), `Microsoft\Edge\Application\msedge.exe`),
-	} {
-		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+	}
+	// Edge hat die natürlichen Online-Stimmen für die Passanten. Wer schon mit Chrome gespielt hat,
+	// bleibt bei Chrome: Der Spielstand liegt im Browser-Profil und soll nicht verloren gehen.
+	isFile := func(p string) bool { st, err := os.Stat(p); return err == nil && !st.IsDir() }
+	marker := filepath.Join(env("LOCALAPPDATA"), "RiftCity", "browser.txt")
+	if b, err := os.ReadFile(marker); err == nil && isFile(strings.TrimSpace(string(b))) {
+		return strings.TrimSpace(string(b))
+	}
+	order := append(append([]string{}, edge...), chrome...)
+	if isFile(filepath.Join(env("LOCALAPPDATA"), "RiftCity", "Browser", "Local State")) {
+		order = append(append([]string{}, chrome...), edge...) // ältere Version: Chrome zuerst
+	}
+	for _, c := range order {
+		if isFile(c) {
+			os.MkdirAll(filepath.Dir(marker), 0o755)
+			os.WriteFile(marker, []byte(c), 0o644)
 			return c
 		}
 	}
@@ -629,6 +769,7 @@ func main() {
 	mux.HandleFunc("/ws", serveWS)
 	mux.HandleFunc("/", serveGame)
 	go keepAlive()
+	go lanAnswer()
 	go func() {
 		srv := &http.Server{Handler: mux, ReadHeaderTimeout: 15 * time.Second}
 		srv.Serve(ln)

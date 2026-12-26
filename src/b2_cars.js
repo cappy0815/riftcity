@@ -471,6 +471,7 @@ function buildTraffic() {
       if (used.every(u => Math.abs(u - s) > 9)) { addTrafficCar(ln, s, tpick(CAR_KINDS)); n++; break; }
     }
   }
+  broVans(traffic);   // ein paar Lieferwagen von Burger Bro's
   // Grafik: je Typ die Anzahl Autos und Räder
   const byKind = {};
   for (const c of traffic) (byKind[c.kind] = byKind[c.kind] || []).push(c);
@@ -487,6 +488,7 @@ function buildTraffic() {
       if (m === 'carPaint') { G.paintLo = im; G.lastColLo = []; cars.forEach((c, i) => im.setColorAt(i, c.color)); }
       scene.add(im); G.bodyLo.push(im);
     }
+    if (kind === 'brovan') broVanGfx(G, cars.length);
     for (const [m, geo] of Object.entries(wheelParts(kind))) { const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length * 4); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); G.wheels.push(im); }
     G.wheelsLo = [];
     for (const [m, geo] of Object.entries(wheelPartsLo(kind))) { const im = new THREE.InstancedMesh(geo, CARMATS[m], cars.length * 4); im.frustumCulled = false; scene.add(im); G.wheelsLo.push(im); }

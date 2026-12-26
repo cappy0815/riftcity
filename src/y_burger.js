@@ -1,0 +1,229 @@
+// ===================================================================
+// Teil Y2: Imbisskette „Burger Bro's“ – vier Filialen zum Reingehen (Theke,
+// leuchtende Menütafeln, Bestell-Terminals, Sitzplätze, Küche, Getränke),
+// Lieferwagen im Verkehr und Bestell-Flyer, die in Gebäuden herumliegen.
+// Kaufen kann man nichts – die Geräte haben nur Sprüche.
+// ===================================================================
+const BRO_SITES = [
+  { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e' },        // am Park, Eingang zur Neon Street
+  { id: 'west', x0: -70, z0: 146.5, x1: -54, z1: 158.5, front: 'n' },  // Uferpromenade West
+  { id: 'harbor', x0: 27, z0: 146.5, x1: 43, z1: 158.5, front: 'n' },  // am Hafen
+  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n' }   // Strand
+];
+const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
+let broTex = null;
+// ---------- Texturen ----------
+function broTextures() {
+  if (broTex) return broTex;
+  const T = {};
+  // Texturen mit Logo: neu zeichnen, sobald das Porträt geladen ist
+  const ctex = (w, h, fn, o) => { const t = canvasTex(w, h, fn, o); if (!broFaceOK) broFaceWait.push(() => { const g = t.image.getContext('2d'); g.clearRect(0, 0, w, h); fn(g, w, h); t.needsUpdate = true; }); return t; };
+  T.logo = ctex(512, 512, g => drawBroLogo(g, 512), { repeat: false });
+  T.fascia = ctex(2048, 256, g => {
+    g.fillStyle = BRO.red; g.fillRect(0, 0, 2048, 256);
+    g.fillStyle = BRO.yellow; g.fillRect(0, 0, 2048, 14); g.fillRect(0, 242, 2048, 14);
+    g.save(); g.translate(40, 8); drawBroLogo(g, 240, { text: false }); g.restore();
+    g.fillStyle = BRO.yellow; g.font = '400 168px Anton, Impact, sans-serif'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = 6; g.shadowBlur = 8; g.fillText("BURGER BRO'S", 330, 136);
+    g.shadowColor = 'transparent'; g.fillStyle = BRO.cream; g.font = '700 46px Oswald, Arial, sans-serif'; g.fillText(L('BURGERS · FRIES · SHAKES', 'BURGER · POMMES · SHAKES'), 1500, 136);
+  }, { repeat: false });
+  // drei Menütafeln
+  const board = (title, items, pic) => ctex(1024, 460, g => {
+    g.fillStyle = '#17171b'; g.fillRect(0, 0, 1024, 460);
+    g.fillStyle = BRO.red; g.fillRect(0, 0, 1024, 86); g.fillStyle = BRO.yellow; g.font = '400 64px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText(title, 30, 46);
+    g.save(); g.translate(900, 44); g.scale(0.15, 0.15); g.translate(-256, -256); drawBroLogo(g, 512, { text: false }); g.restore();
+    pic(g); g.font = '600 38px system-ui, Arial, sans-serif';
+    items.forEach(([n, p], i) => { const y = 136 + i * 76; g.fillStyle = '#fff'; g.fillText(n, 360, y); g.fillStyle = BRO.yellow; g.textAlign = 'right'; g.fillText(p, 996, y); g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(360, y + 32, 636, 2); });
+  }, { repeat: false });
+  const burger = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s);
+    g.fillStyle = '#e79a3c'; g.beginPath(); g.ellipse(0, -30, 110, 70, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#fff3c8'; for (const [a, b] of [[-50, -62], [-10, -74], [30, -60], [62, -44], [-80, -40]]) { g.beginPath(); g.ellipse(a, b, 7, 4, 0.4, 0, 7); g.fill(); }
+    g.fillStyle = '#4caf50'; g.fillRect(-118, -30, 236, 16); g.fillStyle = '#ffcc33'; g.beginPath(); g.moveTo(-112, -16); g.lineTo(112, -16); g.lineTo(80, 8); g.lineTo(40, -6); g.lineTo(0, 10); g.lineTo(-50, -6); g.closePath(); g.fill();
+    g.fillStyle = '#6b3519'; g.fillRect(-112, -14, 224, 34); g.fillStyle = '#e79a3c'; g.beginPath(); g.ellipse(0, 26, 108, 26, 0, 0, Math.PI); g.fill(); g.fillRect(-108, 20, 216, 8); g.restore(); };
+  const fries = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#ffd24a'; for (let k = -4; k <= 4; k++) g.fillRect(k * 14 - 6, -96 + Math.abs(k) * 8, 12, 90); g.fillStyle = BRO.red; g.beginPath(); g.moveTo(-70, -30); g.lineTo(70, -30); g.lineTo(52, 60); g.lineTo(-52, 60); g.closePath(); g.fill(); g.fillStyle = BRO.yellow; g.beginPath(); g.arc(0, 14, 18, 0, 7); g.fill(); g.restore(); };
+  const cup = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-56, -70); g.lineTo(56, -70); g.lineTo(42, 80); g.lineTo(-42, 80); g.closePath(); g.fill(); g.fillStyle = BRO.red; g.fillRect(-52, -20, 102, 36); g.fillStyle = '#ddd'; g.fillRect(-62, -84, 124, 16); g.fillStyle = '#ff4f8b'; g.fillRect(14, -150, 10, 70); g.restore(); };
+  T.menu = [
+    board(L('BURGERS', 'BURGER'), [['Bro Classic', '$4.99'], ['Double Bro', '$6.49'], [L('Portal Burger (from both sides)', 'Portal-Burger (von beiden Seiten)'), '$7.77'], ['Cappy Cheese', '$5.49']], g => burger(g, 180, 270, 1.25)),
+    board(L('MEALS', 'MENÜS'), [[L('Bro Meal (burger, fries, drink)', 'Bro-Menü (Burger, Pommes, Drink)'), '$8.99'], [L('Sunny Meal – extra sunshine', 'Sunny-Menü – mit extra Sonne'), '$9.49'], [L('Puck Nuggets (6 pcs.)', 'Puck-Nuggets (6 Stück)'), '$5.99'], [L('Hat trick (3 burgers)', 'Hattrick (3 Burger)'), '$13.99']], g => { burger(g, 150, 300, 0.8); fries(g, 270, 280, 1.0); }),
+    board(L('DRINKS & DESSERTS', 'DRINKS & DESSERTS'), [['Rift Cola', '$2.49'], ['Palmera Shake', '$3.49'], [L('Laser lemonade', 'Laser-Limo'), '$2.99'], [L('Ice-cold "Penalty" sundae', 'Eisbecher „Strafbank“'), '$2.99']], g => cup(g, 180, 280, 1.3))
+  ];
+  T.kiosk = ctex(256, 512, g => {
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#2a2a30'); gr.addColorStop(1, '#121216'); g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
+    g.save(); g.translate(128, 130); g.scale(0.36, 0.36); g.translate(-256, -256); drawBroLogo(g, 512); g.restore();
+    g.fillStyle = '#fff'; g.font = '400 40px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText(L('ORDER HERE', 'HIER BESTELLEN'), 128, 300);
+    g.fillStyle = BRO.yellow; g.fillRect(34, 340, 188, 64); g.fillStyle = BRO.red; g.font = '400 34px Anton, Impact, sans-serif'; g.fillText('START', 128, 384);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 18px system-ui, Arial'; g.fillText(L('Touch the screen', 'Bildschirm berühren'), 128, 450);
+  }, { repeat: false });
+  T.drinks = ctex(256, 256, g => {
+    g.fillStyle = '#d9262c'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.font = '400 54px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText('RIFT', 128, 90); g.fillText('COLA', 128, 150);
+    g.fillStyle = BRO.yellow; g.font = '700 22px Oswald, Arial'; g.fillText(L('FREE REFILL*', 'NACHFÜLLEN GRATIS*'), 128, 200); g.font = '500 13px system-ui'; g.fillStyle = '#ffd9d9'; g.fillText(L('*not in this universe', '*nicht in diesem Universum'), 128, 232);
+  }, { repeat: false });
+  T.flyer = ctex(512, 724, g => {
+    g.fillStyle = BRO.cream; g.fillRect(0, 0, 512, 724);
+    g.fillStyle = BRO.red; g.fillRect(0, 0, 512, 250); g.save(); g.translate(256, 128); g.scale(0.44, 0.44); g.translate(-256, -256); drawBroLogo(g, 512); g.restore();
+    g.fillStyle = BRO.red; g.font = '400 58px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText(L('ORDER NOW!', 'JETZT BESTELLEN!'), 256, 318);
+    g.fillStyle = '#222'; g.font = '700 26px Oswald, Arial'; g.fillText(L('Delivery all over Palmera Bay', 'Lieferung in ganz Palmera Bay'), 256, 362);
+    g.font = '500 22px system-ui, Arial'; g.fillStyle = '#555'; g.fillText(L('(mostly)', '(meistens)'), 256, 392);
+    g.textAlign = 'left'; g.font = '600 25px system-ui, Arial'; g.fillStyle = '#222';
+    [['Bro Classic', '$4.99'], ['Double Bro', '$6.49'], [L('Puck Nuggets', 'Puck-Nuggets'), '$5.99'], ['Palmera Shake', '$3.49']].forEach(([n, p], i) => { g.fillText('• ' + n, 50, 446 + i * 40); g.textAlign = 'right'; g.fillStyle = BRO.red; g.fillText(p, 462, 446 + i * 40); g.textAlign = 'left'; g.fillStyle = '#222'; });
+    g.fillStyle = BRO.red; g.fillRect(0, 620, 512, 104); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '400 40px Anton, Impact, sans-serif'; g.fillText('☎ 0800 - BRO - BURGER', 256, 668);
+    g.font = '600 17px system-ui, Arial'; g.fillStyle = BRO.yellow; g.fillText(L('Delivery time: between 10 minutes and never.', 'Lieferzeit: zwischen 10 Minuten und nie.'), 256, 702);
+  }, { repeat: false });
+  T.van = ctex(1024, 512, g => {   // oben: Seitenaufschrift, unten links: Heck
+    g.clearRect(0, 0, 1024, 512);
+    g.fillStyle = BRO.red; g.beginPath(); g.moveTo(0, 180); g.lineTo(1024, 120); g.lineTo(1024, 250); g.lineTo(0, 250); g.closePath(); g.fill();
+    g.fillStyle = BRO.yellow; g.fillRect(0, 238, 1024, 12);
+    g.save(); g.translate(60, 6); drawBroLogo(g, 226); g.restore();
+    g.fillStyle = BRO.red; g.font = '400 108px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText("BURGER BRO'S", 310, 70);
+    g.fillStyle = '#fff'; g.font = '700 40px Oswald, Arial'; g.fillText(L('DELIVERY · 0800-BRO-BURGER', 'LIEFERSERVICE · 0800-BRO-BURGER'), 316, 196);
+    g.save(); g.translate(16, 268); drawBroLogo(g, 230); g.restore();
+  }, { repeat: false });
+  broTex = T; return T;
+}
+// eigenes Material für Innenräume: leuchtet etwas von selbst (das Dach wirft Schatten), Farbe kommt aus den Vertex-Farben
+function broMaterials() {
+  if (MATERIALS.brolit) return;
+  const lit = (m, k) => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'brolit' + k; return m; };
+  MATDEF.brolit = { rough: 0.6 }; MATERIALS.brolit = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.42);
+  const tile = canvasTex(256, 256, g => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#f3ede4' : '#b8312c'; g.fillRect(i * 64, j * 64, 64, 64); } g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 64, 0); g.lineTo(k * 64, 256); g.moveTo(0, k * 64); g.lineTo(256, k * 64); g.stroke(); } });
+  MATDEF.brotile = { map: tile, s: [2.4, 2.4], rough: 0.35 }; MATERIALS.brotile = lit(new THREE.MeshStandardMaterial({ map: tile, vertexColors: true, roughness: 0.35 }), 0.38);
+}
+// ---------- Filiale ----------
+function broShop(site) {
+  const T = broTextures(); broMaterials();
+  const F = site.front === 'n' ? [0, -1] : site.front === 's' ? [0, 1] : site.front === 'e' ? [1, 0] : [-1, 0];
+  const R = [-F[1], F[0]], cx = (site.x0 + site.x1) / 2, cz = (site.z0 + site.z1) / 2;
+  const W = F[0] ? site.z1 - site.z0 : site.x1 - site.x0, D = F[0] ? site.x1 - site.x0 : site.z1 - site.z0;
+  const fc = [cx + F[0] * D / 2, cz + F[1] * D / 2];   // Mitte der Vorderkante
+  const ry = Math.atan2(-F[0], -F[1]);   // dreht lokales -z auf die Vorderseite
+  const P = (u, v) => [fc[0] + R[0] * u - F[0] * v, fc[1] + R[1] * u - F[1] * v];
+  const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
+  const geo = (mat, g, u, y, v, rot = 0, col = null, s = 1) => { const [x, z] = P(u, v); addGeo(mat, g, M4(x, y, z, ry + rot, s, s, s), col); };
+  const sign = (tex, u, y, v, w, h, out = true, glow = true) => { const [x, z] = P(u, v); return addSign(tex, x, y, z, w, h, ry + (out ? Math.PI : 0), glow); };
+  const H = 3.6, hw = W / 2, BR = { col: '#c45a48' }, RED = '#d9262c', CREAM = '#fff1dc';
+  // Palmen und Büsche, die hier im Weg stünden, verschwinden
+  const inside = (x, z, m = 1) => x > site.x0 - m && x < site.x1 + m && z > site.z0 - m && z < site.z1 + m;
+  for (let i = palmList.length - 1; i >= 0; i--) { const [x, , z] = palmList[i]; if (inside(x, z)) { palmList.splice(i, 1); for (const b of queryBoxes(x - 0.3, z - 0.3, x + 0.3, z + 0.3)) if (Math.abs(b.min.x - (x - 0.25)) < 1e-3 && Math.abs(b.min.z - (z - 0.25)) < 1e-3) b.off = true; } }
+  for (let i = bushList.length - 1; i >= 0; i--) if (inside(bushList[i][0], bushList[i][2])) bushList.splice(i, 1);
+  // Boden, Wände, Glasfront mit Eingang, Dach
+  box(-hw, 0.15, 0, hw, 0.19, D, 'brotile', { solid: false });
+  box(-hw, 0.12, 0, hw, 0.19, D, null, { visible: false });
+  box(-hw, 0.15, D - 0.25, hw, H, D, 'brick', BR);
+  for (const s of [-1, 1]) box(s * hw, 0.15, 0, s * (hw - 0.25), H, D - 0.25, 'brick', BR);
+  for (const [a, b] of [[-hw, -1.3], [1.3, hw]]) { box(a, 0.15, 0, b, 0.6, 0.25, 'brick', BR); box(a + (a < 0 ? 0.25 : 0), 0.6, 0.08, b - (b > 0 ? 0.25 : 0), 2.9, 0.17, 'glass'); }
+  box(-1.3, 2.6, 0.08, 1.3, 2.9, 0.17, 'glass');
+  for (const u of [-hw + 0.125, -hw / 2, -1.42, 1.42, hw / 2, hw - 0.125]) box(u - 0.12, 0.15, 0, u + 0.12, 2.9, 0.25, 'plain', { col: '#2a2b30' });
+  box(-hw - 0.2, 2.9, -0.1, hw + 0.2, H + 0.05, 0.25, 'plain', { col: RED });
+  box(-hw - 0.2, H, -0.1, hw + 0.2, H + 0.45, D + 0.2, 'concrete', { col: '#d8d0c6', top: 'roof' });
+  box(-hw - 0.2, H + 0.45, -0.1, hw + 0.2, H + 0.95, 0.15, 'plain', { col: BRO.yellow });
+  sign(T.fascia, 0, H + 0.3, -0.13, Math.min(W - 1, 12), 1.5);
+  // Vordach über dem Eingang
+  box(-2.2, 2.9, -1.4, 2.2, 3.05, 0.0, 'plain', { col: RED, solid: false });
+  // Innen: Wandverkleidung (unten rot, oben hell), Decke mit Leuchtfeldern
+  const iw = hw - 0.25;
+  for (const s of [-1, 1]) { box(s * iw, 0.19, 0.25, s * (iw - 0.04), 1.1, D - 0.25, 'brolit', { col: '#c8312c', solid: false }); box(s * iw, 1.1, 0.25, s * (iw - 0.04), H - 0.05, D - 0.25, 'brolit', { col: CREAM, solid: false }); }
+  box(-iw, 0.19, D - 0.29, iw, H - 0.05, D - 0.25, 'brolit', { col: '#2a2a2f', solid: false });
+  box(-iw, H - 0.1, 0.25, iw, H - 0.05, D - 0.25, 'brolit', { col: '#fff7ea', solid: false });
+  for (const v of [2.2, 5.0, 8.6]) for (const u of [-W * 0.28, 0, W * 0.28]) box(u - 0.7, H - 0.13, v - 0.3, u + 0.7, H - 0.1, v + 0.3, 'glow', { col: '#fff4dc', solid: false });
+  // Theke mit Kassen, dahinter die Küche
+  const cv = D - 4.3;   // Vorderkante der Theke
+  box(-hw * 0.62, 0.19, cv, hw * 0.62, 1.05, cv + 0.9, 'plain', { col: RED });
+  box(-hw * 0.62 - 0.05, 1.05, cv - 0.05, hw * 0.62 + 0.05, 1.1, cv + 0.95, 'marble', { col: '#f5f2ec', solid: false });
+  box(-hw * 0.62, 0.3, cv - 0.02, hw * 0.62, 0.36, cv, 'glow', { col: BRO.yellow, solid: false });
+  for (const u of [-2.6, 0, 2.6]) { geo('plain', roundedBoxGeo(0.42, 0.12, 0.32, 0.03, 2), u, 1.16, cv + 0.45, 0, '#1d1d22'); geo('glow', new THREE.BoxGeometry(0.34, 0.22, 0.02), u, 1.33, cv + 0.42, 0, '#7fd8ff'); }
+  for (let k = 0; k < 5; k++) geo('plain', new THREE.BoxGeometry(0.46, 0.02, 0.34), hw * 0.62 - 0.4, 1.12 + k * 0.025, cv + 0.45, 0, RED);   // Tabletts
+  box(-iw, 0.19, D - 0.95, iw, 0.95, D - 0.29, 'metal', { col: '#c9ced4' });   // Küchenzeile hinten
+  box(-iw, 0.95, D - 0.95, iw, 0.99, D - 0.29, 'metal', { col: '#e8ebee', solid: false });
+  for (const u of [-4.5, -3.3]) { box(u - 0.5, 0.99, D - 0.9, u + 0.5, 1.25, D - 0.4, 'metal', { col: '#8f969e', solid: false }); box(u - 0.4, 1.2, D - 0.85, u + 0.4, 1.22, D - 0.45, 'glow', { col: '#ffb347', solid: false }); }   // Fritteusen
+  box(1.6, 0.99, D - 0.9, 4.2, 1.06, D - 0.4, 'metal', { col: '#3b3e44', solid: false }); box(1.7, 1.06, D - 0.88, 4.1, 1.07, D - 0.42, 'glow', { col: '#ff6a3d', solid: false });   // Grillplatte
+  box(-2.4, 1.45, D - 2.15, 2.4, 1.5, D - 1.75, 'metal', { col: '#c9ced4', solid: false }); box(-2.4, 1.85, D - 2.15, 2.4, 1.88, D - 1.75, 'glow', { col: '#ffbe6a', solid: false });   // Wärmebrücke
+  for (let k = 0; k < 6; k++) { geo('plain', new THREE.CylinderGeometry(0.09, 0.1, 0.09, 12), -2 + k * 0.8, 1.55, D - 1.95, 0, '#e8a33c'); geo('plain', new THREE.BoxGeometry(0.12, 0.14, 0.08), -1.6 + k * 0.8, 1.57, D - 1.95, 0, BRO.red); }
+  // Menütafeln über der Küche
+  T.menu.forEach((t, i) => sign(t, (1 - i) * 4.3, 2.55, D - 0.32, 4.0, 1.8, true));   // von innen gesehen: Burger links
+  // Bestell-Terminals am Eingang, Getränkeautomat neben der Theke
+  for (const s of [-1, 1]) {
+    const u = s * 2.6, v = 1.2;
+    box(u - 0.35, 0.19, v - 0.12, u + 0.35, 1.9, v + 0.12, 'plain', { col: '#f4f4f6' });
+    const [kx, kz] = P(u, v - 0.13); addSign(T.kiosk, kx, 1.15, kz, 0.56, 1.12, ry + Math.PI);
+    broSpot(P(u, v - 0.4), 1.3, L('Order (E)', 'Bestellen (E)'), 'kiosk');
+  }
+  { const u = hw * 0.62 + 1.1, v = cv + 0.2; box(u - 0.5, 0.19, v - 0.35, u + 0.5, 1.75, v + 0.35, 'plain', { col: '#2a2b30' }); const [dx, dz] = P(u, v - 0.36); addSign(T.drinks, dx, 1.2, dz, 0.8, 0.8, ry + Math.PI); broSpot(P(u, v - 0.7), 1.2, L('Get a drink (E)', 'Getränk zapfen (E)'), 'drink'); }
+  // Sitzplätze: Tische mit Stühlen, an den Fenstern Bänke
+  const tables = [];
+  for (const v of [2.6, 5.2]) for (const u of [-W * 0.34, -W * 0.18, W * 0.18, W * 0.34]) tables.push([u, v]);
+  tables.forEach(([u, v], i) => {
+    geo('plain', roundedBoxGeo(0.86, 0.05, 0.86, 0.02, 2), u, 0.77, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), u, 0.47, v, 0, '#2a2b30'); geo('metal', new THREE.CylinderGeometry(0.28, 0.3, 0.03, 16), u, 0.2, v, 0, '#2a2b30');
+    box(u - 0.42, 0.19, v - 0.42, u + 0.42, 0.8, v + 0.42, null, { visible: false });
+    for (const s of [-1, 1]) { const c = (i + (s > 0 ? 1 : 0)) % 2 ? BRO.yellow : RED; geo('plain', roundedBoxGeo(0.46, 0.06, 0.44, 0.03, 2), u, 0.48, v + s * 0.62, 0, c); geo('plain', roundedBoxGeo(0.46, 0.5, 0.06, 0.03, 2), u, 0.75, v + s * 0.84, 0, c); geo('metal', new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), u, 0.33, v + s * 0.62, 0, '#2a2b30'); }
+    if (i % 3 === 0) broFlyer(...P(u + 0.12, v - 0.1), 0.8, ry + 0.4 + i);
+    if (i % 3 === 1) { geo('plain', new THREE.BoxGeometry(0.4, 0.015, 0.3), u - 0.1, 0.81, v + 0.05, 0.3, RED); geo('plain', new THREE.CylinderGeometry(0.04, 0.035, 0.16, 10), u + 0.15, 0.88, v - 0.1, 0, '#ffffff'); }
+  });
+  broFlyer(...P(-1.6, cv + 0.3), 1.115, ry + 0.2);
+  // Mülleimer mit Klappe, Pflanze, Bild an der Wand
+  geo('plain', roundedBoxGeo(0.55, 1.0, 0.45, 0.05, 2), -hw + 0.6, 0.69, 0.75, 0, '#3a3b40'); geo('glow', new THREE.BoxGeometry(0.3, 0.12, 0.02), -hw + 0.6, 0.98, 0.52, 0, BRO.yellow);
+  { const [px, pz] = P(-iw + 0.03, D * 0.45); const m = addSign(T.logo, px, 2.25, pz, 1.4, 1.4, ry - Math.PI / 2, false); m.rotation.y = ry + Math.PI / 2 * (R[0] || R[1] ? 1 : 1); }
+  // draußen: Leuchtmast mit Logo und zwei Tische mit Sonnenschirm
+  { const u = hw + 1.6, v = -2.6; const [x, z] = P(u, v); addBox(x - 0.15, 0.15, z - 0.15, x + 0.15, 7.6, z + 0.15, 'metal', { col: '#2a2b30' });
+    for (const k of [0, Math.PI]) addSign(T.logo, x + F[0] * (k ? -0.04 : 0.04), 8.3, z + F[1] * (k ? -0.04 : 0.04), 2.8, 2.8, ry + Math.PI + k); }
+  for (const u of [-hw + 2.2, hw - 2.2]) { const v = -2.0;
+    geo('plain', new THREE.CylinderGeometry(0.45, 0.45, 0.04, 18), u, 0.74, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.035, 0.035, 2.3, 8), u, 1.3, v, 0, '#d0d0d0');
+    geo('cloth', new THREE.ConeGeometry(1.25, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
+    box(u - 0.45, 0.15, v - 0.45, u + 0.45, 0.76, v + 0.45, null, { visible: false });
+  }
+  // Mitarbeiter hinter der Theke
+  { const [x, z] = P(0.6, cv + 1.45); NPC_SPOTS.still.push([x, z, ry + Math.PI, 'idle', null, null, 'bro']); }
+}
+// Stelle zum Benutzen (E) in einer Filiale
+function broSpot([x, z], y, label, kind) {
+  const s = { enabled: true, pos: new Vector3(x, y, z), label: () => label, onUse: () => broUse(kind), btnMat: { emissive: new Color() } };
+  switches.push(s); BRO_SPOTS.push(s); return s;
+}
+const BRO_JOKES = {
+  kiosk: [['The order system is on its lunch break. Back in 5 minutes. Since 2019.', 'Das Bestellsystem macht Mittagspause. Bin in 5 Minuten zurück. Seit 2019.'], ['Error 404: Burger not found.', 'Fehler 404: Burger nicht gefunden.'], ['Please insert real money. Pixel dollars are not accepted.', 'Bitte echtes Geld einwerfen. Pixel-Dollar werden nicht angenommen.'], ['Your order: 1x nothing. Ready in 0 seconds!', 'Deine Bestellung: 1x nichts. Fertig in 0 Sekunden!'], ['Upsell: Would you like extra air with that?', 'Darf es noch etwas extra Luft dazu sein?']],
+  drink: [['Glug glug … only flavored air came out.', 'Blubb … leider nur Luft mit Geschmack.'], ['Rift Cola tastes a bit like a portal. Fizzy.', 'Rift-Cola schmeckt ein bisschen nach Portal. Prickelt.'], ['Free refill! Of nothing.', 'Gratis nachfüllen! Und zwar nichts.']]
+};
+const BRO_STAFF_LINES = [['Welcome to Burger Bro\'s! The fryer is on vacation today, sorry.', 'Willkommen bei Burger Bro\'s! Die Fritteuse hat heute leider Urlaub.'], ['Our boss always wears his red cap. Even in the shower, they say.', 'Der Chef trägt immer seine rote Cap. Sogar unter der Dusche, sagt man.'], ['Puck Nuggets are sold out. The hockey team was here.', 'Puck-Nuggets sind aus. Die Eishockey-Mannschaft war da.'], ['You can find our flyers everywhere. Really everywhere.', 'Unsere Flyer findest du überall. Wirklich überall.'], ['Delivery? Our drivers are somewhere out there. Somewhere.', 'Lieferung? Unsere Fahrer sind da draußen irgendwo unterwegs. Irgendwo.']];
+let broJokeK = 0;
+function broUse(kind) { const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
+// ---------- Bestell-Flyer ----------
+let broFlyerMat = null;
+function broFlyer(x, z, y, yaw) {
+  const T = broTextures();
+  if (!broFlyerMat) broFlyerMat = new THREE.MeshStandardMaterial({ map: T.flyer, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297), broFlyerMat); m.rotation.set(-Math.PI / 2, 0, yaw, 'YXZ'); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, yaw, 0);
+  m.position.set(x, y + 0.004, z); m.receiveShadow = true; scene.add(m); BRO_FLYERS.push(m);
+  const s = { enabled: true, pos: new Vector3(x, y + 0.05, z), label: () => L('Read the flyer (E)', 'Flyer lesen (E)'), onUse: () => showFlyer(), btnMat: { emissive: new Color() } };
+  switches.push(s); return m;
+}
+function showFlyer() {
+  const el = $('flyer'); if (!el) return;
+  if (!el.firstChild) { const c = broTextures().flyer.image; const img = document.createElement('canvas'); img.width = c.width; img.height = c.height; img.getContext('2d').drawImage(c, 0, 0); el.appendChild(img); }
+  el.classList.add('on'); sfx.ui('select'); clearTimeout(showFlyer.t); showFlyer.t = setTimeout(() => el.classList.remove('on'), 6500);
+  if (!state.flyerRead) { state.flyerRead = true; saveProgress(); }
+}
+// ---------- Lieferwagen im Verkehr: Kastenwagen mit Logo ----------
+VEH.brovan = Object.assign({}, VEH.van, { bro: true });
+function broVans(list) {
+  let n = 0;
+  for (const c of list) { if (n >= 6) break; if (c.kind === 'van' || (c.id % 23 === 5 && c.kind !== 'taxi')) { c.kind = 'brovan'; const S = VEH.brovan; c.len = S.L; c.wid = S.W; c.color = new Color('#f6f6f4'); c.col = '#f6f6f4'; n++; } }
+}
+function broVanDecal() {
+  const S = VEH.van, pos = [], uv = [], nrm = [], idx = [];
+  const quad = (pts, n, uvs) => { const b = pos.length / 3; for (let i = 0; i < 4; i++) { pos.push(...pts[i]); nrm.push(...n); uv.push(...uvs[i]); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const x0 = -2.78, x1 = 0.75, y0 = 0.95, y1 = 2.3, zS = S.W + 0.012;
+  quad([[x0, y0, zS], [x1, y0, zS], [x1, y1, zS], [x0, y1, zS]], [0, 0, 1], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]);
+  quad([[x1, y0, -zS], [x0, y0, -zS], [x0, y1, -zS], [x1, y1, -zS]], [0, 0, -1], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]);
+  const xr = -S.L - 0.012; quad([[xr, 1.1, 0.55], [xr, 1.1, -0.55], [xr, 2.2, -0.55], [xr, 2.2, 0.55]], [-1, 0, 0], [[0, 0], [0.25, 0], [0.25, 0.5], [0, 0.5]]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+function broVanGfx(G, count) {
+  const m = new THREE.MeshStandardMaterial({ map: broTextures().van, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const geo = broVanDecal();
+  for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
+}
+// ---------- Aufbau ----------
+function buildBurgers() {
+  for (const s of BRO_SITES) broShop(s);
+  for (const f of BRO_LATE.splice(0)) f();
+}

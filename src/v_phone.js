@@ -1,27 +1,71 @@
 // ===================================================================
-// Teil V: Handy mit Apps. Feste Größe; die Taste für das Handy schaltet
-// Notizen → Navi → aus. Notizen laufen bei langen Listen langsam durch.
+// Teil V: Handy mit Apps. Die Handy-Taste nimmt es in die Hand (Maus wird
+// frei): Apps antippen, mit dem Mausrad scrollen, nochmal drücken (oder Esc,
+// Klick ins Spiel) legt es weg. Am Bildrand zeigt es die zuletzt gewählte App.
 // Das Navi zeigt die Karte in Fahrtrichtung, führt über die Straßen zum
 // aktuellen Ziel (oder zur nächsten offenen Aufgabe) und sagt die nächste
 // Abbiegung mit Straßennamen an.
 // ===================================================================
-const PHONE = { scroll: 0, pause: 3, end: false, route: null, routeT: 0, goalKey: '', nav: null };
+const PHONE = { hand: false, view: null, route: null, routeT: 0, goalKey: '', nav: null };
 function phoneMode() { return settings.phone || (settings.notes === false ? 'off' : 'notes'); }
-function cyclePhone() {
-  const m = phoneMode(); settings.phone = m === 'notes' ? 'navi' : m === 'navi' ? 'off' : 'notes'; settings.notes = settings.phone !== 'off';
-  saveSettings(); noteT = 0; PHONE.routeT = 0;
+const PH_APPS = [
+  ['notes', ['Notes', 'Notizen'], '#ffc93c', '<path d="M7 4h10a2 2 0 0 1 2 2v13l-4 3H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#d9a400" stroke-width="1.8" stroke-linecap="round"/>'],
+  ['navi', ['Navigation', 'Navi'], '#2f8cff', '<path d="M12 3l7 18-7-4-7 4z" fill="#fff"/>'],
+  ['radio', ['Radio', 'Radio'], '#ff4f8b', '<circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="13" r="2.4" fill="#fff"/><path d="M7 5l9-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
+  ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
+  ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
+  ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
+  ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
+  ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
+  ['off', ['Pocket', 'Wegstecken'], '#2b2f3a', '<path d="M5 9h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 3v9m-3-3l3 3 3-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>']
+];
+function buildPhoneHome() {
+  const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
+  $('phHome').innerHTML = PH_APPS.map(([id, nm, col, svg]) => id === 'bro' ? `<button data-app="bro" class="off"><i style="background:${col} url(${logo}) center/112% no-repeat"></i>${esc(tx(nm))}</button>` : `<button data-app="${id}"><i style="background:${col}"><svg viewBox="0 0 24 24">${svg}</svg></i>${esc(tx(nm))}</button>`).join('');
 }
-function phoneScroll(dt) {
-  const box = $('noteIn'), inner = box.firstElementChild; if (!inner) return;
-  // Höhe nur zweimal pro Sekunde messen: jedes Auslesen nach dem Verschieben erzwingt ein neues Layout der Seite
-  if (inner !== PHONE.mInner || (PHONE.mT -= dt) <= 0) { PHONE.mInner = inner; PHONE.mT = 0.5; PHONE.over = inner.scrollHeight - box.clientHeight; }
-  const over = PHONE.over;
-  if (over <= 2) { if (PHONE.scroll) { PHONE.scroll = 0; inner.style.transform = ''; } return; }
-  if ((PHONE.pause -= dt) > 0) return;
-  if (PHONE.end) { PHONE.end = false; PHONE.scroll = 0; PHONE.pause = 3; }
-  else { PHONE.scroll += 20 * dt; if (PHONE.scroll >= over) { PHONE.scroll = over; PHONE.end = true; PHONE.pause = 3; } }
-  inner.style.transform = `translateY(${-PHONE.scroll.toFixed(1)}px)`;
+// Handy in die Hand nehmen / weglegen
+function phoneHand(on) {
+  if (on === PHONE.hand || (on && (mode !== 'play' || photo.on))) return;
+  PHONE.hand = on; noteT = 0;
+  $('note').classList.toggle('hand', on);
+  if (on) {
+    buildPhoneHome();
+    PHONE.view = phoneMode() === 'off' ? 'home' : phoneMode(); keys.clear();
+    if (document.pointerLockElement) document.exitPointerLock();
+    sfx.ui('select');
+  } else {
+    PHONE.view = null;
+    if (mode === 'play') { lockPointer(); canvas.focus(); }
+  }
 }
+function phoneOpen(app) {
+  sfx.ui('click');
+  if (app === 'camera') { phoneHand(false); photoMode(true); return; }
+  if (app === 'off') { settings.phone = 'off'; settings.notes = false; saveSettings(); phoneHand(false); return; }
+  if (app === 'home') { PHONE.view = 'home'; noteT = 0; return; }
+  if (app === 'bro') {   // nicht bedienbar – nur wackeln und ein Spruch
+    const b = $('phHome').querySelector('[data-app=bro]'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
+    toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
+  }
+  if (app === 'weather' || app === 'stats' || app === 'flash') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
+}
+// kleine Spaß-Apps
+function phoneAppView(app) {
+  const el = $('phApp'), S = state.stats || {};
+  if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
+  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Burgers eaten', 'Burger gegessen'))}</td><td>0 😢</td></tr></table>`;
+  else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
+}
+function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
+$('note').addEventListener('click', e => {
+  if (!PHONE.hand) return;
+  const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]');
+  if (a) phoneOpen(a.dataset.app);
+  else if (r) { sfx.ui('click'); if (r.dataset.r === 'next') radioNext(); else radioToggle(); noteT = 0; }
+  else if (e.target.closest('#phBack') || e.target.closest('#phBar')) phoneOpen('home');
+  else if (e.target.closest('#phX')) phoneHand(false);
+});
 // ---------- Straßennetz: kürzeste Wege zwischen den Kreuzungen ----------
 const NAV = (() => {
   const n = ROADS.length, N = n * n, D = Array.from({ length: N }, () => new Array(N).fill(1e9)), NX = Array.from({ length: N }, () => new Array(N).fill(-1));

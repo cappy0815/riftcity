@@ -186,7 +186,7 @@ function buildApartment(O) {
   fRug(H, X + 0.6, Z - 0.3, 3, 2.2, '#e8d4b8');
   fTable(H, X + 0.6, Z - 0.4, 1.1, 0.6, 0.4, '#8a6544');
   fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 2.4);
-  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0);
+  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0); broFlyer(X + 2.85, Z + 1.75, 0.775, 0.5); broFlyer(X + 0.4, Z - 0.35, 0.42, -0.3);
   fPlant(H, X - 1.6, Z - 3.0); fPlant(H, X + 3.0, Z - 3.0, 0.8); fFloorLamp(H, X - 1.0, Z + 2.9);
   fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3);
   H.finish();
@@ -204,7 +204,7 @@ function buildPenthouse(O) {
   fKitchen(H, X + 5.0, Z + 4.4, Math.PI, 3.6, '#f2efe9', '#2b3440');
   { const b = M4(X + 4.6, 0, Z + 1.9); H.part('plain', rb(2.6, 0.92, 0.95, 0.02), b, 0, 0.46, 0, '#2b3440'); H.part('marble', rb(2.7, 0.06, 1.05, 0.01), b, 0, 0.95, 0, '#f2efe9'); solid(X + 4.6, Z + 1.9, 2.7, 1.05, 0.98);
     for (const sx of [-0.8, 0, 0.8]) { H.part('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.75, 8), b, sx, 0.38, -0.75, '#c9a24a'); H.part('cloth', new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), b, sx, 0.78, -0.75, '#ffc93c'); } }
-  fTable(H, X + 1.8, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a');
+  fTable(H, X + 1.8, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.3, Z - 2.5, 0.775, 0.8);
   fBed(H, X - 6.4, Z + 2.6, Math.PI / 2, '#ffc93c'); fRug(H, X - 5.8, Z + 2.6, 2.6, 3.2, '#efe6da');
   fWardrobe(H, X - 4.1, Z + 5.17, Math.PI);
   makeMirror(X - 2.55, 1.35, Z + 5.435, Math.PI, 0.85, 1.9);

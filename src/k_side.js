@@ -200,9 +200,41 @@ function photoMode(on) {
   if (on) sfx.ui('select');
 }
 const ZOOM = { level: 1 };
+// Mausrad als durchgehende Kamera-Kette (wie in Skyrim/Fallout): Fernglas-Zoom ⇄ Ich-Ansicht ⇄ Schulteransicht (näher/weiter).
+// Umgeschaltet wird erst beim zweiten Raster am Anschlag, damit ein versehentliches Drehen nicht gleich die Ansicht wechselt.
+const CAM = { push: 0, pushT: 0, toFP: false, auto: null, autoPrev: false };
+function zoomInd() { const z = $('zoomInd'); z.textContent = ZOOM.level > 1 ? ZOOM.level.toFixed(1) + '×' : ''; }
+function camWheel(d) {   // d = +1: weiter weg, -1: näher heran
+  if (performance.now() - CAM.pushT > 650) CAM.push = 0;
+  if (!settings.third) {
+    if (d < 0) { ZOOM.level = clamp(ZOOM.level * 1.3, 1, 5); CAM.push = 0; zoomInd(); return; }
+    if (ZOOM.level > 1) { ZOOM.level = ZOOM.level / 1.3; if (ZOOM.level < 1.05) ZOOM.level = 1; CAM.push = 0; zoomInd(); return; }
+    if (player.dead > 0 || player.ride) return;
+    if (++CAM.push >= 2) { CAM.push = 0; setThird(true, false); settings.camDist = Math.max(settings.camDist, 2.2); saveSettings(); }
+    CAM.pushT = performance.now(); return;
+  }
+  if (d > 0) { settings.camDist = clamp(settings.camDist * 1.15, 1.3, 6); CAM.push = 0; saveSettings(); return; }
+  if (settings.camDist > 1.32) { settings.camDist = clamp(settings.camDist / 1.15, 1.3, 6); CAM.push = 0; saveSettings(); return; }
+  if (CAM.auto) return;   // automatisch gewählte Schulteransicht (Scooter) bleibt
+  if (++CAM.push >= 2) { CAM.push = 0; CAM.toFP = true; }
+  CAM.pushT = performance.now();
+}
+// Ansicht wechseln; bei Ich → Schulter fährt die Kamera weich aus dem Kopf heraus, umgekehrt weich hinein (CAM.toFP)
+function setThird(on, quiet) {
+  if (on === settings.third && !CAM.toFP) return;
+  if (on) { settings.third = true; CAM.toFP = false; camDist = 0.05; }
+  else { CAM.toFP = true; }
+  if (!quiet) { saveSettings(); toast(on ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
+}
+// Automatik: beim Fahren (Scooter) Schulteransicht, danach zurück in die Ich-Ansicht, wenn man vorher dort war
+function autoCam(reason) {
+  if (!settings.autoCam) return;
+  if (reason && !CAM.auto) { CAM.auto = reason; CAM.autoPrev = settings.third; if (!settings.third) setThird(true, true); }
+  else if (!reason && CAM.auto) { const back = !CAM.autoPrev; CAM.auto = null; if (back) setThird(false, true); }
+}
 addEventListener('wheel', e => {
   if (photo.on) { photo.fov = clamp(photo.fov + Math.sign(e.deltaY) * 4, 18, 100); e.preventDefault(); return; }
-  if (mode === 'play' && document.pointerLockElement) { ZOOM.level = clamp(ZOOM.level * (e.deltaY > 0 ? 1 / 1.3 : 1.3), 1, 5); if (ZOOM.level < 1.05) ZOOM.level = 1; const z = $('zoomInd'); z.textContent = ZOOM.level > 1 ? ZOOM.level.toFixed(1) + '×' : ''; e.preventDefault(); }
+  if (mode === 'play' && document.pointerLockElement) { e.preventDefault(); camWheel(e.deltaY > 0 ? 1 : -1); }
 }, { passive: false });
 const album = { list: store.get('album', []) };
 // Wird direkt nach dem Rendern aufgerufen: Bild aus dem Canvas holen
@@ -258,10 +290,11 @@ function voiceCatalog() {
       state.char = ch;
       for (const g of ['f', 'm']) {
         const vs = [g + '1', g + '2'];
-        for (const k of ['hi', 'small', 'launcher', 'portal', 'appear', 'fling', 'bump', 'block', 'wave', 'cheer']) for (const l of LINES[k]) add(lang, vs, tx(l));
+        for (const k of ['hi', 'small', 'launcher', 'holstered', 'portal', 'appear', 'fling', 'bump', 'block', 'wave', 'cheer']) for (const l of LINES[k]) add(lang, vs, tx(l));
         for (const l of Object.values(LINES.look)) add(lang, vs, tx(resLine(l)));
         for (const f of Object.values(LINES.fame)) add(lang, vs, tx(f()));
         for (const nm of NPC_NAMES[g]) add(lang, vs, tx(LINES.intro(nm)));
+        for (const l of BRO_STAFF_LINES) add(lang, vs, tx(l));
       }
       for (const s of NPC_SPOTS.still.filter(s => s[5])) {
         const g = /Female|Chef/.test(s[4]) ? 'f' : 'm', vs = [g + '1', g + '2'];
