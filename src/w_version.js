@@ -1,6 +1,14 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.8';
+const VERSION = '2026-12-26.9';
 const CHANGES = [
+  { v: '2026-12-26.9', en: [
+      "The SUNNY airship circles over the city and the bay (at night with a glowing hull)",
+      "Every night from 10 to 11 pm: fireworks over the bay – best seen from the beach or the Palmera Tower",
+      "Inside buildings you can still zoom out to the shoulder view with the mouse wheel"],
+    de: [
+      "Das SUNNY-Luftschiff kreist über Stadt und Bucht (nachts mit leuchtender Hülle)",
+      "Jede Nacht von 22 bis 23 Uhr: Feuerwerk über der Bucht – am schönsten vom Strand oder vom Palmera Tower",
+      "In Gebäuden kannst du mit dem Mausrad weiterhin in die Schulteransicht herauszoomen"] },
   { v: '2026-12-26.8', en: [
       "Continuing a saved game now starts in your apartment",
       "Inside buildings (home, Burger Bro's, Sungate test center) the camera switches to first person automatically and back outside (setting “Camera switches automatically”)",
