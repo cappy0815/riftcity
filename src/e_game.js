@@ -145,10 +145,10 @@ function lookTarget() {
 }
 function useAction() {
   if (player.ride) { dismountScooter(); return; }
-  if (player.car) { toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
+  if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
-  const t = lookTarget(); if (!t) { talkToNPC(); return; }
+  const t = lookTarget(); if (!t) { const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
   if (t.kind === 'crate') pickCrate(t.obj);
   else if (t.kind === 'switch') { t.obj.onUse(); t.obj.btnMat.emissive.set('#40ff60'); setTimeout(() => t.obj.btnMat.emissive.set('#ffb000'), 600); }
 }

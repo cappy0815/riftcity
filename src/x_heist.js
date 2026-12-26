@@ -81,7 +81,7 @@ function carDrive(dt, input) {
 function carAfterStep(before) {
   const c = player.car, b = player.body; if (!c) return;
   const hs = Math.hypot(b.vel.x, b.vel.z);
-  if (before > 6 && hs < before * 0.45) { sfx.thud(b.pos, Math.min(1, before / 14)); player.landKick = Math.min(0.3, before / 50); b.vel.multiplyScalar(0.3); if (!HEIST.bumpHint) { HEIST.bumpHint = true; toast(L('Crash! Careful, the police are close behind.', 'Rums! Vorsicht, die Polizei ist dicht hinter dir.')); } }
+  if (before > 6 && hs < before * 0.45) { sfx.thud(b.pos, Math.min(1, before / 14)); player.landKick = Math.min(0.3, before / 50); b.vel.multiplyScalar(0.3); if (!HEIST.bumpHint && !c.own) { HEIST.bumpHint = true; toast(L('Crash! Careful, the police are close behind.', 'Rums! Vorsicht, die Polizei ist dicht hinter dir.')); } }
 }
 // Fahrende Autos: kein Wegschleudern, sondern Zusammenstoß (beide bremsen)
 function carBump(t) {

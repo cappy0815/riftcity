@@ -1,6 +1,23 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.3';
+const VERSION = '2026-12-26.4';
 const CHANGES = [
+  { v: '2026-12-26.4', en: [
+      "Palmera Valley: through the new gate in the north wall (Neon Street) Valley Road winds up a valley with real hills – villas with pools, a vineyard, the PALMERA VALLEY sign, a radio mast, a lake with a lookout, Burger Bro's and a scooter station at the entrance",
+      "Four new side jobs in the valley: Hill Climb (Tina), Shake Express (Earl at Burger Bro's), Grape Harvest (Rosa) and Lights On! (Mr. Brandt, with portals)",
+      "Cars: press E next to a car in traffic to take it over (the driver is not amused), E gets you out again, the car stays parked",
+      "Phone: new UNDER app – pick a destination, a car picks you up and drops you off (a few dollars, the first rides are free)",
+      "Palmera Tower moved onto the lawn in the park (no longer on the sand road)",
+      "Rift City.exe 1.3: brings the game window to the front after starting",
+      "Fix: leaving the pause menu with Esc no longer switches to the jittery fallback mouse control – a click into the picture turns mouse look back on"
+    ], de: [
+      "Palmera Valley: Durch das neue Tor in der Nordmauer (Neon Street) schlängelt sich die Valley Road in ein Tal mit echten Hügeln – Villen mit Pool, Weinberg, PALMERA-VALLEY-Schriftzug, Funkmast, See mit Aussichtspunkt, am Eingang Burger Bro's und eine Scooter-Station",
+      "Vier neue Nebenaufgaben im Tal: Bergrennen (Tina), Shake-Express (Earl bei Burger Bro's), Weinlese (Rosa) und Licht an! (Herr Brandt, mit Portalen)",
+      "Autos: Mit E neben einem Auto im Verkehr übernimmst du es (der Fahrer ist nicht begeistert), mit E steigst du wieder aus, der Wagen bleibt stehen",
+      "Handy: neue App UNDER – Ziel wählen, ein Wagen holt dich ab und bringt dich hin (ein paar Dollar, die ersten Fahrten gehen aufs Haus)",
+      "Palmera Tower steht jetzt auf der Wiese im Park (nicht mehr auf dem Sandweg)",
+      "Rift City.exe 1.3: holt das Spielfenster nach dem Start in den Vordergrund",
+      "Behoben: Wer das Pausenmenü mit Esc verlässt, landet nicht mehr in der zappeligen Ersatz-Maussteuerung – ein Klick ins Bild schaltet die Maussteuerung wieder ein"
+    ] },
   { v: '2026-12-26.3', en: [
       "Palmera Tower at the east end of the beach: the tallest tower in Rift City, 100 m. Elevator at the entrance, observation deck with two binoculars: they show the sun coins as golden beams (and on your map).",
       "Phone: Photos app with your photo album. The Burger Bro's app is now a branch finder (distance and route for the navi).",

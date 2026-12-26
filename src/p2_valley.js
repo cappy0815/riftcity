@@ -1,0 +1,444 @@
+// ===================================================================
+// Teil P2: Palmera Valley – ein Tal nördlich der Stadt mit echtem Gelände.
+// Durch ein Tor in der Nordmauer (Neon Street) führt die kurvige Valley Road
+// hinauf bis zum See mit Aussichtspunkt. Am Hang: Villen mit Pool, ein Weinberg,
+// der PALMERA-VALLEY-Schriftzug und ein Funkmast. Unten am Taleingang: Platz mit
+// Burger Bro's und Scooter-Station. Vier Nebenaufgaben.
+// Das Gelände ist ein Höhenraster; die Physik (d_physics) und der Strahltest
+// fragen es zusätzlich zu den Kollisionsboxen ab.
+// ===================================================================
+const VAL = { x0: -250, x1: 130, z0: -470, z1: -147, cell: 2, nx: 0, nz: 0, h: null, maxH: 0, road: [], pads: [], villas: [], box: null, rings: [], crates: [], fuses: [], sign: null, t: 0 };
+VAL.box = { min: new Vector3(VAL.x0, -10, VAL.z0), max: new Vector3(VAL.x1, 120, VAL.z1), solid: true, mat: 'grass', top: 'grass', terrain: true, portal: false, shoot: false };
+const VSQ = { x0: -66, x1: 10, z0: -192, z1: -147 };   // flacher Platz am Taleingang
+const VLAKE = { x: 80, z: -430, r: 19, y: 0 };
+const VVINE = { x0: 6, x1: 46, z0: -236, z1: -196 };
+const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };   // Terrasse für den Schriftzug
+const inValley = p => p.x > VAL.x0 && p.x < VAL.x1 && p.z > VAL.z0 && p.z < VAL.z1 - 0.5;
+function valleyY(x, z) {
+  const H = VAL.h; if (!H) return null;
+  if (x < VAL.x0 || x > VAL.x1 || z < VAL.z0 || z > VAL.z1) return null;
+  const fx = (x - VAL.x0) / VAL.cell, fz = (z - VAL.z0) / VAL.cell, nx = VAL.nx;
+  const i = Math.min(nx - 2, Math.max(0, Math.floor(fx))), j = Math.min(VAL.nz - 2, Math.max(0, Math.floor(fz))), u = fx - i, v = fz - j;
+  const a = H[j * nx + i], b = H[j * nx + i + 1], c = H[(j + 1) * nx + i], d = H[(j + 1) * nx + i + 1];
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function valleyNormal(x, z) { const e = 0.8, hx = valleyY(x + e, z) - valleyY(x - e, z), hz = valleyY(x, z + e) - valleyY(x, z - e); return new Vector3(-hx, 2 * e, -hz).normalize(); }
+// ---------- Physik: Boden nachführen, zu steile Hänge wirken wie eine Wand ----------
+function terrainStep(body, v, ox, oz) {
+  const p = body.pos; if (p.x < VAL.x0 || p.x > VAL.x1 || p.z < VAL.z0 || p.z > VAL.z1) return;
+  const g = valleyY(p.x, p.z), foot = p.y - body.half.y, rise = g - foot;
+  if (rise > 0) {
+    const hz = Math.hypot(p.x - ox, p.z - oz);
+    if (hz > 1e-4 && rise > Math.max(0.08, hz * 1.05) && rise < 3) {
+      p.x = ox; p.z = oz; v.x = 0; v.z = 0;
+      const g2 = valleyY(ox, oz); if (g2 > foot) { p.y = g2 + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box; }
+      return;
+    }
+    p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box;
+  } else if (rise > -0.3 && body.wasGround && v.y <= 0.5 && body.kind !== 'crateHeld') {
+    p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = VAL.box;
+  }
+}
+// Strahl gegen das Gelände: grob abtasten, dann halbieren
+function terrainRay(o, d, maxT) {
+  if (!VAL.h) return null;
+  let t0 = 0, t1 = maxT;
+  for (const [oc, dc, lo, hi] of [[o.x, d.x, VAL.x0, VAL.x1], [o.z, d.z, VAL.z0, VAL.z1]]) {
+    if (Math.abs(dc) < 1e-9) { if (oc < lo || oc > hi) return null; continue; }
+    let a = (lo - oc) / dc, b = (hi - oc) / dc; if (a > b) { const q = a; a = b; b = q; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return null;
+  }
+  if (Math.min(o.y + d.y * t0, o.y + d.y * t1) > VAL.maxH) return null;
+  const f = t => o.y + d.y * t - valleyY(o.x + d.x * t, o.z + d.z * t);
+  if (f(t0) < 0) return { t: t0 };
+  const step = t1 - t0 > 60 ? 1 : 0.35;
+  for (let pt = t0, t = t0 + step; ; pt = t, t += step) {
+    if (t > t1) t = t1;
+    if (f(t) < 0) { let a = pt, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (f(m) < 0) b = m; else a = m; } return { t: a }; }
+    if (t >= t1) return null;
+  }
+}
+// ---------- Straße ----------
+function valleyRoadY(s) { const u = Math.max(0, s - 40); return Math.min(17, u < 40 ? u * u * 0.042 / 80 : (u - 20) * 0.042); }
+function buildValleyRoad() {
+  const P = [[-28, -130], [-28, -147], [-28, -168], [-31, -196], [-48, -228], [-86, -252], [-116, -280], [-118, -314], [-92, -340], [-48, -352], [-4, -366], [26, -392], [34, -416], [32, -434], [30, -452]];
+  const dense = [];
+  for (let k = 1; k < P.length - 2; k++) {
+    const [p0, p1, p2, p3] = [P[k - 1], P[k], P[k + 1], P[k + 2]];
+    for (let s = 0; s < 24; s++) {
+      const t = s / 24, t2 = t * t, t3 = t2 * t, c = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3);
+      dense.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  dense.push(P[P.length - 2]);
+  // gleichmäßig alle 2 m
+  const R = [{ x: dense[0][0], z: dense[0][1], s: 0 }]; let acc = 0;
+  for (let k = 1; k < dense.length; k++) {
+    const [ax, az] = dense[k - 1], [bx, bz] = dense[k], L0 = Math.hypot(bx - ax, bz - az);
+    let rem = L0; while (acc + rem >= 2) { const f = (2 - acc) / L0, q = 1 - (rem - (2 - acc)) / L0; R.push({ x: ax + (bx - ax) * q, z: az + (bz - az) * q, s: R.length * 2 }); rem -= 2 - acc; acc = 0; }
+    acc += rem;
+  }
+  for (const r of R) r.y = valleyRoadY(r.s);
+  for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; }
+  VAL.road = R;
+}
+function roadNear(x, z) { let best = 0, bd = 1e9; const R = VAL.road; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } } return { i: best, d: Math.sqrt(bd), r: R[best] }; }
+// ---------- Höhenfeld ----------
+const smooth01 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+function valleyBaseH(x, z) {
+  const R = VAL.road, n1 = Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.7), n2 = Math.sin(x * 0.053 - z * 0.041 + 2.1), n3 = Math.sin(x * 0.11 + 0.5) * Math.sin(z * 0.13 + 1.9);
+  const amp = 36 + 15 * n1 + 6 * n2;
+  let h = 1e9;
+  for (let k = 0; k < R.length; k += 1) { const r = R[k], d = Math.hypot(r.x - x, r.z - z); if (d > 140) continue; const t = smooth01((d - 8) / 64); const c = r.y + Math.pow(t, 1.25) * amp; if (c < h) h = c; }
+  if (h > 1e8) h = 17 + amp;
+  const rd = roadNear(x, z).d;
+  h += (n3 * 0.9 + n2 * 0.6) * clamp((rd - 9) / 14, 0, 1);
+  // Kämme am Rand, damit man nicht ins Leere sieht
+  const e = Math.min(x - VAL.x0, VAL.x1 - x, z - VAL.z0);
+  h += Math.pow(clamp(1 - e / 46, 0, 1), 2) * 30;
+  // zur Stadtmauer hin flacher
+  h *= 0.18 + 0.82 * smooth01((-147 - z) / 44);
+  // flacher Platz am Taleingang
+  const sq = Math.min(x - VSQ.x0, VSQ.x1 - x, z - VSQ.z0, VSQ.z1 + 10 - z);
+  if (sq > -12) h *= 1 - smooth01((sq + 12) / 12);
+  // See: flaches Ufer, Mulde in der Mitte
+  const ld = Math.hypot(x - VLAKE.x, z - VLAKE.z);
+  if (ld < VLAKE.r + 16) { const sh = VLAKE.y + 0.35; h = sh + (h - sh) * smooth01((ld - VLAKE.r) / 16); if (ld < VLAKE.r) h = VLAKE.y - 1.2 * (1 - (ld / VLAKE.r) ** 2) - 0.05; }
+  return h;
+}
+function buildValleyHeights() {
+  const nx = VAL.nx = Math.round((VAL.x1 - VAL.x0) / VAL.cell) + 1, nz = VAL.nz = Math.round((VAL.z1 - VAL.z0) / VAL.cell) + 1;
+  const H = new Float32Array(nx * nz);
+  VLAKE.y = VAL.road[VAL.road.length - 1].y + 0.4;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = valleyBaseH(VAL.x0 + i * VAL.cell, VAL.z0 + j * VAL.cell);
+  VAL.h = H;
+  // Bauplätze (Villen) seitlich der Straße einebnen
+  const pads = [], rng = mulberry32(2718);
+  for (let s = 100; s < VAL.road.length * 2 - 50; s += 38) {
+    const r = VAL.road[Math.round(s / 2)], side = pads.length % 2 ? 1 : -1, off = 27 + rng() * 5;
+    const x = r.x - r.tz * off * side, z = r.z + r.tx * off * side;
+    if (x < VAL.x0 + 35 || x > VAL.x1 - 35 || z < VAL.z0 + 35) continue;
+    if (roadNear(x, z).d < 20 || pads.some(q => Math.hypot(q.x - x, q.z - z) < 34) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 24) continue;
+    if (x > VVINE.x0 - 14 && x < VVINE.x1 + 14 && z > VVINE.z0 - 14 && z < VVINE.z1 + 14) continue;
+    pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
+  }
+  VAL.pads = pads;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
+    for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
+    { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
+    if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
+    H[j * nx + i] = h;
+  }
+  let m = 0; for (const v of H) if (v > m) m = v; VAL.maxH = m + 1;
+}
+// ---------- Darstellung ----------
+function buildValleyMesh() {
+  const nx = VAL.nx, nz = VAL.nz, H = VAL.h, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), col = new Float32Array(nx * nz * 3);
+  const cG = new Color('#86ad55'), cD = new Color('#d2b878'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color();
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i, x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell, h = H[k];
+    pos.set([x, h, z], k * 3); uv.set([x / 6, z / 6], k * 2);
+    const hl = H[j * nx + Math.max(0, i - 1)], hr = H[j * nx + Math.min(nx - 1, i + 1)], hu = H[Math.max(0, j - 1) * nx + i], hd = H[Math.min(nz - 1, j + 1) * nx + i];
+    const slope = Math.hypot(hr - hl, hd - hu) / (2 * VAL.cell), rel = h - valleyRoadY(roadNear(x, z).r.s);
+    tmp.copy(cL).lerp(cG, smooth01(rel / 6)).lerp(cD, smooth01((rel - 10) / 24) * 0.85).lerp(cR, smooth01((slope - 0.75) / 0.5));
+    tmp.multiplyScalar(0.94 + 0.08 * Math.sin(x * 0.37 + z * 0.29) * Math.sin(z * 0.21));
+    col.set([tmp.r, tmp.g, tmp.b], k * 3);
+  }
+  const idx = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, MATERIALS.grass); m.receiveShadow = true; m.castShadow = true; scene.add(m); VAL.mesh = m;
+  // Straße als Band, mit Mittel- und Randlinien
+  const R = VAL.road, S = MATDEF.asphalt.s || [1, 1];
+  const band = (w, dy, dash, off = 0) => {
+    const P = [], U = [], N = [], I = [];
+    for (let k = 0; k < R.length; k++) {
+      const r = R[k], nx2 = -r.tz, nz2 = r.tx, y = r.y + dy;
+      P.push(r.x + nx2 * (off - w / 2), y, r.z + nz2 * (off - w / 2), r.x + nx2 * (off + w / 2), y, r.z + nz2 * (off + w / 2)); N.push(0, 1, 0, 0, 1, 0); U.push(0, r.s / S[1], w / S[0], r.s / S[1]);
+      if (k && (!dash || (k % 3) !== 0)) { const a = (k - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);
+    return geo;
+  };
+  addGeo('asphalt', band(7.4, 0.05, false), M4(0, 0, 0), '#ffffff');
+  addGeo('paint', band(0.16, 0.07, true), M4(0, 0, 0), '#f2c94c');
+  for (const o of [-3.35, 3.35]) addGeo('paint', band(0.12, 0.07, false, o), M4(0, 0, 0), '#f4f4f4');
+  // See
+  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), new THREE.MeshStandardMaterial({ color: '#2d8fb4', transparent: true, opacity: 0.84, roughness: 0.06, metalness: 0.15 }));
+  w.rotation.x = -Math.PI / 2; w.position.set(VLAKE.x, VLAKE.y - 0.12, VLAKE.z); w.renderOrder = 1; scene.add(w);
+}
+// Pinien und Zypressen (Instanzen), Reben im Weinberg
+function buildValleyPlants() {
+  const rng = mulberry32(8080), T = [], C = [];
+  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
+    || (x > VVINE.x0 - 3 && x < VVINE.x1 + 3 && z > VVINE.z0 - 3 && z < VVINE.z1 + 3) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 4 || (x > -128 && x < -72 && z > -212 && z < -190) || Math.hypot(x + 50, z + 206) < 9;
+  for (let n = 0; n < 2600 && T.length < 460; n++) {
+    const x = VAL.x0 + 8 + rng() * (VAL.x1 - VAL.x0 - 16), z = VAL.z0 + 8 + rng() * (VAL.z1 - VAL.z0 - 18);
+    if (blocked(x, z)) continue;
+    const y = valleyY(x, z); if (y > 78) continue;
+    const s = 0.75 + rng() * 0.6; (rng() < 0.22 ? C : T).push([x, y, z, s, rng() * 6.28]);
+  }
+  const prof = [[0.05, 0], [1.9, 1.6], [0.7, 2.6], [1.5, 2.9], [0.5, 4.1], [1.0, 4.3], [0.0, 6.0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const pine = new THREE.LatheGeometry(prof, 9); pine.translate(0, 1.6, 0);
+  const cyp = new THREE.LatheGeometry([[0.05, 0], [0.9, 1.4], [0.75, 4.5], [0.0, 7.2]].map(([r, y]) => new THREE.Vector2(r, y)), 8); cyp.translate(0, 0.8, 0);
+  const trunk = new THREE.CylinderGeometry(0.16, 0.26, 2.2, 6); trunk.translate(0, 1.1, 0);
+  const fm = new THREE.MeshStandardMaterial({ color: '#3f6b35', roughness: 0.95, flatShading: true }), cm = new THREE.MeshStandardMaterial({ color: '#2f5a33', roughness: 0.95, flatShading: true }), tm = new THREE.MeshStandardMaterial({ color: '#6b4c35', roughness: 1 });
+  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, s, s * sy, s))); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+  inst(pine, fm, T); inst(cyp, cm, C); inst(trunk, tm, T.concat(C));
+  for (const [x, y, z] of T.concat(C)) addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 4, z + 0.25, null, { visible: false });
+  // Reben: Reihen entlang der Höhenlinien (Nord-Süd), dazwischen Wege
+  const V = [];
+  for (let x = VVINE.x0 + 1; x < VVINE.x1; x += 2.8) for (let z = VVINE.z0 + 1; z < VVINE.z1; z += 1.5) V.push([x, valleyY(x, z), z, 0.9 + rng() * 0.25, 0]);
+  const vg = new THREE.SphereGeometry(0.55, 7, 5); vg.scale(0.55, 0.85, 1.25); vg.translate(0, 0.75, 0);
+  inst(vg, new THREE.MeshStandardMaterial({ color: '#4f7d32', roughness: 0.9, flatShading: true }), V);
+  const post = new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5); post.translate(0, 0.7, 0);
+  inst(post, new THREE.MeshStandardMaterial({ color: '#7a6247', roughness: 1 }), V.filter((v, i) => i % 4 === 0));
+}
+// Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
+function buildVilla(q, k) {
+  const dx = q.road.x - q.x, dz = q.road.z - q.z, F = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], R = [-F[1], F[0]], y = q.y;
+  const P = (u, v) => [q.x + R[0] * u + F[0] * v, q.z + R[1] * u + F[1] * v];
+  const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
+  const W = ['#f4f1ea', '#ece4d6', '#e6e8ea', '#f2e6d9'][k % 4], A = ['#8a6a4f', '#4b5560', '#b98c5a', '#5e6b58'][k % 4];
+  box(-6.5, y, -4, 6.5, y + 3.4, 4.5, 'plain', { col: W });
+  box(-6.1, y + 0.3, 4.5, 6.1, y + 3.0, 4.56, 'glass', { solid: false });
+  box(-4, y + 3.4, -3.5, 7.5, y + 6.6, 6.2, 'plain', { col: A });
+  box(-3.6, y + 3.7, 6.2, 7.1, y + 6.3, 6.26, 'glass', { solid: false });
+  box(-4.4, y + 6.6, -3.9, 7.9, y + 6.95, 6.6, 'plain', { col: '#3a3f45', top: 'roof' });
+  box(-6.8, y + 3.4, -4.3, -4, y + 3.65, 4.8, 'plain', { col: '#3a3f45', solid: false });
+  box(-6.5, y + 0.02, 4.5, 6.5, y + 0.12, 9.5, 'wood', { solid: false });
+  // Pool mit Rand
+  for (const [a, b, c, d] of [[-6, 6.6, 1.6, 6.9], [-6, 9.6, 1.6, 9.9], [-6, 6.9, -5.7, 9.6], [1.3, 6.9, 1.6, 9.6]]) box(a, y, b, c, y + 0.55, d, 'plain', { col: '#ffffff' });
+  box(-5.7, y + 0.1, 6.9, 1.3, y + 0.42, 9.6, 'paint', { col: '#2fb4e4', solid: false });
+  // Liegen
+  for (const u of [3.4, 5.2]) { box(u - 0.4, y + 0.12, 6.4, u + 0.4, y + 0.42, 8.4, 'plain', { col: '#ffffff' }); box(u - 0.4, y + 0.42, 6.4, u + 0.4, y + 0.85, 6.7, 'plain', { col: '#ffffff', solid: false }); }
+  const door = P(0, 5.6);
+  VAL.villas.push({ x: q.x, z: q.z, y, door: new Vector3(door[0], y, door[1]), name: ['Villa Azul', 'Casa Sol', 'Villa Olivia', 'Haus am Hang', 'Villa Vista', 'Casa Luna', 'Villa Rosa', 'Casa Brisa'][k % 8] });
+}
+// Schriftzug am Südhang (zur Stadt) und Funkmast – für die Aufgabe „Licht an!“
+function buildValleySign() {
+  const x0 = -124, x1 = -76, z = -200; let base = -1e9;
+  for (let x = x0; x <= x1; x += 2) base = Math.max(base, valleyY(x, z));
+  const y0 = base + 3.5, h = 11;
+  const draw = lit => canvasTex(2048, 420, g => {
+    g.clearRect(0, 0, 2048, 420); g.font = '400 330px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (lit) { g.shadowColor = '#ffb020'; g.shadowBlur = 40; g.fillStyle = '#fff6d8'; } else { g.lineWidth = 16; g.strokeStyle = 'rgba(40,40,46,.55)'; g.strokeText('PALMERA VALLEY', 1024, 220); g.fillStyle = '#f6f4ee'; }
+    g.fillText('PALMERA VALLEY', 1024, 220, 2000);
+  }, { repeat: false });
+  const day = new THREE.MeshStandardMaterial({ map: draw(false), transparent: true, roughness: 0.7, alphaTest: 0.05, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ map: draw(true), transparent: true, toneMapped: false, alphaTest: 0.05, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 4, h), day); m.position.set((x0 + x1) / 2, y0 + h / 2, z); m.castShadow = true; scene.add(m);
+  VAL.sign = { mesh: m, day, lit };
+  for (let x = x0; x <= x1 + 0.1; x += 4.4) { const gy = valleyY(x, z + 0.4); addBox(x - 0.18, gy - 0.5, z + 0.1, x + 0.18, y0 + h - 0.6, z + 0.5, 'metal', { col: '#6b7078' }); }
+  addBox(x0 - 2, y0, z + 0.05, x1 + 2, y0 + 0.4, z + 0.55, 'metal', { col: '#6b7078', solid: false });
+  // zwei Sicherungskästen an den äußeren Pfosten
+  for (const x of [x0, x1 + 0.1]) { const gy = valleyY(x + 0.9, z + 1.2); fuseBox(x + 0.9, gy, z + 1.2, Math.PI); }
+  // Funkmast: Sockel mit Portalplatte (Süden), Plattform in 11 m Höhe mit Hütte und Portalplatte
+  const mx = -50, mz = -206, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
+  addBox(mx - 2, gy - 1, mz - 2, mx + 2, gy + 3.1, mz + 2, 'concrete', { col: '#b9b2a8' });
+  VAL.mastPanel = panel(mx - 1.3, gy + 0.35, mz + 2, mx + 1.3, gy + 2.9, mz + 2.3);
+  for (const [sx, sz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) addBox(mx + sx - 0.12, gy + 3.1, mz + sz - 0.12, mx + sx + 0.12, py, mz + sz + 0.12, 'metal', { col: '#c8ccd2' });
+  for (let y = gy + 4.6; y < py - 0.5; y += 1.9) { addBox(mx - 1.5, y, mz - 1.5, mx + 1.5, y + 0.1, mz - 1.3, 'metal', { col: '#c8ccd2', solid: false }); addBox(mx - 1.5, y, mz + 1.3, mx + 1.5, y + 0.1, mz + 1.5, 'metal', { col: '#c8ccd2', solid: false }); }
+  addBox(mx - 3, py, mz - 3, mx + 3, py + 0.3, mz + 3.2, 'metal', { col: '#8d9298' });
+  for (const [a, b, c, d] of [[-3, -3, 3, -2.9], [-3, 3.1, 3, 3.2], [-3, -2.9, -2.9, 3.1], [2.9, -2.9, 3, 3.1]]) addBox(mx + a, py + 0.3, mz + b, mx + c, py + 1.35, mz + d, 'metal', { col: '#e0a91f' });
+  addBox(mx - 1.3, py + 0.3, mz - 2.8, mx + 1.3, py + 3.0, mz - 0.6, 'concrete', { col: '#d9d4cc' });
+  VAL.mastTop = panel(mx - 1.1, py + 0.45, mz - 0.6, mx + 1.1, py + 2.8, mz - 0.3);
+  addGeo('metal', new THREE.CylinderGeometry(0.06, 0.12, 9, 6), M4(mx, py + 7.5, mz - 1.6), '#c8ccd2');
+  { const red = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff2a2a', fog: false })); red.position.set(mx, py + 12.1, mz - 1.6); scene.add(red); TOWER.lights.push(red); }
+  fuseBox(mx + 2.2, py + 0.3, mz + 1.6, Math.PI);
+  VAL.mast = { x: mx, z: mz, gy, py };
+}
+function fuseBox(x, y, z, ry) {
+  const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.3), new THREE.MeshStandardMaterial({ color: '#a7adb4', roughness: 0.5, metalness: 0.5 }));
+  body.position.y = 1.2; g.add(body);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3030' })); led.position.set(0.2, 1.5, 0.16); g.add(led);
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.1), body.material); leg.position.y = 0.38; g.add(leg);
+  g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+  const f = { pos: new Vector3(x, y + 1.2, z), led, on: false };
+  f.sw = { enabled: false, pos: f.pos, label: ['Switch the fuse on', 'Sicherung einschalten'], onUse: () => fuseUse(f), btnMat: { emissive: new Color() } };
+  switches.push(f.sw); VAL.fuses.push(f);
+}
+function fuseUse(f) {
+  if (!(mission && mission.id === 'vsign') || f.on) return;
+  f.on = true; f.led.material.color.set('#3dff6a'); f.sw.enabled = false; sfx.button(true, f.pos);
+  const n = VAL.fuses.filter(q => q.on).length;
+  toast(n < 3 ? L(`Fuse ${n}/3 switched on.`, `Sicherung ${n}/3 eingeschaltet.`) : L('All fuses on!', 'Alle Sicherungen an!'));
+}
+function setSignLit(on) { if (VAL.sign) VAL.sign.mesh.material = on ? VAL.sign.lit : VAL.sign.day; }
+// Platz am Taleingang, Tor in der Nordmauer, Aussichtspunkt am See
+function buildValleyPlaces() {
+  addBox(-64, -0.4, -190, -34, 0.03, -150, 'pavers', { solid: false });
+  addBox(-24.5, -0.4, -178, -10, 0.15, -150, 'sidewalk');
+  addBox(-10, -0.4, -190, 8, 0.03, -168, 'asphalt', { solid: false });
+  for (let x = -8; x <= 6; x += 3.5) addBox(x - 0.06, 0.03, -184, x + 0.06, 0.045, -176, 'paint', { col: '#f4f4f4', solid: false });
+  // Tor: Pfeiler und Bogen mit Schild (zur Stadt und zum Tal)
+  for (const x of [-35.5, -20.5]) addBox(x - 1.5, 0, -150.5, x + 1.5, 9, -146.5, 'concrete', { col: '#b9a894' });
+  addBox(-37, 7.6, -150.2, -19, 9.2, -146.8, 'concrete', { col: '#b9a894', solid: false });
+  const t = textTex('PALMERA VALLEY', { w: 1024, h: 160, size: 104, color: '#fff', glow: '#7dff9a' });
+  addSign(t, -28, 8.4, -146.7, 11, 1.7, 0); addSign(t, -28, 8.4, -150.3, 11, 1.7, Math.PI);
+  // Bänke am Platz
+  for (const [x, z] of [[-60, -156], [-60, -162]]) { addBox(x - 0.25, 0, z - 1, x + 0.25, 0.45, z + 1, 'wood', { col: '#9a6a44' }); addBox(x - 0.42, 0.45, z - 1, x - 0.3, 0.95, z + 1, 'wood', { col: '#9a6a44', solid: false }); }
+  // Aussichtspunkt am See
+  const e = VAL.road[VAL.road.length - 1], ly = e.y;
+  addBox(e.x + 4.5, ly - 4, e.z - 5, e.x + 14, ly + 0.12, e.z + 4, 'wood', { col: '#a8794e' });
+  for (const [a, b, c, d] of [[4.5, 3.9, 14, 4], [13.9, -5, 14, 3.9]]) addBox(e.x + a, ly + 0.12, e.z + b, e.x + c, ly + 1.15, e.z + d, 'metal', { col: '#3a3f45' });
+  for (const u of [7, 10.5]) addBox(e.x + u - 1.2, ly + 0.12, e.z - 1.2, e.x + u + 1.2, ly + 0.55, e.z - 0.7, 'wood', { col: '#7a5236' });
+  addSign(textTex(L('LOOKOUT', 'AUSSICHTSPUNKT'), { w: 512, h: 128, size: 70, color: '#fff', glow: '#7dff9a' }), e.x + 9.2, ly + 2.4, e.z - 5.05, 3.2, 0.8, Math.PI);
+  addBox(e.x + 8.6, ly, e.z - 5.3, e.x + 9.8, ly + 2.0, e.z - 5.1, 'wood', { col: '#7a5236', solid: false });
+  const bx = e.x + 12.4, bz = e.z + 2.6;
+  addGeo('metal', new THREE.CylinderGeometry(0.09, 0.16, 0.86, 10), M4(bx, ly + 0.55, bz), '#5a636d');
+  addGeo('metal', new THREE.BoxGeometry(0.42, 0.24, 0.3), M4(bx, ly + 1.1, bz, Math.PI), '#f0b429');
+  addBox(bx - 0.22, ly, bz - 0.22, bx + 0.22, ly + 1.2, bz + 0.22, null, { visible: false });
+  switches.push({ enabled: true, pos: new Vector3(bx, ly + 1.2, bz), label: ['Binoculars: look for sun coins', 'Fernglas: nach Sonnenmünzen Ausschau halten'], onUse: () => towerScope(Math.PI, bx, bz), btnMat: { emissive: new Color() } });
+  // Grenzen: unsichtbare Wände rund ums Tal (außer zur Stadtmauer hin)
+  addBox(VAL.x0 + 2, -5, VAL.z0, VAL.x0 + 3, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(VAL.x1 - 3, -5, VAL.z0, VAL.x1 - 2, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(VAL.x0, -5, VAL.z0 + 2, VAL.x1, 200, VAL.z0 + 3, null, { visible: false, shoot: true });
+  addBox(VAL.x0, -5, VAL.z1 - 1, -150, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(130, -5, VAL.z1 - 1, 150, 200, VAL.z1, null, { visible: false, shoot: true });
+  // Weinkisten (Aufgabe „Weinlese“)
+  const rng = mulberry32(404), wood = new THREE.MeshStandardMaterial({ color: '#a8794e', roughness: 0.9 }), grape = new THREE.MeshStandardMaterial({ color: '#5b2a6e', roughness: 0.5 });
+  const spots = [[8.4 + 2.8 * 2, -200], [8.4 + 2.8 * 5, -214], [8.4 + 2.8 * 9, -205], [8.4 + 2.8 * 12, -228], [8.4 + 2.8 * 7, -232], [58, -246]];   // zwischen den Reihen
+  for (const [x, z] of spots) {
+    const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 0.42), wood); b.position.y = 0.16; g.add(b);
+    for (let k = 0; k < 9; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), grape); s.position.set((rng() - 0.5) * 0.45, 0.34 + rng() * 0.08, (rng() - 0.5) * 0.28); g.add(s); }
+    g.position.set(x, valleyY(x, z), z); g.rotation.y = rng() * 3; g.visible = false; scene.add(g); VAL.crates.push(g);
+  }
+  // Ringe fürs Bergrennen
+  const R = VAL.road;
+  for (let s = 34; s < R.length * 2 - 6; s += 46) { const r = R[Math.round(s / 2)], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z); m.lookAt(r.x + r.tx, r.y + 2.1, r.z + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
+  { const r = R[R.length - 1], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z - 1); m.lookAt(r.x + r.tx, r.y + 2.1, r.z - 1 + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
+}
+function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
+function buildValley() {
+  buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
+  VAL.pads.forEach((q, k) => buildVilla(q, k));
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants();
+  buildStation('valley', -17, -162, Math.PI / 2);
+  if (state.signOn) setSignLit(true);
+}
+function updateValley(dt) {
+  VAL.t += dt;
+  if (mission && mission.id === 'vgrapes') for (const c of VAL.crates) if (c.visible) c.rotation.y += dt * 0.6;
+}
+// Straßenname im Tal (Navi)
+function valleyStreet(x, z) { if (!VAL.road.length || z > -147 || x < VAL.x0 || x > VAL.x1) return null; return roadNear(x, z).d < 6 ? 'Valley Road' : ''; }
+// Route ins Tal: Stadtteil bis zum Tor, dann die Valley Road entlang
+function valleyRoute(from, to, cityRoute) {
+  const gate = new Vector3(-28, 0, -140), pts = [];
+  const fIn = inValley(from), tIn = inValley(to), a = fIn ? roadNear(from.x, from.z).i : 0, b = tIn ? roadNear(to.x, to.z).i : 0;
+  if (fIn) pts.push(new Vector3(from.x, 0, from.z)); else pts.push(...cityRoute(from, gate));
+  const st = a <= b ? 4 : -4; for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(new Vector3(VAL.road[i].x, 0, VAL.road[i].z));
+  if (!fIn || !tIn) pts.push(gate.clone());
+  if (tIn) pts.push(new Vector3(to.x, 0, to.z)); else pts.push(...cityRoute(gate, to).slice(1));
+  // Doppelte Punkte am Tor weg
+  for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
+  return pts;
+}
+// Karte: Höhen schattiert, Straße, See
+function drawValleyMap(g) {
+  if (!VAL.h) return;
+  const W = Math.round((VAL.x1 - VAL.x0) * MAP_S), Hh = Math.round((VAL.z1 - VAL.z0) * MAP_S), img = g.createImageData(W, Hh), D = img.data;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const wx = VAL.x0 + x / MAP_S, wz = VAL.z0 + y / MAP_S, h = valleyY(wx, wz), sh = (valleyY(wx - 1, wz - 1) - valleyY(wx + 1, wz + 1)) * 6;
+    const t = clamp(h / 70, 0, 1), k = (y * W + x) * 4;
+    D[k] = clamp(88 + t * 92 + sh, 0, 255); D[k + 1] = clamp(128 + t * 52 + sh, 0, 255); D[k + 2] = clamp(70 + t * 40 + sh * 0.6, 0, 255); D[k + 3] = 255;
+  }
+  g.putImageData(img, (VAL.x0 - MAP_X0) * MAP_S, (VAL.z0 - MAP_Z0) * MAP_S);
+  g.fillStyle = '#2d7f99'; g.beginPath(); g.arc((VLAKE.x - MAP_X0) * MAP_S, (VLAKE.z - MAP_Z0) * MAP_S, VLAKE.r * MAP_S, 0, 7); g.fill();
+  g.strokeStyle = '#3d3c46'; g.lineWidth = 7.4 * MAP_S; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+  VAL.road.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = '#4f7d32'; g.fillRect((VVINE.x0 - MAP_X0) * MAP_S, (VVINE.z0 - MAP_Z0) * MAP_S, (VVINE.x1 - VVINE.x0) * MAP_S, (VVINE.z1 - VVINE.z0) * MAP_S);
+}
+
+// ---------- Nebenaufgaben im Tal ----------
+NPC_SPOTS.still.push(
+  [-14, -156.5, Math.PI / 2, 'idle', 'Sports_Female_02', 'Tina', 'vclimb'],
+  [-41.2, -166, -Math.PI / 2, 'wait', 'Male_Adult_20', 'Earl', 'vshake'],
+  [4, -186, Math.PI / 2, 'look', 'Female_Adult_04', 'Rosa', 'vgrapes'],
+  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign']);
+Object.assign(SIDE_WHO, { vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
+Object.assign(SIDE_WHERE, { vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
+const VCLIMB_GOLD = 56, VCLIMB_SILVER = 70;
+const VALLEY_MISSIONS = [
+  {
+    id: 'vclimb', side: true, giver: 'vclimb', title: ['Hill Climb', 'Bergrennen'], sub: ['Up Valley Road against the clock', 'Die Valley Road hoch gegen die Uhr'], reward: 2000, time: 100, replay: true,
+    intro: [`Hey, I'm Tina! Valley Road, from here all the way up to the lake. Grab a scooter and ride through every ring. Under ${VCLIMB_GOLD} seconds and you're a legend!`, `Hey, ich bin Tina! Die Valley Road, von hier bis ganz hoch zum See. Schnapp dir einen Scooter und fahr durch jeden Ring. Unter ${VCLIMB_GOLD} Sekunden, und du bist eine Legende!`],
+    hint: ['Just follow the rings up the road. A scooter is much faster than running!', 'Immer den Ringen nach, die Straße hoch. Mit dem Scooter geht es viel schneller als zu Fuß!'],
+    thanks: ['What a ride! Talk to me if you want to go again.', 'Was für eine Fahrt! Sprich mich an, wenn du nochmal willst.'],
+    setup() { mstate.ring = 0; mstate.t0 = performance.now(); showVRings(0); },
+    update() {
+      const i = mstate.ring, R = VAL.rings; if (i >= R.length) return { done: true };
+      const b = player.body.pos, r = R[i];
+      if (b.distanceTo(r.position) < 2.9) {
+        mstate.ring++; sfx.ui('confirm'); burst(r.position.clone(), '#ffcf3a', 18, 3, 0.4);
+        if (mstate.ring >= R.length) {
+          const secs = (performance.now() - mstate.t0) / 1000, medal = secs < VCLIMB_GOLD ? 'GOLD' : secs < VCLIMB_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
+          showVRings(-1); setTimeout(() => showBanner(`${medal}!`, L(`Hill Climb in ${secs.toFixed(1)} s`, `Bergrennen in ${secs.toFixed(1)} s`), 4), 4200);
+          if (medal === 'GOLD' && !state.vclimbGold) { state.vclimbGold = true; addMoney(3000); setTimeout(() => toast(L('Gold bonus: +$3,000', 'Gold-Bonus: +3.000 $')), 5200); }
+          return { done: true };
+        }
+        showVRings(mstate.ring);
+      }
+      const secs = (performance.now() - mstate.t0) / 1000;
+      return { text: L(`Ring ${mstate.ring + 1}/${R.length} · ${secs.toFixed(1)} s (gold under ${VCLIMB_GOLD} s)`, `Ring ${mstate.ring + 1}/${R.length} · ${secs.toFixed(1)} s (Gold unter ${VCLIMB_GOLD} s)`), goal: r.position };
+    },
+    pins() { return VAL.rings.slice(mstate.ring, mstate.ring + 1).map(r => ({ p: r.position, kind: 'ring', col: '#ffcf3a', edge: true })); },
+    cleanup() { showVRings(-1); }
+  },
+  {
+    id: 'vshake', side: true, giver: 'vshake', title: ['Shake Express', 'Shake-Express'], sub: ["Three milkshakes for the villas", 'Drei Milchshakes für die Villen'], reward: 3000, time: 170,
+    intro: ["Burger Bro's Valley, Earl speaking! Three villas up on the hill ordered milkshakes, and my driver is stuck in traffic. Take them up there before they melt? The houses are marked.", "Burger Bro's Valley, hier ist Earl! Drei Villen oben am Hang haben Milchshakes bestellt, und mein Fahrer steckt im Stau. Bringst du sie hoch, bevor sie schmelzen? Die Häuser sind markiert."],
+    hint: ['Up the hill to the marked villas! A scooter helps.', 'Den Hang hoch zu den markierten Villen! Ein Scooter hilft.'],
+    thanks: ['Five stars from all three villas! You can work for me any time.', 'Fünf Sterne von allen drei Villen! Du kannst jederzeit bei mir anfangen.'],
+    setup() { const n = VAL.villas.length; mstate.left = [Math.min(1, n - 1), Math.min(3, n - 1), Math.min(5, n - 1)].filter((v, k, a) => a.indexOf(v) === k); mstate.n = mstate.left.length; },
+    update() {
+      const b = player.body.pos;
+      for (const k of mstate.left) { const v = VAL.villas[k]; if (Math.hypot(b.x - v.door.x, b.z - v.door.z) < 2.6 && Math.abs(b.y - v.door.y - 0.9) < 2.5) { mstate.left = mstate.left.filter(q => q !== k); sfx.ui('confirm'); toast(L(`Delivered to ${v.name}. ${mstate.left.length ? mstate.left.length + ' to go.' : 'All done!'}`, `Geliefert an ${v.name}. ${mstate.left.length ? 'Noch ' + mstate.left.length + '.' : 'Alle geliefert!'}`)); break; } }
+      if (!mstate.left.length) return { done: true };
+      const next = mstate.left.map(k => VAL.villas[k]).sort((p, q) => p.door.distanceTo(b) - q.door.distanceTo(b))[0];
+      return { text: L(`Shakes ${mstate.n - mstate.left.length}/${mstate.n}. Next: <em>${next.name}</em> up on the hill – go to the front, by the pool.`, `Shakes ${mstate.n - mstate.left.length}/${mstate.n}. Nächste: <em>${next.name}</em> oben am Hang – nach vorn zum Pool.`), goal: next.door };
+    },
+    pins() { return (mstate.left || []).map(k => ({ p: VAL.villas[k].door, kind: 'goal', col: '#ffc93a', edge: true })); }
+  },
+  {
+    id: 'vgrapes', side: true, giver: 'vgrapes', title: ['Grape Harvest', 'Weinlese'], sub: ["Rosa's crates", 'Rosas Kisten'], reward: 2500,
+    intro: ['Ciao! I am Rosa. This is my vineyard. My helpers picked the grapes and then … left the crates everywhere. Six crates, between the vines and one further up the hill. Can you collect them?', 'Ciao! Ich bin Rosa, das ist mein Weinberg. Meine Helfer haben gelesen und die Kisten dann … überall stehen lassen. Sechs Kisten, zwischen den Reben und eine weiter oben am Hang. Sammelst du sie ein?'],
+    hint: ['The crates are between the rows of vines. One is further up the hill, above the vineyard.', 'Die Kisten stehen zwischen den Rebreihen. Eine steht weiter oben am Hang, über dem Weinberg.'],
+    thanks: ['Grazie mille! This will be a wonderful vintage.', 'Grazie mille! Das wird ein wunderbarer Jahrgang.'],
+    setup() { mstate.got = []; VAL.crates.forEach(c => c.visible = true); },
+    update() {
+      const b = player.body.pos;
+      VAL.crates.forEach((c, i) => { if (c.visible && b.distanceTo(c.position) < 1.7) { c.visible = false; mstate.got.push(i); sfx.pick(); toast(L(`Crate ${mstate.got.length}/${VAL.crates.length}`, `Kiste ${mstate.got.length}/${VAL.crates.length}`)); } });
+      const r = giverPos('vgrapes');
+      if (mstate.got.length >= VAL.crates.length) {
+        if (Math.hypot(b.x - r.x, b.z - r.z) < 2.6) return { done: true };
+        return { text: L('All six crates! Bring them to <em>Rosa</em> at the vineyard.', 'Alle sechs Kisten! Bring sie zu <em>Rosa</em> am Weinberg.'), goal: r };
+      }
+      const next = VAL.crates.filter(c => c.visible).sort((p, q) => p.position.distanceTo(b) - q.position.distanceTo(b))[0];
+      return { text: L(`Crates ${mstate.got.length}/${VAL.crates.length}. They are between the vines (and one up on the hill).`, `Kisten ${mstate.got.length}/${VAL.crates.length}. Sie stehen zwischen den Reben (und eine oben am Hang).`), goal: next.position };
+    },
+    pins() { return VAL.crates.filter(c => c.visible).map(c => ({ p: c.position, kind: 'grape', col: '#b46cff' })); },
+    cleanup() { VAL.crates.forEach(c => c.visible = false); }
+  },
+  {
+    id: 'vsign', side: true, giver: 'vsign', title: ['Lights On!', 'Licht an!'], sub: ['The PALMERA VALLEY sign', 'Der PALMERA-VALLEY-Schriftzug'], reward: 3500,
+    intro: ['Good day, Brandt, caretaker. The big PALMERA VALLEY sign up there is dark again. Three fuses tripped: two at the sign posts, one on the radio mast platform. The mast ladder is gone … but you have that portal device, right?', 'Guten Tag, Brandt, Hausmeister. Der große PALMERA-VALLEY-Schriftzug da oben ist wieder dunkel. Drei Sicherungen sind raus: zwei an den Pfosten vom Schriftzug, eine oben auf der Plattform vom Funkmast. Die Leiter am Mast ist weg … aber Sie haben doch dieses Portal-Ding?'],
+    hint: ['Two fuses are at the outer posts of the sign. For the mast: one portal on the panel at the mast base, the other on the panel at the hut up on the platform.', 'Zwei Sicherungen sind an den äußeren Pfosten vom Schriftzug. Für den Mast: ein Portal auf die Platte am Mastsockel, das andere auf die Platte an der Hütte oben auf der Plattform.'],
+    thanks: ['Look at that! The whole city can see it again. Thank you!', 'Schauen Sie mal! Die ganze Stadt kann ihn wieder sehen. Danke!'],
+    setup() { VAL.fuses.forEach(f => { f.on = false; f.led.material.color.set('#ff3030'); f.sw.enabled = true; }); },
+    update() {
+      const left = VAL.fuses.filter(f => !f.on);
+      if (!left.length) { state.signOn = true; setSignLit(true); saveProgress(); return { done: true }; }
+      const b = player.body.pos, next = left.slice().sort((p, q) => p.pos.distanceTo(b) - q.pos.distanceTo(b))[0], mast = next === VAL.fuses[2];
+      return { text: L(`Fuses ${3 - left.length}/3. `, `Sicherungen ${3 - left.length}/3. `) + (mast ? L('The last one is on the <em>radio mast platform</em>: one portal on the panel at the mast base, the other on the panel at the hut up top.', 'Die nächste ist oben auf der <em>Plattform vom Funkmast</em>: ein Portal auf die Platte am Mastsockel, das andere auf die Platte an der Hütte oben.') : L(`Next: the fuse box at a <em>post of the sign</em> up on the hill (${K('use')}).`, `Nächste: der Sicherungskasten an einem <em>Pfosten vom Schriftzug</em> oben am Hang (${K('use')}).`)), goal: next.pos };
+    },
+    pins() { return VAL.fuses.filter(f => !f.on).map(f => ({ p: f.pos, kind: 'goal', col: '#ffc93a', edge: true })); },
+    cleanup() { VAL.fuses.forEach(f => { f.sw.enabled = false; }); }
+  }
+];
+for (const m of VALLEY_MISSIONS) {
+  const s = NPC_SPOTS.still.find(s => s[6] === m.giver);
+  m.start = new Vector3(s[0], 0, s[1]); m.cp = { pos: new Vector3(s[0] - Math.sin(s[2]) * 1.5, 0, s[1] - Math.cos(s[2]) * 1.5), yaw: s[2] };
+  SIDE_MISSIONS.push(m); MISSIONS.push(m);
+}

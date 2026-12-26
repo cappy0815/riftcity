@@ -6,7 +6,7 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
 
-**Updates beim Spielen:** Kommt online eine neue Version, sagt SUNNY im Spiel Bescheid (das Spiel schaut alle 10 Minuten nach). Im Pausenmenü steht dann „Update jetzt laden“, dein Spielstand bleibt erhalten. Mit einer `Rift City.exe` älter als Version 1.2 kommt das Update erst beim nächsten Start.
+**Updates beim Spielen:** Kommt online eine neue Version, sagt SUNNY im Spiel Bescheid (das Spiel schaut alle 10 Minuten nach). Im Pausenmenü steht dann „Update jetzt laden“, dein Spielstand bleibt erhalten. Mit einer `Rift City.exe` älter als Version 1.2 kommt das Update erst beim nächsten Start. Ab Version 1.3 holt die EXE das Spielfenster nach dem Start automatisch in den Vordergrund.
 
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 
@@ -154,7 +154,7 @@ Fußgänger gehen an den Ecken über den Zebrastreifen, wenn ihre Seite Rot für
 
 ### E-Scooter
 
-An acht orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point und am Portal-Übungsplatz. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
+An neun orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point, am Portal-Übungsplatz und im Palmera Valley. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
 
 **Durch Portale fahren:** Der Schwung bleibt erhalten, und die Fahrtrichtung dreht sich mit dem Portal. Fahr in ein Wandportal, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Auf dem **Portal-Übungsplatz** (Parkplatz südöstlich vom Platz) gibt es zwei Fahrgassen mit Portalwänden an beiden Enden: Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren, und du fährst im Kreis durch die Wände.
 
@@ -164,7 +164,7 @@ Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen e
 
 Auf acht Dächern in der Stadt liegt je eine goldene **Sonnenmünze**. Hinkommen kann man nur mit Portalen: Auf diesen Dächern steht ein Dachaufbau mit einer Portalplatte, die zur Straße zeigt. Am besten sieht man sie von der gegenüberliegenden Straßenseite, mit dem Mausrad-Zoom wird es leichter. Unten an der Fassade desselben Hauses ist eine zweite Platte. Alle acht Münzen bringen 5.000 $ und eine Trophäe; der Stand steht im Handy.
 
-**Tipp: der Palmera Tower.** Am Ostende des Strands steht der höchste Turm der Stadt (100 m, auf der Karte als Turm-Symbol). Der Aufzug am Eingang (`E`) bringt dich auf die Aussichtsplattform, von dort siehst du die ganze Stadt. Die beiden **Ferngläser** (`E`) zoomen heran und lassen über allen noch fehlenden Münzen 5 Minuten lang goldene Lichtsäulen leuchten. Ab dann stehen die Münzen auch dauerhaft als Symbol auf der Karte.
+**Tipp: der Palmera Tower.** Im Park am Ostende des Strands steht der höchste Turm der Stadt (100 m, auf der Karte als Turm-Symbol). Der Aufzug am Eingang (`E`) bringt dich auf die Aussichtsplattform, von dort siehst du die ganze Stadt. Die beiden **Ferngläser** (`E`) zoomen heran und lassen über allen noch fehlenden Münzen 5 Minuten lang goldene Lichtsäulen leuchten. Ab dann stehen die Münzen auch dauerhaft als Symbol auf der Karte.
 
 Nach dem **Hafensprung** bringt einen kein Boot mehr zurück: Auf dem Pier liegt eine Bodenplatte, und an der Kaimauer neben dem gelben Gerüst steht eine Wandplatte, die man vom Pier aus mit Zoom gut findet. Wer nicht weiterkommt, hält `R`.
 
@@ -221,6 +221,20 @@ Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders
 
 Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
 
+### Palmera Valley
+
+Durch das Tor in der Nordmauer (am Ende der Neon Street) geht es ins **Palmera Valley**, ein Tal mit echten Hügeln. Die **Valley Road** schlängelt sich vom Platz am Taleingang (Burger Bro's, Scooter-Station) hinauf bis zum See mit Aussichtspunkt und Fernglas. Am Hang stehen Villen mit Pool, ein Weinberg, ein Funkmast und der große **PALMERA-VALLEY**-Schriftzug, den man auch aus der Stadt sieht. Zu steile Hänge kommt man nicht hoch.
+
+Vier Nebenaufgaben gibt es dort (Auftraggeber am Platz, auf der Karte mit „!“):
+- **Bergrennen** (Tina, bei den Scootern): durch alle Ringe die Valley Road hinauf, Gold unter 56 Sekunden (einmalig 3.000 $ Bonus), beliebig oft wiederholbar.
+- **Shake-Express** (Earl, vor Burger Bro's): drei Milchshakes zu den markierten Villen, bevor die Zeit abläuft.
+- **Weinlese** (Rosa, am Weinberg): sechs Kisten zwischen den Reben und eine weiter oben am Hang einsammeln und zurückbringen.
+- **Licht an!** (Herr Brandt): drei Sicherungen einschalten, zwei an den Pfosten vom Schriftzug, eine oben auf dem Funkmast (nur mit Portalen: Platte am Mastsockel und Platte an der Hütte oben). Danach leuchtet der Schriftzug.
+
+### Autos und UNDER
+
+Steht oder rollt ein Auto aus dem Verkehr neben dir, übernimmst du es mit `E` (der Fahrer schimpft). Gefahren wird mit `W`/`S`/`A`/`D`, `E` hält an und lässt dich aussteigen; der Wagen bleibt stehen, und du kannst ihn wieder nehmen. Nimmst du ein anderes Auto, verschwindet das alte. Die Handy-App **UNDER** ist der Fahrdienst: Ziel antippen, nach ein paar Sekunden holt dich ein Wagen ab und bringt dich hin (kostet ein paar Dollar; wer kein Geld hat, fährt gratis). Während einer Aufgabe nimmt UNDER keine Fahrten an.
+
 ### Kraft-Pegel
 
 Links über der Karte zeigt ein Balken mit Blitz deine **Kraft** (Idee von Linus). Sprinten und Springen kosten Kraft, normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten, kein Springen. Auftanken: bei **Burger Bro's** (Mitarbeiter an der Theke ansprechen, Bestell-Terminal oder Getränkeautomat – das Bro-Menü geht aufs Haus) oder **zu Hause** (Snack aus dem Kühlschrank oder schlafen). In Aufgaben bleibt immer ein Rest von 15 %, damit man nicht mitten im Parcours festsitzt. Unter „Einstellungen“ lässt sich der Kraft-Pegel abschalten.
@@ -268,7 +282,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 - **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
 - **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
 
-Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben zeigt die zuletzt gewählte App. Mit `J` nimmst du es in die Hand: Die Maus wird frei, du tippst Apps an, scrollst mit dem Mausrad, und `J`, `Esc` oder ein Klick ins Spiel legen es wieder weg. Apps: **Notizen** (aktuelle Aufgabe und To-do-Liste), **Navi**, **Radio**, **Kamera** (Fotomodus), **Wetter**, **Schritte** (deine Statistik), **Taschenlampe**, **Fotos** (dein Fotoalbum), **Burger Bro's** (Filialfinder mit Route; bestellen geht weiterhin nicht) und **Wegstecken**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zu einer in der Burger-Bro's-App gewählten Filiale, sonst zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Der Spielstand wird im Browser gespeichert.
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben zeigt die zuletzt gewählte App. Mit `J` nimmst du es in die Hand: Die Maus wird frei, du tippst Apps an, scrollst mit dem Mausrad, und `J`, `Esc` oder ein Klick ins Spiel legen es wieder weg. Apps: **Notizen** (aktuelle Aufgabe und To-do-Liste), **Navi**, **Radio**, **Kamera** (Fotomodus), **Wetter**, **Schritte** (deine Statistik), **Taschenlampe**, **Fotos** (dein Fotoalbum), **Burger Bro's** (Filialfinder mit Route; bestellen geht weiterhin nicht), **UNDER** (Fahrdienst) und **Wegstecken**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zu einer in der Burger-Bro's-App gewählten Filiale, sonst zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Der Spielstand wird im Browser gespeichert.
 
 ## Selbst umbauen
 

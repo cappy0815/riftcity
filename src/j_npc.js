@@ -237,7 +237,8 @@ function updateNPCs(dt) {
       else { const want = n.dir > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2; let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
-    n.g.position.set(n.x, 0.15, n.z); n.g.rotation.y = n.yaw;
+    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
+    n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
     n.g.visible = (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));

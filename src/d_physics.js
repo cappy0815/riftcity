@@ -57,10 +57,12 @@ function stepBody(body, dt) {
     portalRegion(body);
     const ex = body.half.x + 0.6, ez = body.half.z + 0.6;
     const list = queryBoxes(body.pos.x - ex + Math.min(0, v.x * sdt), body.pos.z - ez + Math.min(0, v.z * sdt), body.pos.x + ex + Math.max(0, v.x * sdt), body.pos.z + ez + Math.max(0, v.z * sdt), body.kind === 'crate' ? body.crate.box : null);
+    const ox = body.pos.x, oz = body.pos.z;
     if (moveAxis(body, 'x', v.x * sdt, list)) v.x = 0;
     if (moveAxis(body, 'z', v.z * sdt, list)) v.z = 0;
     const dy = v.y * sdt;
     if (moveAxis(body, 'y', dy, list)) { if (dy < 0) { body.onGround = true; body.wasGround = true; } v.y = 0; }
+    if (VAL.h) terrainStep(body, v, ox, oz);   // Gelände im Palmera Valley
     const t = portalCross(body);
     if (t) tele = t;
   }
@@ -103,12 +105,14 @@ function raycast(o, d, maxT, opt = {}) {
   };
   if (maxT < 12) { const e = o.clone().addScaledVector(d, maxT); const l = queryBoxes(Math.min(o.x, e.x) - 1, Math.min(o.z, e.z) - 1, Math.max(o.x, e.x) + 1, Math.max(o.z, e.z) + 1); for (const b of l) test(b); }
   else { for (const b of colliders) test(b); for (const b of dynamics) test(b); }
+  if (VAL.h && !(opt.skip && opt.skip(VAL.box))) { const r = terrainRay(o, d, best ? best.t : maxT); if (r) best = { t: r.t, b: VAL.box, ax: 1, sg: 1, terr: true }; }
   if (!best) return null;
   best.point = o.clone().addScaledVector(d, best.t);
-  best.normal = AXES[best.ax].clone().multiplyScalar(best.sg);
+  best.normal = best.terr ? valleyNormal(best.point.x, best.point.z) : AXES[best.ax].clone().multiplyScalar(best.sg);
   return best;
 }
 function pointSolid(p, except) {
+  if (VAL.h) { const g = valleyY(p.x, p.z); if (g !== null && p.y < g - 0.02) return true; }
   const l = queryBoxes(p.x - 0.1, p.z - 0.1, p.x + 0.1, p.z + 0.1);
   for (const b of l) if (b !== except && b.solid && !b.off && !b.shoot && !b.crate && b.tag !== 'car' && p.x > b.min.x && p.x < b.max.x && p.y > b.min.y && p.y < b.max.y && p.z > b.min.z && p.z < b.max.z) return true;
   return false;

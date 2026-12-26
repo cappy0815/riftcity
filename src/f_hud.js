@@ -413,13 +413,14 @@ function fadeTo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() =>
 
 // ---------- Karte ----------
 const MAPCOL = { asphalt: '#3d3c46', sidewalk: '#8f8a86', pavers: '#b88d6e', sand: '#d6bd88', grass: '#4f8a3a', facade0: '#e2d6cb', facade1: '#ecd2d8', facade2: '#a9c4d8', brick: '#a9665a', metal: '#6c7781', concrete: '#a8a097', wood: '#a57a50', portal: '#e8fbff', plain: '#cfc8c0', stripes: '#e0b030', roof: '#9a958e' };
-const mapImg = document.createElement('canvas'); mapImg.width = 940; mapImg.height = 840;
-const MAP_X0 = -170, MAP_Z0 = -170, MAP_S = 2;
+const MAP_X0 = -260, MAP_Z0 = -480, MAP_S = 2;   // Karte: Stadt, Sunset Point und Palmera Valley
+const mapImg = document.createElement('canvas'); mapImg.width = (300 - MAP_X0) * MAP_S; mapImg.height = (250 - MAP_Z0) * MAP_S;
 function buildMapImage() {
   const g = mapImg.getContext('2d');
-  g.fillStyle = '#2d7f99'; g.fillRect(0, 0, 940, 840);
-  g.fillStyle = '#5e5548'; g.fillRect(0, 0, (150 - MAP_X0) * MAP_S, (167 - MAP_Z0) * MAP_S); g.fillRect(0, 0, 940, (90 - MAP_Z0) * MAP_S);
+  g.fillStyle = '#2d7f99'; g.fillRect(0, 0, mapImg.width, mapImg.height);
+  g.fillStyle = '#5e5548'; g.fillRect(0, 0, (150 - MAP_X0) * MAP_S, (167 - MAP_Z0) * MAP_S); g.fillRect(0, 0, mapImg.width, (90 - MAP_Z0) * MAP_S);
   if (typeof drawDistrictMap === 'function' && SP.poly.length) drawDistrictMap(g);
+  drawValleyMap(g);
   const list = colliders.filter(b => b.mat && MAPCOL[b.top || b.mat] && b.max.y - b.min.y > 0.05 && !b.shoot).sort((a, b) => a.max.y - b.max.y);
   for (const b of list) {
     g.fillStyle = MAPCOL[b.tag === 'building' ? b.mat : (b.top || b.mat)];
@@ -493,6 +494,10 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
     g.fillStyle = 'rgba(8,10,20,.85)'; g.beginPath(); g.ellipse(0, 0, ax - 2.6 * s, Math.max(1, ay - 2.4 * s), 0, 0, 7); g.fill();
     g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(-ax * 0.35, -ay * 0.55, 2.2 * s, 0.9 * s, 0, 0, 7); g.fill();
     if (b.mine === false) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(0, 0, ax + 4 * s, ay + 4 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  }
+  else if (b.kind === 'grape') {   // Weinkiste
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 10 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    for (const [x, y] of [[-3, -3], [3, -3], [0, -3], [-1.5, 0], [1.5, 0], [0, 3]]) { g.beginPath(); g.arc(x * s, y * s, 2.4 * s, 0, 7); g.fill(); }
   }
   else if (b.kind === 'bro') {   // Burger Bro's
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 9.5 * s, 0, 7); g.fill();
@@ -697,13 +702,13 @@ function updateAudio(dt) {
   const L = c.listener; camera.getWorldPosition(_al); camera.getWorldDirection(_af); _au.set(0, 1, 0).applyQuaternion(camera.quaternion);
   if (L.positionX) { const t = c.currentTime; L.positionX.setValueAtTime(_al.x, t); L.positionY.setValueAtTime(_al.y, t); L.positionZ.setValueAtTime(_al.z, t); L.forwardX.setValueAtTime(_af.x, t); L.forwardY.setValueAtTime(_af.y, t); L.forwardZ.setValueAtTime(_af.z, t); L.upX.setValueAtTime(_au.x, t); L.upY.setValueAtTime(_au.y, t); L.upZ.setValueAtTime(_au.z, t); }
   else { L.setPosition(_al.x, _al.y, _al.z); L.setOrientation(_af.x, _af.y, _af.z, _au.x, _au.y, _au.z); }
-  const p = _al, harborF = clamp((p.z - 118) / 30, 0, 1), roofF = clamp((p.y - 8) / 14, 0, 1);
+  const vg = p => (VAL.h && valleyY(p.x, p.z)) || 0, p = _al, harborF = clamp((p.z - 118) / 30, 0, 1), roofF = clamp((p.y - vg(p) - 8) / 14, 0, 1), valleyF = clamp((-150 - p.z) / 25, 0, 1);
   const plazaF = clamp(1 - (Math.hypot(p.x, p.z) - 14) / 26, 0, 1), parkF = clamp(1 - (Math.hypot(p.x + 56, p.z - 56) - 16) / 22, 0, 1);
-  ambGain('amb_city', 0.55 * (1 - harborF * 0.75) * (1 - roofF * 0.45), dt);
+  ambGain('amb_city', 0.55 * (1 - harborF * 0.75) * (1 - roofF * 0.45) * (1 - valleyF * 0.85), dt);
   // Stimmengewirr auf dem Platz nur so laut, wie dort auch Leute zu sehen sind
   if ((audio.crowdT -= dt) <= 0) { audio.crowdT = 0.5; let n = 0; for (const q of npcs) if (q.ready && Math.hypot(q.x - p.x, q.z - p.z) < 26) n++; audio.crowd = clamp((n - 2) / 8, 0, 1); }
   ambGain('amb_plaza', 0.5 * plazaF * (1 - roofF * 0.6) * (0.25 + 0.75 * (audio.crowd ?? 1)), dt);
-  ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6) * (1 - roofF * 0.5), dt);
+  ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6, valleyF) * (1 - roofF * 0.5), dt);
   ambGain('amb_harbor', 0.75 * harborF, dt);
   ambGain('amb_roof', 0.8 * roofF, dt);
   // Möwen: am Hafen oft, über der Stadt selten

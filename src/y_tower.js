@@ -1,7 +1,7 @@
 // ---------- Palmera Tower: der höchste Turm der Stadt, am Ostende des Strands ----------
 // Aufzug unten am Eingang, Aussichtsplattform auf 100 m mit zwei Ferngläsern. Das Fernglas zeigt die Sonnenmünzen
 // als goldene Lichtsäulen über den Dächern (5 Minuten lang) und trägt sie dauerhaft auf der Karte ein.
-const TOWER = { x: 146, z: 140, deck: 100, beams: [], beamT: 0, lights: [], cabin: null, t: 0 };
+const TOWER = { x: 176, z: 146, deck: 100, beams: [], beamT: 0, lights: [], cabin: null, t: 0 };
 const towerR = y => 4.6 - (y - 7.5) / 92.5 * 1.6;   // Schaftradius (verjüngt sich nach oben)
 function buildTower() {
   const X = TOWER.x, Z = TOWER.z, D = TOWER.deck, WHITE = '#efe9df', STEEL = '#c9ced4', SKY = '#8fe3ff';

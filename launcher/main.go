@@ -32,7 +32,7 @@ const (
 	gameBase    = "https://cappy0815.github.io/riftcity"
 	defaultPort = 47800
 	maxPlayers  = 8
-	version     = "1.2"
+	version     = "1.3"
 )
 
 var port int
@@ -740,6 +740,7 @@ func openGame(url string) {
 		"--autoplay-policy=no-user-gesture-required", "--overscroll-history-navigation=0",
 		"--disable-pinch", "--disable-session-crashed-bubble")
 	browserCmd.Start()
+	bringToFront()   // Spielfenster nach vorn holen (Windows)
 }
 
 func quit() {

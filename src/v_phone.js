@@ -15,6 +15,7 @@ const PH_APPS = [
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
+  ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -44,7 +45,7 @@ function phoneOpen(app) {
   if (app === 'camera') { phoneHand(false); photoMode(true); return; }
   if (app === 'off') { settings.phone = 'off'; settings.notes = false; saveSettings(); phoneHand(false); return; }
   if (app === 'home') { PHONE.view = 'home'; noteT = 0; return; }
-  if (app === 'bro' || app === 'album') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
+  if (app === 'bro' || app === 'album' || app === 'under') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
   if (app === 'broOrder') {   // Bestellen geht nicht – nur wackeln und ein Spruch
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
@@ -59,6 +60,7 @@ function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCA
 function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
+  if (app === 'under') { underView(el); return; }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
@@ -86,6 +88,7 @@ function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k]
 $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
+  const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
     sfx.ui('click'); const v = ph.dataset.ph;
@@ -116,6 +119,10 @@ const NAV = (() => {
   return { n, N, D, NX, P, id };
 })();
 function navRoute(from, to) {
+  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, navRouteCity);
+  return navRouteCity(from, to);
+}
+function navRouteCity(from, to) {
   const near = q => NAV.P.map((p, k) => [k, Math.hypot(p.x - q.x, p.z - q.z)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   const direct = Math.hypot(to.x - from.x, to.z - from.z);
   let best = null;
@@ -128,6 +135,7 @@ function navRoute(from, to) {
   return pts;
 }
 function streetAt(x, z, hx, hz) {
+  { const v = valleyStreet(x, z); if (v !== null) return v; }
   if (Math.abs(x) > 147 || Math.abs(z) > 147) return '';
   const rx = ROADS.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a), rz = ROADS.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a);
   const onNS = Math.abs(x - rx) < 6.5, onEW = Math.abs(z - rz) < 6.5;

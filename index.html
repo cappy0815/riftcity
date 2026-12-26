@@ -105,8 +105,10 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp{display:flex}
-#note[data-v=bro] #phApp,#note[data-v=album] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}
+#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
+#phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
+#phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
 #phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
 #phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
@@ -205,7 +207,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
   <div id="funbox" class="hide"></div>
   <div id="sunny" class="hide"><i></i><div><b>SUNNY</b><span></span></div></div>
   <div id="board" class="hide">
-    <div><h3>Palmera Bay</h3><canvas id="bigmap" width="940" height="840"></canvas>
+    <div><h3>Palmera Bay</h3><canvas id="bigmap" width="1120" height="1460"></canvas>
       <div id="legend"><span style="background:#ffc93a"></span><span class="l-en">Mission</span><span class="l-de">Aufgabe</span><span style="background:#62d667"></span><span class="l-en">Cash</span><span class="l-de">Geld</span><span style="background:#26e6ff"></span>Portal<span style="background:#fff"></span><span class="l-en">You</span><span class="l-de">Du</span></div></div>
     <div id="players"><h3><span class="l-en">Players</span><span class="l-de">Spieler</span></h3><table id="ptab"></table><p id="stats" style="font:15px/1.6 system-ui,Arial,sans-serif;color:#ccc"></p></div>
   </div>
@@ -2363,7 +2365,7 @@ function buildCity() {
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
-  addBox(-150, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });
+  addBox(-150, 0, -150, -37, 7, -147, 'concrete', { col: '#c9b8a6' }); addBox(-19, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });   // Tor zum Palmera Valley (Neon Street)
   roadMarkings();
 
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
@@ -2640,6 +2642,7 @@ function skyline() {
     if (z > 150) continue;
     const w = 14 + rnd() * 26, h = 20 + rnd() * (r < 300 ? 70 : 110), fm = pick(['facade0', 'facade2', 'facade1']), fc = pick(['#c9a9b8', '#a9b8c9', '#d6b9a0', '#b0a6c8']);
     if (x + w / 2 > 140 && x - w / 2 < 262 && z + w / 2 > -142 && z - w / 2 < 16) continue;   // Platz für das Duo-Labor
+    if (z - w / 2 < VAL.z1 + 4) continue;   // nördlich der Stadt liegt das Tal (Hochhäuser würden über die Kämme ragen)
     addBox(x - w / 2, -0.1, z - w / 2, x + w / 2, h, z + w / 2, fm, { col: fc, solid: false, top: 'roof' });
   }
   const mm = new THREE.MeshStandardMaterial({ color: '#7a5a78', roughness: 1, flatShading: true });
@@ -2716,10 +2719,12 @@ function stepBody(body, dt) {
     portalRegion(body);
     const ex = body.half.x + 0.6, ez = body.half.z + 0.6;
     const list = queryBoxes(body.pos.x - ex + Math.min(0, v.x * sdt), body.pos.z - ez + Math.min(0, v.z * sdt), body.pos.x + ex + Math.max(0, v.x * sdt), body.pos.z + ez + Math.max(0, v.z * sdt), body.kind === 'crate' ? body.crate.box : null);
+    const ox = body.pos.x, oz = body.pos.z;
     if (moveAxis(body, 'x', v.x * sdt, list)) v.x = 0;
     if (moveAxis(body, 'z', v.z * sdt, list)) v.z = 0;
     const dy = v.y * sdt;
     if (moveAxis(body, 'y', dy, list)) { if (dy < 0) { body.onGround = true; body.wasGround = true; } v.y = 0; }
+    if (VAL.h) terrainStep(body, v, ox, oz);   // Gelände im Palmera Valley
     const t = portalCross(body);
     if (t) tele = t;
   }
@@ -2762,12 +2767,14 @@ function raycast(o, d, maxT, opt = {}) {
   };
   if (maxT < 12) { const e = o.clone().addScaledVector(d, maxT); const l = queryBoxes(Math.min(o.x, e.x) - 1, Math.min(o.z, e.z) - 1, Math.max(o.x, e.x) + 1, Math.max(o.z, e.z) + 1); for (const b of l) test(b); }
   else { for (const b of colliders) test(b); for (const b of dynamics) test(b); }
+  if (VAL.h && !(opt.skip && opt.skip(VAL.box))) { const r = terrainRay(o, d, best ? best.t : maxT); if (r) best = { t: r.t, b: VAL.box, ax: 1, sg: 1, terr: true }; }
   if (!best) return null;
   best.point = o.clone().addScaledVector(d, best.t);
-  best.normal = AXES[best.ax].clone().multiplyScalar(best.sg);
+  best.normal = best.terr ? valleyNormal(best.point.x, best.point.z) : AXES[best.ax].clone().multiplyScalar(best.sg);
   return best;
 }
 function pointSolid(p, except) {
+  if (VAL.h) { const g = valleyY(p.x, p.z); if (g !== null && p.y < g - 0.02) return true; }
   const l = queryBoxes(p.x - 0.1, p.z - 0.1, p.x + 0.1, p.z + 0.1);
   for (const b of l) if (b !== except && b.solid && !b.off && !b.shoot && !b.crate && b.tag !== 'car' && p.x > b.min.x && p.x < b.max.x && p.y > b.min.y && p.y < b.max.y && p.z > b.min.z && p.z < b.max.z) return true;
   return false;
@@ -3203,10 +3210,10 @@ function lookTarget() {
 }
 function useAction() {
   if (player.ride) { dismountScooter(); return; }
-  if (player.car) { toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
+  if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
-  const t = lookTarget(); if (!t) { talkToNPC(); return; }
+  const t = lookTarget(); if (!t) { const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
   if (t.kind === 'crate') pickCrate(t.obj);
   else if (t.kind === 'switch') { t.obj.onUse(); t.obj.btnMat.emissive.set('#40ff60'); setTimeout(() => t.obj.btnMat.emissive.set('#ffb000'), 600); }
 }
@@ -4843,13 +4850,14 @@ function fadeTo(fn) { const f = $('fade'); f.style.opacity = 1; setTimeout(() =>
 
 // ---------- Karte ----------
 const MAPCOL = { asphalt: '#3d3c46', sidewalk: '#8f8a86', pavers: '#b88d6e', sand: '#d6bd88', grass: '#4f8a3a', facade0: '#e2d6cb', facade1: '#ecd2d8', facade2: '#a9c4d8', brick: '#a9665a', metal: '#6c7781', concrete: '#a8a097', wood: '#a57a50', portal: '#e8fbff', plain: '#cfc8c0', stripes: '#e0b030', roof: '#9a958e' };
-const mapImg = document.createElement('canvas'); mapImg.width = 940; mapImg.height = 840;
-const MAP_X0 = -170, MAP_Z0 = -170, MAP_S = 2;
+const MAP_X0 = -260, MAP_Z0 = -480, MAP_S = 2;   // Karte: Stadt, Sunset Point und Palmera Valley
+const mapImg = document.createElement('canvas'); mapImg.width = (300 - MAP_X0) * MAP_S; mapImg.height = (250 - MAP_Z0) * MAP_S;
 function buildMapImage() {
   const g = mapImg.getContext('2d');
-  g.fillStyle = '#2d7f99'; g.fillRect(0, 0, 940, 840);
-  g.fillStyle = '#5e5548'; g.fillRect(0, 0, (150 - MAP_X0) * MAP_S, (167 - MAP_Z0) * MAP_S); g.fillRect(0, 0, 940, (90 - MAP_Z0) * MAP_S);
+  g.fillStyle = '#2d7f99'; g.fillRect(0, 0, mapImg.width, mapImg.height);
+  g.fillStyle = '#5e5548'; g.fillRect(0, 0, (150 - MAP_X0) * MAP_S, (167 - MAP_Z0) * MAP_S); g.fillRect(0, 0, mapImg.width, (90 - MAP_Z0) * MAP_S);
   if (typeof drawDistrictMap === 'function' && SP.poly.length) drawDistrictMap(g);
+  drawValleyMap(g);
   const list = colliders.filter(b => b.mat && MAPCOL[b.top || b.mat] && b.max.y - b.min.y > 0.05 && !b.shoot).sort((a, b) => a.max.y - b.max.y);
   for (const b of list) {
     g.fillStyle = MAPCOL[b.tag === 'building' ? b.mat : (b.top || b.mat)];
@@ -4923,6 +4931,10 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
     g.fillStyle = 'rgba(8,10,20,.85)'; g.beginPath(); g.ellipse(0, 0, ax - 2.6 * s, Math.max(1, ay - 2.4 * s), 0, 0, 7); g.fill();
     g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(-ax * 0.35, -ay * 0.55, 2.2 * s, 0.9 * s, 0, 0, 7); g.fill();
     if (b.mine === false) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(0, 0, ax + 4 * s, ay + 4 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  }
+  else if (b.kind === 'grape') {   // Weinkiste
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 10 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    for (const [x, y] of [[-3, -3], [3, -3], [0, -3], [-1.5, 0], [1.5, 0], [0, 3]]) { g.beginPath(); g.arc(x * s, y * s, 2.4 * s, 0, 7); g.fill(); }
   }
   else if (b.kind === 'bro') {   // Burger Bro's
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 9.5 * s, 0, 7); g.fill();
@@ -5127,13 +5139,13 @@ function updateAudio(dt) {
   const L = c.listener; camera.getWorldPosition(_al); camera.getWorldDirection(_af); _au.set(0, 1, 0).applyQuaternion(camera.quaternion);
   if (L.positionX) { const t = c.currentTime; L.positionX.setValueAtTime(_al.x, t); L.positionY.setValueAtTime(_al.y, t); L.positionZ.setValueAtTime(_al.z, t); L.forwardX.setValueAtTime(_af.x, t); L.forwardY.setValueAtTime(_af.y, t); L.forwardZ.setValueAtTime(_af.z, t); L.upX.setValueAtTime(_au.x, t); L.upY.setValueAtTime(_au.y, t); L.upZ.setValueAtTime(_au.z, t); }
   else { L.setPosition(_al.x, _al.y, _al.z); L.setOrientation(_af.x, _af.y, _af.z, _au.x, _au.y, _au.z); }
-  const p = _al, harborF = clamp((p.z - 118) / 30, 0, 1), roofF = clamp((p.y - 8) / 14, 0, 1);
+  const vg = p => (VAL.h && valleyY(p.x, p.z)) || 0, p = _al, harborF = clamp((p.z - 118) / 30, 0, 1), roofF = clamp((p.y - vg(p) - 8) / 14, 0, 1), valleyF = clamp((-150 - p.z) / 25, 0, 1);
   const plazaF = clamp(1 - (Math.hypot(p.x, p.z) - 14) / 26, 0, 1), parkF = clamp(1 - (Math.hypot(p.x + 56, p.z - 56) - 16) / 22, 0, 1);
-  ambGain('amb_city', 0.55 * (1 - harborF * 0.75) * (1 - roofF * 0.45), dt);
+  ambGain('amb_city', 0.55 * (1 - harborF * 0.75) * (1 - roofF * 0.45) * (1 - valleyF * 0.85), dt);
   // Stimmengewirr auf dem Platz nur so laut, wie dort auch Leute zu sehen sind
   if ((audio.crowdT -= dt) <= 0) { audio.crowdT = 0.5; let n = 0; for (const q of npcs) if (q.ready && Math.hypot(q.x - p.x, q.z - p.z) < 26) n++; audio.crowd = clamp((n - 2) / 8, 0, 1); }
   ambGain('amb_plaza', 0.5 * plazaF * (1 - roofF * 0.6) * (0.25 + 0.75 * (audio.crowd ?? 1)), dt);
-  ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6) * (1 - roofF * 0.5), dt);
+  ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6, valleyF) * (1 - roofF * 0.5), dt);
   ambGain('amb_harbor', 0.75 * harborF, dt);
   ambGain('amb_roof', 0.8 * roofF, dt);
   // Möwen: am Hafen oft, über der Stadt selten
@@ -5612,7 +5624,8 @@ function updateNPCs(dt) {
       else { const want = n.dir > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2; let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
-    n.g.position.set(n.x, 0.15, n.z); n.g.rotation.y = n.yaw;
+    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
+    n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
     n.g.visible = (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
@@ -7181,6 +7194,450 @@ function drawDistrictMap(g) {
   g.strokeStyle = '#e8cdb4'; g.lineWidth = 5 * MAP_S / 2; g.beginPath();
   SP.pts.filter(([x, z]) => z > 108 && x > 143).forEach(([x, z, nx, nz], i) => { const [a, b] = T([x + nx * 8.5, z + nz * 8.5]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
 }
+// ===================================================================
+// Teil P2: Palmera Valley – ein Tal nördlich der Stadt mit echtem Gelände.
+// Durch ein Tor in der Nordmauer (Neon Street) führt die kurvige Valley Road
+// hinauf bis zum See mit Aussichtspunkt. Am Hang: Villen mit Pool, ein Weinberg,
+// der PALMERA-VALLEY-Schriftzug und ein Funkmast. Unten am Taleingang: Platz mit
+// Burger Bro's und Scooter-Station. Vier Nebenaufgaben.
+// Das Gelände ist ein Höhenraster; die Physik (d_physics) und der Strahltest
+// fragen es zusätzlich zu den Kollisionsboxen ab.
+// ===================================================================
+const VAL = { x0: -250, x1: 130, z0: -470, z1: -147, cell: 2, nx: 0, nz: 0, h: null, maxH: 0, road: [], pads: [], villas: [], box: null, rings: [], crates: [], fuses: [], sign: null, t: 0 };
+VAL.box = { min: new Vector3(VAL.x0, -10, VAL.z0), max: new Vector3(VAL.x1, 120, VAL.z1), solid: true, mat: 'grass', top: 'grass', terrain: true, portal: false, shoot: false };
+const VSQ = { x0: -66, x1: 10, z0: -192, z1: -147 };   // flacher Platz am Taleingang
+const VLAKE = { x: 80, z: -430, r: 19, y: 0 };
+const VVINE = { x0: 6, x1: 46, z0: -236, z1: -196 };
+const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };   // Terrasse für den Schriftzug
+const inValley = p => p.x > VAL.x0 && p.x < VAL.x1 && p.z > VAL.z0 && p.z < VAL.z1 - 0.5;
+function valleyY(x, z) {
+  const H = VAL.h; if (!H) return null;
+  if (x < VAL.x0 || x > VAL.x1 || z < VAL.z0 || z > VAL.z1) return null;
+  const fx = (x - VAL.x0) / VAL.cell, fz = (z - VAL.z0) / VAL.cell, nx = VAL.nx;
+  const i = Math.min(nx - 2, Math.max(0, Math.floor(fx))), j = Math.min(VAL.nz - 2, Math.max(0, Math.floor(fz))), u = fx - i, v = fz - j;
+  const a = H[j * nx + i], b = H[j * nx + i + 1], c = H[(j + 1) * nx + i], d = H[(j + 1) * nx + i + 1];
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function valleyNormal(x, z) { const e = 0.8, hx = valleyY(x + e, z) - valleyY(x - e, z), hz = valleyY(x, z + e) - valleyY(x, z - e); return new Vector3(-hx, 2 * e, -hz).normalize(); }
+// ---------- Physik: Boden nachführen, zu steile Hänge wirken wie eine Wand ----------
+function terrainStep(body, v, ox, oz) {
+  const p = body.pos; if (p.x < VAL.x0 || p.x > VAL.x1 || p.z < VAL.z0 || p.z > VAL.z1) return;
+  const g = valleyY(p.x, p.z), foot = p.y - body.half.y, rise = g - foot;
+  if (rise > 0) {
+    const hz = Math.hypot(p.x - ox, p.z - oz);
+    if (hz > 1e-4 && rise > Math.max(0.08, hz * 1.05) && rise < 3) {
+      p.x = ox; p.z = oz; v.x = 0; v.z = 0;
+      const g2 = valleyY(ox, oz); if (g2 > foot) { p.y = g2 + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box; }
+      return;
+    }
+    p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box;
+  } else if (rise > -0.3 && body.wasGround && v.y <= 0.5 && body.kind !== 'crateHeld') {
+    p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = VAL.box;
+  }
+}
+// Strahl gegen das Gelände: grob abtasten, dann halbieren
+function terrainRay(o, d, maxT) {
+  if (!VAL.h) return null;
+  let t0 = 0, t1 = maxT;
+  for (const [oc, dc, lo, hi] of [[o.x, d.x, VAL.x0, VAL.x1], [o.z, d.z, VAL.z0, VAL.z1]]) {
+    if (Math.abs(dc) < 1e-9) { if (oc < lo || oc > hi) return null; continue; }
+    let a = (lo - oc) / dc, b = (hi - oc) / dc; if (a > b) { const q = a; a = b; b = q; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return null;
+  }
+  if (Math.min(o.y + d.y * t0, o.y + d.y * t1) > VAL.maxH) return null;
+  const f = t => o.y + d.y * t - valleyY(o.x + d.x * t, o.z + d.z * t);
+  if (f(t0) < 0) return { t: t0 };
+  const step = t1 - t0 > 60 ? 1 : 0.35;
+  for (let pt = t0, t = t0 + step; ; pt = t, t += step) {
+    if (t > t1) t = t1;
+    if (f(t) < 0) { let a = pt, b = t; for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (f(m) < 0) b = m; else a = m; } return { t: a }; }
+    if (t >= t1) return null;
+  }
+}
+// ---------- Straße ----------
+function valleyRoadY(s) { const u = Math.max(0, s - 40); return Math.min(17, u < 40 ? u * u * 0.042 / 80 : (u - 20) * 0.042); }
+function buildValleyRoad() {
+  const P = [[-28, -130], [-28, -147], [-28, -168], [-31, -196], [-48, -228], [-86, -252], [-116, -280], [-118, -314], [-92, -340], [-48, -352], [-4, -366], [26, -392], [34, -416], [32, -434], [30, -452]];
+  const dense = [];
+  for (let k = 1; k < P.length - 2; k++) {
+    const [p0, p1, p2, p3] = [P[k - 1], P[k], P[k + 1], P[k + 2]];
+    for (let s = 0; s < 24; s++) {
+      const t = s / 24, t2 = t * t, t3 = t2 * t, c = (a, b, c2, d) => 0.5 * (2 * b + (-a + c2) * t + (2 * a - 5 * b + 4 * c2 - d) * t2 + (-a + 3 * b - 3 * c2 + d) * t3);
+      dense.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  dense.push(P[P.length - 2]);
+  // gleichmäßig alle 2 m
+  const R = [{ x: dense[0][0], z: dense[0][1], s: 0 }]; let acc = 0;
+  for (let k = 1; k < dense.length; k++) {
+    const [ax, az] = dense[k - 1], [bx, bz] = dense[k], L0 = Math.hypot(bx - ax, bz - az);
+    let rem = L0; while (acc + rem >= 2) { const f = (2 - acc) / L0, q = 1 - (rem - (2 - acc)) / L0; R.push({ x: ax + (bx - ax) * q, z: az + (bz - az) * q, s: R.length * 2 }); rem -= 2 - acc; acc = 0; }
+    acc += rem;
+  }
+  for (const r of R) r.y = valleyRoadY(r.s);
+  for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; }
+  VAL.road = R;
+}
+function roadNear(x, z) { let best = 0, bd = 1e9; const R = VAL.road; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } } return { i: best, d: Math.sqrt(bd), r: R[best] }; }
+// ---------- Höhenfeld ----------
+const smooth01 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+function valleyBaseH(x, z) {
+  const R = VAL.road, n1 = Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.7), n2 = Math.sin(x * 0.053 - z * 0.041 + 2.1), n3 = Math.sin(x * 0.11 + 0.5) * Math.sin(z * 0.13 + 1.9);
+  const amp = 36 + 15 * n1 + 6 * n2;
+  let h = 1e9;
+  for (let k = 0; k < R.length; k += 1) { const r = R[k], d = Math.hypot(r.x - x, r.z - z); if (d > 140) continue; const t = smooth01((d - 8) / 64); const c = r.y + Math.pow(t, 1.25) * amp; if (c < h) h = c; }
+  if (h > 1e8) h = 17 + amp;
+  const rd = roadNear(x, z).d;
+  h += (n3 * 0.9 + n2 * 0.6) * clamp((rd - 9) / 14, 0, 1);
+  // Kämme am Rand, damit man nicht ins Leere sieht
+  const e = Math.min(x - VAL.x0, VAL.x1 - x, z - VAL.z0);
+  h += Math.pow(clamp(1 - e / 46, 0, 1), 2) * 30;
+  // zur Stadtmauer hin flacher
+  h *= 0.18 + 0.82 * smooth01((-147 - z) / 44);
+  // flacher Platz am Taleingang
+  const sq = Math.min(x - VSQ.x0, VSQ.x1 - x, z - VSQ.z0, VSQ.z1 + 10 - z);
+  if (sq > -12) h *= 1 - smooth01((sq + 12) / 12);
+  // See: flaches Ufer, Mulde in der Mitte
+  const ld = Math.hypot(x - VLAKE.x, z - VLAKE.z);
+  if (ld < VLAKE.r + 16) { const sh = VLAKE.y + 0.35; h = sh + (h - sh) * smooth01((ld - VLAKE.r) / 16); if (ld < VLAKE.r) h = VLAKE.y - 1.2 * (1 - (ld / VLAKE.r) ** 2) - 0.05; }
+  return h;
+}
+function buildValleyHeights() {
+  const nx = VAL.nx = Math.round((VAL.x1 - VAL.x0) / VAL.cell) + 1, nz = VAL.nz = Math.round((VAL.z1 - VAL.z0) / VAL.cell) + 1;
+  const H = new Float32Array(nx * nz);
+  VLAKE.y = VAL.road[VAL.road.length - 1].y + 0.4;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = valleyBaseH(VAL.x0 + i * VAL.cell, VAL.z0 + j * VAL.cell);
+  VAL.h = H;
+  // Bauplätze (Villen) seitlich der Straße einebnen
+  const pads = [], rng = mulberry32(2718);
+  for (let s = 100; s < VAL.road.length * 2 - 50; s += 38) {
+    const r = VAL.road[Math.round(s / 2)], side = pads.length % 2 ? 1 : -1, off = 27 + rng() * 5;
+    const x = r.x - r.tz * off * side, z = r.z + r.tx * off * side;
+    if (x < VAL.x0 + 35 || x > VAL.x1 - 35 || z < VAL.z0 + 35) continue;
+    if (roadNear(x, z).d < 20 || pads.some(q => Math.hypot(q.x - x, q.z - z) < 34) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 24) continue;
+    if (x > VVINE.x0 - 14 && x < VVINE.x1 + 14 && z > VVINE.z0 - 14 && z < VVINE.z1 + 14) continue;
+    pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
+  }
+  VAL.pads = pads;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
+    for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
+    { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
+    if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
+    H[j * nx + i] = h;
+  }
+  let m = 0; for (const v of H) if (v > m) m = v; VAL.maxH = m + 1;
+}
+// ---------- Darstellung ----------
+function buildValleyMesh() {
+  const nx = VAL.nx, nz = VAL.nz, H = VAL.h, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), col = new Float32Array(nx * nz * 3);
+  const cG = new Color('#86ad55'), cD = new Color('#d2b878'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color();
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i, x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell, h = H[k];
+    pos.set([x, h, z], k * 3); uv.set([x / 6, z / 6], k * 2);
+    const hl = H[j * nx + Math.max(0, i - 1)], hr = H[j * nx + Math.min(nx - 1, i + 1)], hu = H[Math.max(0, j - 1) * nx + i], hd = H[Math.min(nz - 1, j + 1) * nx + i];
+    const slope = Math.hypot(hr - hl, hd - hu) / (2 * VAL.cell), rel = h - valleyRoadY(roadNear(x, z).r.s);
+    tmp.copy(cL).lerp(cG, smooth01(rel / 6)).lerp(cD, smooth01((rel - 10) / 24) * 0.85).lerp(cR, smooth01((slope - 0.75) / 0.5));
+    tmp.multiplyScalar(0.94 + 0.08 * Math.sin(x * 0.37 + z * 0.29) * Math.sin(z * 0.21));
+    col.set([tmp.r, tmp.g, tmp.b], k * 3);
+  }
+  const idx = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, MATERIALS.grass); m.receiveShadow = true; m.castShadow = true; scene.add(m); VAL.mesh = m;
+  // Straße als Band, mit Mittel- und Randlinien
+  const R = VAL.road, S = MATDEF.asphalt.s || [1, 1];
+  const band = (w, dy, dash, off = 0) => {
+    const P = [], U = [], N = [], I = [];
+    for (let k = 0; k < R.length; k++) {
+      const r = R[k], nx2 = -r.tz, nz2 = r.tx, y = r.y + dy;
+      P.push(r.x + nx2 * (off - w / 2), y, r.z + nz2 * (off - w / 2), r.x + nx2 * (off + w / 2), y, r.z + nz2 * (off + w / 2)); N.push(0, 1, 0, 0, 1, 0); U.push(0, r.s / S[1], w / S[0], r.s / S[1]);
+      if (k && (!dash || (k % 3) !== 0)) { const a = (k - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);
+    return geo;
+  };
+  addGeo('asphalt', band(7.4, 0.05, false), M4(0, 0, 0), '#ffffff');
+  addGeo('paint', band(0.16, 0.07, true), M4(0, 0, 0), '#f2c94c');
+  for (const o of [-3.35, 3.35]) addGeo('paint', band(0.12, 0.07, false, o), M4(0, 0, 0), '#f4f4f4');
+  // See
+  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), new THREE.MeshStandardMaterial({ color: '#2d8fb4', transparent: true, opacity: 0.84, roughness: 0.06, metalness: 0.15 }));
+  w.rotation.x = -Math.PI / 2; w.position.set(VLAKE.x, VLAKE.y - 0.12, VLAKE.z); w.renderOrder = 1; scene.add(w);
+}
+// Pinien und Zypressen (Instanzen), Reben im Weinberg
+function buildValleyPlants() {
+  const rng = mulberry32(8080), T = [], C = [];
+  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
+    || (x > VVINE.x0 - 3 && x < VVINE.x1 + 3 && z > VVINE.z0 - 3 && z < VVINE.z1 + 3) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 4 || (x > -128 && x < -72 && z > -212 && z < -190) || Math.hypot(x + 50, z + 206) < 9;
+  for (let n = 0; n < 2600 && T.length < 460; n++) {
+    const x = VAL.x0 + 8 + rng() * (VAL.x1 - VAL.x0 - 16), z = VAL.z0 + 8 + rng() * (VAL.z1 - VAL.z0 - 18);
+    if (blocked(x, z)) continue;
+    const y = valleyY(x, z); if (y > 78) continue;
+    const s = 0.75 + rng() * 0.6; (rng() < 0.22 ? C : T).push([x, y, z, s, rng() * 6.28]);
+  }
+  const prof = [[0.05, 0], [1.9, 1.6], [0.7, 2.6], [1.5, 2.9], [0.5, 4.1], [1.0, 4.3], [0.0, 6.0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const pine = new THREE.LatheGeometry(prof, 9); pine.translate(0, 1.6, 0);
+  const cyp = new THREE.LatheGeometry([[0.05, 0], [0.9, 1.4], [0.75, 4.5], [0.0, 7.2]].map(([r, y]) => new THREE.Vector2(r, y)), 8); cyp.translate(0, 0.8, 0);
+  const trunk = new THREE.CylinderGeometry(0.16, 0.26, 2.2, 6); trunk.translate(0, 1.1, 0);
+  const fm = new THREE.MeshStandardMaterial({ color: '#3f6b35', roughness: 0.95, flatShading: true }), cm = new THREE.MeshStandardMaterial({ color: '#2f5a33', roughness: 0.95, flatShading: true }), tm = new THREE.MeshStandardMaterial({ color: '#6b4c35', roughness: 1 });
+  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, s, s * sy, s))); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+  inst(pine, fm, T); inst(cyp, cm, C); inst(trunk, tm, T.concat(C));
+  for (const [x, y, z] of T.concat(C)) addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 4, z + 0.25, null, { visible: false });
+  // Reben: Reihen entlang der Höhenlinien (Nord-Süd), dazwischen Wege
+  const V = [];
+  for (let x = VVINE.x0 + 1; x < VVINE.x1; x += 2.8) for (let z = VVINE.z0 + 1; z < VVINE.z1; z += 1.5) V.push([x, valleyY(x, z), z, 0.9 + rng() * 0.25, 0]);
+  const vg = new THREE.SphereGeometry(0.55, 7, 5); vg.scale(0.55, 0.85, 1.25); vg.translate(0, 0.75, 0);
+  inst(vg, new THREE.MeshStandardMaterial({ color: '#4f7d32', roughness: 0.9, flatShading: true }), V);
+  const post = new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5); post.translate(0, 0.7, 0);
+  inst(post, new THREE.MeshStandardMaterial({ color: '#7a6247', roughness: 1 }), V.filter((v, i) => i % 4 === 0));
+}
+// Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
+function buildVilla(q, k) {
+  const dx = q.road.x - q.x, dz = q.road.z - q.z, F = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], R = [-F[1], F[0]], y = q.y;
+  const P = (u, v) => [q.x + R[0] * u + F[0] * v, q.z + R[1] * u + F[1] * v];
+  const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
+  const W = ['#f4f1ea', '#ece4d6', '#e6e8ea', '#f2e6d9'][k % 4], A = ['#8a6a4f', '#4b5560', '#b98c5a', '#5e6b58'][k % 4];
+  box(-6.5, y, -4, 6.5, y + 3.4, 4.5, 'plain', { col: W });
+  box(-6.1, y + 0.3, 4.5, 6.1, y + 3.0, 4.56, 'glass', { solid: false });
+  box(-4, y + 3.4, -3.5, 7.5, y + 6.6, 6.2, 'plain', { col: A });
+  box(-3.6, y + 3.7, 6.2, 7.1, y + 6.3, 6.26, 'glass', { solid: false });
+  box(-4.4, y + 6.6, -3.9, 7.9, y + 6.95, 6.6, 'plain', { col: '#3a3f45', top: 'roof' });
+  box(-6.8, y + 3.4, -4.3, -4, y + 3.65, 4.8, 'plain', { col: '#3a3f45', solid: false });
+  box(-6.5, y + 0.02, 4.5, 6.5, y + 0.12, 9.5, 'wood', { solid: false });
+  // Pool mit Rand
+  for (const [a, b, c, d] of [[-6, 6.6, 1.6, 6.9], [-6, 9.6, 1.6, 9.9], [-6, 6.9, -5.7, 9.6], [1.3, 6.9, 1.6, 9.6]]) box(a, y, b, c, y + 0.55, d, 'plain', { col: '#ffffff' });
+  box(-5.7, y + 0.1, 6.9, 1.3, y + 0.42, 9.6, 'paint', { col: '#2fb4e4', solid: false });
+  // Liegen
+  for (const u of [3.4, 5.2]) { box(u - 0.4, y + 0.12, 6.4, u + 0.4, y + 0.42, 8.4, 'plain', { col: '#ffffff' }); box(u - 0.4, y + 0.42, 6.4, u + 0.4, y + 0.85, 6.7, 'plain', { col: '#ffffff', solid: false }); }
+  const door = P(0, 5.6);
+  VAL.villas.push({ x: q.x, z: q.z, y, door: new Vector3(door[0], y, door[1]), name: ['Villa Azul', 'Casa Sol', 'Villa Olivia', 'Haus am Hang', 'Villa Vista', 'Casa Luna', 'Villa Rosa', 'Casa Brisa'][k % 8] });
+}
+// Schriftzug am Südhang (zur Stadt) und Funkmast – für die Aufgabe „Licht an!“
+function buildValleySign() {
+  const x0 = -124, x1 = -76, z = -200; let base = -1e9;
+  for (let x = x0; x <= x1; x += 2) base = Math.max(base, valleyY(x, z));
+  const y0 = base + 3.5, h = 11;
+  const draw = lit => canvasTex(2048, 420, g => {
+    g.clearRect(0, 0, 2048, 420); g.font = '400 330px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (lit) { g.shadowColor = '#ffb020'; g.shadowBlur = 40; g.fillStyle = '#fff6d8'; } else { g.lineWidth = 16; g.strokeStyle = 'rgba(40,40,46,.55)'; g.strokeText('PALMERA VALLEY', 1024, 220); g.fillStyle = '#f6f4ee'; }
+    g.fillText('PALMERA VALLEY', 1024, 220, 2000);
+  }, { repeat: false });
+  const day = new THREE.MeshStandardMaterial({ map: draw(false), transparent: true, roughness: 0.7, alphaTest: 0.05, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ map: draw(true), transparent: true, toneMapped: false, alphaTest: 0.05, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 4, h), day); m.position.set((x0 + x1) / 2, y0 + h / 2, z); m.castShadow = true; scene.add(m);
+  VAL.sign = { mesh: m, day, lit };
+  for (let x = x0; x <= x1 + 0.1; x += 4.4) { const gy = valleyY(x, z + 0.4); addBox(x - 0.18, gy - 0.5, z + 0.1, x + 0.18, y0 + h - 0.6, z + 0.5, 'metal', { col: '#6b7078' }); }
+  addBox(x0 - 2, y0, z + 0.05, x1 + 2, y0 + 0.4, z + 0.55, 'metal', { col: '#6b7078', solid: false });
+  // zwei Sicherungskästen an den äußeren Pfosten
+  for (const x of [x0, x1 + 0.1]) { const gy = valleyY(x + 0.9, z + 1.2); fuseBox(x + 0.9, gy, z + 1.2, Math.PI); }
+  // Funkmast: Sockel mit Portalplatte (Süden), Plattform in 11 m Höhe mit Hütte und Portalplatte
+  const mx = -50, mz = -206, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
+  addBox(mx - 2, gy - 1, mz - 2, mx + 2, gy + 3.1, mz + 2, 'concrete', { col: '#b9b2a8' });
+  VAL.mastPanel = panel(mx - 1.3, gy + 0.35, mz + 2, mx + 1.3, gy + 2.9, mz + 2.3);
+  for (const [sx, sz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) addBox(mx + sx - 0.12, gy + 3.1, mz + sz - 0.12, mx + sx + 0.12, py, mz + sz + 0.12, 'metal', { col: '#c8ccd2' });
+  for (let y = gy + 4.6; y < py - 0.5; y += 1.9) { addBox(mx - 1.5, y, mz - 1.5, mx + 1.5, y + 0.1, mz - 1.3, 'metal', { col: '#c8ccd2', solid: false }); addBox(mx - 1.5, y, mz + 1.3, mx + 1.5, y + 0.1, mz + 1.5, 'metal', { col: '#c8ccd2', solid: false }); }
+  addBox(mx - 3, py, mz - 3, mx + 3, py + 0.3, mz + 3.2, 'metal', { col: '#8d9298' });
+  for (const [a, b, c, d] of [[-3, -3, 3, -2.9], [-3, 3.1, 3, 3.2], [-3, -2.9, -2.9, 3.1], [2.9, -2.9, 3, 3.1]]) addBox(mx + a, py + 0.3, mz + b, mx + c, py + 1.35, mz + d, 'metal', { col: '#e0a91f' });
+  addBox(mx - 1.3, py + 0.3, mz - 2.8, mx + 1.3, py + 3.0, mz - 0.6, 'concrete', { col: '#d9d4cc' });
+  VAL.mastTop = panel(mx - 1.1, py + 0.45, mz - 0.6, mx + 1.1, py + 2.8, mz - 0.3);
+  addGeo('metal', new THREE.CylinderGeometry(0.06, 0.12, 9, 6), M4(mx, py + 7.5, mz - 1.6), '#c8ccd2');
+  { const red = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff2a2a', fog: false })); red.position.set(mx, py + 12.1, mz - 1.6); scene.add(red); TOWER.lights.push(red); }
+  fuseBox(mx + 2.2, py + 0.3, mz + 1.6, Math.PI);
+  VAL.mast = { x: mx, z: mz, gy, py };
+}
+function fuseBox(x, y, z, ry) {
+  const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.3), new THREE.MeshStandardMaterial({ color: '#a7adb4', roughness: 0.5, metalness: 0.5 }));
+  body.position.y = 1.2; g.add(body);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3030' })); led.position.set(0.2, 1.5, 0.16); g.add(led);
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.1), body.material); leg.position.y = 0.38; g.add(leg);
+  g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+  const f = { pos: new Vector3(x, y + 1.2, z), led, on: false };
+  f.sw = { enabled: false, pos: f.pos, label: ['Switch the fuse on', 'Sicherung einschalten'], onUse: () => fuseUse(f), btnMat: { emissive: new Color() } };
+  switches.push(f.sw); VAL.fuses.push(f);
+}
+function fuseUse(f) {
+  if (!(mission && mission.id === 'vsign') || f.on) return;
+  f.on = true; f.led.material.color.set('#3dff6a'); f.sw.enabled = false; sfx.button(true, f.pos);
+  const n = VAL.fuses.filter(q => q.on).length;
+  toast(n < 3 ? L(`Fuse ${n}/3 switched on.`, `Sicherung ${n}/3 eingeschaltet.`) : L('All fuses on!', 'Alle Sicherungen an!'));
+}
+function setSignLit(on) { if (VAL.sign) VAL.sign.mesh.material = on ? VAL.sign.lit : VAL.sign.day; }
+// Platz am Taleingang, Tor in der Nordmauer, Aussichtspunkt am See
+function buildValleyPlaces() {
+  addBox(-64, -0.4, -190, -34, 0.03, -150, 'pavers', { solid: false });
+  addBox(-24.5, -0.4, -178, -10, 0.15, -150, 'sidewalk');
+  addBox(-10, -0.4, -190, 8, 0.03, -168, 'asphalt', { solid: false });
+  for (let x = -8; x <= 6; x += 3.5) addBox(x - 0.06, 0.03, -184, x + 0.06, 0.045, -176, 'paint', { col: '#f4f4f4', solid: false });
+  // Tor: Pfeiler und Bogen mit Schild (zur Stadt und zum Tal)
+  for (const x of [-35.5, -20.5]) addBox(x - 1.5, 0, -150.5, x + 1.5, 9, -146.5, 'concrete', { col: '#b9a894' });
+  addBox(-37, 7.6, -150.2, -19, 9.2, -146.8, 'concrete', { col: '#b9a894', solid: false });
+  const t = textTex('PALMERA VALLEY', { w: 1024, h: 160, size: 104, color: '#fff', glow: '#7dff9a' });
+  addSign(t, -28, 8.4, -146.7, 11, 1.7, 0); addSign(t, -28, 8.4, -150.3, 11, 1.7, Math.PI);
+  // Bänke am Platz
+  for (const [x, z] of [[-60, -156], [-60, -162]]) { addBox(x - 0.25, 0, z - 1, x + 0.25, 0.45, z + 1, 'wood', { col: '#9a6a44' }); addBox(x - 0.42, 0.45, z - 1, x - 0.3, 0.95, z + 1, 'wood', { col: '#9a6a44', solid: false }); }
+  // Aussichtspunkt am See
+  const e = VAL.road[VAL.road.length - 1], ly = e.y;
+  addBox(e.x + 4.5, ly - 4, e.z - 5, e.x + 14, ly + 0.12, e.z + 4, 'wood', { col: '#a8794e' });
+  for (const [a, b, c, d] of [[4.5, 3.9, 14, 4], [13.9, -5, 14, 3.9]]) addBox(e.x + a, ly + 0.12, e.z + b, e.x + c, ly + 1.15, e.z + d, 'metal', { col: '#3a3f45' });
+  for (const u of [7, 10.5]) addBox(e.x + u - 1.2, ly + 0.12, e.z - 1.2, e.x + u + 1.2, ly + 0.55, e.z - 0.7, 'wood', { col: '#7a5236' });
+  addSign(textTex(L('LOOKOUT', 'AUSSICHTSPUNKT'), { w: 512, h: 128, size: 70, color: '#fff', glow: '#7dff9a' }), e.x + 9.2, ly + 2.4, e.z - 5.05, 3.2, 0.8, Math.PI);
+  addBox(e.x + 8.6, ly, e.z - 5.3, e.x + 9.8, ly + 2.0, e.z - 5.1, 'wood', { col: '#7a5236', solid: false });
+  const bx = e.x + 12.4, bz = e.z + 2.6;
+  addGeo('metal', new THREE.CylinderGeometry(0.09, 0.16, 0.86, 10), M4(bx, ly + 0.55, bz), '#5a636d');
+  addGeo('metal', new THREE.BoxGeometry(0.42, 0.24, 0.3), M4(bx, ly + 1.1, bz, Math.PI), '#f0b429');
+  addBox(bx - 0.22, ly, bz - 0.22, bx + 0.22, ly + 1.2, bz + 0.22, null, { visible: false });
+  switches.push({ enabled: true, pos: new Vector3(bx, ly + 1.2, bz), label: ['Binoculars: look for sun coins', 'Fernglas: nach Sonnenmünzen Ausschau halten'], onUse: () => towerScope(Math.PI, bx, bz), btnMat: { emissive: new Color() } });
+  // Grenzen: unsichtbare Wände rund ums Tal (außer zur Stadtmauer hin)
+  addBox(VAL.x0 + 2, -5, VAL.z0, VAL.x0 + 3, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(VAL.x1 - 3, -5, VAL.z0, VAL.x1 - 2, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(VAL.x0, -5, VAL.z0 + 2, VAL.x1, 200, VAL.z0 + 3, null, { visible: false, shoot: true });
+  addBox(VAL.x0, -5, VAL.z1 - 1, -150, 200, VAL.z1, null, { visible: false, shoot: true });
+  addBox(130, -5, VAL.z1 - 1, 150, 200, VAL.z1, null, { visible: false, shoot: true });
+  // Weinkisten (Aufgabe „Weinlese“)
+  const rng = mulberry32(404), wood = new THREE.MeshStandardMaterial({ color: '#a8794e', roughness: 0.9 }), grape = new THREE.MeshStandardMaterial({ color: '#5b2a6e', roughness: 0.5 });
+  const spots = [[8.4 + 2.8 * 2, -200], [8.4 + 2.8 * 5, -214], [8.4 + 2.8 * 9, -205], [8.4 + 2.8 * 12, -228], [8.4 + 2.8 * 7, -232], [58, -246]];   // zwischen den Reihen
+  for (const [x, z] of spots) {
+    const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 0.42), wood); b.position.y = 0.16; g.add(b);
+    for (let k = 0; k < 9; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), grape); s.position.set((rng() - 0.5) * 0.45, 0.34 + rng() * 0.08, (rng() - 0.5) * 0.28); g.add(s); }
+    g.position.set(x, valleyY(x, z), z); g.rotation.y = rng() * 3; g.visible = false; scene.add(g); VAL.crates.push(g);
+  }
+  // Ringe fürs Bergrennen
+  const R = VAL.road;
+  for (let s = 34; s < R.length * 2 - 6; s += 46) { const r = R[Math.round(s / 2)], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z); m.lookAt(r.x + r.tx, r.y + 2.1, r.z + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
+  { const r = R[R.length - 1], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z - 1); m.lookAt(r.x + r.tx, r.y + 2.1, r.z - 1 + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
+}
+function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
+function buildValley() {
+  buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
+  VAL.pads.forEach((q, k) => buildVilla(q, k));
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants();
+  buildStation('valley', -17, -162, Math.PI / 2);
+  if (state.signOn) setSignLit(true);
+}
+function updateValley(dt) {
+  VAL.t += dt;
+  if (mission && mission.id === 'vgrapes') for (const c of VAL.crates) if (c.visible) c.rotation.y += dt * 0.6;
+}
+// Straßenname im Tal (Navi)
+function valleyStreet(x, z) { if (!VAL.road.length || z > -147 || x < VAL.x0 || x > VAL.x1) return null; return roadNear(x, z).d < 6 ? 'Valley Road' : ''; }
+// Route ins Tal: Stadtteil bis zum Tor, dann die Valley Road entlang
+function valleyRoute(from, to, cityRoute) {
+  const gate = new Vector3(-28, 0, -140), pts = [];
+  const fIn = inValley(from), tIn = inValley(to), a = fIn ? roadNear(from.x, from.z).i : 0, b = tIn ? roadNear(to.x, to.z).i : 0;
+  if (fIn) pts.push(new Vector3(from.x, 0, from.z)); else pts.push(...cityRoute(from, gate));
+  const st = a <= b ? 4 : -4; for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(new Vector3(VAL.road[i].x, 0, VAL.road[i].z));
+  if (!fIn || !tIn) pts.push(gate.clone());
+  if (tIn) pts.push(new Vector3(to.x, 0, to.z)); else pts.push(...cityRoute(gate, to).slice(1));
+  // Doppelte Punkte am Tor weg
+  for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
+  return pts;
+}
+// Karte: Höhen schattiert, Straße, See
+function drawValleyMap(g) {
+  if (!VAL.h) return;
+  const W = Math.round((VAL.x1 - VAL.x0) * MAP_S), Hh = Math.round((VAL.z1 - VAL.z0) * MAP_S), img = g.createImageData(W, Hh), D = img.data;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const wx = VAL.x0 + x / MAP_S, wz = VAL.z0 + y / MAP_S, h = valleyY(wx, wz), sh = (valleyY(wx - 1, wz - 1) - valleyY(wx + 1, wz + 1)) * 6;
+    const t = clamp(h / 70, 0, 1), k = (y * W + x) * 4;
+    D[k] = clamp(88 + t * 92 + sh, 0, 255); D[k + 1] = clamp(128 + t * 52 + sh, 0, 255); D[k + 2] = clamp(70 + t * 40 + sh * 0.6, 0, 255); D[k + 3] = 255;
+  }
+  g.putImageData(img, (VAL.x0 - MAP_X0) * MAP_S, (VAL.z0 - MAP_Z0) * MAP_S);
+  g.fillStyle = '#2d7f99'; g.beginPath(); g.arc((VLAKE.x - MAP_X0) * MAP_S, (VLAKE.z - MAP_Z0) * MAP_S, VLAKE.r * MAP_S, 0, 7); g.fill();
+  g.strokeStyle = '#3d3c46'; g.lineWidth = 7.4 * MAP_S; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+  VAL.road.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = '#4f7d32'; g.fillRect((VVINE.x0 - MAP_X0) * MAP_S, (VVINE.z0 - MAP_Z0) * MAP_S, (VVINE.x1 - VVINE.x0) * MAP_S, (VVINE.z1 - VVINE.z0) * MAP_S);
+}
+
+// ---------- Nebenaufgaben im Tal ----------
+NPC_SPOTS.still.push(
+  [-14, -156.5, Math.PI / 2, 'idle', 'Sports_Female_02', 'Tina', 'vclimb'],
+  [-41.2, -166, -Math.PI / 2, 'wait', 'Male_Adult_20', 'Earl', 'vshake'],
+  [4, -186, Math.PI / 2, 'look', 'Female_Adult_04', 'Rosa', 'vgrapes'],
+  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign']);
+Object.assign(SIDE_WHO, { vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
+Object.assign(SIDE_WHERE, { vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
+const VCLIMB_GOLD = 56, VCLIMB_SILVER = 70;
+const VALLEY_MISSIONS = [
+  {
+    id: 'vclimb', side: true, giver: 'vclimb', title: ['Hill Climb', 'Bergrennen'], sub: ['Up Valley Road against the clock', 'Die Valley Road hoch gegen die Uhr'], reward: 2000, time: 100, replay: true,
+    intro: [`Hey, I'm Tina! Valley Road, from here all the way up to the lake. Grab a scooter and ride through every ring. Under ${VCLIMB_GOLD} seconds and you're a legend!`, `Hey, ich bin Tina! Die Valley Road, von hier bis ganz hoch zum See. Schnapp dir einen Scooter und fahr durch jeden Ring. Unter ${VCLIMB_GOLD} Sekunden, und du bist eine Legende!`],
+    hint: ['Just follow the rings up the road. A scooter is much faster than running!', 'Immer den Ringen nach, die Straße hoch. Mit dem Scooter geht es viel schneller als zu Fuß!'],
+    thanks: ['What a ride! Talk to me if you want to go again.', 'Was für eine Fahrt! Sprich mich an, wenn du nochmal willst.'],
+    setup() { mstate.ring = 0; mstate.t0 = performance.now(); showVRings(0); },
+    update() {
+      const i = mstate.ring, R = VAL.rings; if (i >= R.length) return { done: true };
+      const b = player.body.pos, r = R[i];
+      if (b.distanceTo(r.position) < 2.9) {
+        mstate.ring++; sfx.ui('confirm'); burst(r.position.clone(), '#ffcf3a', 18, 3, 0.4);
+        if (mstate.ring >= R.length) {
+          const secs = (performance.now() - mstate.t0) / 1000, medal = secs < VCLIMB_GOLD ? 'GOLD' : secs < VCLIMB_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
+          showVRings(-1); setTimeout(() => showBanner(`${medal}!`, L(`Hill Climb in ${secs.toFixed(1)} s`, `Bergrennen in ${secs.toFixed(1)} s`), 4), 4200);
+          if (medal === 'GOLD' && !state.vclimbGold) { state.vclimbGold = true; addMoney(3000); setTimeout(() => toast(L('Gold bonus: +$3,000', 'Gold-Bonus: +3.000 $')), 5200); }
+          return { done: true };
+        }
+        showVRings(mstate.ring);
+      }
+      const secs = (performance.now() - mstate.t0) / 1000;
+      return { text: L(`Ring ${mstate.ring + 1}/${R.length} · ${secs.toFixed(1)} s (gold under ${VCLIMB_GOLD} s)`, `Ring ${mstate.ring + 1}/${R.length} · ${secs.toFixed(1)} s (Gold unter ${VCLIMB_GOLD} s)`), goal: r.position };
+    },
+    pins() { return VAL.rings.slice(mstate.ring, mstate.ring + 1).map(r => ({ p: r.position, kind: 'ring', col: '#ffcf3a', edge: true })); },
+    cleanup() { showVRings(-1); }
+  },
+  {
+    id: 'vshake', side: true, giver: 'vshake', title: ['Shake Express', 'Shake-Express'], sub: ["Three milkshakes for the villas", 'Drei Milchshakes für die Villen'], reward: 3000, time: 170,
+    intro: ["Burger Bro's Valley, Earl speaking! Three villas up on the hill ordered milkshakes, and my driver is stuck in traffic. Take them up there before they melt? The houses are marked.", "Burger Bro's Valley, hier ist Earl! Drei Villen oben am Hang haben Milchshakes bestellt, und mein Fahrer steckt im Stau. Bringst du sie hoch, bevor sie schmelzen? Die Häuser sind markiert."],
+    hint: ['Up the hill to the marked villas! A scooter helps.', 'Den Hang hoch zu den markierten Villen! Ein Scooter hilft.'],
+    thanks: ['Five stars from all three villas! You can work for me any time.', 'Fünf Sterne von allen drei Villen! Du kannst jederzeit bei mir anfangen.'],
+    setup() { const n = VAL.villas.length; mstate.left = [Math.min(1, n - 1), Math.min(3, n - 1), Math.min(5, n - 1)].filter((v, k, a) => a.indexOf(v) === k); mstate.n = mstate.left.length; },
+    update() {
+      const b = player.body.pos;
+      for (const k of mstate.left) { const v = VAL.villas[k]; if (Math.hypot(b.x - v.door.x, b.z - v.door.z) < 2.6 && Math.abs(b.y - v.door.y - 0.9) < 2.5) { mstate.left = mstate.left.filter(q => q !== k); sfx.ui('confirm'); toast(L(`Delivered to ${v.name}. ${mstate.left.length ? mstate.left.length + ' to go.' : 'All done!'}`, `Geliefert an ${v.name}. ${mstate.left.length ? 'Noch ' + mstate.left.length + '.' : 'Alle geliefert!'}`)); break; } }
+      if (!mstate.left.length) return { done: true };
+      const next = mstate.left.map(k => VAL.villas[k]).sort((p, q) => p.door.distanceTo(b) - q.door.distanceTo(b))[0];
+      return { text: L(`Shakes ${mstate.n - mstate.left.length}/${mstate.n}. Next: <em>${next.name}</em> up on the hill – go to the front, by the pool.`, `Shakes ${mstate.n - mstate.left.length}/${mstate.n}. Nächste: <em>${next.name}</em> oben am Hang – nach vorn zum Pool.`), goal: next.door };
+    },
+    pins() { return (mstate.left || []).map(k => ({ p: VAL.villas[k].door, kind: 'goal', col: '#ffc93a', edge: true })); }
+  },
+  {
+    id: 'vgrapes', side: true, giver: 'vgrapes', title: ['Grape Harvest', 'Weinlese'], sub: ["Rosa's crates", 'Rosas Kisten'], reward: 2500,
+    intro: ['Ciao! I am Rosa. This is my vineyard. My helpers picked the grapes and then … left the crates everywhere. Six crates, between the vines and one further up the hill. Can you collect them?', 'Ciao! Ich bin Rosa, das ist mein Weinberg. Meine Helfer haben gelesen und die Kisten dann … überall stehen lassen. Sechs Kisten, zwischen den Reben und eine weiter oben am Hang. Sammelst du sie ein?'],
+    hint: ['The crates are between the rows of vines. One is further up the hill, above the vineyard.', 'Die Kisten stehen zwischen den Rebreihen. Eine steht weiter oben am Hang, über dem Weinberg.'],
+    thanks: ['Grazie mille! This will be a wonderful vintage.', 'Grazie mille! Das wird ein wunderbarer Jahrgang.'],
+    setup() { mstate.got = []; VAL.crates.forEach(c => c.visible = true); },
+    update() {
+      const b = player.body.pos;
+      VAL.crates.forEach((c, i) => { if (c.visible && b.distanceTo(c.position) < 1.7) { c.visible = false; mstate.got.push(i); sfx.pick(); toast(L(`Crate ${mstate.got.length}/${VAL.crates.length}`, `Kiste ${mstate.got.length}/${VAL.crates.length}`)); } });
+      const r = giverPos('vgrapes');
+      if (mstate.got.length >= VAL.crates.length) {
+        if (Math.hypot(b.x - r.x, b.z - r.z) < 2.6) return { done: true };
+        return { text: L('All six crates! Bring them to <em>Rosa</em> at the vineyard.', 'Alle sechs Kisten! Bring sie zu <em>Rosa</em> am Weinberg.'), goal: r };
+      }
+      const next = VAL.crates.filter(c => c.visible).sort((p, q) => p.position.distanceTo(b) - q.position.distanceTo(b))[0];
+      return { text: L(`Crates ${mstate.got.length}/${VAL.crates.length}. They are between the vines (and one up on the hill).`, `Kisten ${mstate.got.length}/${VAL.crates.length}. Sie stehen zwischen den Reben (und eine oben am Hang).`), goal: next.position };
+    },
+    pins() { return VAL.crates.filter(c => c.visible).map(c => ({ p: c.position, kind: 'grape', col: '#b46cff' })); },
+    cleanup() { VAL.crates.forEach(c => c.visible = false); }
+  },
+  {
+    id: 'vsign', side: true, giver: 'vsign', title: ['Lights On!', 'Licht an!'], sub: ['The PALMERA VALLEY sign', 'Der PALMERA-VALLEY-Schriftzug'], reward: 3500,
+    intro: ['Good day, Brandt, caretaker. The big PALMERA VALLEY sign up there is dark again. Three fuses tripped: two at the sign posts, one on the radio mast platform. The mast ladder is gone … but you have that portal device, right?', 'Guten Tag, Brandt, Hausmeister. Der große PALMERA-VALLEY-Schriftzug da oben ist wieder dunkel. Drei Sicherungen sind raus: zwei an den Pfosten vom Schriftzug, eine oben auf der Plattform vom Funkmast. Die Leiter am Mast ist weg … aber Sie haben doch dieses Portal-Ding?'],
+    hint: ['Two fuses are at the outer posts of the sign. For the mast: one portal on the panel at the mast base, the other on the panel at the hut up on the platform.', 'Zwei Sicherungen sind an den äußeren Pfosten vom Schriftzug. Für den Mast: ein Portal auf die Platte am Mastsockel, das andere auf die Platte an der Hütte oben auf der Plattform.'],
+    thanks: ['Look at that! The whole city can see it again. Thank you!', 'Schauen Sie mal! Die ganze Stadt kann ihn wieder sehen. Danke!'],
+    setup() { VAL.fuses.forEach(f => { f.on = false; f.led.material.color.set('#ff3030'); f.sw.enabled = true; }); },
+    update() {
+      const left = VAL.fuses.filter(f => !f.on);
+      if (!left.length) { state.signOn = true; setSignLit(true); saveProgress(); return { done: true }; }
+      const b = player.body.pos, next = left.slice().sort((p, q) => p.pos.distanceTo(b) - q.pos.distanceTo(b))[0], mast = next === VAL.fuses[2];
+      return { text: L(`Fuses ${3 - left.length}/3. `, `Sicherungen ${3 - left.length}/3. `) + (mast ? L('The last one is on the <em>radio mast platform</em>: one portal on the panel at the mast base, the other on the panel at the hut up top.', 'Die nächste ist oben auf der <em>Plattform vom Funkmast</em>: ein Portal auf die Platte am Mastsockel, das andere auf die Platte an der Hütte oben.') : L(`Next: the fuse box at a <em>post of the sign</em> up on the hill (${K('use')}).`, `Nächste: der Sicherungskasten an einem <em>Pfosten vom Schriftzug</em> oben am Hang (${K('use')}).`)), goal: next.pos };
+    },
+    pins() { return VAL.fuses.filter(f => !f.on).map(f => ({ p: f.pos, kind: 'goal', col: '#ffc93a', edge: true })); },
+    cleanup() { VAL.fuses.forEach(f => { f.sw.enabled = false; }); }
+  }
+];
+for (const m of VALLEY_MISSIONS) {
+  const s = NPC_SPOTS.still.find(s => s[6] === m.giver);
+  m.start = new Vector3(s[0], 0, s[1]); m.cp = { pos: new Vector3(s[0] - Math.sin(s[2]) * 1.5, 0, s[1] - Math.cos(s[2]) * 1.5), yaw: s[2] };
+  SIDE_MISSIONS.push(m); MISSIONS.push(m);
+}
 
 // ===================================================================
 // Teil Q: Detailpass für die alte Stadt – Klimageräte und Satellitenschüsseln
@@ -8043,6 +8500,7 @@ const PH_APPS = [
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
+  ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -8072,7 +8530,7 @@ function phoneOpen(app) {
   if (app === 'camera') { phoneHand(false); photoMode(true); return; }
   if (app === 'off') { settings.phone = 'off'; settings.notes = false; saveSettings(); phoneHand(false); return; }
   if (app === 'home') { PHONE.view = 'home'; noteT = 0; return; }
-  if (app === 'bro' || app === 'album') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
+  if (app === 'bro' || app === 'album' || app === 'under') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
   if (app === 'broOrder') {   // Bestellen geht nicht – nur wackeln und ein Spruch
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
@@ -8087,6 +8545,7 @@ function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCA
 function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
+  if (app === 'under') { underView(el); return; }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
@@ -8114,6 +8573,7 @@ function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k]
 $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
+  const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
     sfx.ui('click'); const v = ph.dataset.ph;
@@ -8144,6 +8604,10 @@ const NAV = (() => {
   return { n, N, D, NX, P, id };
 })();
 function navRoute(from, to) {
+  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, navRouteCity);
+  return navRouteCity(from, to);
+}
+function navRouteCity(from, to) {
   const near = q => NAV.P.map((p, k) => [k, Math.hypot(p.x - q.x, p.z - q.z)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   const direct = Math.hypot(to.x - from.x, to.z - from.z);
   let best = null;
@@ -8156,6 +8620,7 @@ function navRoute(from, to) {
   return pts;
 }
 function streetAt(x, z, hx, hz) {
+  { const v = valleyStreet(x, z); if (v !== null) return v; }
   if (Math.abs(x) > 147 || Math.abs(z) > 147) return '';
   const rx = ROADS.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a), rz = ROADS.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a);
   const onNS = Math.abs(x - rx) < 6.5, onEW = Math.abs(z - rz) < 6.5;
@@ -8333,7 +8798,7 @@ function carDrive(dt, input) {
 function carAfterStep(before) {
   const c = player.car, b = player.body; if (!c) return;
   const hs = Math.hypot(b.vel.x, b.vel.z);
-  if (before > 6 && hs < before * 0.45) { sfx.thud(b.pos, Math.min(1, before / 14)); player.landKick = Math.min(0.3, before / 50); b.vel.multiplyScalar(0.3); if (!HEIST.bumpHint) { HEIST.bumpHint = true; toast(L('Crash! Careful, the police are close behind.', 'Rums! Vorsicht, die Polizei ist dicht hinter dir.')); } }
+  if (before > 6 && hs < before * 0.45) { sfx.thud(b.pos, Math.min(1, before / 14)); player.landKick = Math.min(0.3, before / 50); b.vel.multiplyScalar(0.3); if (!HEIST.bumpHint && !c.own) { HEIST.bumpHint = true; toast(L('Crash! Careful, the police are close behind.', 'Rums! Vorsicht, die Polizei ist dicht hinter dir.')); } }
 }
 // Fahrende Autos: kein Wegschleudern, sondern Zusammenstoß (beide bremsen)
 function carBump(t) {
@@ -8463,6 +8928,139 @@ function heistReset(success) {
   }
   clearCops(); HEIST.state = 'idle'; HEIST.trail.length = 0; HEIST.ring.visible = false; HEIST.car.spot.enabled = false;
   if (!success) carHome();
+}
+// ===================================================================
+// Teil X2: Autos übernehmen und UNDER (Fahrdienst-App)
+// Mit E steigt man in ein Auto aus dem Verkehr (der Fahrer schimpft), fährt
+// selbst und steigt mit E wieder aus; der Wagen bleibt stehen und lässt sich
+// wieder nehmen. UNDER im Handy: Ziel wählen, kurz warten, Überblendung, man
+// steht am Ziel, der Wagen fährt weiter. Kein echter Fahrdienst – nur Spiel.
+// ===================================================================
+const OWN = { car: null, engine: null, under: null, cabs: [] };
+const STEAL_LINES = [
+  ['Hey! That\'s my car!', 'Hey! Das ist mein Auto!'],
+  ['My coffee is still in there!', 'Da steht noch mein Kaffee drin!'],
+  ['Bring it back with a full tank!', 'Aber vollgetankt zurückbringen!'],
+  ['Unbelievable. In broad daylight!', 'Unglaublich. Am helllichten Tag!'],
+  ['I only just washed it …', 'Den hab ich gerade erst gewaschen …'],
+  ['Fine, I\'ll take the scooter.', 'Na gut, nehm ich halt den Scooter.']
+];
+function placeCarObj(c) {
+  c.mesh.position.set(c.pos.x, c.pos.y, c.pos.z); c.mesh.rotation.set(0, c.yaw, 0);
+  c.spots.forEach((sp, k) => { wheelMatrix(c.wheels[k].matrix, _hI, c.kind, sp, c.spin, c.steer); c.wheels[k].matrixWorldNeedsUpdate = true; });
+}
+function carBoxSet(c) {
+  const S = VEH[c.kind] || VEH.sedan, cs = Math.abs(Math.cos(c.yaw)), sn = Math.abs(Math.sin(c.yaw)), hx = S.L * cs + S.W * sn, hz = S.L * sn + S.W * cs;
+  c.box.min.set(c.pos.x - hx, c.pos.y, c.pos.z - hz); c.box.max.set(c.pos.x + hx, c.pos.y + prof(S.top, 0) + 0.1, c.pos.z + hz);
+}
+// Auto aus dem Verkehr in Reichweite (vor einem, höchstens langsam unterwegs)
+function nearTrafficCar() {
+  if (player.car || player.ride || player.held || mode !== 'play' || HEIST.state !== 'idle') return null;
+  const p = player.body.pos; let best = null, bd = 3.4;
+  for (const c of traffic) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd && c.v < 6) { bd = d; best = c; } }
+  return best;
+}
+function stealCar(tc) {
+  const S = VEH[tc.kind] || VEH.sedan;
+  // aus dem Verkehr nehmen
+  traffic.splice(traffic.indexOf(tc), 1);
+  const G = TRAFFIC_GFX[tc.kind]; if (G) { const k = G.cars.indexOf(tc); if (k >= 0) G.cars.splice(k, 1); }
+  const di = dynamics.indexOf(tc.box); if (di >= 0) dynamics.splice(di, 1);
+  // altes eigenes Auto verschwindet
+  if (OWN.car) dropOwnCar();
+  const mesh = carMesh(tc.kind, '#' + tc.color.getHexString()); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(mesh);
+  const c = { kind: tc.kind, mesh, wheels: mesh.children.filter(o => !o.isMesh), spots: wheelSpots(tc.kind), pos: new Vector3(tc.x, 0, tc.z), yaw: tc.yaw, speed: 0, steer: 0, spin: 0, own: true,
+    box: { min: new Vector3(), max: new Vector3(), solid: true, dyn: true, tag: 'car', off: true } };
+  dynamics.push(c.box);
+  c.spot = { enabled: false, pos: new Vector3(), label: () => L('Get in', 'Einsteigen'), onUse: () => enterOwnCar(c), btnMat: { emissive: new Color() } };
+  switches.push(c.spot);
+  OWN.car = c; placeCarObj(c);
+  sfx.honk(c.pos); toast(tx(rr(STEAL_LINES)));
+  enterOwnCar(c);
+}
+function enterOwnCar(c) {
+  const b = player.body; if (player.car || player.ride) return;
+  if (player.held) dropCrate();
+  setCrouch(false);
+  c.box.off = true; c.spot.enabled = false;
+  b.half.copy(CARX.half); b.pos.set(c.pos.x, c.pos.y + CARX.half.y + 0.02, c.pos.z); b.vel.set(0, 0, 0);
+  player.car = c; player.yaw = c.yaw - Math.PI / 2; player.pitch = -0.15;
+  sfx.metal(c.pos, 0.4);
+  OWN.engine = playSnd('engine', { loop: true, vol: 0.45, vary: 0, rev: 0.05, rate: 0.75 });
+  if (!state.carHint) { state.carHint = true; saveProgress(); showHelp(L(`Car: ${K('forward')} gas, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer, ${K('use')} get out.`, `Auto: ${K('forward')} Gas, ${K('back')} Bremse/Rückwärts, ${K('left')}${K('right')} lenken, ${K('use')} aussteigen.`), 7); }
+}
+function exitOwnCar() {
+  const c = player.car, b = player.body; if (!c || !c.own) return;
+  if (Math.abs(c.speed) > 2) { OWN.exitReq = true; return; }   // erst abbremsen, dann aussteigen (updateCars)
+  player.car = null; c.pos.set(b.pos.x, Math.max(b.pos.y - b.half.y, 0), b.pos.z); c.speed = 0;
+  b.half.set(0.3, 0.9, 0.3);
+  if (OWN.engine) { try { OWN.engine.stop(); } catch (e) { } OWN.engine = null; }
+  const side = new Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw)), list = queryBoxes(c.pos.x - 4, c.pos.z - 4, c.pos.x + 4, c.pos.z + 4);
+  b.pos.set(c.pos.x, c.pos.y + 0.92, c.pos.z);
+  for (const k of [1.6, -1.6, 2.2, -2.2, 3, -3]) { const x = c.pos.x + side.x * k, z = c.pos.z + side.z * k; if (freeAt(b, x, b.pos.y, z, list)) { b.pos.x = x; b.pos.z = z; break; } }
+  b.vel.set(0, 0, 0);
+  placeCarObj(c); carBoxSet(c); c.box.off = false; c.spot.pos.set(c.pos.x, c.pos.y + 1.1, c.pos.z); c.spot.enabled = true;
+}
+function dropOwnCar() {
+  const c = OWN.car; if (!c) return;
+  scene.remove(c.mesh); c.mesh.traverse(o => { if (o.isMesh) o.geometry?.dispose?.(); });
+  const di = dynamics.indexOf(c.box); if (di >= 0) dynamics.splice(di, 1);
+  const si = switches.indexOf(c.spot); if (si >= 0) switches.splice(si, 1);
+  OWN.car = null;
+}
+// ---------- UNDER ----------
+const UNDER_DEST = () => [
+  ['plaza', ['Palmera Plaza', 'Palmera Plaza'], AREA.spawn.pos],
+  ['home', ['Home', 'Zuhause'], (HOME.doors.find(d => d.kind === 'apt') || {}).pos],
+  ['tower', ['Palmera Tower', 'Palmera Tower'], new Vector3(TOWER.x - 9, 0.2, TOWER.z)],
+  ['harbor', ['Harbor', 'Hafen'], new Vector3(26, 0.15, 162)],
+  ['beach', ["Beach (Burger Bro's)", "Strand (Burger Bro's)"], (BRO_SITES.find(s => s.id === 'beach') || {}).entry],
+  ['tests', ['Sungate test center', 'Sungate-Testzentrum'], TC.entry],
+  ['sunset', ['Sunset Point', 'Sunset Point'], new Vector3(210, 0.15, 203)],
+  ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)]
+].filter(d => d[2]);
+const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte', 'Nico'];
+function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }
+function underView(el) {
+  const me = player.body.pos;
+  el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>`
+    + UNDER_DEST().map(([id, nm, p]) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return `<button class="unRow" data-under="${id}"><b>${esc(tx(nm))}</b><span>${fmtDist(d)} · ${underPrice(p)} $</span></button>`; }).join('')
+    + `<small class="unFoot">${esc(L('UNDER – we drive, you arrive. Not a real service.', 'UNDER – wir fahren, du kommst an. Kein echter Fahrdienst.'))}</small>`;
+}
+function orderUnder(id) {
+  const d = UNDER_DEST().find(q => q[0] === id); if (!d) return;
+  if (mission) { toast(L('UNDER does not take rides during a mission.', 'Während einer Aufgabe nimmt UNDER keine Fahrten an.')); return; }
+  if (player.car || player.ride) { toast(L('Get out first.', 'Erst aussteigen.')); return; }
+  if (OWN.under) { toast(L('Your UNDER is already on its way.', 'Dein UNDER ist schon unterwegs.')); return; }
+  const who = rr(UNDER_DRIVERS); OWN.under = { d, t: 3.5, who, price: underPrice(d[2]) };
+  phoneHand(false); sfx.ui('confirm');
+  toast(L(`UNDER: ${who} (★ 4.9) picks you up in a few seconds.`, `UNDER: ${who} (★ 4,9) holt dich in ein paar Sekunden ab.`));
+}
+function updateCars(dt) {
+  const c = player.car;
+  if (c && c.own && OWN.exitReq) { const b = player.body, k = Math.exp(-5 * dt); b.vel.x *= k; b.vel.z *= k; if (Math.hypot(b.vel.x, b.vel.z) < 1.5) { OWN.exitReq = false; c.speed = 0; exitOwnCar(); } }
+  if (!player.car) OWN.exitReq = false;
+  if (c && c.own && player.car) { const b = player.body; c.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); placeCarObj(c); if (OWN.engine) OWN.engine.playbackRate && (OWN.engine.playbackRate.value = 0.7 + Math.min(1, Math.abs(c.speed) / CARX.max) * 0.7); }
+  const U = OWN.under;
+  if (U && (U.t -= dt) <= 0) {
+    OWN.under = null;
+    if (mission || player.car || player.ride) { toast(L('UNDER ride cancelled.', 'UNDER-Fahrt storniert.')); return; }
+    fadeTo(() => {
+      const p = U.d[2], q = freeSpot(p.x, p.z, 0.8, 0.8, 0, 5) || p;
+      dropCrate(); player.body.pos.set(q.x, Math.max(q.y, p.y) + 1.0, q.z); player.body.vel.set(0, 0, 0);
+      const paid = state.money >= U.price; if (paid) { state.money -= U.price; saveProgress(); netProgress(); }
+      toast(paid ? L(`Arrived: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ for ${U.who}`, `Angekommen: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ für ${U.who}`) : L(`Arrived: ${tx(U.d[1])} · this one is on the house (UNDER welcome bonus)`, `Angekommen: ${tx(U.d[1])} · die Fahrt geht aufs Haus (UNDER-Startbonus)`));
+      // Wagen hält kurz neben dir und fährt dann weiter
+      const m = carMesh('sedan', '#141414'); const yaw = player.yaw + Math.PI / 2, f = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), s = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      m.position.set(q.x + s.x * 2.6, Math.max(q.y, p.y) - 0.02, q.z + s.z * 2.6); m.rotation.y = yaw; scene.add(m);
+      OWN.cabs.push({ m, f, t: 0 }); sfx.honk(m.position);
+    });
+  }
+  for (let k = OWN.cabs.length - 1; k >= 0; k--) {
+    const cb = OWN.cabs[k]; cb.t += dt;
+    if (cb.t > 2.2) { const v = Math.min(12, (cb.t - 2.2) * 6); cb.m.position.addScaledVector(cb.f, v * dt); }
+    if (cb.t > 6) { scene.remove(cb.m); OWN.cabs.splice(k, 1); }
+  }
 }
 // ===================================================================
 // Teil Y1: Logo der Imbisskette „Burger Bro's“ – gezeichnet, keine Bilddatei.
@@ -8608,6 +9206,7 @@ const BRO_SITES = [
   { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e', name: "Burger Bro's Parkside", street: 'Neon Street' },        // am Park, Eingang zur Neon Street
   { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
   { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
+  { id: 'valley', x0: -58, z0: -178, x1: -46, z1: -162, front: 'e', name: "Burger Bro's Valley", street: 'Valley Road' },   // Palmera Valley, am Taleingang
   { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
@@ -8835,7 +9434,7 @@ function buildBurgers() {
 // ---------- Palmera Tower: der höchste Turm der Stadt, am Ostende des Strands ----------
 // Aufzug unten am Eingang, Aussichtsplattform auf 100 m mit zwei Ferngläsern. Das Fernglas zeigt die Sonnenmünzen
 // als goldene Lichtsäulen über den Dächern (5 Minuten lang) und trägt sie dauerhaft auf der Karte ein.
-const TOWER = { x: 146, z: 140, deck: 100, beams: [], beamT: 0, lights: [], cabin: null, t: 0 };
+const TOWER = { x: 176, z: 146, deck: 100, beams: [], beamT: 0, lights: [], cabin: null, t: 0 };
 const towerR = y => 4.6 - (y - 7.5) / 92.5 * 1.6;   // Schaftradius (verjüngt sich nach oben)
 function buildTower() {
   const X = TOWER.x, Z = TOWER.z, D = TOWER.deck, WHITE = '#efe9df', STEEL = '#c9ced4', SKY = '#8fe3ff';
@@ -9017,8 +9616,25 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.3';
+const VERSION = '2026-12-26.4';
 const CHANGES = [
+  { v: '2026-12-26.4', en: [
+      "Palmera Valley: through the new gate in the north wall (Neon Street) Valley Road winds up a valley with real hills – villas with pools, a vineyard, the PALMERA VALLEY sign, a radio mast, a lake with a lookout, Burger Bro's and a scooter station at the entrance",
+      "Four new side jobs in the valley: Hill Climb (Tina), Shake Express (Earl at Burger Bro's), Grape Harvest (Rosa) and Lights On! (Mr. Brandt, with portals)",
+      "Cars: press E next to a car in traffic to take it over (the driver is not amused), E gets you out again, the car stays parked",
+      "Phone: new UNDER app – pick a destination, a car picks you up and drops you off (a few dollars, the first rides are free)",
+      "Palmera Tower moved onto the lawn in the park (no longer on the sand road)",
+      "Rift City.exe 1.3: brings the game window to the front after starting",
+      "Fix: leaving the pause menu with Esc no longer switches to the jittery fallback mouse control – a click into the picture turns mouse look back on"
+    ], de: [
+      "Palmera Valley: Durch das neue Tor in der Nordmauer (Neon Street) schlängelt sich die Valley Road in ein Tal mit echten Hügeln – Villen mit Pool, Weinberg, PALMERA-VALLEY-Schriftzug, Funkmast, See mit Aussichtspunkt, am Eingang Burger Bro's und eine Scooter-Station",
+      "Vier neue Nebenaufgaben im Tal: Bergrennen (Tina), Shake-Express (Earl bei Burger Bro's), Weinlese (Rosa) und Licht an! (Herr Brandt, mit Portalen)",
+      "Autos: Mit E neben einem Auto im Verkehr übernimmst du es (der Fahrer ist nicht begeistert), mit E steigst du wieder aus, der Wagen bleibt stehen",
+      "Handy: neue App UNDER – Ziel wählen, ein Wagen holt dich ab und bringt dich hin (ein paar Dollar, die ersten Fahrten gehen aufs Haus)",
+      "Palmera Tower steht jetzt auf der Wiese im Park (nicht mehr auf dem Sandweg)",
+      "Rift City.exe 1.3: holt das Spielfenster nach dem Start in den Vordergrund",
+      "Behoben: Wer das Pausenmenü mit Esc verlässt, landet nicht mehr in der zappeligen Ersatz-Maussteuerung – ein Klick ins Bild schaltet die Maussteuerung wieder ein"
+    ] },
   { v: '2026-12-26.3', en: [
       "Palmera Tower at the east end of the beach: the tallest tower in Rift City, 100 m. Elevator at the entrance, observation deck with two binoculars: they show the sun coins as golden beams (and on your map).",
       "Phone: Photos app with your photo album. The Burger Bro's app is now a branch finder (distance and route for the navi).",
@@ -9303,13 +9919,18 @@ let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false, 
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
 function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
+// Fehlschläge zählen: Nach Esc lässt der Browser die Maus erst nach einem Klick wieder einfangen – das ist kein Grund
+// für die Ersatzsteuerung. Erst wenn es auch nach Klicks mehrmals scheitert, wird umgeschaltet.
+let lockFails = 0;
+let lockFailT = 0;
+function lockFailed() { const t = performance.now(); if (t - lockFailT < 400) return; lockFailT = t; if (++lockFails >= 3) enableFallback(); else toast(L('Click into the picture to turn mouse look back on.', 'Klick ins Bild, um die Maussteuerung wieder einzuschalten.')); }
 function lockPointer() {
   if (fallbackLook) return;
+  if (!canvas.requestPointerLock) { enableFallback(); return; }
   try {
-    const r = canvas.requestPointerLock?.({ unadjustedMovement: false });
-    if (r && r.catch) r.catch(() => enableFallback());
-    else if (!canvas.requestPointerLock) enableFallback();
-  } catch (e) { enableFallback(); }
+    const r = canvas.requestPointerLock({ unadjustedMovement: false });
+    if (r && r.catch) r.catch(() => lockFailed());
+  } catch (e) { lockFailed(); }
 }
 function enableFallback() {
   if (fallbackLook) return; fallbackLook = true;
@@ -9328,7 +9949,8 @@ function play() {
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }
 function pause() { if (mode !== 'play') return; pauseT = performance.now(); photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !fallbackLook && !PHONE.hand) { if (chatOpen) closeChat(false); pause(); } });
-document.addEventListener('pointerlockerror', () => enableFallback());
+document.addEventListener('pointerlockerror', () => lockFailed());
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) lockFails = 0; });
 
 $('bPlay').onclick = () => { menuBack = 'pPause'; play(); };
 $('bResume').onclick = resume;
@@ -9508,7 +10130,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -9639,6 +10261,8 @@ function updateHUD(dt) {
   const u = $('use');
   if (player.held) { u.innerHTML = `${K('use')} ablegen · ${K('portalA')} werfen`; u.classList.add('on'); }
   else if (lt) { u.innerHTML = lt.kind === 'crate' ? `${K('use')} ${L('Pick up crate', 'Kiste aufheben')}` : `${K('use')} ${esc(tx(typeof lt.obj.label === 'function' ? lt.obj.label() : lt.obj.label))}`; u.classList.add('on'); }
+  else if (!npcTalkTarget && nearTrafficCar()) { u.innerHTML = `${K('use')} ${L('Take this car', 'Auto übernehmen')}`; u.classList.add('on'); }
+  else if (player.car && player.car.own) { u.innerHTML = `${K('use')} ${L('Get out', 'Aussteigen')}`; u.classList.add('on'); }
   else if (npcTalkTarget) { const n = npcTalkTarget; u.innerHTML = `${K('use')} ${n.giver && sideJobOpen(n.giver) ? '<b style="color:#ffcf3a">!</b> ' : ''}${L('Talk to', 'Ansprechen:')} ${esc(npcName(n))}`; u.classList.add('on'); }
   else u.classList.remove('on');
   if (mstate.alarmFx) $('hurt').style.boxShadow = `inset 0 0 160px 30px rgba(${Math.sin(T * 8) > 0 ? '255,30,30' : '40,80,255'},.35)`;
@@ -9719,6 +10343,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
+buildValley();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -9745,7 +10370,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },

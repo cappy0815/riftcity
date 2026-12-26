@@ -8,6 +8,7 @@ const BRO_SITES = [
   { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e', name: "Burger Bro's Parkside", street: 'Neon Street' },        // am Park, Eingang zur Neon Street
   { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
   { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
+  { id: 'valley', x0: -58, z0: -178, x1: -46, z1: -162, front: 'e', name: "Burger Bro's Valley", street: 'Valley Road' },   // Palmera Valley, am Taleingang
   { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];

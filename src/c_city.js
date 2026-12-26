@@ -145,7 +145,7 @@ function buildCity() {
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
-  addBox(-150, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });
+  addBox(-150, 0, -150, -37, 7, -147, 'concrete', { col: '#c9b8a6' }); addBox(-19, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });   // Tor zum Palmera Valley (Neon Street)
   roadMarkings();
 
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
@@ -422,6 +422,7 @@ function skyline() {
     if (z > 150) continue;
     const w = 14 + rnd() * 26, h = 20 + rnd() * (r < 300 ? 70 : 110), fm = pick(['facade0', 'facade2', 'facade1']), fc = pick(['#c9a9b8', '#a9b8c9', '#d6b9a0', '#b0a6c8']);
     if (x + w / 2 > 140 && x - w / 2 < 262 && z + w / 2 > -142 && z - w / 2 < 16) continue;   // Platz für das Duo-Labor
+    if (z - w / 2 < VAL.z1 + 4) continue;   // nördlich der Stadt liegt das Tal (Hochhäuser würden über die Kämme ragen)
     addBox(x - w / 2, -0.1, z - w / 2, x + w / 2, h, z + w / 2, fm, { col: fc, solid: false, top: 'roof' });
   }
   const mm = new THREE.MeshStandardMaterial({ color: '#7a5a78', roughness: 1, flatShading: true });
