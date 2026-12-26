@@ -256,7 +256,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <b><span class="l-en">Mirror</span><span class="l-de">Spiegel</span></b>
     <div class="chips" id="poseBtns"></div>
     <div class="bar"><button class="btn" id="poseShot"><span class="l-en">Mirror selfie</span><span class="l-de">Spiegel-Selfie</span></button><button class="btn" id="poseDone"><span class="l-en">Done</span><span class="l-de">Fertig</span></button></div>
-    <p class="note"><span class="l-en">Drag the mouse or A/D to turn · 1–8 poses · Space = photo · E/Esc = done</span><span class="l-de">Maus ziehen oder A/D zum Drehen · 1–8 Posen · Leertaste = Foto · E/Esc = fertig</span></p>
+    <p class="note"><span class="l-en">Drag the mouse or A/D to turn · 1–9 poses · Space = photo · E/Esc = done</span><span class="l-de">Maus ziehen oder A/D zum Drehen · 1–9 Posen · Leertaste = Foto · E/Esc = fertig</span></p>
   </div>
 </div>
 <div id="ward" class="hide">
@@ -4780,6 +4780,47 @@ function playState(U, st, ts = 1) {
   A[st].timeScale = ts;
 }
 const _qh = new Quaternion(), _hlx = new Vector3(), _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
+// Modelposen vor dem Spiegel: Hände per Gelenkberechnung an Hüfte, Arme oder Gesicht, Becken leicht gekippt, Kopf gedreht
+const _mpP = new Vector3(), _mpF = new Vector3(), _mpR = new Vector3(), _mpU = new Vector3(0, 1, 0), _mpT = new Vector3(), _mpO = new Vector3(), _mpQ = new Quaternion();
+const MP_BONES = new Set();
+function modelPoseReset() {   // Pose beendet: gedrehte Knochen, die keine Animation zurücksetzt, wieder gerade stellen
+  for (const b of MP_BONES) { const u = b.userData; if (u.mpAfter && b.quaternion.equals(u.mpAfter)) b.quaternion.copy(u.mpBefore); u.mpAfter = null; }
+  MP_BONES.clear();
+}
+function modelPose(av, B, kind) {
+  if (!B.Bip01_Pelvis || !B.Bip01_R_UpperArm || !B.Bip01_L_UpperArm || !B.Bip01_Spine2 || !B.Bip01_Head) return;
+  av.updateMatrixWorld(true);
+  _mpF.set(0, 0, -1).applyQuaternion(av.quaternion); _mpR.set(1, 0, 0).applyQuaternion(av.quaternion);
+  // Drehung pro Bild auf den Stand vor der letzten Drehung, wenn die Animation den Knochen nicht selbst zurücksetzt
+  // (sonst addiert sich der Winkel Bild für Bild)
+  const tilt = (bone, axis, a) => {
+    if (!bone) return; const u = bone.userData;
+    if (u.mpAfter && bone.quaternion.equals(u.mpAfter)) bone.quaternion.copy(u.mpBefore);
+    (u.mpBefore || (u.mpBefore = new Quaternion())).copy(bone.quaternion);
+    bone.updateMatrixWorld(true); rotateBoneWorld(bone, _mpQ.setFromAxisAngle(axis, a));
+    (u.mpAfter || (u.mpAfter = new Quaternion())).copy(bone.quaternion); MP_BONES.add(bone);
+  };
+  const hand = (side, base, r, u, f, pr, pu, pf) => {   // side 1 = rechts, -1 = links; Ziel relativ zu einem Knochen
+    const S = side > 0 ? 'R' : 'L';
+    base.getWorldPosition(_mpT); _mpT.addScaledVector(_mpR, r * side).addScaledVector(_mpU, u).addScaledVector(_mpF, f);
+    _mpO.set(0, 0, 0).addScaledVector(_mpR, pr * side).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize();
+    ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], _mpT.clone(), _mpO.clone());
+  };
+  // Gewicht aufs rechte Bein: Becken kippt, Oberkörper gleicht aus
+  if (kind === 'hip' || kind === 'shoulder' || kind === 'hips') { tilt(B.Bip01_Pelvis, _mpF, -0.07); tilt(B.Bip01_Spine1, _mpF, 0.09); }
+  if (kind === 'hip') { hand(1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); tilt(B.Bip01_Head, _mpF, 0.08); }
+  else if (kind === 'hips') { hand(1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); }
+  else if (kind === 'shoulder') {   // Rücken zum Spiegel, Blick über die Schulter zurück
+    hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
+    tilt(B.Bip01_Spine2, _mpU, -0.35); tilt(B.Bip01_Neck, _mpU, -0.45); tilt(B.Bip01_Head, _mpU, -0.5);
+  }
+  else if (kind === 'cross') {   // Arme verschränkt
+    hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
+  }
+  else if (kind === 'glasses') {   // Hand an die Brille, Kopf leicht geneigt
+    tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
+  }
+}
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
@@ -4861,6 +4902,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
+    if (opt.mpose) modelPose(av, B, opt.mpose); else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }
@@ -6952,7 +6994,8 @@ function lightsHome() {
   applyTime(true);
 }
 // Posen vor dem Spiegel: Kamera bleibt, die Figur dreht sich (Maus ziehen oder A/D), Posen per Knopf, Foto als Spiegel-Selfie
-const POSES = () => [['idle', L('Stand', 'Stehen')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')], ['look', L('Look around', 'Umschauen')], ['talk', L('Talk', 'Reden')], ['wait', L('Wait', 'Warten')], ['crouch', L('Crouch', 'Hocke')]];
+const POSES = () => [['idle', L('Stand', 'Stehen')], ['m_hip', L('Hand on hip', 'Hand an der Hüfte')], ['m_hips', L('Hands on hips', 'Hände in die Hüften')], ['m_shoulder', L('Over the shoulder', 'Schulterblick')],
+  ['m_cross', L('Arms crossed', 'Arme verschränkt')], ['m_glasses', L('Fix the glasses', 'Brille richten')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')]];
 const POSE = { on: false, R: null, anim: 'idle', spin: 0, yaw: 0, pos: new Vector3() };
 function startPose(R) {
   if (mode !== 'play') return;
@@ -10164,16 +10207,16 @@ function buildSky() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   g.scale.setScalar(1.15); scene.add(g); SKYFX.blimp = g; SKYFX.hullM = hullM;
   // Feuerwerk: ein Punktwolken-Puffer für alle Funken
-  const N = 2400, geo = new THREE.BufferGeometry();
+  const N = 3600, geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
   const spark = canvasTex(64, 64, x => { const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }, { repeat: false });
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.4, map: spark, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, sizeAttenuation: true }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 3.6, map: spark, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, sizeAttenuation: true }));
   pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts);
   SKYFX.fw.pts = pts; SKYFX.fw.geo = geo; SKYFX.fw.N = N;
   for (let i = 0; i < N; i++) SKYFX.fw.P.push({ life: 0, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, r: 1, g: 1, b: 1, max: 1, tail: false });
 }
-const FW_BASE = new Vector3(30, 0, 330);   // Ponton in der Bucht
+const FW_BASE = new Vector3(30, 0, 262);   // Ponton in der Bucht
 const FW_COLS = [['#ff3b6b', '#ffd23f'], ['#26e6ff', '#ffffff'], ['#7d5bff', '#ff7ae6'], ['#3ddc84', '#ffd23f'], ['#ff9a1a', '#ff3b30'], ['#ffffff', '#ffd23f']];
 const _fwc = new Color(), _fwc2 = new Color();
 function fwSpark(x, y, z, vx, vy, vz, life, col, tail) {
@@ -10181,7 +10224,7 @@ function fwSpark(x, y, z, vx, vy, vz, life, col, tail) {
   Object.assign(p, { x, y, z, vx, vy, vz, life, max: life, r: col.r, g: col.g, b: col.b, tail });
 }
 function fwBurst(x, y, z) {
-  const [c1, c2] = rr(FW_COLS), kind = Math.random(), n = kind < 0.25 ? 90 : 150, sp = 14 + Math.random() * 8;
+  const [c1, c2] = rr(FW_COLS), kind = Math.random(), n = kind < 0.25 ? 110 : 180, sp = 20 + Math.random() * 10;
   _fwc.set(c1); _fwc2.set(c2);
   for (let i = 0; i < n; i++) {
     // Kugel, Ring oder Herz-ähnliche Palme: unterschiedliche Formen
@@ -10206,7 +10249,7 @@ function updateSky(dt) {
   // Feuerwerk: jede Nacht 22 bis 23 Uhr (SKYFX.force: sofort, für Tests)
   const F = SKYFX.fw, h = TOD.min / 60, show = (h >= 22 && h < 23) || SKYFX.force;
   if (show && (F.next -= dt) <= 0) {
-    F.next = 0.35 + Math.random() * 0.9;
+    F.next = 0.25 + Math.random() * 0.7;
     const x = FW_BASE.x + (Math.random() - 0.5) * 80, z = FW_BASE.z + (Math.random() - 0.5) * 30;
     F.shells.push({ x, y: 2, z, vx: (Math.random() - 0.5) * 4, vy: 38 + Math.random() * 12, vz: (Math.random() - 0.5) * 3, t: 1.4 + Math.random() * 0.6 });
   }
@@ -10266,8 +10309,14 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.9';
+const VERSION = '2026-12-26.10';
 const CHANGES = [
+  { v: '2026-12-26.10', en: [
+      "Mirror: model poses – hand on hip, hands on hips, over the shoulder, arms crossed, fixing the glasses",
+      "Fireworks: bigger, closer and more colourful"],
+    de: [
+      "Spiegel: Modelposen – Hand an der Hüfte, Hände in die Hüften, Schulterblick, Arme verschränkt, Brille richten",
+      "Feuerwerk: größer, näher und bunter"] },
   { v: '2026-12-26.9', en: [
       "The SUNNY airship circles over the city and the bay (at night with a glowing hull)",
       "Every night from 10 to 11 pm: fireworks over the bay – best seen from the beach or the Palmera Tower",
@@ -10919,7 +10968,8 @@ function updateCamera(dt) {
     viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
     const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
     POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
-    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin, 0, 0, POSE.anim === 'crouch', dt, { relaxed: true, anim: POSE.anim === 'crouch' || POSE.anim === 'idle' ? undefined : POSE.anim });
+    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null;
+    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: mp });
     const feet = b.pos.y - 0.9;
     camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
     camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);

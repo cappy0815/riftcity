@@ -1,6 +1,12 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.9';
+const VERSION = '2026-12-26.10';
 const CHANGES = [
+  { v: '2026-12-26.10', en: [
+      "Mirror: model poses – hand on hip, hands on hips, over the shoulder, arms crossed, fixing the glasses",
+      "Fireworks: bigger, closer and more colourful"],
+    de: [
+      "Spiegel: Modelposen – Hand an der Hüfte, Hände in die Hüften, Schulterblick, Arme verschränkt, Brille richten",
+      "Feuerwerk: größer, näher und bunter"] },
   { v: '2026-12-26.9', en: [
       "The SUNNY airship circles over the city and the bay (at night with a glowing hull)",
       "Every night from 10 to 11 pm: fireworks over the bay – best seen from the beach or the Palmera Tower",

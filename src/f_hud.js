@@ -158,6 +158,47 @@ function playState(U, st, ts = 1) {
   A[st].timeScale = ts;
 }
 const _qh = new Quaternion(), _hlx = new Vector3(), _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
+// Modelposen vor dem Spiegel: Hände per Gelenkberechnung an Hüfte, Arme oder Gesicht, Becken leicht gekippt, Kopf gedreht
+const _mpP = new Vector3(), _mpF = new Vector3(), _mpR = new Vector3(), _mpU = new Vector3(0, 1, 0), _mpT = new Vector3(), _mpO = new Vector3(), _mpQ = new Quaternion();
+const MP_BONES = new Set();
+function modelPoseReset() {   // Pose beendet: gedrehte Knochen, die keine Animation zurücksetzt, wieder gerade stellen
+  for (const b of MP_BONES) { const u = b.userData; if (u.mpAfter && b.quaternion.equals(u.mpAfter)) b.quaternion.copy(u.mpBefore); u.mpAfter = null; }
+  MP_BONES.clear();
+}
+function modelPose(av, B, kind) {
+  if (!B.Bip01_Pelvis || !B.Bip01_R_UpperArm || !B.Bip01_L_UpperArm || !B.Bip01_Spine2 || !B.Bip01_Head) return;
+  av.updateMatrixWorld(true);
+  _mpF.set(0, 0, -1).applyQuaternion(av.quaternion); _mpR.set(1, 0, 0).applyQuaternion(av.quaternion);
+  // Drehung pro Bild auf den Stand vor der letzten Drehung, wenn die Animation den Knochen nicht selbst zurücksetzt
+  // (sonst addiert sich der Winkel Bild für Bild)
+  const tilt = (bone, axis, a) => {
+    if (!bone) return; const u = bone.userData;
+    if (u.mpAfter && bone.quaternion.equals(u.mpAfter)) bone.quaternion.copy(u.mpBefore);
+    (u.mpBefore || (u.mpBefore = new Quaternion())).copy(bone.quaternion);
+    bone.updateMatrixWorld(true); rotateBoneWorld(bone, _mpQ.setFromAxisAngle(axis, a));
+    (u.mpAfter || (u.mpAfter = new Quaternion())).copy(bone.quaternion); MP_BONES.add(bone);
+  };
+  const hand = (side, base, r, u, f, pr, pu, pf) => {   // side 1 = rechts, -1 = links; Ziel relativ zu einem Knochen
+    const S = side > 0 ? 'R' : 'L';
+    base.getWorldPosition(_mpT); _mpT.addScaledVector(_mpR, r * side).addScaledVector(_mpU, u).addScaledVector(_mpF, f);
+    _mpO.set(0, 0, 0).addScaledVector(_mpR, pr * side).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize();
+    ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], _mpT.clone(), _mpO.clone());
+  };
+  // Gewicht aufs rechte Bein: Becken kippt, Oberkörper gleicht aus
+  if (kind === 'hip' || kind === 'shoulder' || kind === 'hips') { tilt(B.Bip01_Pelvis, _mpF, -0.07); tilt(B.Bip01_Spine1, _mpF, 0.09); }
+  if (kind === 'hip') { hand(1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); tilt(B.Bip01_Head, _mpF, 0.08); }
+  else if (kind === 'hips') { hand(1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7); }
+  else if (kind === 'shoulder') {   // Rücken zum Spiegel, Blick über die Schulter zurück
+    hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
+    tilt(B.Bip01_Spine2, _mpU, -0.35); tilt(B.Bip01_Neck, _mpU, -0.45); tilt(B.Bip01_Head, _mpU, -0.5);
+  }
+  else if (kind === 'cross') {   // Arme verschränkt
+    hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
+  }
+  else if (kind === 'glasses') {   // Hand an die Brille, Kopf leicht geneigt
+    tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
+  }
+}
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
@@ -239,6 +280,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
+    if (opt.mpose) modelPose(av, B, opt.mpose); else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }

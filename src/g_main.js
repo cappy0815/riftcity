@@ -482,7 +482,8 @@ function updateCamera(dt) {
     viewModel.visible = false; myAvatar.visible = true; if (fpBody) fpBody.visible = false;
     const M = POSE.M, n = POSE.n, side = _cd.set(n.z, 0, -n.x);
     POSE.spin += ((isDown('left') ? 1 : 0) - (isDown('right') ? 1 : 0)) * dt * 2.2;
-    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin, 0, 0, POSE.anim === 'crouch', dt, { relaxed: true, anim: POSE.anim === 'crouch' || POSE.anim === 'idle' ? undefined : POSE.anim });
+    const mp = POSE.anim.startsWith('m_') ? POSE.anim.slice(2) : null;
+    animateAvatar(myAvatar, b.pos, POSE.face + POSE.spin + (mp === 'shoulder' ? 2.4 : 0), 0, 0, false, dt, { relaxed: true, anim: mp || POSE.anim === 'idle' ? undefined : POSE.anim, mpose: mp });
     const feet = b.pos.y - 0.9;
     camera.position.set(b.pos.x + n.x * 1.15 + side.x * 0.42, feet + 1.62, b.pos.z + n.z * 1.15 + side.z * 0.42);
     camera.lookAt(M.x - side.x * 0.1, 1.3, M.z - side.z * 0.1);

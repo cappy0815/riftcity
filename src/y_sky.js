@@ -38,16 +38,16 @@ function buildSky() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   g.scale.setScalar(1.15); scene.add(g); SKYFX.blimp = g; SKYFX.hullM = hullM;
   // Feuerwerk: ein Punktwolken-Puffer für alle Funken
-  const N = 2400, geo = new THREE.BufferGeometry();
+  const N = 3600, geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
   const spark = canvasTex(64, 64, x => { const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }, { repeat: false });
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.4, map: spark, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, sizeAttenuation: true }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 3.6, map: spark, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, sizeAttenuation: true }));
   pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts);
   SKYFX.fw.pts = pts; SKYFX.fw.geo = geo; SKYFX.fw.N = N;
   for (let i = 0; i < N; i++) SKYFX.fw.P.push({ life: 0, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, r: 1, g: 1, b: 1, max: 1, tail: false });
 }
-const FW_BASE = new Vector3(30, 0, 330);   // Ponton in der Bucht
+const FW_BASE = new Vector3(30, 0, 262);   // Ponton in der Bucht
 const FW_COLS = [['#ff3b6b', '#ffd23f'], ['#26e6ff', '#ffffff'], ['#7d5bff', '#ff7ae6'], ['#3ddc84', '#ffd23f'], ['#ff9a1a', '#ff3b30'], ['#ffffff', '#ffd23f']];
 const _fwc = new Color(), _fwc2 = new Color();
 function fwSpark(x, y, z, vx, vy, vz, life, col, tail) {
@@ -55,7 +55,7 @@ function fwSpark(x, y, z, vx, vy, vz, life, col, tail) {
   Object.assign(p, { x, y, z, vx, vy, vz, life, max: life, r: col.r, g: col.g, b: col.b, tail });
 }
 function fwBurst(x, y, z) {
-  const [c1, c2] = rr(FW_COLS), kind = Math.random(), n = kind < 0.25 ? 90 : 150, sp = 14 + Math.random() * 8;
+  const [c1, c2] = rr(FW_COLS), kind = Math.random(), n = kind < 0.25 ? 110 : 180, sp = 20 + Math.random() * 10;
   _fwc.set(c1); _fwc2.set(c2);
   for (let i = 0; i < n; i++) {
     // Kugel, Ring oder Herz-ähnliche Palme: unterschiedliche Formen
@@ -80,7 +80,7 @@ function updateSky(dt) {
   // Feuerwerk: jede Nacht 22 bis 23 Uhr (SKYFX.force: sofort, für Tests)
   const F = SKYFX.fw, h = TOD.min / 60, show = (h >= 22 && h < 23) || SKYFX.force;
   if (show && (F.next -= dt) <= 0) {
-    F.next = 0.35 + Math.random() * 0.9;
+    F.next = 0.25 + Math.random() * 0.7;
     const x = FW_BASE.x + (Math.random() - 0.5) * 80, z = FW_BASE.z + (Math.random() - 0.5) * 30;
     F.shells.push({ x, y: 2, z, vx: (Math.random() - 0.5) * 4, vy: 38 + Math.random() * 12, vz: (Math.random() - 0.5) * 3, t: 1.4 + Math.random() * 0.6 });
   }

@@ -396,7 +396,8 @@ function lightsHome() {
   applyTime(true);
 }
 // Posen vor dem Spiegel: Kamera bleibt, die Figur dreht sich (Maus ziehen oder A/D), Posen per Knopf, Foto als Spiegel-Selfie
-const POSES = () => [['idle', L('Stand', 'Stehen')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')], ['look', L('Look around', 'Umschauen')], ['talk', L('Talk', 'Reden')], ['wait', L('Wait', 'Warten')], ['crouch', L('Crouch', 'Hocke')]];
+const POSES = () => [['idle', L('Stand', 'Stehen')], ['m_hip', L('Hand on hip', 'Hand an der Hüfte')], ['m_hips', L('Hands on hips', 'Hände in die Hüften')], ['m_shoulder', L('Over the shoulder', 'Schulterblick')],
+  ['m_cross', L('Arms crossed', 'Arme verschränkt')], ['m_glasses', L('Fix the glasses', 'Brille richten')], ['wave', L('Wave', 'Winken')], ['cheer', L('Cheer', 'Jubeln')], ['phone', L('Phone', 'Telefon')]];
 const POSE = { on: false, R: null, anim: 'idle', spin: 0, yaw: 0, pos: new Vector3() };
 function startPose(R) {
   if (mode !== 'play') return;
