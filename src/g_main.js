@@ -472,7 +472,7 @@ function updateHUD(dt) {
   else u.classList.remove('on');
   if (mstate.alarmFx) $('hurt').style.boxShadow = `inset 0 0 160px 30px rgba(${Math.sin(T * 8) > 0 ? '255,30,30' : '40,80,255'},.35)`;
   else if (player.dead <= 0 && $('hurt').style.boxShadow.includes('.35')) $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)';
-  drawMinimap();
+  if ((_mmTick = (_mmTick + 1) % 2) === 0) drawMinimap();   // jedes zweite Bild reicht
 }
 // ---------- Nachbearbeitung: Umgebungsverdeckung, Glühen, Farbstimmung, Kantenglättung ----------
 const GradeShader = {
@@ -516,16 +516,21 @@ function buildPost() {
   if (!Q.samples) comp.addPass(new ADD.SMAAPass(w * pr, h * pr));
   POST.comp = comp; POST.grade = grade; POST.ao = ao;
 }
+let _mmTick = 0, _instList = null; const _instHid = [];
 function render() {
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   camera.updateMatrixWorld();
   drawTraffic();
+  // Instanz-Netze ohne Instanzen kosten trotzdem je einen Zeichenaufruf (auch im Schattendurchgang): für dieses Bild ausblenden
+  if (!_instList) { _instList = []; scene.traverse(o => { if (o.isInstancedMesh) _instList.push(o); }); }
+  _instHid.length = 0; for (const im of _instList) if (im.visible && im.count === 0) { im.visible = false; _instHid.push(im); }
   updateMirrors();
   if (mode !== 'title') renderPortalViews();
   if (POST.comp) {
     POST.grade.uniforms.time.value = performance.now() / 1000; POST.grade.uniforms.res.value.set(innerWidth, innerHeight);
     POST.comp.render();
   } else renderer.render(scene, camera);
+  for (const im of _instHid) im.visible = true;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
 function frame(now) {

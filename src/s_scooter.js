@@ -48,15 +48,16 @@ const SC_GEO = (() => {
 })();
 function scooterMesh() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  for (const k of ['frame', 'accent', 'grip', 'lamp', 'tail', 'screen']) { const m = new THREE.Mesh(SC_GEO[k], SCMAT[k]); m.castShadow = k === 'frame'; body.add(m); }
+  const detail = [];
+  for (const k of ['frame', 'accent', 'grip', 'lamp', 'tail', 'screen']) { const m = new THREE.Mesh(SC_GEO[k], SCMAT[k]); m.castShadow = k === 'frame'; body.add(m); if (k !== 'frame' && k !== 'accent') detail.push(m); }
   const wheels = [];
   for (const z of [-0.445, 0.42]) {
     const w = new THREE.Group(); w.position.set(0, 0.105, z);
     w.add(new THREE.Mesh(SC_GEO.tire, SCMAT.tire), new THREE.Mesh(SC_GEO.hub, SCMAT.hub));
-    w.children[0].castShadow = true; body.add(w); wheels.push(w);
+    w.children[0].castShadow = true; body.add(w); wheels.push(w); detail.push(w.children[1]);
   }
   const stand = new THREE.Mesh(SC_GEO.stand, SCMAT.frame); body.add(stand);
-  g.userData = { body, wheels, stand };
+  g.userData = { body, wheels, stand, detail };
   scene.add(g); return g;
 }
 // ---------- Verleihstationen ----------
@@ -255,8 +256,18 @@ function scHum(on) {
   if (!on && scHumNodes) { const t = c.currentTime; scHumNodes.g.gain.setTargetAtTime(0, t, 0.05); scHumNodes.ng.gain.setTargetAtTime(0, t, 0.05); }
 }
 const _scq = new Vector3();
+let scLodT = 0;
 function updateScooters(dt) {
   const b = player.body, s = player.ride;
+  // Detailstufen: weiter weg nur Rahmen und Reifen, ganz weit weg gar nicht (jeder Scooter sind sonst 11 Zeichenaufrufe)
+  if ((scLodT -= dt) <= 0) {
+    scLodT = 0.25;
+    for (const q of scooters) {
+      const d = q.mesh.position.distanceTo(camera.position), far = d > 90 && q !== s;
+      q.mesh.visible = !far; const det = d < 28 || q === s;
+      for (const m of q.mesh.userData.detail) m.visible = det;
+    }
+  }
   if (s) {
     // Sprung ohne Portal (Tür, Neustart, Aufgabe): Scooter bleibt an der alten Stelle
     if (scLast && scLast.distanceTo(b.pos) > 6) { const keep = scLast.clone(); dismountScooter('left'); s.pos.set(keep.x, keep.y - 0.9, keep.z); placeScooter(s); }

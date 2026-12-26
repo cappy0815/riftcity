@@ -314,7 +314,7 @@ function pathPoint(c, dist, out) {
   segAt(c.next.outLane, s - c.next.L, out); return 2;
 }
 function hitCar(o, px, pz) {
-  const fx = Math.cos(o.yaw), fz = -Math.sin(o.yaw), dx = px - o.x, dz = pz - o.z;
+  const fx = o.fx === undefined ? Math.cos(o.yaw) : o.fx, fz = o.fz === undefined ? -Math.sin(o.yaw) : o.fz, dx = px - o.x, dz = pz - o.z;
   return Math.abs(dx * fx + dz * fz) < o.len + 0.25 && Math.abs(dz * fx - dx * fz) < o.wid + 0.72;
 }
 // Vorfahrt in der Kreuzung: wer zuerst drin war, fährt zuerst
@@ -386,10 +386,12 @@ function trafficAccel(c, T, peds, honk, dt) {
   // Autos und Fußgänger auf dem eigenen Weg
   const look = Math.min(40, 10 + c.v * 2.6);
   const nb = nearCars(c, look + 5, _nb);
+  // nur Autos vor oder neben dem eigenen Wagen können auf dem Weg liegen (der Weg biegt höchstens zur Seite ab)
+  { const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw); let w = 0; for (let i = 0; i < nb.length; i++) { const o = nb[i]; if ((o.x - c.x) * fx + (o.z - c.z) * fz > -(o.len + 1.5)) nb[w++] = o; } nb.length = w; }
   let near = nb.length > 0;
   if (!near) for (const p of peds) if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 < (look + 4) ** 2) { near = true; break; }
   if (near) {
-    scan: for (let d = c.len + 0.4; d <= look; d += 1.1) {
+    scan: for (let d = c.len + 0.4; d <= look; d += d < 12 ? 1.1 : 1.8) {   // weiter vorn reicht ein gröberes Raster (Autos sind > 3 m groß)
       const part = pathPoint(c, d, _tq), px = _tq[0], pz = _tq[1];
       for (const o of nb) {
         if (!hitCar(o, px, pz)) continue;
@@ -431,13 +433,16 @@ function respawnCar(c, peds) {
   }
   return false;
 }
+let _tHalf = 0;
 function stepTraffic(dt, T, peds, honk) {
   _tg.clear();
   for (const c of traffic) { const k = (tgCell(c.x) << 7) | tgCell(c.z); let l = _tg.get(k); if (!l) _tg.set(k, l = []); l.push(c); }
   for (const l of LANES) l.cars.length = 0;
   for (const C of CONNS) C.cars.length = 0;
   for (const c of traffic) (c.conn ? c.conn.cars : c.lane.cars).push(c);
-  for (const c of traffic) c.a = trafficAccel(c, T, peds, honk, dt);
+  // Beschleunigung abwechselnd für die halbe Flotte neu bestimmen (jedes Auto alle 2 Bilder); beim Vorlauf alle
+  const all = dt > 0.05 || !!(window.RIFT && window.RIFT.trafficFull); _tHalf ^= 1;
+  for (const c of traffic) if (all || (c.id & 1) === _tHalf) c.a = trafficAccel(c, T, peds, honk, all ? dt : dt * 2);
   for (const c of traffic) {
     c.v = c.a < -50 ? 0 : Math.max(0, c.v + c.a * dt);
     c.s += c.v * dt;
@@ -450,7 +455,7 @@ function stepTraffic(dt, T, peds, honk) {
     if (c.stopT > 30) { if (!respawnCar(c, peds) && c.stopT > 50) { c.ghost = 4; c.stopT = 0; } }
     c.ghost -= dt;
     // Lage, Lenkung, Bremslicht, Blinker
-    segAt(c.conn || c.lane, c.s, _tq); c.x = _tq[0]; c.z = _tq[1]; c.yaw = _tq[2];
+    segAt(c.conn || c.lane, c.s, _tq); c.x = _tq[0]; c.z = _tq[1]; c.yaw = _tq[2]; c.fx = Math.cos(c.yaw); c.fz = -Math.sin(c.yaw);
     pathPoint(c, 2.6, _tq); let d = _tq[2] - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     c.steer = lerp(c.steer, clamp(d * 1.6, -0.55, 0.55), Math.min(1, dt * 8));
     c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;

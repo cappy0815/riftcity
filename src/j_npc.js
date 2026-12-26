@@ -105,8 +105,9 @@ function spawnNPC(model, opts) {
   const n = Object.assign({ g, ready: false, P: null, yaw: 0, state: '', pause: 0, x: 0, z: 0, gender, seed: npcSeed++, lookW: 0, cool: 0, react: null, talkT: 0, blockT: 0, stepT: 0 }, opts);
   if (!n.name) n.name = NPC_NAMES[gender][(n.seed * 3) % NPC_NAMES[gender].length];
   n.baseAnim = n.anim || 'stroll';
-  PEOPLE.instance(model, holder).then(P => {
-    n.P = P; n.ready = true;
+  holder.visible = false;
+  PEOPLE.instance(model, holder).then(P => PEOPLE.precompile(P.root).then(() => P)).then(P => {
+    n.P = P; n.ready = true; holder.visible = true;
     const a = P.actions[n.baseAnim] || P.actions.walk;
     a.play(); a.time = Math.random() * a.getClip().duration; n.state = n.baseAnim;
     if (n.baseAnim === 'sit') holder.position.y = -0.02;
@@ -189,8 +190,10 @@ function npcFaceTo(n, x, z, dt, k = 4) {
   let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * k);
 }
 let npcChatT = 25, murmur = null;
+const _npcFrus = new THREE.Frustum(), _npcSph = new THREE.Sphere(), _npcC = new Vector3(), _npcM = new Matrix4();
 function updateNPCs(dt) {
   const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
+  camera.updateMatrixWorld(); _npcFrus.setFromProjectionMatrix(_npcM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   _pt.set(pb.x, pb.y + player.eye, pb.z);
   let nearTalk = null, nearD = 99;
   for (const n of npcs) {
@@ -230,7 +233,8 @@ function updateNPCs(dt) {
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
     n.g.position.set(n.x, 0.15, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
-    n.g.visible = dist < (Q.npc || 120) || (!!n.giver && dist < 140);
+    // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
+    n.g.visible = (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
     if (n.mark) { n.mark.visible = sideJobOpen(n.giver); n.mark.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.07; }
     if (n.bubble) {
       if (n.talkT > 0) n.talkT -= dt; else n.bubble.classList.remove('on');

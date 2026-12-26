@@ -4,7 +4,7 @@ Fremde Bestandteile von RIFT CITY – Palmera Bay
 Figuren und Animationen (assets/people/*.glb)
   Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft, MIT-Lizenz.
   Vollständiger Lizenztext: assets/people/LICENSE-Rocketbox.txt
-  Spielfiguren: Mara (Female_Adult_12), Zoe (Female_Party_02), Lina (Female_Party_01), Leon (Male_Adult_12),
+  Spielfiguren: Mara (Female_Adult_12), Zoe (Female_Party_02), Lina (Female_Adult_08, Haare blond umgefärbt), Leon (Male_Adult_12),
   Finn (Male_Adult_06), Kai (Male_Adult_09); Haut- und Haarmasken (skinmask.png, hairmask.png) daraus abgeleitet.
 
 Icons (assets/icons/) und Favicon: selbst gezeichnet für dieses Spiel.

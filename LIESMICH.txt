@@ -7,6 +7,8 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 
+**Am einfachsten (Windows):** [RiftCity-Einfach.zip](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip) laden, entpacken und **`Rift City.exe`** doppelklicken. Das Programm holt das Spiel immer in der neuesten Version von GitHub, startet es im Vollbild und enthält den Mehrspieler-Server: Im Spiel unter „Mehrspieler (LAN)“ klickt einer „Ich bin der Server“ (das Spiel zeigt seine Adresse an), die anderen „Ich spiele mit“ und tippen die Adresse ein. Mit „Spiel beenden“ schließt sich das Programm mit. Voraussetzung: Internet sowie Chrome oder Edge. Das Programm ist nicht digital signiert, deshalb kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“) und nach dem Netzwerkzugriff fragen (für Mehrspieler „Zulassen“).
+
 ---
 
 ## Inhalt des Ordners
@@ -58,6 +60,8 @@ Das Spiel startet auf **Englisch**. Unter **Settings → Language / Sprache** au
 
 ## Mehrspieler im LAN
 
+Am einfachsten geht es mit **`Rift City.exe`** (siehe oben): Alle starten das Programm, einer wählt „Ich bin der Server“, die anderen „Ich spiele mit“. Der Weg mit Node.js:
+
 1. **Node.js** (Version 18 oder neuer) auf **einem** Rechner installieren: <https://nodejs.org> (LTS).
 2. Den Ordner dort entpacken und `start-server.bat` (Windows) bzw. `./start-server.sh` starten.
    Das Fenster zeigt die Adressen an, z. B.:
@@ -98,7 +102,7 @@ Hinweise:
 | Winken / Jubeln | `G` / `H` |
 | Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
 | E-Scooter: aufsteigen/absteigen · Gas · Bremse · lenken · hüpfen | `E` · `W` · `S` · `A`/`D` · Leertaste |
-| Handy mit Notizen (aktuelle Aufgabe, To-do-Liste) ein/aus | `J` |
+| Handy: Notizen → Navi → aus (Linkshänder-Belegung: `Y`) | `J` |
 | Zoomen (bis 5-fach, z. B. um weit entfernte Portalplatten zu finden) | Mausrad |
 | Chat (Mehrspieler) | `T` oder Enter |
 | Pause / Menü | `Esc` |
@@ -126,6 +130,21 @@ Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (S
 - **Portale und Stunts:** Wer in der Nähe steht, staunt über neue Portale, Handyleute machen Fotos, und nach einem weiten Flug aus einem Portal jubeln alle.
 - **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
 - **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
+
+### Portal-Netz
+
+Auf über 30 Dächern stehen **türkise Relais** (Leuchtsignal oben drauf). Jedes hat drei Platten: eine erhöhte Platte zur Straße hin (von der anderen Straßenseite oder von einem Nachbardach aus zu treffen, mit Zoom leichter), eine **Bodenplatte auf dem Dach** zum Weiterspringen und eine Platte unten an der Fassade. Vor der erhöhten Platte steht ein Fanggitter an der Dachkante, durch das man hindurchschießen kann. So geht es von Dach zu Dach: Bodenplatte auf deinem Dach, das andere Portal aufs nächste Relais, reinspringen.
+
+- **Dach-Rallye** (türkise Markierung **R**): sieben Relais der Reihe nach, so schnell wie möglich. Beliebig oft spielbar, die Bestzeit zählt.
+- **Dachkurier** (orange Markierung **P**): ein Paket vom Dach über dir drei Relais weiter bringen, in zweieinhalb Minuten. Kisten kann man durch Portale tragen.
+
+Über dem Hafen und dem Strand kreisen Möwen.
+
+### Verkehr
+
+Die Autos fahren auf einem Spurnetz und entscheiden an jeder Kreuzung neu: geradeaus, rechts oder links. Die Ampeln haben einen Versatz von Kreuzung zu Kreuzung, sodass nach Osten und Süden eine Grüne Welle entsteht. Linksabbieger warten in der Kreuzung auf eine Lücke im Gegenverkehr, niemand fährt in eine volle Kreuzung, und rechts abbiegen bei Rot ist nach dem Anhalten erlaubt (wie in den USA). An den Einmündungen in die Ringstraße am Stadtrand hat der Ring Vorfahrt (gelbes Blinklicht), die einmündende Straße hält an (rotes Blinklicht). Die Autos bremsen weich und fahren weich an, zeigen Bremslichter und blinken vor dem Abbiegen. Am Straßenrand parken Autos, an den Kreuzungen hängen grüne Straßenschilder.
+
+Fußgänger gehen an den Ecken über den Zebrastreifen, wenn ihre Seite Rot für die Autos hat, und die Autos halten für sie an. Wie weit man die Leute sieht, hängt von der Grafikstufe ab.
 
 ### E-Scooter
 
@@ -197,6 +216,7 @@ Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders
 - **Details:** Klimageräte und Satellitenschüsseln an den Fassaden, Feuertreppen an Altbauten, Flicken und Ölflecken auf den Straßen, Blumenkübel an den Ecken.
 - **Grafik:** Dunst über der Stadt, der zur Sonne hin warm leuchtet, Fenster mit echten Räumen dahinter (je nach Blickwinkel sieht man in die Zimmer, manche sind beleuchtet), Fotomaterialien für Straßen, Gehwege, Pflaster und Dächer, Palmen mit gefiederten Wedeln und Rinde, Blätterbüsche, ein echtes Himmelslicht für Spiegelungen, dazu Umgebungsverdeckung (weiche Schatten in Ecken und Fugen), Leuchten von Neon und Sonne, Farbabstimmung und Kantenglättung.
 - **Grafikqualität** (Einstellungen): „Niedrig“ schaltet die Nachbearbeitung und Schatten ab, „Mittel“ ist der Standard, „Hoch“ rechnet in höherer Auflösung mit feineren Schatten. Bei Rucklern auf Laptops eine Stufe runter.
+- **Flüssiger:** Passanten werden nur gezeichnet und animiert, wenn sie im Blickfeld sind; die vielen Einzelteile jeder Figur sind zu wenigen Netzen mit einem gemeinsamen Skelett zusammengefasst; Shader neuer Figuren werden im Hintergrund vorbereitet, bevor sie erscheinen (kein kurzes Hängen, wenn jemand Neues ins Bild kommt); der Verkehr rechnet sparsamer, und weit entfernte E-Scooter werden vereinfacht. Am Hals der Spielfiguren schließt ein hautfarbener Übergang die Lücke zwischen Kopf und Kleidung (keine durchsichtigen Stellen mehr in Nacken und Ausschnitt).
 
 ## Regeln
 
@@ -219,7 +239,12 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 
 **Koop-Aufgabe „Sendeschluss“** (pinke Markierung **K** an der RIFT-FM-Sendezentrale östlich vom Platz): nur zu zweit oder mehr im LAN, unabhängig von den anderen Aufgaben spielbar. Beide stellen sich in die Markierung, damit jeder die Belohnung bekommt. Schalter, die nur solange etwas öffnen, wie jemand draufsteht, ein Schott, das Portale schließt, und am Ende müssen beide gleichzeitig auf Sendung gehen. Allein ist sie nicht zu schaffen.
 
-Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Die aktuelle Aufgabe und die To-do-Liste zeigt das **Handy** rechts oben (`J`). Der Spielstand wird im Browser gespeichert.
+**Sungate Duo-Labor** (Tor in der Ostmauer, gegenüber der Ringstraße auf Höhe der Bank): zwei weitere Koop-Aufgaben, ebenfalls nur zu zweit.
+
+- **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
+- **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
+
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben (`J`) hat eine feste Größe und zwei Apps: **Notizen** mit der aktuellen Aufgabe und der To-do-Liste (lange Listen laufen langsam durch) und **Navi**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Ein weiterer Druck auf `J` blendet das Handy aus. Der Spielstand wird im Browser gespeichert.
 
 ## Selbst umbauen
 
@@ -229,7 +254,7 @@ Benötigt einen aktuellen Browser mit WebGL 2 (Chrome, Edge, Firefox, Safari).
 
 ## Herkunft
 
-- **Figuren und Animationen:** [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT-Lizenz (Text in `assets/people/LICENSE-Rocketbox.txt`). Für das Spiel umgewandelt und verkleinert; für die Outfits wurden Körper und Kleidung von den Köpfen getrennt und die Hautfarbe an Mara bzw. Leon angepasst. Für Zoe, Lina, Finn und Kai färbt das Spiel diese Hautflächen beim Laden passend um (Hautmasken in `assets/people/skinmask.png`, Haarflächen in `hairmask.png`). Die Gesichter und Haare der sechs Figuren nutzen die vollen Originaltexturen (Zoe: Female_Party_02, Lina: Female_Adult_11, Finn: Male_Adult_06, Kai: Male_Adult_09).
+- **Figuren und Animationen:** [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT-Lizenz (Text in `assets/people/LICENSE-Rocketbox.txt`). Für das Spiel umgewandelt und verkleinert; für die Outfits wurden Körper und Kleidung von den Köpfen getrennt und die Hautfarbe an Mara bzw. Leon angepasst. Für Zoe, Lina, Finn und Kai färbt das Spiel diese Hautflächen beim Laden passend um (Hautmasken in `assets/people/skinmask.png`, Haarflächen in `hairmask.png`). Die Gesichter und Haare der sechs Figuren nutzen die vollen Originaltexturen (Zoe: Female_Party_02, Lina: Female_Adult_08 mit blond umgefärbten Haaren, Finn: Male_Adult_06, Kai: Male_Adult_09).
 - **Stimmen:** erzeugt mit der Sprachsynthese [Piper](https://github.com/rhasspy/piper); Stimmmodelle siehe `assets/LIZENZEN.txt`.
 - **Fotomaterialien, Himmelslicht, Blätter:** [Poly Haven](https://polyhaven.com), CC0.
 - **Geräusche:** [Freesound](https://freesound.org) und Kenney (CC0), Möwen von OpenGameArt (CC0). **Radiomusik:** The Cynic Project, ansimuz und omfgdude über OpenGameArt (CC0). Einzelnachweise in `assets/LIZENZEN.txt`.

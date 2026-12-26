@@ -96,6 +96,7 @@ function buildDistrict() {
   const lightG = new THREE.SphereGeometry(0.16, 8, 6), lightM = new THREE.MeshBasicMaterial({ color: '#ffd38a', toneMapped: false }); SP.lightM = lightM;
   for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; for (const sx of [-1.3, 1.3]) { const s = new THREE.Mesh(spokeG, rimMat); s.position.x = sx; s.rotation.x = a; wheel.add(s); } }
   for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; for (const sx of [-1.45, 1.45]) { const l = new THREE.Mesh(lightG, lightM); l.position.set(sx, Math.cos(a) * R, Math.sin(a) * R); wheel.add(l); } }
+  mergeChildren(wheel);   // 148 Einzelteile (Felgen, Speichen, Lichter) → 2 Netze, das Rad dreht sich als Ganzes
   scene.add(wheel); SP.wheel = wheel;
   const gcols = ['#ff4fa0', '#2fd6f0', '#ffc93c', '#7dff6a', '#ff7a3d', '#8f7bff'];
   for (let i = 0; i < 16; i++) {

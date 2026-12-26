@@ -13,7 +13,9 @@ function cyclePhone() {
 }
 function phoneScroll(dt) {
   const box = $('noteIn'), inner = box.firstElementChild; if (!inner) return;
-  const over = inner.scrollHeight - box.clientHeight;
+  // Höhe nur zweimal pro Sekunde messen: jedes Auslesen nach dem Verschieben erzwingt ein neues Layout der Seite
+  if (inner !== PHONE.mInner || (PHONE.mT -= dt) <= 0) { PHONE.mInner = inner; PHONE.mT = 0.5; PHONE.over = inner.scrollHeight - box.clientHeight; }
+  const over = PHONE.over;
   if (over <= 2) { if (PHONE.scroll) { PHONE.scroll = 0; inner.style.transform = ''; } return; }
   if ((PHONE.pause -= dt) > 0) return;
   if (PHONE.end) { PHONE.end = false; PHONE.scroll = 0; PHONE.pause = 3; }
@@ -80,7 +82,8 @@ function navUpdate() {
 }
 function drawNavi(dt) {
   const cv = $('navi'), ctx = cv.getContext('2d');
-  const w = Math.round(cv.clientWidth * 2), h = Math.round(cv.clientHeight * 2); if (!w || !h) return;
+  if ((PHONE.szT -= dt) <= 0 || !PHONE.sz) { PHONE.szT = 0.5; PHONE.sz = [Math.round(cv.clientWidth * 2), Math.round(cv.clientHeight * 2)]; }   // Größe selten messen (Layout)
+  const [w, h] = PHONE.sz; if (!w || !h) { PHONE.sz = null; return; }
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   if ((PHONE.routeT -= dt) <= 0) { PHONE.routeT = 0.4; navUpdate(); }
   const me = player.body.pos, yaw = player.yaw, sp = Math.hypot(player.body.vel.x, player.body.vel.z);

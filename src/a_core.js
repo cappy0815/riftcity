@@ -96,6 +96,39 @@ const QUALITY = {
 let Q = QUALITY[settings.quality] || QUALITY.mittel;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
+// Unbewegliche Kinder einer Gruppe mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
+function mergeChildren(group) {
+  const by = new Map();
+  for (const o of [...group.children]) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || Array.isArray(o.material)) continue;
+    const a = o.geometry.attributes; if (!a.position || !a.normal) continue;
+    const key = o.material.uuid + '|' + (a.uv ? 'uv' : '');
+    if (!by.has(key)) by.set(key, []); by.get(key).push(o);
+  }
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    const pos = [], nor = [], uv = [], idx = []; let base = 0, shadow = false, recv = false;
+    const nm = new THREE.Matrix3(), v = new Vector3();
+    for (const o of list) {
+      o.updateMatrix(); const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+      nm.getNormalMatrix(o.matrix);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrix); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+        if (U) uv.push(U.getX(i), U.getY(i));
+      }
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base); else for (let i = 0; i < P.count; i++) idx.push(i + base);
+      base += P.count; shadow = shadow || o.castShadow; recv = recv || o.receiveShadow;
+      group.remove(o);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (uv.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(base > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    const m = new THREE.Mesh(geo, list[0].material); m.castShadow = shadow; m.receiveShadow = recv; group.add(m);
+  }
+}
+
 // ---------- Prozedurale Texturen ----------
 function canvasTex(w, h, draw, { repeat = true, srgb = true, aniso = true, scale = 1 } = {}) {
   const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
