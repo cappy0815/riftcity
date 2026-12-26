@@ -126,6 +126,7 @@ const PEOPLE = (() => {
   function precompile(obj) {
     try {
       const set = renderer.compile(obj, camera, scene);
+      for (const m of compileForPortals(obj)) set.add(m);   // Variante für die Portal-Ansichten gleich mit
       return new Promise(res => {
         const poll = () => {
           for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); }
@@ -337,7 +338,9 @@ const PEOPLE = (() => {
       }
     }
     // Stiefelschaft: alles Nicht-Haut am Unterschenkel bis etwas über der tiefsten Stelle der (schrägen) Schaftkante
-    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30)) : T => T.f >= 0.3 && T.y0 < 0.09;
+    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30))
+      : mode === 'over' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < 0.14 && !T.skin()   // Stiefel unter weiter Hose: Schaft bis knapp über den Saum
+      : T => T.f >= 0.3 && T.y0 < 0.09;
     // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
     const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
     const legs = T => T.b + T.c + T.f >= 0.6;
@@ -347,7 +350,7 @@ const PEOPLE = (() => {
     const jobs = [];
     if (takeB) {
       if (parts.shoes === parts.bottom) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3]);
-      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015)]);
+      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015) && !(T.f >= 0.5 && T.skin())]);
       else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
     }
     if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.heel && parts.heel.noBlue]);
@@ -375,7 +378,7 @@ const PEOPLE = (() => {
   function attachHeels(P, st) {
     const B = P.bones; P.root.updateMatrixWorld(true);
     const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
-    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.22, metalness: 0.1, clearcoat: 0.8 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4 });
     let lift = 0; const feet = [];
     for (const sd of ['L', 'R']) {
       const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
@@ -384,7 +387,7 @@ const PEOPLE = (() => {
       feet.push({ foot, A });
     }
     // Ferse aus dem Schuhnetz: hinterster Punkt der Sohle je Seite (Ruhepose, Modellraum), Absatz knapp davor
-    const back = { L: null, R: null };
+    const back = { L: null, R: null }, shoes = [];
     const v = new Vector3();
     P.root.traverse(m => {
       if (!m.isSkinnedMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
@@ -397,7 +400,21 @@ const PEOPLE = (() => {
         const sd = v.x > 0 ? 'L' : 'R';
         if (!back[sd] || v.z < back[sd].z) back[sd] = { x: v.x, z: v.z };
       }
+      shoes.push([m, RP, vf, used]);
     });
+    // Farbe des Absatzes = Farbe des Schuhs an der Ferse (aus der Textur), damit er nicht wie ein Fremdkörper aussieht
+    { const sum = [0, 0, 0]; let n = 0;
+      for (const [m, RP, vf, used] of shoes) {
+        const uv = m.geometry.attributes.uv, map = m.material.map; if (!uv || !map) continue;
+        for (let i = 0; i < vf.length; i++) {
+          if (!used[i] || vf[i] < 0.6 || RP[i * 3 + 1] > 0.06) continue;
+          const bk = back[RP[i * 3] > 0 ? 'L' : 'R']; if (!bk || RP[i * 3 + 2] > bk.z + 0.035) continue;
+          const c = sampleTex(map, uv.getX(i), uv.getY(i), 256, true); if (!c) continue;
+          sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; n++;
+        }
+      }
+      if (n > 4) mat.color.setRGB(sum[0] / n * 0.9, sum[1] / n * 0.9, sum[2] / n * 0.9);
+    }
     for (const { foot, A } of feet) {
       const bk = back[A.x > 0 ? 'L' : 'R'];
       const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;

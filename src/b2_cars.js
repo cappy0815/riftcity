@@ -511,7 +511,7 @@ let lampFX = null;
 // Parkende Autos am Straßenrand (zwischen den Kreuzungen); gezeichnet werden nur die in der Nähe
 const PARKED = [], PARK_GFX = {};
 function buildParking() {
-  const avoid = [...Object.values(AREA).filter(v => v && v.isVector3), ...RUN_RINGS, ...TAPES, ...stations.map(s => s.pos),
+  const avoid = [...Object.values(AREA).filter(v => v && v.isVector3), ...RUN_RINGS, ...PLAZA_KEEP, ...TAPES, ...stations.map(s => s.pos),
     ...MISSIONS.flatMap(m => [m.start, m.cp && m.cp.pos, m.goal]).filter(Boolean), ...crates.map(c => c.spawn), ...buttons.map(b => b.pos), ...doors.map(d => d.cmin)];   // Wege der Aufgaben frei lassen
   const blocked = (x0, z0, x1, z1) => {
     for (let gx = Math.floor(x0 / GCELL); gx <= Math.floor(x1 / GCELL); gx++) for (let gz = Math.floor(z0 / GCELL); gz <= Math.floor(z1 / GCELL); gz++) {

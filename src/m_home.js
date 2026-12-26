@@ -107,8 +107,14 @@ function homeShell(H, O, def) {
   H.add('plain', new THREE.BoxGeometry(W, 0.12, D), M4(O.x, Ht + 0.06, O.z), '#f6f3ee');
   addBox(x0 - 1, Ht, z0 - 1, x1 + 1, Ht + 0.4, z1 + 1, null, { visible: false, tag: 'home' });
   const wall = (ax0, az0, ax1, az1, y0 = 0, y1 = Ht, col = def.wall) => H.add('plain', new THREE.BoxGeometry(ax1 - ax0, y1 - y0, az1 - az0), M4((ax0 + ax1) / 2, (y0 + y1) / 2, (az0 + az1) / 2), col);
-  wall(x0 - t, z0 - t, x0, z1 + t); wall(x1, z0 - t, x1 + t, z1 + t);
-  for (const [a, b, c, d] of [[x0 - t, z0 - t, x0, z1 + t], [x1, z0 - t, x1 + t, z1 + t], [x0, z1, x1, z1 + t], [x0, z0 - t, x1, z0]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
+  const sd = def.side;   // Durchgang in der Westwand (zum Bad): { z: Mitte, w: Breite }
+  if (sd) {
+    const za = O.z + sd.z - sd.w / 2 - 0.08, zb = O.z + sd.z + sd.w / 2 + 0.08;
+    wall(x0 - t, z0 - t, x0, za); wall(x0 - t, zb, x0, z1 + t); wall(x0 - t, za, x0, zb, 2.3, Ht);
+    for (const [a, b, c, d] of [[x0 - t, z0 - t, x0, za], [x0 - t, zb, x0, z1 + t]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
+  } else { wall(x0 - t, z0 - t, x0, z1 + t); addBox(x0 - t, 0, z0 - t, x0, Ht, z1 + t, null, { visible: false, tag: 'home' }); }
+  wall(x1, z0 - t, x1 + t, z1 + t);
+  for (const [a, b, c, d] of [[x1, z0 - t, x1 + t, z1 + t], [x0, z1, x1, z1 + t], [x0, z0 - t, x1, z0]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
   // Fensterwand (Norden) mit großer Öffnung
   const [ww, wy0, wy1] = def.win, wx0 = O.x - ww / 2, wx1 = O.x + ww / 2;
   wall(x0, z0 - t, wx0, z0); wall(wx1, z0 - t, x1, z0);
@@ -177,6 +183,33 @@ function updateMirrors() {
   }
 }
 
+// ---------- Bad (an der Westwand des Penthouse, Durchgang bei zc) ----------
+function buildBath(H, xw, zc) {
+  const x0 = xw - 3.4, x1 = xw, z0 = zc - 2.0, z1 = zc + 2.0, Ht = 3.0, t = 0.2;
+  H.add('plain', new THREE.BoxGeometry(x1 - x0, 0.2, z1 - z0), M4((x0 + x1) / 2, -0.1, zc), '#dfe4e6');   // Fliesenboden
+  for (let i = 0; i < 6; i++) H.add('plain', new THREE.BoxGeometry(0.01, 0.002, z1 - z0), M4(x0 + 0.57 * (i + 0.5), 0.001, zc), '#c9cfd2');
+  addBox(x0 - 1, -1, z0 - 1, x1, 0, z1 + 1, null, { visible: false, tag: 'home' });
+  H.add('plain', new THREE.BoxGeometry(x1 - x0, 0.12, z1 - z0), M4((x0 + x1) / 2, Ht + 0.06, zc), '#f6f3ee');
+  const wl = (a, b, c, d, col = '#eef3f4') => { H.add('plain', new THREE.BoxGeometry(c - a, Ht, d - b), M4((a + c) / 2, Ht / 2, (b + d) / 2), col); addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' }); };
+  wl(x0 - t, z0 - t, x0, z1 + t); wl(x0, z0 - t, x1, z0); wl(x0, z1, x1, z1 + t);
+  H.add('plain', new THREE.BoxGeometry(0.01, 1.3, z1 - z0), M4(x0 + 0.005, 0.65, zc), '#9cc9d6');   // Fliesenspiegel
+  H.add('glow', new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), M4((x0 + x1) / 2, Ht - 0.01, zc), '#fff1da');
+  // Dusche (Nordecke): Wanne, Glaswand, Brause
+  H.add('plain', rb(1.1, 0.08, 1.1, 0.02), M4(x0 + 0.6, 0.04, z0 + 0.6), '#f4f6f7');
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+    gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); gl.rotation.y = Math.PI / 2; gl.renderOrder = 2; scene.add(gl);
+    H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 1.16, 1.08, z0 + 1.15), '#c8ccd2'); H.add('metal', rb(0.04, 0.04, 1.1, 0.01), M4(x0 + 1.16, 2.08, z0 + 0.6), '#c8ccd2'); }
+  H.add('metal', new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), M4(x0 + 0.12, 1.15, z0 + 0.3), '#c8ccd2'); H.add('metal', new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), M4(x0 + 0.25, 2.05, z0 + 0.3), '#c8ccd2');
+  // Waschbecken mit Spiegel (Westwand) und WC (Südecke)
+  H.add('plain', rb(0.9, 0.12, 0.5, 0.03), M4(x0 + 0.28, 0.86, zc + 0.4), '#f4f6f7'); H.add('wood', rb(0.85, 0.7, 0.45, 0.02), M4(x0 + 0.26, 0.45, zc + 0.4), '#8a6544');
+  H.add('metal', rb(0.02, 1.0, 0.7, 0.01), M4(x0 + 0.02, 1.55, zc + 0.4), '#dbe6ea'); H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), M4(x0 + 0.12, 1.0, zc + 0.4), '#c8ccd2');
+  solid(x0 + 0.28, zc + 0.4, 0.5, 0.9, 0.95);
+  H.add('plain', rb(0.42, 0.42, 0.55, 0.1), M4(x0 + 0.35, 0.21, z1 - 0.45), '#f4f6f7'); H.add('plain', rb(0.42, 0.06, 0.5, 0.02), M4(x0 + 0.35, 0.45, z1 - 0.47), '#ffffff'); H.add('plain', rb(0.4, 0.45, 0.2, 0.03), M4(x0 + 0.35, 0.65, z1 - 0.18), '#f4f6f7');
+  solid(x0 + 0.35, z1 - 0.4, 0.45, 0.6, 0.6);
+  H.add('cloth', rb(0.5, 0.7, 0.04, 0.02), M4(x1 - 1.0, 1.3, z1 - 0.03), '#ffc93c'); H.add('metal', rb(0.6, 0.02, 0.02, 0.01), M4(x1 - 1.0, 1.66, z1 - 0.04), '#c8ccd2');
+  fPlant(H, x1 - 0.4, z0 + 0.4, 0.8);
+  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8) };
+}
 // ---------- Einrichtung ----------
 function hotspot(pos, label, onUse) { const s = { enabled: true, pos, label, onUse, btnMat: { emissive: new Color() }, home: true }; switches.push(s); return s; }
 function buildApartment(O) {
@@ -187,11 +220,12 @@ function buildApartment(O) {
   fWardrobe(H, X - 4.15, Z - 1.6, Math.PI / 2);
   makeMirror(X - 4.435, 1.35, Z - 0.25, Math.PI / 2, 0.75, 1.75);
   H.add('wood', rb(0.06, 1.85, 0.85, 0.02), M4(X - 4.47, 1.35, Z - 0.25), '#c9a24a');
-  fSofa(H, X + 0.6, Z + 0.7, Math.PI, '#4a7a8c');
-  fRug(H, X + 0.6, Z - 0.3, 3, 2.2, '#e8d4b8');
-  fTable(H, X + 0.6, Z - 0.4, 1.1, 0.6, 0.4, '#8a6544');
+  // Sofa, Couchtisch und Fernseher mit Laufweg dazwischen (gut 1,2 m zwischen Sofa und Tisch, 1,5 m bis zum Fernseher)
+  fSofa(H, X + 0.6, Z + 1.0, Math.PI, '#4a7a8c');
+  fRug(H, X + 0.6, Z - 0.1, 3, 2.4, '#e8d4b8');
+  fTable(H, X + 0.6, Z - 1.05, 1.1, 0.6, 0.4, '#8a6544');
   fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 2.4);
-  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0); broFlyer(X + 2.85, Z + 1.75, 0.775, 0.5); broFlyer(X + 0.4, Z - 0.35, 0.42, -0.3);
+  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0); broFlyer(X + 2.85, Z + 1.75, 0.775, 0.5); broFlyer(X + 0.4, Z - 1.0, 0.42, -0.3);
   fPlant(H, X - 1.6, Z - 3.0); fPlant(H, X + 3.0, Z - 3.0, 0.8); fFloorLamp(H, X - 1.0, Z + 2.9);
   fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3);
   H.finish();
@@ -202,27 +236,33 @@ function buildApartment(O) {
   return R;
 }
 function buildPenthouse(O) {
-  const H = hb(), def = { W: 16, D: 11, Ht: 3.8, wall: '#f4efe8', floor: '#d8b98f', win: [14, 0.05, 3.7], door: 6.4, lights: [[-5, -2], [0, -2], [5, -2], [-5, 2.5], [0, 2.5], [5, 2.5]] };
+  const H = hb(), def = { W: 16, D: 11, Ht: 3.8, wall: '#f4efe8', floor: '#d8b98f', win: [14, 0.05, 3.7], door: 6.4, side: { z: -1.0, w: 1.0 }, lights: [[-5, -2], [0, -2], [5, -2], [-5, 2.5], [0, 2.5], [5, 2.5]] };
   const S = homeShell(H, O, def), X = O.x, Z = O.z;
-  fSofa(H, X - 1.2, Z - 1.4, 0, '#e9e2d6', 3.2); fSofa(H, X - 3.6, Z - 2.8, Math.PI / 2, '#e9e2d6', 2.2);
-  fRug(H, X - 1.6, Z - 3.0, 4.6, 3.2, '#2f3a4f'); fTable(H, X - 1.4, Z - 2.9, 1.4, 0.8, 0.38, '#20262f');
-  fKitchen(H, X + 5.0, Z + 4.4, Math.PI, 3.6, '#f2efe9', '#2b3440');
+  fSofa(H, X - 1.2, Z - 2.4, 0, '#e9e2d6', 3.2); fSofa(H, X - 3.6, Z - 1.9, Math.PI / 2, '#e9e2d6', 2.2);
+  fRug(H, X - 1.6, Z - 1.4, 4.6, 3.2, '#2f3a4f'); fTable(H, X - 1.4, Z - 0.55, 1.4, 0.8, 0.38, '#20262f');
+  fKitchen(H, X + 7.6, Z + 2.6, -Math.PI / 2, 2.8, '#f2efe9', '#2b3440');   // Ostwand: der Weg von der Tür bleibt frei
   { const b = M4(X + 4.6, 0, Z + 1.9); H.part('plain', rb(2.6, 0.92, 0.95, 0.02), b, 0, 0.46, 0, '#2b3440'); H.part('marble', rb(2.7, 0.06, 1.05, 0.01), b, 0, 0.95, 0, '#f2efe9'); solid(X + 4.6, Z + 1.9, 2.7, 1.05, 0.98);
     for (const sx of [-0.8, 0, 0.8]) { H.part('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.75, 8), b, sx, 0.38, -0.75, '#c9a24a'); H.part('cloth', new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), b, sx, 0.78, -0.75, '#ffc93c'); } }
-  fTable(H, X + 1.8, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.3, Z - 2.5, 0.775, 0.8);
+  fTable(H, X + 2.3, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.8, Z - 2.5, 0.775, 0.8);
   fBed(H, X - 6.4, Z + 2.6, Math.PI / 2, '#ffc93c'); fRug(H, X - 5.8, Z + 2.6, 2.6, 3.2, '#efe6da');
   fWardrobe(H, X - 4.1, Z + 5.17, Math.PI);
   makeMirror(X - 2.55, 1.35, Z + 5.435, Math.PI, 0.85, 1.9);
   H.add('wood', rb(0.95, 2.0, 0.06, 0.02), M4(X - 2.55, 1.35, Z + 5.47), '#c9a24a');
-  fPlant(H, X - 7.4, Z - 4.9, 1.2); fPlant(H, X + 7.3, Z - 4.9, 1.2); fPlant(H, X + 7.4, Z + 1.0); fFloorLamp(H, X + 0.9, Z - 1.0); fFloorLamp(H, X - 5.2, Z + 0.5);
-  fShelf(H, X + 7.7, Z - 1.5, -Math.PI / 2, 3.2, 3);
+  fPlant(H, X - 7.4, Z - 4.9, 1.2); fPlant(H, X + 7.3, Z - 4.9, 1.2); fFloorLamp(H, X + 0.9, Z - 1.0); fFloorLamp(H, X - 5.2, Z + 0.5);
+  fShelf(H, X + 7.7, Z - 2.2, -Math.PI / 2, 3.2, 3);
+  const bath = buildBath(H, X - 8, Z - 1.0);   // Bad hinter der Westwand
+  // Treppe zur Dachterrasse (in der Ecke neben der Tür)
+  { const b = M4(X + 4.3, 0, Z + 4.9); for (let k = 0; k < 6; k++) H.part('wood', rb(1.1, 0.08, 0.32, 0.01), b, 0, 0.18 + k * 0.32, -0.15 - k * 0.0, '#b98a5a');
+    H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, 0.55, 1.0, -0.15, '#2b2d33'); H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, -0.55, 1.0, -0.15, '#2b2d33');
+    H.part('plain', rb(1.3, 0.12, 1.3, 0.02), b, 0, 3.74, -0.15, '#2b3440'); solid(X + 4.3, Z + 4.75, 1.2, 0.5, 2.0); }
   H.add('plain', rb(3.4, 0.5, 0.45, 0.04), M4(X + 1.2, 0.25, Z + 5.27), '#2b3440'); solid(X + 1.2, Z + 5.27, 3.4, 0.45, 0.5);   // Lowboard
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
   return { O, S, def, kind: 'pent', name: 'Penthouse',
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
-    fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
+    fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
+    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 4.3) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {
@@ -432,8 +472,18 @@ function buildHome() {
   const roof = raycast(new Vector3(fp.x, 140, fp.z - fp.n * 6), new Vector3(0, -1, 0), 140), ry0 = roof ? roof.point.y : 40;
   pent.viewFrom = { pos: new Vector3(fp.x, ry0 + 3, fp.z + fp.n * 0.8), at: new Vector3(fp.x + 10, ry0 - 18, fp.z + fp.n * 120) };
   HOME.rooms = { apt, pent };
+  buildTerrace(fp);
   HOME.doors.push({ kind: 'apt', pos: outA }, { kind: 'pent', pos: outP });
-  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => L('Enter your apartment', 'Wohnung betreten'), () => enterHome('apt'));
+  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
+  // Nach dem Kauf des Penthouse: alte Wohnung verkaufen (zweimal E zum Bestätigen)
+  const sellAt = new Vector3(fa.x + 1.6, 1.3, fa.z + fa.n * 0.2);
+  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${APT_PRICE.toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${APT_PRICE.toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${APT_PRICE.toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${APT_PRICE.toLocaleString(LOCALE())})`), () => {
+    if (!state.pent || state.aptSold) return;
+    if (!(HOME.sellT > 0)) { HOME.sellT = 4; sfx.ui('select'); return; }
+    HOME.sellT = 0; state.aptSold = true; addMoney(APT_PRICE); saveProgress(); sfx.cash();
+    showBanner(L('APARTMENT SOLD!', 'WOHNUNG VERKAUFT!'), L(`+$${APT_PRICE.toLocaleString(LOCALE())} · from now on you live in the penthouse`, `+$${APT_PRICE.toLocaleString(LOCALE())} · ab jetzt wohnst du im Penthouse`), 4);
+  });
+  HOME.sellSpot = sell;
   const ph = hotspot(new Vector3(fp.x, 1.3, fp.z + fp.n * 0.2), () => state.pent ? L('Enter the penthouse', 'Penthouse betreten') : L(`Buy penthouse: $${PENT_PRICE.toLocaleString(LOCALE())}`, `Penthouse kaufen: $${PENT_PRICE.toLocaleString(LOCALE())}`), () => {
     if (state.pent) return enterHome('pent');
     if (state.money < PENT_PRICE) { sfx.fizzle(); toast(L(`The penthouse costs $${PENT_PRICE.toLocaleString(LOCALE())}. You still need $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`, `Das Penthouse kostet $${PENT_PRICE.toLocaleString(LOCALE())}. Dir fehlen noch $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`)); return; }
@@ -442,7 +492,10 @@ function buildHome() {
     setTimeout(() => enterHome('pent'), 1800);
   });
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
-  homeExtras(pent, [[5.65, 1.25, 5.49]], [3.6, 0.91, 4.5], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
+  homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
+  // Dusche (Kraft auf) und Treppe zur Dachterrasse
+  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 0.3); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
+  hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
@@ -454,7 +507,9 @@ function buildHome() {
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
   applyTime(true);
 }
+const APT_PRICE = 9000;
 function enterHome(kind) {
+  if (kind === 'apt' && state.aptSold && state.pent) kind = 'pent';
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   const R = HOME.rooms[kind];
   fadeTo(() => {
@@ -553,7 +608,60 @@ function bedLabel() {
   const p = sleepPlan();
   return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
+// ---------- Dachterrasse auf dem Penthouse-Turm (echt, mitten in der Stadt) ----------
+// Holzdeck, Liegen, Whirlpool, Lichterkette, Dachausstieg (zurück ins Penthouse) und eine Portalsäule mit Platten auf allen
+// vier Seiten: oben von weitem aus allen Richtungen zu treffen, unten zum Hineinlaufen. Dazu Fassadenplatten am Fuß des Turms.
+function buildTerrace(fp) {
+  const B = GEN_BLD.find(b => fp.x > b.x0 && fp.x < b.x1 && Math.abs((fp.n > 0 ? b.z1 : b.z0) - fp.z) < 3 && b.h >= 30);
+  if (!B) return;
+  const h = B.h, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, i = 1.4;
+  const T = HOME.terrace = { h, cx, cz, B };
+  addBox(B.x0 + i, h, B.z0 + i, B.x1 - i, h + 0.12, B.z1 - i, 'wood', { col: '#b98a5a' });
+  // Portalsäule
+  const s2 = 1.6, top = h + 22;   // hoch genug, dass man die oberen Platten auch über die Nachbarhäuser hinweg sieht
+  addBox(cx - s2, h + 0.12, cz - s2, cx + s2, top, cz + s2, 'concrete', { col: '#eef2f4' });
+  addBox(cx - s2 - 0.1, top, cz - s2 - 0.1, cx + s2 + 0.1, top + 0.3, cz + s2 + 0.1, 'plain', { col: '#ff4fa0', solid: false });
+  addGeo('glow', new THREE.SphereGeometry(0.45, 16, 12), M4(cx, top + 0.75, cz), '#ffd6f0');
+  T.panels = [];
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const [y0, y1] of [[h + 16.5, h + 20.5], [h + 0.3, h + 2.9]]) {
+    const w = 1.2, px = cx + nx * s2, pz = cz + nz * s2;
+    T.panels.push(nx ? panel(Math.min(px, px + nx * 0.25), y0, pz - w, Math.max(px, px + nx * 0.25), y1, pz + w) : panel(px - w, y0, Math.min(pz, pz + nz * 0.25), px + w, y1, Math.max(pz, pz + nz * 0.25)));
+  }
+  // Fassadenplatten am Fuß des Turms (Straßenseiten und, wo Platz ist, Gassen)
+  const tw = 0.25, fw = 1.4;
+  for (const side of ['s', 'e', 'w', 'n']) {
+    const ns = side === 'n' || side === 's', c = ns ? cx + (side === 's' ? 3.2 : 0) : cz;   // Süden: neben dem Eingang (x 8)
+    const probe = ns ? new Vector3(c, 1.2, side === 's' ? B.z1 + 1.5 : B.z0 - 1.5) : new Vector3(side === 'e' ? B.x1 + 1.5 : B.x0 - 1.5, 1.2, c);
+    if (pointSolid(probe)) continue;
+    if (side === 'e') panel(B.x1, 0.2, c - fw, B.x1 + tw, 3.2, c + fw); else if (side === 'w') panel(B.x0 - tw, 0.2, c - fw, B.x0, 3.2, c + fw);
+    else if (side === 's') panel(c - fw, 0.2, B.z1, c + fw, 3.2, B.z1 + tw); else panel(c - fw, 0.2, B.z0 - tw, c + fw, 3.2, B.z0);
+  }
+  // Möbel: zwei Liegen, Whirlpool, Pflanzkübel, Grill, Lichterkette
+  for (const k of [0, 1]) { const x = B.x0 + 3 + k * 1.4, z = B.z1 - 3.2;
+    addGeo('wood', roundedBoxGeo(0.7, 0.3, 1.9, 0.04, 1), M4(x, h + 0.27, z), '#e9e2d6'); addGeo('cloth', roundedBoxGeo(0.66, 0.08, 1.2, 0.03, 1), M4(x, h + 0.46, z + 0.3), '#2fd6f0'); addGeo('wood', roundedBoxGeo(0.7, 0.08, 0.8, 0.03, 1), M4(x, h + 0.65, z - 0.65, 0, 1, 1, 1, 0.7), '#e9e2d6');
+    addBox(x - 0.35, h + 0.12, z - 0.95, x + 0.35, h + 0.45, z + 0.95, null, { visible: false }); }
+  { const x = B.x1 - 3.4, z = B.z1 - 3.4;
+    addGeo('plain', new THREE.CylinderGeometry(1.35, 1.35, 0.8, 24), M4(x, h + 0.52, z), '#f4f1ec'); addBox(x - 1.2, h + 0.12, z - 1.2, x + 1.2, h + 0.85, z + 1.2, null, { visible: false });
+    const wm = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshPhysicalMaterial({ color: '#4fd2e6', roughness: 0.08, transmission: 0, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.85 }));
+    wm.rotation.x = -Math.PI / 2; wm.position.set(x, h + 0.86, z); scene.add(wm); }
+  for (const [x, z] of [[B.x0 + 2.2, B.z0 + 2.2], [B.x1 - 2.2, B.z0 + 2.2], [B.x0 + 2.2, cz + 3], [B.x1 - 2.2, cz - 3]]) { addGeo('plain', roundedBoxGeo(1.0, 0.7, 1.0, 0.05, 1), M4(x, h + 0.47, z), '#2b3440'); for (let k = 0; k < 6; k++) addGeo('cloth', new THREE.SphereGeometry(0.32, 8, 6), M4(x + Math.cos(k) * 0.25, h + 1.05 + (k % 2) * 0.25, z + Math.sin(k) * 0.25), ['#3f7a3a', '#56944a', '#2f6a35'][k % 3]); addBox(x - 0.5, h + 0.12, z - 0.5, x + 0.5, h + 0.82, z + 0.5, null, { visible: false }); }
+  addGeo('metal', roundedBoxGeo(0.9, 0.85, 0.55, 0.04, 1), M4(B.x1 - 2.4, h + 0.55, cz + 2.2), '#2b2d33'); addBox(B.x1 - 2.85, h + 0.12, cz + 1.9, B.x1 - 1.95, h + 1.0, cz + 2.5, null, { visible: false });
+  for (let k = 0; k < 14; k++) { const t = k / 13, x = B.x0 + 2 + t * (B.x1 - B.x0 - 4); addGeo('glow', new THREE.SphereGeometry(0.07, 8, 6), M4(x, h + 2.6 - Math.sin(t * Math.PI) * 0.35, B.z1 - 1.6), ['#ffd23f', '#ff8fc8', '#7ff7ee'][k % 3]); }
+  for (const x of [B.x0 + 2, B.x1 - 2]) addGeo('metal', new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), M4(x, h + 1.4, B.z1 - 1.6), '#2b2d33');
+  // Dachausstieg mit Tür zurück ins Penthouse
+  const hx = B.x0 + 3.0, hz = B.z0 + 4.2;
+  addBox(hx - 1.2, h + 0.12, hz - 1.2, hx + 1.2, h + 2.7, hz + 1.2, 'plain', { col: '#2b3440' });
+  addGeo('wood', rb(1.0, 2.1, 0.06, 0.01), M4(hx, h + 1.17, hz + 1.23), '#7a5a3c');
+  addSign(textTex('PENTHOUSE', { w: 512, h: 96, size: 64, color: '#fff', glow: '#ff4fa0' }), hx, h + 2.45, hz + 1.24, 2.0, 0.38, 0);
+  T.door = new Vector3(hx, h + 0.12, hz + 2.2);
+  hotspot(new Vector3(hx, h + 1.3, hz + 1.5), () => state.pent ? L('Into the penthouse', 'Ins Penthouse') : L('Private – residents only', 'Privat – nur für Bewohner'), () => { if (!state.pent) { sfx.fizzle(); toast(L('Locked. The penthouse is for sale at the entrance north of the hotel.', 'Abgeschlossen. Das Penthouse kann man am Eingang nördlich vom Hotel kaufen.')); return; } enterHome('pent'); });
+}
+function goTerrace() {
+  const T = HOME.terrace; if (!T) return;
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: T.door.clone(), yaw: Math.PI }; respawn(); $('map').style.visibility = ''; toast(L('Roof terrace', 'Dachterrasse')); });
+}
 function updateHome(dt) {
+  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!(state.pent && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
   const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }

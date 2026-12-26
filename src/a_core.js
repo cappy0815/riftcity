@@ -96,6 +96,10 @@ const QUALITY = {
 };
 let Q = QUALITY[settings.quality] || QUALITY.mittel;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+// Skelette nur einmal pro Bild rechnen: three.js rechnet sie sonst bei jedem renderer.render() neu (Portal-Ansichten,
+// Spiegel, Hauptbild) und lädt jedes Mal die Knochentextur hoch – mit vielen Leuten im Bild und zwei Portalen kostet das spürbar
+let RENDER_TICK = 0, IN_RENDER = false;   // nur innerhalb von render() (ein Bild) gilt die Sperre
+{ const up = THREE.Skeleton.prototype.update; THREE.Skeleton.prototype.update = function () { if (IN_RENDER) { if (this._tick === RENDER_TICK) return; this._tick = RENDER_TICK; } up.call(this); }; }
 
 // Unbewegliche Kinder einer Gruppe mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
 function mergeChildren(group) {

@@ -528,6 +528,10 @@ const QUALITY = {
 };
 let Q = QUALITY[settings.quality] || QUALITY.mittel;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+// Skelette nur einmal pro Bild rechnen: three.js rechnet sie sonst bei jedem renderer.render() neu (Portal-Ansichten,
+// Spiegel, Hauptbild) und lädt jedes Mal die Knochentextur hoch – mit vielen Leuten im Bild und zwei Portalen kostet das spürbar
+let RENDER_TICK = 0, IN_RENDER = false;   // nur innerhalb von render() (ein Bild) gilt die Sperre
+{ const up = THREE.Skeleton.prototype.update; THREE.Skeleton.prototype.update = function () { if (IN_RENDER) { if (this._tick === RENDER_TICK) return; this._tick = RENDER_TICK; } up.call(this); }; }
 
 // Unbewegliche Kinder einer Gruppe mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
 function mergeChildren(group) {
@@ -1269,7 +1273,11 @@ function building(x0, z0, x1, z1, h, o = {}) {
       for (const [a, b2, c2, d2] of [[x0 - 0.05, z0 - 0.05, x1 + 0.05, z0 + t + 0.05], [x0 - 0.05, z1 - t - 0.05, x1 + 0.05, z1 + 0.05], [x0 - 0.05, z0 + t, x0 + t + 0.05, z1 - t], [x1 - t - 0.05, z0 + t, x1 + 0.05, z1 - t]]) addBox(a, h + p, b2, c2, h + p + 0.08, d2, 'plain', { col: trim, solid: false, bottom: true });
     }
   }
+  // Auf dem Penthouse-Turm (nördlich vom Hotel) liegt die Dachterrasse: dort keine Dachaufbauten. Zufallsfolge bleibt gleich.
+  const ptRoof = x0 < 8 && x1 > 8 && z0 < -100 && z1 > -100 && h >= 39 && !GEN_MUTE;
+  if (ptRoof) genMute(true);
   if (!o.noProps) rooftopProps(x0, z0, x1, z1, h, Math.max(1.5, R));
+  if (ptRoof) genMute(false);
   b.round = R;
   return b;
 }
@@ -2167,7 +2175,7 @@ let lampFX = null;
 // Parkende Autos am Straßenrand (zwischen den Kreuzungen); gezeichnet werden nur die in der Nähe
 const PARKED = [], PARK_GFX = {};
 function buildParking() {
-  const avoid = [...Object.values(AREA).filter(v => v && v.isVector3), ...RUN_RINGS, ...TAPES, ...stations.map(s => s.pos),
+  const avoid = [...Object.values(AREA).filter(v => v && v.isVector3), ...RUN_RINGS, ...PLAZA_KEEP, ...TAPES, ...stations.map(s => s.pos),
     ...MISSIONS.flatMap(m => [m.start, m.cp && m.cp.pos, m.goal]).filter(Boolean), ...crates.map(c => c.spawn), ...buttons.map(b => b.pos), ...doors.map(d => d.cmin)];   // Wege der Aufgaben frei lassen
   const blocked = (x0, z0, x1, z1) => {
     for (let gx = Math.floor(x0 / GCELL); gx <= Math.floor(x1 / GCELL); gx++) for (let gz = Math.floor(z0 / GCELL); gz <= Math.floor(z1 / GCELL); gz++) {
@@ -3028,7 +3036,7 @@ function placePortal(portal, origin, dir) {
 
 // ---------- Portal-Ansichten rendern ----------
 const vcam = new THREE.PerspectiveCamera(); vcam.matrixAutoUpdate = false; vcam.layers.disableAll(); vcam.layers.enable(0); vcam.layers.enable(2);
-const _clip = new THREE.Plane(), _frus = new THREE.Frustum(), _pv = new Matrix4(), _sph = new THREE.Sphere(), _corner = new Vector3();
+const _sub = new Matrix4(), _clip = new THREE.Plane(), _frus = new THREE.Frustum(), _pv = new Matrix4(), _sph = new THREE.Sphere(), _corner = new Vector3();
 function ensureRT(p) {
   const w = Math.max(2, Math.floor(renderer.domElement.width * Q.portal)), h = Math.max(2, Math.floor(renderer.domElement.height * Q.portal));
   if (!p.rt) p.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.samples });
@@ -3055,11 +3063,15 @@ function renderPortalViews() {
   if (!list.length) return;
   for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; p.light.visible = false; }
   const W = renderer.domElement.width, H = renderer.domElement.height;
+  const far = scene.fog ? Math.min(camera.far, scene.fog.far + 60) : camera.far;
   for (const p of list) {
     ensureRT(p);
     portalMatrix(p, p.partner, vcam.matrix).multiply(camera.matrixWorld);
-    vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    vcam.projectionMatrix.copy(camera.projectionMatrix);
+    { const e = vcam.projectionMatrix.elements, n0 = camera.near; e[10] = -(far + n0) / (far - n0); e[14] = -2 * far * n0 / (far - n0); }   // gleiche Optik, nur bis zum Nebelende
+    vcam.projectionMatrixInverse.copy(vcam.projectionMatrix).invert();
     vcam.updateMatrixWorld(true);
+    _pvHide(vcam.matrixWorld.elements[12], vcam.matrixWorld.elements[13], vcam.matrixWorld.elements[14]);
     _clip.setFromNormalAndCoplanarPoint(p.partner.n, _corner.copy(p.partner.pos).addScaledVector(p.partner.n, -0.015));
     // Scissor auf die Bildschirmfläche des Portals
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = false;
@@ -3070,12 +3082,20 @@ function renderPortalViews() {
       x0 = Math.min(x0, v4.x / v4.w); x1 = Math.max(x1, v4.x / v4.w); y0 = Math.min(y0, v4.y / v4.w); y1 = Math.max(y1, v4.y / v4.w);
     }
     const rw = p.rt.width, rh = p.rt.height;
-    if (behind) p.rt.scissor.set(0, 0, rw, rh);
+    // winzige Portale in der Ferne (unter 0,3 % des Bildes) zeigen nur ihr Leuchten statt einer eigenen Ansicht
+    if (!behind && (x1 - x0) * (y1 - y0) < 0.012 && camera.position.distanceTo(p.pos) > 20) { p.uni.linked.value = 0; continue; }
+    if (behind) { p.rt.scissor.set(0, 0, rw, rh); p.rt.viewport.set(0, 0, rw, rh); }
     else {
       const sx0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * rw) - 2), sy0 = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * rh) - 2);
       const sx1 = Math.min(rw, Math.ceil((x1 * 0.5 + 0.5) * rw) + 2), sy1 = Math.min(rh, Math.ceil((y1 * 0.5 + 0.5) * rh) + 2);
       if (sx1 <= sx0 || sy1 <= sy0) continue;
-      p.rt.scissor.set(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      p.rt.scissor.set(sx0, sy0, sx1 - sx0, sy1 - sy0); p.rt.viewport.set(0, 0, rw, rh);
+      { p.rt.viewport.copy(p.rt.scissor);
+      // Nur den Bildausschnitt des Portals rechnen: Teil-Frustum in genau diesen Pixelbereich. Das Bild ist dasselbe,
+      // aber alles außerhalb des Portalrahmens fällt schon beim Aussortieren weg (spart die meisten Zeichenaufrufe)
+      const nx0 = sx0 / rw * 2 - 1, nx1 = sx1 / rw * 2 - 1, ny0 = sy0 / rh * 2 - 1, ny1 = sy1 / rh * 2 - 1, dx = nx1 - nx0, dy = ny1 - ny0;
+      _sub.set(2 / dx, 0, 0, -(nx1 + nx0) / dx, 0, 2 / dy, 0, -(ny1 + ny0) / dy, 0, 0, 1, 0, 0, 0, 0, 1);
+      vcam.projectionMatrix.premultiply(_sub); vcam.projectionMatrixInverse.copy(vcam.projectionMatrix).invert(); }
     }
     p.rt.scissorTest = true;
     renderer.clippingPlanes = [_clip];
@@ -3083,9 +3103,34 @@ function renderPortalViews() {
     renderer.render(scene, vcam);
   }
   renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+  _pvHide(null);
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; p.light.visible = true; p.uni.res.value.set(W, H); }
 }
+// Passanten, die von der Kamera der Portal-Ansicht weiter als 45 m weg sind, dort nicht zeichnen (jede Figur kostet mehrere
+// Zeichenaufrufe mit Skelett); nach den Portal-Ansichten wieder einblenden
+const _pvHidden = [];
+function _pvHide(x, y, z) {
+  for (const o of _pvHidden) o.visible = true; _pvHidden.length = 0;
+  if (x === null || typeof npcs === 'undefined') return;
+  for (const n of npcs) { const g = n.g; if (!g || !g.visible) continue; const dx = g.position.x - x, dz = g.position.z - z; if (dx * dx + dz * dz > 45 * 45) { g.visible = false; _pvHidden.push(g); } }
+}
 
+// Die Varianten eines Objekts für die Portal-Ansicht (mit Schnittebene, ins Zwischenbild) vorab übersetzen: Figuren und
+// Autos, die erst später geladen werden, ließen das Spiel sonst kurz hängen, sobald man sie zum ersten Mal durch ein Portal sieht
+let _warmRT = null;
+function compileForPortals(obj) {
+  if (!_warmRT) _warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  const old = renderer.getRenderTarget(), oc = renderer.clippingPlanes;
+  vcam.matrix.copy(camera.matrixWorld); vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); vcam.updateMatrixWorld(true);
+  let set = new Set();
+  try {
+    renderer.clippingPlanes = [_clip.set(new Vector3(0, 1, 0), 1e5)];
+    renderer.setRenderTarget(_warmRT); renderer.render(_warmScene, vcam);   // stellt Schnittebene und Zielbild ein
+    set = renderer.compile(obj, vcam, scene);
+  } catch (e) { }
+  renderer.clippingPlanes = oc; renderer.setRenderTarget(old);
+  return set;
+}
 // Shader für die Portal-Ansicht vorab übersetzen (mit Schnittebene und Zwischenbild): sonst hängt das Spiel kurz,
 // sobald das zweite Portal steht und zum ersten Mal durch ein Portal gerendert wird
 const _warmScene = new THREE.Scene();
@@ -3259,7 +3304,10 @@ function dropCrate(throwIt = false) {
   const c = player.held; if (!c) return;
   c.held = false; player.held = null; c.through = null;
   c.body.vel.multiplyScalar(0.4);
-  if (throwIt) { c.body.vel.copy(fwdVec(player.yaw, player.pitch)).multiplyScalar(11).add(player.body.vel); sfx.throw(); }
+  if (throwIt) {
+    c.body.vel.copy(fwdVec(player.yaw, player.pitch)).multiplyScalar(11).add(player.body.vel); sfx.throw();
+    if (c === FUN.ball) { const v = hoopShot(c.body.pos, true); if (v) c.body.vel.copy(v); FUN.thrownT = 1; FUN.thrownAge = 0; }
+  }
   c.settled = 0;
 }
 function resetCrate(c, fx = true) {
@@ -3291,7 +3339,7 @@ function useAction() {
   if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
-  const t = lookTarget(); if (!t) { const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
+  const t = lookTarget(); if (!t) { if (petDog()) return; const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
   if (t.kind === 'crate') pickCrate(t.obj);
   else if (t.kind === 'switch') { t.obj.onUse(); t.obj.btnMat.emissive.set('#40ff60'); setTimeout(() => t.obj.btnMat.emissive.set('#ffb000'), 600); }
 }
@@ -3993,6 +4041,7 @@ const PEOPLE = (() => {
   function precompile(obj) {
     try {
       const set = renderer.compile(obj, camera, scene);
+      for (const m of compileForPortals(obj)) set.add(m);   // Variante für die Portal-Ansichten gleich mit
       return new Promise(res => {
         const poll = () => {
           for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); }
@@ -4204,7 +4253,9 @@ const PEOPLE = (() => {
       }
     }
     // Stiefelschaft: alles Nicht-Haut am Unterschenkel bis etwas über der tiefsten Stelle der (schrägen) Schaftkante
-    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30)) : T => T.f >= 0.3 && T.y0 < 0.09;
+    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30))
+      : mode === 'over' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < 0.14 && !T.skin()   // Stiefel unter weiter Hose: Schaft bis knapp über den Saum
+      : T => T.f >= 0.3 && T.y0 < 0.09;
     // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
     const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
     const legs = T => T.b + T.c + T.f >= 0.6;
@@ -4214,7 +4265,7 @@ const PEOPLE = (() => {
     const jobs = [];
     if (takeB) {
       if (parts.shoes === parts.bottom) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3]);
-      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015)]);
+      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015) && !(T.f >= 0.5 && T.skin())]);
       else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
     }
     if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.heel && parts.heel.noBlue]);
@@ -4242,7 +4293,7 @@ const PEOPLE = (() => {
   function attachHeels(P, st) {
     const B = P.bones; P.root.updateMatrixWorld(true);
     const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
-    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.22, metalness: 0.1, clearcoat: 0.8 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4 });
     let lift = 0; const feet = [];
     for (const sd of ['L', 'R']) {
       const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
@@ -4251,7 +4302,7 @@ const PEOPLE = (() => {
       feet.push({ foot, A });
     }
     // Ferse aus dem Schuhnetz: hinterster Punkt der Sohle je Seite (Ruhepose, Modellraum), Absatz knapp davor
-    const back = { L: null, R: null };
+    const back = { L: null, R: null }, shoes = [];
     const v = new Vector3();
     P.root.traverse(m => {
       if (!m.isSkinnedMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
@@ -4264,7 +4315,21 @@ const PEOPLE = (() => {
         const sd = v.x > 0 ? 'L' : 'R';
         if (!back[sd] || v.z < back[sd].z) back[sd] = { x: v.x, z: v.z };
       }
+      shoes.push([m, RP, vf, used]);
     });
+    // Farbe des Absatzes = Farbe des Schuhs an der Ferse (aus der Textur), damit er nicht wie ein Fremdkörper aussieht
+    { const sum = [0, 0, 0]; let n = 0;
+      for (const [m, RP, vf, used] of shoes) {
+        const uv = m.geometry.attributes.uv, map = m.material.map; if (!uv || !map) continue;
+        for (let i = 0; i < vf.length; i++) {
+          if (!used[i] || vf[i] < 0.6 || RP[i * 3 + 1] > 0.06) continue;
+          const bk = back[RP[i * 3] > 0 ? 'L' : 'R']; if (!bk || RP[i * 3 + 2] > bk.z + 0.035) continue;
+          const c = sampleTex(map, uv.getX(i), uv.getY(i), 256, true); if (!c) continue;
+          sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; n++;
+        }
+      }
+      if (n > 4) mat.color.setRGB(sum[0] / n * 0.9, sum[1] / n * 0.9, sum[2] / n * 0.9);
+    }
     for (const { foot, A } of feet) {
       const bk = back[A.x > 0 ? 'L' : 'R'];
       const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;
@@ -5217,8 +5282,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { foto: ['northeast corner of the plaza', 'Nordost-Ecke vom Platz'], tapes: ['southwest corner of the plaza', 'Südwest-Ecke vom Platz'], run: ['east side of the plaza', 'Ostseite vom Platz'], drone: ['northwest corner of the plaza', 'Nordwest-Ecke vom Platz'] };
-const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'] };
+const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, northwest', 'Park, Nordwestecke'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'] };
+const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo' };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -5288,7 +5353,7 @@ function blipsList() {
   if (mission && mstate.goal && !pins.some(q => q.p.distanceTo(mstate.goal) < 1)) L.push({ p: mstate.goal, kind: 'goal', col: '#ffc93a', edge: true });
   for (const p of pickups) if (!p.taken) L.push({ p: p.pos, kind: 'cash', col: '#62d667' });
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
-  for (const d of HOME.doors) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
+  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
@@ -5309,6 +5374,14 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'tape') {   // Kassette
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.roundRect(-9 * s, -6 * s, 18 * s, 12 * s, 2 * s); g.fill();
     g.fillStyle = '#000'; for (const sx of [-4, 4]) { g.beginPath(); g.arc(sx * s, -1 * s, 2.2 * s, 0, 7); g.fill(); } g.fillRect(-5 * s, 3 * s, 10 * s, 2 * s);
+  }
+  else if (b.kind === 'gnome') {   // Gartenzwerg: rote Zipfelmütze
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6 * s, 2 * s); g.lineTo(-6 * s, 2 * s); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.arc(0, 5 * s, 4 * s, 0, 7); g.fill();
+  }
+  else if (b.kind === 'ice') {   // Eistüte
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d9a35b'; g.beginPath(); g.moveTo(-5 * s, -1 * s); g.lineTo(5 * s, -1 * s); g.lineTo(0, 9 * s); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.arc(0, -3 * s, 5 * s, 0, 7); g.fill();
   }
   else if (b.kind === 'ring') {   // Laufring
     g.strokeStyle = '#000'; g.lineWidth = 6 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke(); g.strokeStyle = b.col; g.lineWidth = 3.5 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke();
@@ -5823,16 +5896,24 @@ $('wRand').onclick = randomOutfit;
 // reagieren auf Portale, Rempler, Stunts und auf Winken/Jubeln.
 // ===================================================================
 const npcs = [];
+// Liegestühle am Strand (Blick aufs Meer) und Picknickbänke im Park: [x, z, Blickrichtung]
+const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3], [119.8, 156.8, Math.PI]];
+const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
 const NPC_SPOTS = {
   rings: [...NPC_RINGS, ...NPC_EXTRA],   // Rundwege um Häuserblöcke, Abstand zur Blockmitte 20.4 m
   // feste Leute: [x, z, Blickrichtung, Animation, Modell?, Name?, Auftrag?]
   still: [[-8, 15.6, 0, 'sit'], [16.4, 8, -Math.PI / 2, 'sit'], [-9.3, 2.3, -2.222, 'talk'], [-8.25, 3.1, 0.919, 'listen'], [14.6, -4, 0.4, 'phone'], [-4.5, -9, 2.6, 'look'],
     [21.2, 57, -Math.PI / 2, 'wait'], [-35.6, -48, -Math.PI / 2, 'phone'], [-6.2, 34.9, -1.246, 'talk'], [-5.0, 34.5, 1.896, 'listen'],
     // Auftraggeber für Nebenaufgaben
-    [19, -19, 2.356, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],
-    [-19, 19, -0.785, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],
-    [20, 2, 1.571, 'idle', 'Male_Adult_11', 'Mo', 'run'],
-    [-19, -19, -2.356, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone']]
+    // (über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel)
+    [10, 161.5, 0, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],                       // Hafenpromenade
+    [-61, 40, -2.84, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                    // Park, am Spielplatz
+    [113, 149, Math.PI, 'idle', 'Male_Adult_11', 'Mo', 'run'],                       // Oststrand (Strandlauf)
+    [13, -44.8, Math.PI, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone'],   // vor dem Hotel Palmera
+    [-66, 66, -0.785, 'look', 'Male_Adult_07', ['Mr. Huber', 'Herr Huber'], 'gnomes'],        // Park, Gärtner
+    [124, 149.5, Math.PI, 'wait', 'Female_Adult_05', 'Jo', 'ice'],                   // Strand, Rettungsschwimmerin
+    // Leute am Strand auf Liegestühlen und beim Picknick im Park
+    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit'])]
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];
@@ -6227,9 +6308,16 @@ const FOTO_SPOTS = [
 ];
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
-// ---------- Stadtlauf: Ringe rund um den Platz ----------
-const RUN_RINGS = [new Vector3(28, 1.5, 10), new Vector3(28, 1.5, -28), new Vector3(0, 1.5, -28), new Vector3(-28, 1.5, -28), new Vector3(-28, 1.5, 28), new Vector3(0, 1.5, 28), new Vector3(19, 1.5, 6)];
-const RUN_GOLD = 34, RUN_SILVER = 44;
+// ---------- Strandlauf: Ringe am Oststrand, zwischen Sonnenschirmen, Leuchtturm und Strandbar ----------
+// (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
+const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
+const RUN_GOLD = 22, RUN_SILVER = 28;
+// Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
+const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
+// ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
+const GNOMES = [new Vector3(-73, 0.15, 71), new Vector3(-67, 0.25, 47), new Vector3(-50.5, 0.3, 66), new Vector3(-38, 0.15, 36), null];
+// ---------- Eis für den Strand: Ausgabe an der Strandbar ----------
+const ICE_SHOP = new Vector3(72.6, 0.15, 151.2);
 // ---------- Drohne: auf dem Hoteldach gelandet ----------
 const DRONE_POS = new Vector3(-5, 12.3, -50.6);
 
@@ -6272,6 +6360,39 @@ function buildSideProps() {
   dr.position.copy(DRONE_POS); dr.visible = false; dr.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(dr); SIDE.drone = dr;
   // Fotomotive: Kamerasymbole
   SIDE.spots = FOTO_SPOTS.map(s => { const m = makeMarker('#7fdcff', 'F'); m.position.copy(s.pos); m.visible = false; return m; });
+  // Liegestühle unter den Sonnenschirmen (Leute sitzen drauf) und Picknicktisch im Park
+  for (const [x, z, yaw] of BEACH_CHAIRS) {
+    const b = M4(x, 0, z, yaw), bx = Math.sin(yaw), bz = Math.cos(yaw);   // Rücklehne liegt hinter der Blickrichtung
+    addGeo('wood', roundedBoxGeo(0.62, 0.06, 0.62, 0.02, 1), M4(x, 0.42, z, yaw), '#e9d8b4');
+    addGeo('cloth', roundedBoxGeo(0.6, 0.04, 0.58, 0.02, 1), M4(x, 0.46, z, yaw), ['#ff7a6b', '#2fd6f0', '#ffc93c'][Math.abs(Math.round(x)) % 3]);
+    addGeo('wood', roundedBoxGeo(0.62, 0.7, 0.05, 0.02, 1), M4(x + bx * 0.34, 0.75, z + bz * 0.34, yaw, 1, 1, 1, -0.35), '#e9d8b4');
+    for (const [sx, sz] of [[-0.27, -0.25], [0.27, -0.25], [-0.27, 0.25], [0.27, 0.25]]) addGeo('wood', new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), new Matrix4().multiplyMatrices(b, M4(sx, 0.21, sz)), '#b98a5a');
+    addGeo('cloth', new THREE.PlaneGeometry(0.8, 1.7).rotateX(-Math.PI / 2), M4(x - bz * 1.0, 0.16, z + bx * 1.0, yaw), ['#3a86ff', '#ff70a6', '#7dff6a'][Math.abs(Math.round(z)) % 3]);   // Handtuch daneben
+  }
+  { const [a, b] = PICNIC_SEATS, cx = (a[0] + b[0]) / 2, cz = a[1];
+    addGeo('wood', roundedBoxGeo(1.0, 0.06, 1.9, 0.02, 1), M4(cx, 0.75, cz), '#b98a5a'); addBox(cx - 0.5, 0.15, cz - 0.95, cx + 0.5, 0.78, cz + 0.95, null, { visible: false });
+    for (const sx of [-1, 1]) { addGeo('wood', roundedBoxGeo(0.34, 0.05, 1.9, 0.02, 1), M4(cx + sx * 1.6, 0.45, cz), '#a07448'); for (const sz of [-0.8, 0.8]) { addGeo('wood', new THREE.BoxGeometry(0.06, 0.6, 0.06), M4(cx + sx * 0.4, 0.45, cz + sz), '#8a6544'); addGeo('wood', new THREE.BoxGeometry(0.06, 0.3, 0.06), M4(cx + sx * 1.6, 0.3, cz + sz), '#8a6544'); } }
+    addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), M4(cx, 0.785, cz + 0.3), '#ff4f5a');   // Decke mit Karomuster wäre schön, rot reicht
+    addGeo('plain', new THREE.CylinderGeometry(0.16, 0.13, 0.22, 12), M4(cx, 0.89, cz - 0.5), '#c9a24a'); }
+  // Gartenzwerge für Herrn Huber
+  const gz = (col) => {
+    const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: '#f1c7a5', roughness: 0.7 });
+    const m = (geo, c, x, y, z) => { const o = new THREE.Mesh(geo, c.isMaterial ? c : new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    m(new THREE.CylinderGeometry(0.1, 0.15, 0.26, 12), col, 0, 0.13, 0); m(new THREE.SphereGeometry(0.085, 12, 10), skin, 0, 0.33, 0);
+    m(new THREE.ConeGeometry(0.075, 0.14, 12), '#f4f4f2', 0, 0.26, 0.05).rotation.x = Math.PI;   // Bart
+    m(new THREE.ConeGeometry(0.095, 0.24, 12), '#d7263d', 0, 0.48, -0.01).rotation.x = -0.15;
+    m(new THREE.SphereGeometry(0.02, 8, 6), '#e87a6b', 0, 0.33, 0.085);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffd23f', blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.3; glow.scale.set(1.3, 1.3, 1); g.add(glow);
+    g.scale.setScalar(1.35); g.visible = false; scene.add(g); return g;
+  };
+  SIDE.gnomes = GNOMES.map((p, i) => { const g = gz(['#2f80ff', '#3dbb5a', '#8f5bd6', '#ff9a3d', '#2fd6f0'][i]); if (p) g.position.copy(p); return g; });
+  // kleiner Stein im Teich (für einen der Zwerge)
+  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-50.5, 0.15, 66), '#9a958c'); addBox(-51, 0.15, 65.5, -50, 0.3, 66.5, null, { visible: false });
+  // Eis-Ausgabe an der Strandbar und das Eis in der Hand
+  const ice = new THREE.Group(); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 12), new THREE.MeshStandardMaterial({ color: '#d9a35b', roughness: 0.8 })); c.rotation.x = Math.PI; ice.add(c);
+    for (const [y, col] of [[0.1, '#ffb3c6'], [0.17, '#fff2c9']]) { const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); s2.position.y = y; ice.add(s2); } }
+  ice.visible = false; scene.add(ice); SIDE.ice = ice;
+  SIDE.iceMarker = makeMarker('#ff8fc8', 'EIS'); SIDE.iceMarker.position.copy(ICE_SHOP); SIDE.iceMarker.visible = false;
 }
 let _glow = null;
 function glowTex() {
@@ -6295,7 +6416,7 @@ const SIDE_MISSIONS = [
       const k = giverPos('foto');
       if (!left.length) {
         if (player.body.pos.distanceTo(k.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
-        return { text: L('All four photos taken! Bring them to <em>Kenji</em> at the northeast corner of the plaza.', 'Alle vier Fotos im Kasten! Bring sie zu <em>Kenji</em> an der Nordost-Ecke vom Platz.'), goal: k };
+        return { text: L('All four photos taken! Bring them to <em>Kenji</em> on the harbor promenade.', 'Alle vier Fotos im Kasten! Bring sie zu <em>Kenji</em> an der Hafenpromenade.'), goal: k };
       }
       const b = player.body.pos, s = left.slice().sort((a, c) => a.pos.distanceTo(b) - c.pos.distanceTo(b))[0];
       const near = b.distanceTo(s.pos) < 4;
@@ -6315,7 +6436,7 @@ const SIDE_MISSIONS = [
       const r = giverPos('tapes');
       if (mstate.got.length === 3) {
         if (player.body.pos.distanceTo(r.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
-        return { text: L('All three mixtapes! Off to <em>DJ Ray</em> at the southwest corner of the plaza.', 'Alle drei Mixtapes! Ab zu <em>DJ Ray</em> an der Südwest-Ecke vom Platz.'), goal: r };
+        return { text: L('All three mixtapes! Off to <em>DJ Ray</em> in the park, at the playground.', 'Alle drei Mixtapes! Ab zu <em>DJ Ray</em> in den Park, am Spielplatz.'), goal: r };
       }
       const b = player.body.pos, left = TAPES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
       const names = [L('on the <em>construction site</em> (concrete platform)', 'auf der <em>Baustelle</em> (Betonplattform)'), L('way up on the <em>harbor scaffold</em>', 'ganz oben auf dem <em>Hafengerüst</em>'), L('in the <em>park</em>', 'im <em>Park</em>')];
@@ -6326,9 +6447,9 @@ const SIDE_MISSIONS = [
     after() { if (!radio.on) radioToggle(); else radioNext(); setTimeout(() => sfx.cheer(giverPos('tapes'), 0.7), 400); }
   },
   {
-    id: 'run', side: true, giver: 'run', item: 'launcher:chrom', title: ['City Run', 'Stadtlauf'], sub: ['Seven rings around the plaza', 'Sieben Ringe um den Platz'], reward: 1500, time: 75, replay: true,
-    intro: [`Hi, I'm Mo! I run once around the plaza every evening. Can you make it through the seven rings in under ${RUN_GOLD} seconds? Then there's something golden for you!`, `Hi, ich bin Mo! Ich lauf jeden Abend einmal um den Platz. Schaffst du die sieben Ringe in unter ${RUN_GOLD} Sekunden? Dann gibt's was Goldenes!`],
-    hint: ['Always head for the glowing ring! And watch out for the cars.', 'Immer zum leuchtenden Ring! Und pass auf die Autos auf.'],
+    id: 'run', side: true, giver: 'run', item: 'launcher:chrom', title: ['Beach Run', 'Strandlauf'], sub: ['Eleven rings along the beach', 'Elf Ringe am Strand'], reward: 1500, time: 75, replay: true,
+    intro: [`Hi, I'm Mo! Every evening I run along the beach: past the lighthouse, down to the water and back to the beach bar. Can you make it through the eleven rings in under ${RUN_GOLD} seconds? Then there's something golden for you!`, `Hi, ich bin Mo! Ich lauf jeden Abend am Strand entlang: am Leuchtturm vorbei, runter ans Wasser und zurück zur Strandbar. Schaffst du die elf Ringe in unter ${RUN_GOLD} Sekunden? Dann gibt's was Goldenes!`],
+    hint: ['Always head for the glowing ring, the white one shows where it goes next. And sprint!', 'Immer zum leuchtenden Ring, der weiße zeigt dir, wo es danach hingeht. Und sprinten!'],
     thanks: ['Great run! If you like, talk to me and we\'ll run again.', 'Starker Lauf! Wenn du willst, sprich mich an, dann laufen wir nochmal.'],
     setup() { mstate.ring = 0; mstate.go = 0; SIDE.rings.forEach(r => r.visible = false); showRings(0); },
     update(dt) {
@@ -6340,7 +6461,7 @@ const SIDE_MISSIONS = [
         if (mstate.ring >= RUN_RINGS.length) {
           const secs = (performance.now() - mstate.t0) / 1000; mstate.secs = secs;
           const medal = secs < RUN_GOLD ? 'GOLD' : secs < RUN_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
-          setTimeout(() => showBanner(`${medal}!`, L(`City Run in ${secs.toFixed(1)} s`, `Stadtlauf in ${secs.toFixed(1)} s`), 4), 4200);
+          setTimeout(() => showBanner(`${medal}!`, L(`Beach Run in ${secs.toFixed(1)} s`, `Strandlauf in ${secs.toFixed(1)} s`), 4), 4200);
           if (medal === 'GOLD') unlockItem('launcher:gold', 6000);
           return { done: true };
         }
@@ -6369,10 +6490,69 @@ const SIDE_MISSIONS = [
       const f = fwdVec(player.yaw, 0), tgt = _sd.copy(b).addScaledVector(f, -0.9).add(_sd2.set(0.6, 1.1 + Math.sin(performance.now() / 300) * 0.08, 0));
       d.position.lerp(tgt, Math.min(1, dt * 4)); d.rotation.y = player.yaw;
       if (b.distanceTo(w.clone().setY(b.y)) < 2.6) return { done: true };
-      return { text: L('Bring the drone back to <em>Mrs. Weber</em> at the northwest corner of the plaza.', 'Bring die Drohne zurück zu <em>Frau Weber</em> an der Nordwest-Ecke vom Platz.'), goal: w };
+      return { text: L('Bring the drone back to <em>Mrs. Weber</em> in front of the Hotel Palmera.', 'Bring die Drohne zurück zu <em>Frau Weber</em> vor dem Hotel Palmera.'), goal: w };
     },
     pins() { return mstate.has ? [] : [{ p: DRONE_POS, kind: 'drone', col: '#ffffff' }]; },
     cleanup() { SIDE.drone.visible = false; }
+  },
+  {
+    id: 'gnomes', side: true, giver: 'gnomes', title: ['Gnome Hunt', 'Zwergenjagd'], sub: ['Mr. Huber\'s garden gnomes', 'Herrn Hubers Gartenzwerge'], reward: 2200,
+    intro: ['Psst! Somebody pinched my five garden gnomes and hid them. Four are somewhere here in the park – one is even in the pond. And the fifth? Up on a roof, with one of those turquoise relays. Would you bring them back to me?', 'Psst! Irgendwer hat meine fünf Gartenzwerge geklaut und versteckt. Vier sind hier irgendwo im Park – einer steht sogar im Teich. Und der fünfte? Oben auf einem Dach, bei so einem türkisen Relais. Bringen Sie sie mir zurück?'],
+    hint: ['The gnomes glow yellow. Bushes, playground, pond, park entrance – and one on a roof with a relay.', 'Die Zwerge leuchten gelb. Büsche, Spielplatz, Teich, Parkeingang – und einer auf einem Dach mit Relais.'],
+    thanks: ['All five! My garden is complete again. Here, for your trouble.', 'Alle fünf! Mein Garten ist wieder komplett. Hier, für die Mühe.'],
+    setup() {
+      mstate.got = [];
+      // Dach-Zwerg: Relais am nächsten zum Park, neben der Bodenplatte
+      const ctr = new Vector3(-56, 0, 56), r = PNET.slice().sort((a, b) => a.land.distanceTo(ctr) - b.land.distanceTo(ctr))[0];
+      if (r) { GNOMES[4] = r.land.clone().addScaledVector(r.n, -0.6).setY(r.h + 0.02); mstate.gRelay = r; }   // dort, wo man aus dem Relais herauskommt
+      else GNOMES[4] = new Vector3(-56, 0.15, 74);
+      SIDE.gnomes.forEach((g, i) => { g.position.copy(GNOMES[i]); g.visible = true; });
+    },
+    update(dt) {
+      SIDE.gnomes.forEach((g, i) => { if (mstate.got.includes(i)) return; g.rotation.y += dt * 1.2; if (player.body.pos.distanceTo(_sd.copy(g.position).setY(g.position.y + 0.5)) < 1.7) { mstate.got.push(i); g.visible = false; sfx.pick(); burst(g.position, '#ffd23f', 18, 3, 0.5); toast(L(`Gnome ${mstate.got.length}/5 found`, `Zwerg ${mstate.got.length}/5 gefunden`)); } });
+      const h = giverPos('gnomes');
+      if (mstate.got.length === 5) {
+        if (player.body.pos.distanceTo(h.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
+        return { text: L('All five gnomes! Back to <em>Mr. Huber</em> in the park.', 'Alle fünf Zwerge! Zurück zu <em>Herrn Huber</em> in den Park.'), goal: h };
+      }
+      const b = player.body.pos, left = GNOMES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
+      const names = [L('in the <em>bushes</em> (northwest corner of the park)', 'in den <em>Büschen</em> (Nordwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
+      const k = left[0][1];
+      if (k === 4 && mstate.gRelay) { const R = mstate.gRelay; rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); } else { rallyFrame(0, null); rallyFrame(1, null); }
+      return { text: L(`Gnomes ${mstate.got.length}/5. The nearest one is ${names[k]}.`, `Zwerge ${mstate.got.length}/5. Der nächste ist ${names[k]}.`), goal: k === 4 && mstate.gRelay && b.y < mstate.gRelay.h - 1 ? mstate.gRelay.street.clone() : left[0][0] };
+    },
+    pins() { return GNOMES.filter((p, i) => p && !mstate.got.includes(i)).map(p => ({ p, kind: 'gnome', col: '#ffd23f' })); },
+    cleanup() { SIDE.gnomes.forEach(g => g.visible = false); rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ice', side: true, giver: 'ice', title: ['Ice Cream Run', 'Eis-Lieferung'], sub: ['Three ice creams for the beach', 'Drei Eis für den Strand'], reward: 1800, time: 90, replay: true,
+    intro: ['Hi, I\'m Jo, lifeguard. I can\'t leave my post, but three people on the deck chairs are dying for ice cream. Get it at the Sunset Shack and bring it to them – one at a time, and quick, it melts in the sun!', 'Hi, ich bin Jo, Rettungsschwimmerin. Ich kann hier nicht weg, aber drei Leute auf den Liegestühlen lechzen nach Eis. Hol es an der Strandbar Sunset Shack und bring es hin – eins nach dem anderen, und fix, in der Sonne schmilzt es!'],
+    hint: ['Ice cream at the Sunset Shack (pink marker), then to the person with the pink arrow. Each ice cream lasts 25 seconds.', 'Eis an der Strandbar (pinke Markierung), dann zu der Person mit dem pinken Pfeil. Jedes Eis hält 25 Sekunden.'],
+    thanks: ['Three happy faces! You\'re faster than any ice cream van. Thanks!', 'Drei glückliche Gesichter! Du bist schneller als jeder Eiswagen. Danke!'],
+    setup() { mstate.k = 0; mstate.has = false; mstate.melt = 0; SIDE.iceMarker.visible = true; },
+    update(dt) {
+      const b = player.body.pos, C = BEACH_CHAIRS.map(([x, z]) => new Vector3(x, 0.15, z)), tgt = C[mstate.k];
+      if (!mstate.has) {
+        SIDE.iceMarker.visible = true; SIDE.ice.visible = false;
+        if (b.distanceTo(_sd.copy(ICE_SHOP).setY(b.y)) < 1.6) { mstate.has = true; mstate.melt = 25; sfx.pick(); toast(L('Ice cream! Quick, before it melts.', 'Eis geholt! Schnell, bevor es schmilzt.')); }
+        return { text: L(`Ice cream ${mstate.k}/3 · get one at the <em>Sunset Shack</em> (pink marker).`, `Eis ${mstate.k}/3 · hol eins an der <em>Strandbar Sunset Shack</em> (pinke Markierung).`), goal: ICE_SHOP.clone() };
+      }
+      SIDE.iceMarker.visible = false;
+      mstate.melt -= dt;
+      // Eis vor der Kamera halten
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.ice.visible = true; SIDE.ice.position.copy(e).addScaledVector(f, 0.55).add(new Vector3(Math.cos(player.yaw) * 0.22, -0.28, -Math.sin(player.yaw) * 0.22)); SIDE.ice.rotation.set(0, player.yaw, 0);
+      SIDE.ice.scale.setScalar(Math.max(0.35, mstate.melt / 25));
+      if (mstate.melt <= 0) { mstate.has = false; SIDE.ice.visible = false; sfx.fizzle(); toast(L('Melted! Get a new one.', 'Geschmolzen! Hol ein neues.')); return { text: '', goal: ICE_SHOP.clone() }; }
+      if (b.distanceTo(_sd.copy(tgt).setY(b.y)) < 2.0) {
+        mstate.k++; mstate.has = false; SIDE.ice.visible = false; sfx.cash(); burst(tgt.clone().setY(1.2), '#ff8fc8', 16, 2.5, 0.5);
+        const n = npcs.find(q => q.giver === undefined && Math.hypot(q.x - tgt.x, q.z - tgt.z) < 0.5); if (n) npcReact(n, { anim: n.baseAnim, line: [L('Oh, thank you!', 'Oh, danke!'), L('Yummy!', 'Lecker!'), L('Perfect timing!', 'Genau richtig!')][mstate.k - 1], t: 2.5 });
+        if (mstate.k >= 3) return { done: true };
+        toast(L(`Delivered ${mstate.k}/3`, `Geliefert ${mstate.k}/3`));
+      }
+      return { text: L(`Ice cream ${mstate.k}/3 · bring it to the <em>deck chair</em> (pink arrow) · melts in ${Math.ceil(mstate.melt)} s`, `Eis ${mstate.k}/3 · bring es zum <em>Liegestuhl</em> (pinker Pfeil) · schmilzt in ${Math.ceil(mstate.melt)} s`), goal: tgt.clone().setY(1.0) };
+    },
+    pins() { return mstate.has ? [{ p: BEACH_CHAIRS[mstate.k] ? new Vector3(BEACH_CHAIRS[mstate.k][0], 0.15, BEACH_CHAIRS[mstate.k][1]) : ICE_SHOP, kind: 'ice', col: '#ff8fc8' }] : [{ p: ICE_SHOP, kind: 'ice', col: '#ff8fc8' }]; },
+    cleanup() { SIDE.iceMarker.visible = false; SIDE.ice.visible = false; }
   }
 ];
 const _sd = new Vector3(), _sd2 = new Vector3();
@@ -6862,8 +7042,14 @@ function homeShell(H, O, def) {
   H.add('plain', new THREE.BoxGeometry(W, 0.12, D), M4(O.x, Ht + 0.06, O.z), '#f6f3ee');
   addBox(x0 - 1, Ht, z0 - 1, x1 + 1, Ht + 0.4, z1 + 1, null, { visible: false, tag: 'home' });
   const wall = (ax0, az0, ax1, az1, y0 = 0, y1 = Ht, col = def.wall) => H.add('plain', new THREE.BoxGeometry(ax1 - ax0, y1 - y0, az1 - az0), M4((ax0 + ax1) / 2, (y0 + y1) / 2, (az0 + az1) / 2), col);
-  wall(x0 - t, z0 - t, x0, z1 + t); wall(x1, z0 - t, x1 + t, z1 + t);
-  for (const [a, b, c, d] of [[x0 - t, z0 - t, x0, z1 + t], [x1, z0 - t, x1 + t, z1 + t], [x0, z1, x1, z1 + t], [x0, z0 - t, x1, z0]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
+  const sd = def.side;   // Durchgang in der Westwand (zum Bad): { z: Mitte, w: Breite }
+  if (sd) {
+    const za = O.z + sd.z - sd.w / 2 - 0.08, zb = O.z + sd.z + sd.w / 2 + 0.08;
+    wall(x0 - t, z0 - t, x0, za); wall(x0 - t, zb, x0, z1 + t); wall(x0 - t, za, x0, zb, 2.3, Ht);
+    for (const [a, b, c, d] of [[x0 - t, z0 - t, x0, za], [x0 - t, zb, x0, z1 + t]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
+  } else { wall(x0 - t, z0 - t, x0, z1 + t); addBox(x0 - t, 0, z0 - t, x0, Ht, z1 + t, null, { visible: false, tag: 'home' }); }
+  wall(x1, z0 - t, x1 + t, z1 + t);
+  for (const [a, b, c, d] of [[x1, z0 - t, x1 + t, z1 + t], [x0, z1, x1, z1 + t], [x0, z0 - t, x1, z0]]) addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' });
   // Fensterwand (Norden) mit großer Öffnung
   const [ww, wy0, wy1] = def.win, wx0 = O.x - ww / 2, wx1 = O.x + ww / 2;
   wall(x0, z0 - t, wx0, z0); wall(wx1, z0 - t, x1, z0);
@@ -6932,6 +7118,33 @@ function updateMirrors() {
   }
 }
 
+// ---------- Bad (an der Westwand des Penthouse, Durchgang bei zc) ----------
+function buildBath(H, xw, zc) {
+  const x0 = xw - 3.4, x1 = xw, z0 = zc - 2.0, z1 = zc + 2.0, Ht = 3.0, t = 0.2;
+  H.add('plain', new THREE.BoxGeometry(x1 - x0, 0.2, z1 - z0), M4((x0 + x1) / 2, -0.1, zc), '#dfe4e6');   // Fliesenboden
+  for (let i = 0; i < 6; i++) H.add('plain', new THREE.BoxGeometry(0.01, 0.002, z1 - z0), M4(x0 + 0.57 * (i + 0.5), 0.001, zc), '#c9cfd2');
+  addBox(x0 - 1, -1, z0 - 1, x1, 0, z1 + 1, null, { visible: false, tag: 'home' });
+  H.add('plain', new THREE.BoxGeometry(x1 - x0, 0.12, z1 - z0), M4((x0 + x1) / 2, Ht + 0.06, zc), '#f6f3ee');
+  const wl = (a, b, c, d, col = '#eef3f4') => { H.add('plain', new THREE.BoxGeometry(c - a, Ht, d - b), M4((a + c) / 2, Ht / 2, (b + d) / 2), col); addBox(a, 0, b, c, Ht, d, null, { visible: false, tag: 'home' }); };
+  wl(x0 - t, z0 - t, x0, z1 + t); wl(x0, z0 - t, x1, z0); wl(x0, z1, x1, z1 + t);
+  H.add('plain', new THREE.BoxGeometry(0.01, 1.3, z1 - z0), M4(x0 + 0.005, 0.65, zc), '#9cc9d6');   // Fliesenspiegel
+  H.add('glow', new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), M4((x0 + x1) / 2, Ht - 0.01, zc), '#fff1da');
+  // Dusche (Nordecke): Wanne, Glaswand, Brause
+  H.add('plain', rb(1.1, 0.08, 1.1, 0.02), M4(x0 + 0.6, 0.04, z0 + 0.6), '#f4f6f7');
+  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+    gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); gl.rotation.y = Math.PI / 2; gl.renderOrder = 2; scene.add(gl);
+    H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 1.16, 1.08, z0 + 1.15), '#c8ccd2'); H.add('metal', rb(0.04, 0.04, 1.1, 0.01), M4(x0 + 1.16, 2.08, z0 + 0.6), '#c8ccd2'); }
+  H.add('metal', new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), M4(x0 + 0.12, 1.15, z0 + 0.3), '#c8ccd2'); H.add('metal', new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), M4(x0 + 0.25, 2.05, z0 + 0.3), '#c8ccd2');
+  // Waschbecken mit Spiegel (Westwand) und WC (Südecke)
+  H.add('plain', rb(0.9, 0.12, 0.5, 0.03), M4(x0 + 0.28, 0.86, zc + 0.4), '#f4f6f7'); H.add('wood', rb(0.85, 0.7, 0.45, 0.02), M4(x0 + 0.26, 0.45, zc + 0.4), '#8a6544');
+  H.add('metal', rb(0.02, 1.0, 0.7, 0.01), M4(x0 + 0.02, 1.55, zc + 0.4), '#dbe6ea'); H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), M4(x0 + 0.12, 1.0, zc + 0.4), '#c8ccd2');
+  solid(x0 + 0.28, zc + 0.4, 0.5, 0.9, 0.95);
+  H.add('plain', rb(0.42, 0.42, 0.55, 0.1), M4(x0 + 0.35, 0.21, z1 - 0.45), '#f4f6f7'); H.add('plain', rb(0.42, 0.06, 0.5, 0.02), M4(x0 + 0.35, 0.45, z1 - 0.47), '#ffffff'); H.add('plain', rb(0.4, 0.45, 0.2, 0.03), M4(x0 + 0.35, 0.65, z1 - 0.18), '#f4f6f7');
+  solid(x0 + 0.35, z1 - 0.4, 0.45, 0.6, 0.6);
+  H.add('cloth', rb(0.5, 0.7, 0.04, 0.02), M4(x1 - 1.0, 1.3, z1 - 0.03), '#ffc93c'); H.add('metal', rb(0.6, 0.02, 0.02, 0.01), M4(x1 - 1.0, 1.66, z1 - 0.04), '#c8ccd2');
+  fPlant(H, x1 - 0.4, z0 + 0.4, 0.8);
+  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8) };
+}
 // ---------- Einrichtung ----------
 function hotspot(pos, label, onUse) { const s = { enabled: true, pos, label, onUse, btnMat: { emissive: new Color() }, home: true }; switches.push(s); return s; }
 function buildApartment(O) {
@@ -6942,11 +7155,12 @@ function buildApartment(O) {
   fWardrobe(H, X - 4.15, Z - 1.6, Math.PI / 2);
   makeMirror(X - 4.435, 1.35, Z - 0.25, Math.PI / 2, 0.75, 1.75);
   H.add('wood', rb(0.06, 1.85, 0.85, 0.02), M4(X - 4.47, 1.35, Z - 0.25), '#c9a24a');
-  fSofa(H, X + 0.6, Z + 0.7, Math.PI, '#4a7a8c');
-  fRug(H, X + 0.6, Z - 0.3, 3, 2.2, '#e8d4b8');
-  fTable(H, X + 0.6, Z - 0.4, 1.1, 0.6, 0.4, '#8a6544');
+  // Sofa, Couchtisch und Fernseher mit Laufweg dazwischen (gut 1,2 m zwischen Sofa und Tisch, 1,5 m bis zum Fernseher)
+  fSofa(H, X + 0.6, Z + 1.0, Math.PI, '#4a7a8c');
+  fRug(H, X + 0.6, Z - 0.1, 3, 2.4, '#e8d4b8');
+  fTable(H, X + 0.6, Z - 1.05, 1.1, 0.6, 0.4, '#8a6544');
   fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 2.4);
-  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0); broFlyer(X + 2.85, Z + 1.75, 0.775, 0.5); broFlyer(X + 0.4, Z - 0.35, 0.42, -0.3);
+  fTable(H, X + 2.6, Z + 1.9, 0.9, 0.9, 0.75, '#f1ece4'); fRadio(H, X + 2.6, 0.775, Z + 1.9, 0); broFlyer(X + 2.85, Z + 1.75, 0.775, 0.5); broFlyer(X + 0.4, Z - 1.0, 0.42, -0.3);
   fPlant(H, X - 1.6, Z - 3.0); fPlant(H, X + 3.0, Z - 3.0, 0.8); fFloorLamp(H, X - 1.0, Z + 2.9);
   fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3);
   H.finish();
@@ -6957,27 +7171,33 @@ function buildApartment(O) {
   return R;
 }
 function buildPenthouse(O) {
-  const H = hb(), def = { W: 16, D: 11, Ht: 3.8, wall: '#f4efe8', floor: '#d8b98f', win: [14, 0.05, 3.7], door: 6.4, lights: [[-5, -2], [0, -2], [5, -2], [-5, 2.5], [0, 2.5], [5, 2.5]] };
+  const H = hb(), def = { W: 16, D: 11, Ht: 3.8, wall: '#f4efe8', floor: '#d8b98f', win: [14, 0.05, 3.7], door: 6.4, side: { z: -1.0, w: 1.0 }, lights: [[-5, -2], [0, -2], [5, -2], [-5, 2.5], [0, 2.5], [5, 2.5]] };
   const S = homeShell(H, O, def), X = O.x, Z = O.z;
-  fSofa(H, X - 1.2, Z - 1.4, 0, '#e9e2d6', 3.2); fSofa(H, X - 3.6, Z - 2.8, Math.PI / 2, '#e9e2d6', 2.2);
-  fRug(H, X - 1.6, Z - 3.0, 4.6, 3.2, '#2f3a4f'); fTable(H, X - 1.4, Z - 2.9, 1.4, 0.8, 0.38, '#20262f');
-  fKitchen(H, X + 5.0, Z + 4.4, Math.PI, 3.6, '#f2efe9', '#2b3440');
+  fSofa(H, X - 1.2, Z - 2.4, 0, '#e9e2d6', 3.2); fSofa(H, X - 3.6, Z - 1.9, Math.PI / 2, '#e9e2d6', 2.2);
+  fRug(H, X - 1.6, Z - 1.4, 4.6, 3.2, '#2f3a4f'); fTable(H, X - 1.4, Z - 0.55, 1.4, 0.8, 0.38, '#20262f');
+  fKitchen(H, X + 7.6, Z + 2.6, -Math.PI / 2, 2.8, '#f2efe9', '#2b3440');   // Ostwand: der Weg von der Tür bleibt frei
   { const b = M4(X + 4.6, 0, Z + 1.9); H.part('plain', rb(2.6, 0.92, 0.95, 0.02), b, 0, 0.46, 0, '#2b3440'); H.part('marble', rb(2.7, 0.06, 1.05, 0.01), b, 0, 0.95, 0, '#f2efe9'); solid(X + 4.6, Z + 1.9, 2.7, 1.05, 0.98);
     for (const sx of [-0.8, 0, 0.8]) { H.part('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.75, 8), b, sx, 0.38, -0.75, '#c9a24a'); H.part('cloth', new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), b, sx, 0.78, -0.75, '#ffc93c'); } }
-  fTable(H, X + 1.8, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.3, Z - 2.5, 0.775, 0.8);
+  fTable(H, X + 2.3, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.8, Z - 2.5, 0.775, 0.8);
   fBed(H, X - 6.4, Z + 2.6, Math.PI / 2, '#ffc93c'); fRug(H, X - 5.8, Z + 2.6, 2.6, 3.2, '#efe6da');
   fWardrobe(H, X - 4.1, Z + 5.17, Math.PI);
   makeMirror(X - 2.55, 1.35, Z + 5.435, Math.PI, 0.85, 1.9);
   H.add('wood', rb(0.95, 2.0, 0.06, 0.02), M4(X - 2.55, 1.35, Z + 5.47), '#c9a24a');
-  fPlant(H, X - 7.4, Z - 4.9, 1.2); fPlant(H, X + 7.3, Z - 4.9, 1.2); fPlant(H, X + 7.4, Z + 1.0); fFloorLamp(H, X + 0.9, Z - 1.0); fFloorLamp(H, X - 5.2, Z + 0.5);
-  fShelf(H, X + 7.7, Z - 1.5, -Math.PI / 2, 3.2, 3);
+  fPlant(H, X - 7.4, Z - 4.9, 1.2); fPlant(H, X + 7.3, Z - 4.9, 1.2); fFloorLamp(H, X + 0.9, Z - 1.0); fFloorLamp(H, X - 5.2, Z + 0.5);
+  fShelf(H, X + 7.7, Z - 2.2, -Math.PI / 2, 3.2, 3);
+  const bath = buildBath(H, X - 8, Z - 1.0);   // Bad hinter der Westwand
+  // Treppe zur Dachterrasse (in der Ecke neben der Tür)
+  { const b = M4(X + 4.3, 0, Z + 4.9); for (let k = 0; k < 6; k++) H.part('wood', rb(1.1, 0.08, 0.32, 0.01), b, 0, 0.18 + k * 0.32, -0.15 - k * 0.0, '#b98a5a');
+    H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, 0.55, 1.0, -0.15, '#2b2d33'); H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, -0.55, 1.0, -0.15, '#2b2d33');
+    H.part('plain', rb(1.3, 0.12, 1.3, 0.02), b, 0, 3.74, -0.15, '#2b3440'); solid(X + 4.3, Z + 4.75, 1.2, 0.5, 2.0); }
   H.add('plain', rb(3.4, 0.5, 0.45, 0.04), M4(X + 1.2, 0.25, Z + 5.27), '#2b3440'); solid(X + 1.2, Z + 5.27, 3.4, 0.45, 0.5);   // Lowboard
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
   return { O, S, def, kind: 'pent', name: 'Penthouse',
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
-    fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
+    fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
+    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 4.3) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {
@@ -7187,8 +7407,18 @@ function buildHome() {
   const roof = raycast(new Vector3(fp.x, 140, fp.z - fp.n * 6), new Vector3(0, -1, 0), 140), ry0 = roof ? roof.point.y : 40;
   pent.viewFrom = { pos: new Vector3(fp.x, ry0 + 3, fp.z + fp.n * 0.8), at: new Vector3(fp.x + 10, ry0 - 18, fp.z + fp.n * 120) };
   HOME.rooms = { apt, pent };
+  buildTerrace(fp);
   HOME.doors.push({ kind: 'apt', pos: outA }, { kind: 'pent', pos: outP });
-  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => L('Enter your apartment', 'Wohnung betreten'), () => enterHome('apt'));
+  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
+  // Nach dem Kauf des Penthouse: alte Wohnung verkaufen (zweimal E zum Bestätigen)
+  const sellAt = new Vector3(fa.x + 1.6, 1.3, fa.z + fa.n * 0.2);
+  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${APT_PRICE.toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${APT_PRICE.toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${APT_PRICE.toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${APT_PRICE.toLocaleString(LOCALE())})`), () => {
+    if (!state.pent || state.aptSold) return;
+    if (!(HOME.sellT > 0)) { HOME.sellT = 4; sfx.ui('select'); return; }
+    HOME.sellT = 0; state.aptSold = true; addMoney(APT_PRICE); saveProgress(); sfx.cash();
+    showBanner(L('APARTMENT SOLD!', 'WOHNUNG VERKAUFT!'), L(`+$${APT_PRICE.toLocaleString(LOCALE())} · from now on you live in the penthouse`, `+$${APT_PRICE.toLocaleString(LOCALE())} · ab jetzt wohnst du im Penthouse`), 4);
+  });
+  HOME.sellSpot = sell;
   const ph = hotspot(new Vector3(fp.x, 1.3, fp.z + fp.n * 0.2), () => state.pent ? L('Enter the penthouse', 'Penthouse betreten') : L(`Buy penthouse: $${PENT_PRICE.toLocaleString(LOCALE())}`, `Penthouse kaufen: $${PENT_PRICE.toLocaleString(LOCALE())}`), () => {
     if (state.pent) return enterHome('pent');
     if (state.money < PENT_PRICE) { sfx.fizzle(); toast(L(`The penthouse costs $${PENT_PRICE.toLocaleString(LOCALE())}. You still need $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`, `Das Penthouse kostet $${PENT_PRICE.toLocaleString(LOCALE())}. Dir fehlen noch $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`)); return; }
@@ -7197,7 +7427,10 @@ function buildHome() {
     setTimeout(() => enterHome('pent'), 1800);
   });
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
-  homeExtras(pent, [[5.65, 1.25, 5.49]], [3.6, 0.91, 4.5], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
+  homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
+  // Dusche (Kraft auf) und Treppe zur Dachterrasse
+  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 0.3); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
+  hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
@@ -7209,7 +7442,9 @@ function buildHome() {
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
   applyTime(true);
 }
+const APT_PRICE = 9000;
 function enterHome(kind) {
+  if (kind === 'apt' && state.aptSold && state.pent) kind = 'pent';
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   const R = HOME.rooms[kind];
   fadeTo(() => {
@@ -7308,7 +7543,60 @@ function bedLabel() {
   const p = sleepPlan();
   return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
+// ---------- Dachterrasse auf dem Penthouse-Turm (echt, mitten in der Stadt) ----------
+// Holzdeck, Liegen, Whirlpool, Lichterkette, Dachausstieg (zurück ins Penthouse) und eine Portalsäule mit Platten auf allen
+// vier Seiten: oben von weitem aus allen Richtungen zu treffen, unten zum Hineinlaufen. Dazu Fassadenplatten am Fuß des Turms.
+function buildTerrace(fp) {
+  const B = GEN_BLD.find(b => fp.x > b.x0 && fp.x < b.x1 && Math.abs((fp.n > 0 ? b.z1 : b.z0) - fp.z) < 3 && b.h >= 30);
+  if (!B) return;
+  const h = B.h, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, i = 1.4;
+  const T = HOME.terrace = { h, cx, cz, B };
+  addBox(B.x0 + i, h, B.z0 + i, B.x1 - i, h + 0.12, B.z1 - i, 'wood', { col: '#b98a5a' });
+  // Portalsäule
+  const s2 = 1.6, top = h + 22;   // hoch genug, dass man die oberen Platten auch über die Nachbarhäuser hinweg sieht
+  addBox(cx - s2, h + 0.12, cz - s2, cx + s2, top, cz + s2, 'concrete', { col: '#eef2f4' });
+  addBox(cx - s2 - 0.1, top, cz - s2 - 0.1, cx + s2 + 0.1, top + 0.3, cz + s2 + 0.1, 'plain', { col: '#ff4fa0', solid: false });
+  addGeo('glow', new THREE.SphereGeometry(0.45, 16, 12), M4(cx, top + 0.75, cz), '#ffd6f0');
+  T.panels = [];
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const [y0, y1] of [[h + 16.5, h + 20.5], [h + 0.3, h + 2.9]]) {
+    const w = 1.2, px = cx + nx * s2, pz = cz + nz * s2;
+    T.panels.push(nx ? panel(Math.min(px, px + nx * 0.25), y0, pz - w, Math.max(px, px + nx * 0.25), y1, pz + w) : panel(px - w, y0, Math.min(pz, pz + nz * 0.25), px + w, y1, Math.max(pz, pz + nz * 0.25)));
+  }
+  // Fassadenplatten am Fuß des Turms (Straßenseiten und, wo Platz ist, Gassen)
+  const tw = 0.25, fw = 1.4;
+  for (const side of ['s', 'e', 'w', 'n']) {
+    const ns = side === 'n' || side === 's', c = ns ? cx + (side === 's' ? 3.2 : 0) : cz;   // Süden: neben dem Eingang (x 8)
+    const probe = ns ? new Vector3(c, 1.2, side === 's' ? B.z1 + 1.5 : B.z0 - 1.5) : new Vector3(side === 'e' ? B.x1 + 1.5 : B.x0 - 1.5, 1.2, c);
+    if (pointSolid(probe)) continue;
+    if (side === 'e') panel(B.x1, 0.2, c - fw, B.x1 + tw, 3.2, c + fw); else if (side === 'w') panel(B.x0 - tw, 0.2, c - fw, B.x0, 3.2, c + fw);
+    else if (side === 's') panel(c - fw, 0.2, B.z1, c + fw, 3.2, B.z1 + tw); else panel(c - fw, 0.2, B.z0 - tw, c + fw, 3.2, B.z0);
+  }
+  // Möbel: zwei Liegen, Whirlpool, Pflanzkübel, Grill, Lichterkette
+  for (const k of [0, 1]) { const x = B.x0 + 3 + k * 1.4, z = B.z1 - 3.2;
+    addGeo('wood', roundedBoxGeo(0.7, 0.3, 1.9, 0.04, 1), M4(x, h + 0.27, z), '#e9e2d6'); addGeo('cloth', roundedBoxGeo(0.66, 0.08, 1.2, 0.03, 1), M4(x, h + 0.46, z + 0.3), '#2fd6f0'); addGeo('wood', roundedBoxGeo(0.7, 0.08, 0.8, 0.03, 1), M4(x, h + 0.65, z - 0.65, 0, 1, 1, 1, 0.7), '#e9e2d6');
+    addBox(x - 0.35, h + 0.12, z - 0.95, x + 0.35, h + 0.45, z + 0.95, null, { visible: false }); }
+  { const x = B.x1 - 3.4, z = B.z1 - 3.4;
+    addGeo('plain', new THREE.CylinderGeometry(1.35, 1.35, 0.8, 24), M4(x, h + 0.52, z), '#f4f1ec'); addBox(x - 1.2, h + 0.12, z - 1.2, x + 1.2, h + 0.85, z + 1.2, null, { visible: false });
+    const wm = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshPhysicalMaterial({ color: '#4fd2e6', roughness: 0.08, transmission: 0, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.85 }));
+    wm.rotation.x = -Math.PI / 2; wm.position.set(x, h + 0.86, z); scene.add(wm); }
+  for (const [x, z] of [[B.x0 + 2.2, B.z0 + 2.2], [B.x1 - 2.2, B.z0 + 2.2], [B.x0 + 2.2, cz + 3], [B.x1 - 2.2, cz - 3]]) { addGeo('plain', roundedBoxGeo(1.0, 0.7, 1.0, 0.05, 1), M4(x, h + 0.47, z), '#2b3440'); for (let k = 0; k < 6; k++) addGeo('cloth', new THREE.SphereGeometry(0.32, 8, 6), M4(x + Math.cos(k) * 0.25, h + 1.05 + (k % 2) * 0.25, z + Math.sin(k) * 0.25), ['#3f7a3a', '#56944a', '#2f6a35'][k % 3]); addBox(x - 0.5, h + 0.12, z - 0.5, x + 0.5, h + 0.82, z + 0.5, null, { visible: false }); }
+  addGeo('metal', roundedBoxGeo(0.9, 0.85, 0.55, 0.04, 1), M4(B.x1 - 2.4, h + 0.55, cz + 2.2), '#2b2d33'); addBox(B.x1 - 2.85, h + 0.12, cz + 1.9, B.x1 - 1.95, h + 1.0, cz + 2.5, null, { visible: false });
+  for (let k = 0; k < 14; k++) { const t = k / 13, x = B.x0 + 2 + t * (B.x1 - B.x0 - 4); addGeo('glow', new THREE.SphereGeometry(0.07, 8, 6), M4(x, h + 2.6 - Math.sin(t * Math.PI) * 0.35, B.z1 - 1.6), ['#ffd23f', '#ff8fc8', '#7ff7ee'][k % 3]); }
+  for (const x of [B.x0 + 2, B.x1 - 2]) addGeo('metal', new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), M4(x, h + 1.4, B.z1 - 1.6), '#2b2d33');
+  // Dachausstieg mit Tür zurück ins Penthouse
+  const hx = B.x0 + 3.0, hz = B.z0 + 4.2;
+  addBox(hx - 1.2, h + 0.12, hz - 1.2, hx + 1.2, h + 2.7, hz + 1.2, 'plain', { col: '#2b3440' });
+  addGeo('wood', rb(1.0, 2.1, 0.06, 0.01), M4(hx, h + 1.17, hz + 1.23), '#7a5a3c');
+  addSign(textTex('PENTHOUSE', { w: 512, h: 96, size: 64, color: '#fff', glow: '#ff4fa0' }), hx, h + 2.45, hz + 1.24, 2.0, 0.38, 0);
+  T.door = new Vector3(hx, h + 0.12, hz + 2.2);
+  hotspot(new Vector3(hx, h + 1.3, hz + 1.5), () => state.pent ? L('Into the penthouse', 'Ins Penthouse') : L('Private – residents only', 'Privat – nur für Bewohner'), () => { if (!state.pent) { sfx.fizzle(); toast(L('Locked. The penthouse is for sale at the entrance north of the hotel.', 'Abgeschlossen. Das Penthouse kann man am Eingang nördlich vom Hotel kaufen.')); return; } enterHome('pent'); });
+}
+function goTerrace() {
+  const T = HOME.terrace; if (!T) return;
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: T.door.clone(), yaw: Math.PI }; respawn(); $('map').style.visibility = ''; toast(L('Roof terrace', 'Dachterrasse')); });
+}
 function updateHome(dt) {
+  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!(state.pent && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
   const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
@@ -7615,10 +7903,38 @@ function closeArcade() {
 }
 
 // ---------- Portal-Korbwurf ----------
+// Wurfhilfe am Korb: Wer in Korbnähe (vor dem Brett, bis 14 m) ungefähr auf den Korb schaut, wirft im Bogen hinein.
+// Je genauer man hinschaut, desto sicherer der Treffer. Liefert die Abwurfgeschwindigkeit oder null.
+const _hs = new Vector3();
+function hoopShot(p0, jitter) {
+  const H = FUN.hoop, dx = H.x - p0.x, dz = H.z - p0.z, d = Math.hypot(dx, dz);
+  if (d < 1.2 || d > 14 || p0.z > H.z + 0.3) return null;
+  const f = fwdVec(player.yaw, 0), ang = Math.acos(clamp((f.x * dx + f.z * dz) / d, -1, 1));
+  if (ang > 0.6) return null;
+  const err = ang < 0.22 ? 0 : (ang - 0.22) * 1.4;   // bis gut 0,5 m daneben, wenn man nur grob hinschaut
+  const tx = H.x + (jitter ? (Math.random() - 0.5) * 2 * err : 0), tz = H.z + (jitter ? (Math.random() - 0.5) * 2 * err : 0);
+  const t = 0.45 + d * 0.075;
+  return _hs.set((tx - p0.x) / t, (H.y + 0.05 - p0.y + 0.5 * GRAV * t * t) / t, (tz - p0.z) / t);
+}
+// gestrichelte Wurfbahn, solange man den Ball hält und die Wurfhilfe greift
+const HOOP_ARC = (() => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(26 * 3), 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffe08a', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+  m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+})();
+function updateHoopArc() {
+  const b = FUN.ball, on = b && player.held === b;
+  const v = on ? hoopShot(b.body.pos, false) : null;
+  HOOP_ARC.visible = !!v; if (!v) return;
+  const pa = HOOP_ARC.geometry.attributes.position, H = FUN.hoop, p0 = b.body.pos, d = Math.hypot(H.x - p0.x, H.z - p0.z), T = 0.45 + d * 0.075;
+  for (let i = 0; i < 26; i++) { const t = (i + 1) / 26 * T; pa.setXYZ(i, p0.x + v.x * t, p0.y + v.y * t - 0.5 * GRAV * t * t, p0.z + v.z * t); }
+  pa.needsUpdate = true;
+}
 function startHoops() {
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   FUN.bb = { on: true, t: 60, pts: 0 }; resetCrate(FUN.ball); sfx.stinger();
-  showHelp(L(`Pick up the ball (${K('use')}), throw it with ${K('portalA')}. Shots through a portal count 3.`, `Ball aufheben (${K('use')}), mit ${K('portalA')} werfen. Würfe durch ein Portal zählen 3.`), 7);
+  showHelp(L(`Pick up the ball (${K('use')}), look at the basket and throw with ${K('portalA')}. Near the basket the throw aims by itself – the dotted arc shows where it goes. The ball comes back to you after every throw. Shots through a portal count 3.`,
+    `Ball aufheben (${K('use')}), auf den Korb schauen und mit ${K('portalA')} werfen. In Korbnähe zielt der Wurf von selbst – die gepunktete Bahn zeigt, wohin er fliegt. Nach jedem Wurf kommt der Ball zu dir zurück. Würfe durch ein Portal zählen 3.`), 10);
 }
 function endHoops() {
   const B = FUN.bb; if (!B.on) return; B.on = false; funBox('');
@@ -7653,11 +7969,24 @@ function updateFun(dt) {
   // Korbwurf: Treffer zählen, Portal-Würfe erkennen
   const b = FUN.ball; if (!b) return;
   const p = b.body.pos, H = FUN.hoop;
-  if (p.distanceTo(FUN.lastBall) > 2.5) FUN.portalT = performance.now();
+  if (player.held !== b && p.distanceTo(FUN.lastBall) > 2.5) FUN.portalT = performance.now();
   if (FUN.bb.on && FUN.lastBall.y > H.y && p.y <= H.y && Math.hypot(p.x - H.x, p.z - H.z) < 0.7) {
-    const pts = performance.now() - FUN.portalT < 2500 ? 3 : 2; FUN.bb.pts += pts; sfx.ui('confirm'); burst(H.clone(), new Color('#ffc93c'), 18, 3, 0.5); toast(pts === 3 ? L('Through the portal: 3 points!', 'Durchs Portal: 3 Punkte!') : L('Basket: 2 points', 'Korb: 2 Punkte'));
+    const pts = performance.now() - FUN.portalT < 2500 ? 3 : 2; FUN.bb.pts += pts; FUN.scoredT = 1; sfx.ui('confirm'); burst(H.clone(), new Color('#ffc93c'), 18, 3, 0.5); toast(pts === 3 ? L('Through the portal: 3 points!', 'Durchs Portal: 3 Punkte!') : L('Basket: 2 points', 'Korb: 2 Punkte'));
   }
   FUN.lastBall.copy(p);
+  updateHoopArc();
+  // Ball nach dem Wurf zurück in die Hände (während einer Runde, in Korbnähe), sonst nach einer Weile zurück zum Ständer
+  if (FUN.thrownT && player.held === b) FUN.thrownT = 0;
+  if (FUN.bb.on && FUN.thrownT && player.held !== b) {
+    const age = (FUN.thrownAge += dt), settled = b.body.onGround && b.body.vel.lengthSq() < 9;
+    if ((settled && age > 0.8) || age > 2.2 || (FUN.scoredT && age > 1.1)) {
+      FUN.scoredT = 0;
+      FUN.thrownT = 0;
+      if (!player.held && player.body.pos.distanceTo(H) < 18) { b.body.pos.copy(heldTarget(_hs)); b.body.vel.set(0, 0, 0); pickCrate(b); burst(b.body.pos, new Color('#ffc93c'), 8, 2, 0.3); }
+      else resetCrate(b);
+      FUN.lastBall.copy(b.body.pos); FUN.portalT = 0;
+    }
+  }
   if (FUN.bb.on) { FUN.bb.t -= dt; funBox(`🏀 <b>${FUN.bb.pts}</b> ${L('points', 'Punkte')} · ${fmtTime(FUN.bb.t)}`); if (FUN.bb.t <= 0) endHoops(); }
 }
 
@@ -9117,16 +9446,64 @@ MISSIONS.push(RALLY_MISSION);
 const rallyMarker = makeMarker(RALLY_MISSION.color, RALLY_MISSION.label); startMarkers[MISSIONS.length - 1] = rallyMarker;
 
 // ---------- Aufgabe „Dachkurier“ (allein, beliebig oft, mit Zeitlimit) ----------
+// Ziel auf dem Dach: grüner Ring mit Lichtsäule, von weitem zu sehen
+const COURIER_GOAL = (() => {
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.0, 48), mat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; g.add(ring);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 40, 32, 1, true), beamMat); beam.position.y = 20; g.add(beam);
+  g.visible = false; scene.add(g); return g;
+})();
 const COURIER_MISSION = {
   id: 'courier', repeat: true, label: 'P', color: '#ff9a3d', title: ['Rooftop Courier', 'Dachkurier'], sub: ['A parcel across the roofs', 'Ein Paket über die Dächer'], reward: 5000, time: 150,
   start: new Vector3(0, 0.15, 40), cp: { pos: new Vector3(0, 0.15, 40), yaw: 0 },
-  setup() { const C = PNET.courier; if (C) { resetCrate(C.crate, false); netCrate(C.crate, true); } showHelp(L('The parcel waits on the roof above you, next to the turquoise relay. Get up there with portals and carry it to the relay marked on the map. You can carry crates through portals.', 'Das Paket wartet auf dem Dach über dir, neben dem türkisen Relais. Mit Portalen hoch und es zum markierten Relais bringen. Kisten kann man durch Portale tragen.'), 10); },
+  setup() {
+    const C = PNET.courier; if (C) { resetCrate(C.crate, false); netCrate(C.crate, true); COURIER_GOAL.position.copy(C.to.land).setY(C.to.h); COURIER_GOAL.visible = true; }
+    mstate.roof = -1;
+    showHelp(L(`Rooftop courier: the parcel waits up on the roof next to the turquoise relay. Bring it to the <em>green ring with the light beam</em> three relays further on, hopping from roof to roof with portals – you can carry the parcel through portals (${K('use')} picks it up). <em>Glowing frames</em> show where your two portals go.`,
+      `Dachkurier: Das Paket wartet oben auf dem Dach neben dem türkisen Relais. Bring es zum <em>grünen Ring mit der Lichtsäule</em> drei Relais weiter, mit Portalen von Dach zu Dach – das Paket kannst du durch Portale tragen (${K('use')} hebt es auf). <em>Leuchtrahmen</em> zeigen dir, wohin deine zwei Portale gehören.`), 14);
+  },
+  cleanup() { COURIER_GOAL.visible = false; rallyFrame(0, null); rallyFrame(1, null); },
   update() {
-    const C = PNET.courier; if (!C) return { fail: L('No parcel found.', 'Kein Paket gefunden.') };
-    const p = C.crate.body.pos, T = C.to;
+    const C = PNET.courier, r = PNET.route; if (!C || !r) return { fail: L('No parcel found.', 'Kein Paket gefunden.') };
+    const p = C.crate.body.pos, T = C.to, me = player.body.pos, i0 = r.indexOf(C.from), i1 = r.indexOf(C.to);
+    COURIER_GOAL.children[0].material.opacity = 0.6 + 0.3 * Math.sin(performance.now() / 200) ** 2;
     if (Math.hypot(p.x - T.land.x, p.z - T.land.z) < 4.2 && p.y > T.h) return { done: true };
-    if (player.held === C.crate) return { text: L('Carry the parcel to the <em>marked relay</em>. Floor panel on this roof, other portal on the next relay.', 'Bring das Paket zum <em>markierten Relais</em>. Bodenplatte auf diesem Dach, das andere Portal aufs nächste Relais.'), goal: T.land.clone().setY(T.h + 0.2) };
-    return { text: L(`Get the <em>parcel</em> (${K('use')} picks it up).`, `Hol das <em>Paket</em> (${K('use')} hebt es auf).`), goal: p.clone() };
+    // Auf welchem Relais-Dach der Strecke steht man gerade, und wo liegt das Paket?
+    const roofOf = (q, dy) => { for (let k = i0; k <= i1; k++) { const s = r[k]; if (q.y > s.h - dy && q.y < s.h + 3 && Math.hypot(q.x - s.land.x, q.z - s.land.z) < 14) return k; } return -1; };
+    const roof = roofOf(me, 0.6), held = player.held === C.crate, near = !held && ((me.distanceTo(p) < 7 && Math.abs(me.y - p.y) < 2) || (roof >= 0 && roofOf(p, 1.2) === roof));
+    const nr = k => `${L('relay', 'Relais')} ${k - i0 + 1}/${i1 - i0 + 1}`;
+    const putDown = L(`Put the parcel down for a moment (${K('use')}) – with your hands full you can't shoot portals. `, `Stell das Paket kurz ab (${K('use')}) – mit vollen Händen gehen keine Portale. `);
+    let A = null, B = null, text, goal;
+    // ein Sprung: Portal A auf a, Portal B auf b; dann mit dem Paket hinein
+    const hop = (a, b, aTxt, bTxt, goTxt, goPos) => {
+      A = a; B = b;
+      if (onPanel(a) && onPanel(b)) return held ? [goTxt, goPos] : [L(`Pick up the parcel (${K('use')}) and `, `Heb das Paket auf (${K('use')}) und `) + goTxt.charAt(0).toLowerCase() + goTxt.slice(1), p.clone()];
+      const pre = held ? putDown : '';
+      if (!onPanel(a)) return [pre + aTxt, boxCtr(a)];
+      return [pre + bTxt, boxCtr(b)];
+    };
+    const roofHop = k => hop(r[k].P3, r[k + 1].P1,
+      L(`Portal (${K('portalA')}) onto the <em>floor panel</em> on this roof.`, `Portal (${K('portalA')}) auf die <em>Bodenplatte</em> auf diesem Dach.`),
+      L(`Other portal (${K('portalB')}) onto the <em>raised panel of the next relay</em> (glowing frame).`, `Das andere Portal (${K('portalB')}) auf die <em>erhöhte Platte am nächsten Relais</em> (Leuchtrahmen).`),
+      L('Jump into the floor portal with the parcel.', 'Spring mit dem Paket ins Bodenportal.'), boxCtr(r[k].P3));
+    const streetHop = t => hop(t.P2, t.P1,
+      L(`Portal (${K('portalA')}) onto the <em>bright panel down on the facade</em> (arrow).`, `Portal (${K('portalA')}) auf die <em>helle Platte unten an der Fassade</em> (Pfeil).`),
+      L(`Step back across the street, other portal (${K('portalB')}) <em>up onto the raised panel</em> next to the turquoise light.`, `Ein paar Schritte zurück auf die andere Straßenseite, das andere Portal (${K('portalB')}) <em>hoch auf die erhöhte Platte</em> neben dem türkisen Licht.`),
+      L('Walk into the portal on the facade with the parcel.', 'Lauf mit dem Paket ins Portal an der Fassade.'), t.street.clone());
+    const head = L(`To the <em>green light beam</em> · `, `Zur <em>grünen Lichtsäule</em> · `);
+    if (held || near) {
+      if (roof === i1) { text = held ? L(`Put the parcel down inside the <em>green ring</em> (${K('use')}).`, `Stell das Paket im <em>grünen Ring</em> ab (${K('use')}).`) : L(`Pick up the parcel (${K('use')}) and put it down in the <em>green ring</em>.`, `Heb das Paket auf (${K('use')}) und stell es im <em>grünen Ring</em> ab.`); goal = T.land.clone().setY(T.h + 0.2); }
+      else if (roof >= i0) { [text, goal] = roofHop(roof); text = head + nr(roof + 1) + ' · ' + text; }
+      else { const k = Math.max(i0, Math.min(i1, mstate.roof >= i0 ? mstate.roof + 1 : i0)); [text, goal] = streetHop(r[k]); text = L('Back up onto the roof: ', 'Wieder rauf aufs Dach: ') + text; }
+    } else {
+      const k = roofOf(p, 1.2);   // Paket auf einem Dach der Strecke?
+      if (k >= 0 && roof !== k) { [text, goal] = streetHop(r[k]); text = L('The parcel is up on the roof (arrow). ', 'Das Paket steht oben auf dem Dach (Pfeil). ') + text; if (!(onPanel(A) && onPanel(B))) { } else text = L('The parcel is up on the roof. Walk into the portal on the facade.', 'Das Paket steht oben auf dem Dach. Lauf ins Portal an der Fassade.'); }
+      else { text = L('Go to the <em>parcel</em> (arrow).', 'Geh zum <em>Paket</em> (Pfeil).'); goal = p.clone(); }
+    }
+    if (roof >= 0) mstate.roof = roof;
+    rallyFrame(0, A); rallyFrame(1, B);
+    return { text, goal };
   }
 };
 MISSIONS.push(COURIER_MISSION);
@@ -10482,6 +10859,148 @@ function updateSky(dt) {
   F.geo.attributes.position.needsUpdate = true; F.geo.attributes.color.needsUpdate = true;
 }
 // ===================================================================
+// Teil Y: Hunde – vier Hunde in der Stadt (Park, Strand, Platz). Selbst
+// gebaut aus einfachen Formen, mit Laufbewegung, Schwanzwedeln, Bellen
+// (selbst erzeugt) und Streicheln (E). Alle vier gestreichelt = Hundefreund.
+// ===================================================================
+const DOGS = [];
+let dogTarget = null;
+const DOG_DEF = [
+  // Name, Fell, Ohren, Größe, Verhalten, Wegpunkte oder Mitte/Radius
+  { name: 'Bello', fur: '#c8913f', ear: '#a8742c', s: 1.0, mode: 'path', pts: [[-74, 56], [-38, 56], [-56, 56], [-56, 76], [-56, 38], [-56, 56]] },
+  { name: 'Luna', fur: '#1f1b19', ear: '#1f1b19', s: 0.85, mode: 'play', c: [-44, 46], r: 7 },
+  { name: 'Rocky', fur: '#6b4528', ear: '#4a2f1a', s: 1.1, mode: 'path', pts: [[112, 163.5], [145, 164], [143, 166], [112, 166]] },   // am Wasser, am Leuchtturm vorbei
+  { name: 'Kalle', fur: '#e9e2d6', ear: '#8a5a32', s: 0.8, mode: 'sleep', at: [-6.6, 14.6], yaw: 2.2 }
+];
+// Teile mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
+function dogMerge(parts) {
+  const arrs = parts.map(([g, m]) => { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m); return [q.attributes.position.array, q.attributes.normal.array]; });
+  const n = arrs.reduce((a, [p]) => a + p.length, 0), P = new Float32Array(n), N = new Float32Array(n);
+  let o = 0; for (const [p, nn] of arrs) { P.set(p, o); N.set(nn, o); o += p.length; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.computeBoundingSphere(); return g;
+}
+const _dm = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new Vector3(sx, sy, sz));
+function makeDog(d) {
+  const fur = new THREE.MeshStandardMaterial({ color: d.fur, roughness: 0.92 }), ear = new THREE.MeshStandardMaterial({ color: d.ear, roughness: 0.92 });
+  const blk = new THREE.MeshStandardMaterial({ color: '#0d0d0f', roughness: 0.35 });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.scale.setScalar(d.s);
+  const mesh = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+  // Rumpf, Brust, Hals
+  mesh(dogMerge([[new THREE.CapsuleGeometry(0.15, 0.42, 6, 14), _dm(0, 0.5, -0.02, Math.PI / 2)], [new THREE.SphereGeometry(0.17, 14, 10), _dm(0, 0.52, 0.17, 0, 0, 0, 1, 1.05, 1)],
+    [new THREE.CapsuleGeometry(0.075, 0.16, 4, 10), _dm(0, 0.66, 0.28, -0.75)]]), fur, body);
+  // Kopf (dreht sich zum Spieler), Ohren hängen
+  const head = new THREE.Group(); head.position.set(0, 0.74, 0.36); body.add(head);
+  mesh(dogMerge([[new THREE.SphereGeometry(0.115, 14, 10), _dm(0, 0, 0, 0, 0, 0, 1, 0.95, 1.08)], [new THREE.CapsuleGeometry(0.06, 0.09, 4, 10), _dm(0, -0.035, 0.12, Math.PI / 2 - 0.12, 0, 0, 1.15, 1, 0.9)]]), fur, head);
+  mesh(dogMerge([[new THREE.SphereGeometry(0.05, 10, 8), _dm(0.1, -0.02, -0.01, 0, 0, 0.35, 0.5, 1.3, 0.28)], [new THREE.SphereGeometry(0.05, 10, 8), _dm(-0.1, -0.02, -0.01, 0, 0, -0.35, 0.5, 1.3, 0.28)]]), ear, head);
+  mesh(dogMerge([[new THREE.SphereGeometry(0.026, 8, 6), _dm(0, -0.02, 0.215)], [new THREE.SphereGeometry(0.017, 8, 6), _dm(0.05, 0.035, 0.085)], [new THREE.SphereGeometry(0.017, 8, 6), _dm(-0.05, 0.035, 0.085)]]), blk, head);
+  // Beine: Drehpunkt an Schulter/Hüfte
+  const legGeo = dogMerge([[new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), _dm(0, -0.13, 0)], [new THREE.CapsuleGeometry(0.035, 0.16, 4, 8), _dm(0, -0.32, 0.01)], [new THREE.SphereGeometry(0.045, 8, 6), _dm(0, -0.43, 0.025, 0, 0, 0, 1, 0.7, 1.25)]]);
+  const legs = [[0.085, 0.2, 0], [-0.085, 0.2, Math.PI], [0.085, -0.2, Math.PI], [-0.085, -0.2, 0]].map(([x, z, ph]) => { const g = new THREE.Group(); g.position.set(x, 0.46, z); body.add(g); mesh(legGeo, fur, g); g.userData.ph = ph; return g; });
+  // Schwanz
+  const tail = new THREE.Group(); tail.position.set(0, 0.56, -0.3); body.add(tail);
+  mesh(new THREE.CapsuleGeometry(0.025, 0.24, 4, 8).translate(0, 0.14, 0), fur, tail); tail.rotation.x = -0.75;
+  scene.add(root);
+  return { d, root, body, head, legs, tail, x: 0, z: 0, yaw: 0, speed: 0, ph: 0, wag: 0.5, happy: 0, state: d.mode === 'sleep' ? 'lie' : 'walk', wp: 0, pause: 0, barkT: 8 + Math.random() * 20, tgt: null, look: 0 };
+}
+function buildDogs() {
+  for (const d of DOG_DEF) {
+    const g = makeDog(d);
+    if (d.mode === 'path') { [g.x, g.z] = d.pts[0]; } else if (d.mode === 'play') { [g.x, g.z] = d.c; } else { [g.x, g.z] = d.at; g.yaw = d.yaw; }
+    DOGS.push(g);
+  }
+}
+// Bellen: Sägezahn mit fallender Tonhöhe durch zwei Formantfilter, dazu ein Luftstoß. Räumlich am Hund.
+function dogBark(g, happy = false) {
+  const c = audio.ctx; if (!c) return;
+  const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = 3; pn.rolloffFactor = 1.2; pn.maxDistance = 200;
+  setPos3(pn, _dv.set(g.x, 0.8, g.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.25; pn.connect(sg); sg.connect(audio.rev); }
+  const n = happy ? 2 : 1 + (Math.random() < 0.45 ? 1 : 0), f0 = (happy ? 640 : 470) * (1.25 - g.d.s * 0.3) * (0.92 + Math.random() * 0.16);
+  for (let k = 0; k < n; k++) {
+    const t = c.currentTime + 0.02 + k * (0.2 + Math.random() * 0.05);
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.8, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.03); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + 0.15);
+    const mix = c.createGain(); mix.gain.setValueAtTime(0.0001, t); mix.gain.exponentialRampToValueAtTime(0.3, t + 0.012); mix.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+    for (const [fq, q, gv] of [[950, 1.6, 1], [2300, 2.2, 0.55]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fq * (0.95 + Math.random() * 0.1); b.Q.value = q; const gg = c.createGain(); gg.gain.value = gv; o.connect(b); b.connect(gg); gg.connect(mix); }
+    const ns = c.createBufferSource(); ns.buffer = audio.noise; const nb = c.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 1400; nb.Q.value = 0.9;
+    const ng = c.createGain(); ng.gain.setValueAtTime(0.16, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); ns.connect(nb); nb.connect(ng); ng.connect(mix);
+    mix.connect(pn); o.start(t); o.stop(t + 0.2); ns.start(t, Math.random()); ns.stop(t + 0.12);
+  }
+}
+const _dv = new Vector3(), _dPrev = [new Vector3(), new Vector3()], _dPlaced = [false, false];
+function petDog() {
+  const g = dogTarget; if (!g) return false;
+  g.happy = 3.2; g.state = 'sit'; g.pause = 3.2; dogBark(g, true);
+  burst(_dv.set(g.x, 1.0 * g.d.s, g.z), new Color('#ff6fa8'), 12, 1.6, 0.6);
+  const done = state.dogs || (state.dogs = []);
+  if (!done.includes(g.d.name)) {
+    done.push(g.d.name); saveProgress();
+    if (done.length >= DOGS.length && !state.dogFriend) { state.dogFriend = true; addMoney(400); saveProgress(); showBanner(L('DOG FRIEND!', 'HUNDEFREUND!'), L('All four dogs petted · +$400', 'Alle vier Hunde gestreichelt · +400 $'), 4); sfx.passed(); }
+    else toast(L(`${g.d.name} is happy! Dogs petted: ${done.length}/${DOGS.length}`, `${g.d.name} freut sich! Hunde gestreichelt: ${done.length}/${DOGS.length}`));
+  } else toast(L(`${g.d.name} wags its tail.`, `${g.d.name} wedelt mit dem Schwanz.`));
+  return true;
+}
+function updateDogs(dt) {
+  const me = player.body.pos, T = performance.now() / 1000;
+  // frisch gesetzte Portale in der Nähe: kurz bellen und hinschauen
+  const fresh = [];
+  for (let i = 0; i < 2; i++) { const p = myPortals[i]; if (p.placed && (!_dPlaced[i] || p.pos.distanceToSquared(_dPrev[i]) > 0.01)) fresh.push(p.pos.clone()); _dPlaced[i] = p.placed; _dPrev[i].copy(p.pos); }
+  dogTarget = null; let best = 2.1;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  for (const g of DOGS) {
+    const dxp = me.x - g.x, dzp = me.z - g.z, dp = Math.hypot(dxp, dzp), d = g.d;
+    if (dp > 160) { g.root.visible = false; continue; }
+    g.root.visible = !HOME.in;
+    for (const fp of fresh) if (Math.hypot(fp.x - g.x, fp.z - g.z) < 14) { if (g.state !== 'lie') dogBark(g); g.look = 1.2; g.lookAt = fp; }
+    if (g.happy > 0) g.happy -= dt;
+    // Verhalten
+    let want = 0, tx = g.x, tz = g.z;
+    if (g.state === 'lie') {
+      if (dp < 4) { g.state = 'sit'; g.pause = 2 + Math.random() * 2; }
+    } else if (g.state === 'sit' || g.state === 'sniff') {
+      g.pause -= dt; if (g.pause <= 0) g.state = d.mode === 'sleep' ? (dp < 4 ? 'sit' : 'lie') : 'walk';
+      if (g.state === 'sit' && d.mode === 'sleep' && dp < 4) g.pause = Math.max(g.pause, 0.5);
+    } else {
+      if (d.mode === 'path') { const p = d.pts[g.wp]; tx = p[0]; tz = p[1]; if (Math.hypot(tx - g.x, tz - g.z) < 0.6) { g.wp = (g.wp + 1) % d.pts.length; if (Math.random() < 0.35) { g.state = 'sniff'; g.pause = 1.5 + Math.random() * 2; } } want = 1.25; }
+      else if (d.mode === 'play') {
+        if (!g.tgt || Math.hypot(g.tgt[0] - g.x, g.tgt[1] - g.z) < 0.6) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * d.r; g.tgt = [d.c[0] + Math.cos(a) * r, d.c[1] + Math.sin(a) * r]; g.run = Math.random() < 0.45; if (Math.random() < 0.25) { g.state = 'sit'; g.pause = 1 + Math.random() * 1.5; } }
+        tx = g.tgt[0]; tz = g.tgt[1]; want = g.run ? 3.6 : 1.4;
+      }
+      if (dp < 0.9) want = 0;   // nicht in den Spieler laufen
+    }
+    // Bewegung
+    if (want > 0 && g.state === 'walk') {
+      const ty = Math.atan2(tx - g.x, tz - g.z); let dy = ty - g.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      g.yaw += clamp(dy, -4 * dt, 4 * dt);
+      g.speed += (want * (Math.abs(dy) > 1.2 ? 0.3 : 1) - g.speed) * Math.min(1, dt * 4);
+    } else g.speed += (0 - g.speed) * Math.min(1, dt * 6);
+    g.x += Math.sin(g.yaw) * g.speed * dt; g.z += Math.cos(g.yaw) * g.speed * dt;
+    // Bellen ab und zu, wenn jemand in der Nähe ist
+    g.barkT -= dt; if (g.barkT <= 0) { g.barkT = 14 + Math.random() * 30; if (dp < 30 && g.state !== 'lie') dogBark(g); }
+    // Pose
+    const sit = g.state === 'sit', lie = g.state === 'lie', sniff = g.state === 'sniff';
+    g.ph += dt * (g.speed * 6.5 + (g.speed > 0.05 ? 2 : 0));
+    const amp = Math.min(1, g.speed / 1.2) * (g.speed > 2 ? 0.75 : 0.5);
+    g.root.position.set(g.x, 0.15 + (lie ? -0.26 : sit ? -0.06 : Math.abs(Math.sin(g.ph)) * 0.02 * Math.min(1, g.speed)) * d.s, g.z);
+    g.root.rotation.y = g.yaw;
+    g.body.rotation.x = sit ? -0.42 : lie ? 0 : 0;
+    g.legs.forEach((l, k) => {
+      if (lie) l.rotation.x = k < 2 ? 1.35 : -1.35;
+      else if (sit) l.rotation.x = k < 2 ? 0.42 : -1.15;
+      else l.rotation.x = Math.sin(g.ph + l.userData.ph + (k >= 2 ? 0.4 : 0)) * amp;
+    });
+    g.wag += ((g.happy > 0 || (dp < 5 && !lie) ? 1 : 0.35) - g.wag) * Math.min(1, dt * 3);
+    g.tail.rotation.y = Math.sin(T * (8 + g.wag * 8)) * (0.25 + g.wag * 0.5); g.tail.rotation.x = lie ? -0.2 : -0.75 - g.wag * 0.25;
+    // Kopf: zum Spieler oder zu einem frischen Portal schauen, beim Schnüffeln zum Boden
+    let hy = 0, hx = sniff ? 0.7 : lie ? 0.25 : 0;
+    const lt = g.look > 0 && g.lookAt ? g.lookAt : dp < 7 ? me : null;
+    if (g.look > 0) g.look -= dt;
+    if (lt && !sniff) { const a = Math.atan2(lt.x - g.x, lt.z - g.z) - g.yaw; hy = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1); hx = sit ? 0.25 : -0.1; }
+    g.head.rotation.y += (hy - g.head.rotation.y) * Math.min(1, dt * 5); g.head.rotation.x += (hx - g.head.rotation.x) * Math.min(1, dt * 4);
+    // Streichel-Ziel: nah dran und ungefähr davor
+    if (dp < best && !player.held && !player.car && !player.ride && (dxp * -fx + dzp * -fz) / Math.max(dp, 0.01) > 0.35) { best = dp; dogTarget = g; }
+  }
+}
+// ===================================================================
 // Teil Z: Kraft-Pegel (Idee von Linus). Rennen und Springen kosten Kraft,
 // normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten,
 // kein Springen. Auftanken: bei Burger Bro's (Theke oder Bestell-Terminal)
@@ -10519,8 +11038,34 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.11';
+const VERSION = '2026-12-26.12';
 const CHANGES = [
+  { v: '2026-12-26.12', en: [
+      "Penthouse: exit no longer behind the kitchen (kitchen moved to the east wall), new bathroom with shower, stairs up to a real roof terrace on the 40 m tower",
+      "Roof terrace with loungers, hot tub, string lights and a 22 m portal pillar with panels on all four sides; panels at the foot of the tower too",
+      "After buying the penthouse you can sell the old apartment ($9,000)",
+      "Apartment: sofa and coffee table moved apart, you can walk between them",
+      "Ring run moved to the east beach (eleven rings, past the lighthouse)",
+      "Quest givers spread over the city: harbor, park, beach, in front of the hotel",
+      "New: Gnome Hunt in the park (Mr. Huber) and Ice Cream Run on the beach (Jo)",
+      "Four dogs in the park, on the beach and on the plaza – pet them all",
+      "Portal Hoops: aim assist with a dotted arc, the ball comes back to you",
+      "Rooftop courier: green goal beacon, step-by-step instructions, frames on the panels",
+      "Smoother with portals: portal views only compute what is inside the portal frame, skeletons once per frame",
+      "High heels and boots: matte heels in the shoe's colour, no seams under wide trousers"],
+    de: [
+      "Penthouse: Der Ausgang liegt nicht mehr hinter der Küche (Küche an der Ostwand), neues Bad mit Dusche, Treppe hoch zu einer echten Dachterrasse auf dem 40-m-Turm",
+      "Dachterrasse mit Liegen, Whirlpool, Lichterkette und einer 22 m hohen Portalsäule mit Platten auf allen vier Seiten; dazu Platten unten am Turm",
+      "Nach dem Penthouse-Kauf kann man die alte Wohnung verkaufen (9.000 $)",
+      "Wohnung: Sofa und Couchtisch auseinander, man kann dazwischen durchlaufen",
+      "Ringlauf jetzt am Oststrand (elf Ringe, am Leuchtturm vorbei)",
+      "Auftraggeber über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel",
+      "Neu: Zwergenjagd im Park (Herr Huber) und Eis-Lieferung am Strand (Jo)",
+      "Vier Hunde im Park, am Strand und am Platz – alle streicheln",
+      "Portal-Korb: Wurfhilfe mit gepunkteter Bahn, der Ball kommt zu dir zurück",
+      "Dachkurier: grüne Ziel-Lichtsäule, Schritt-für-Schritt-Anleitung, Rahmen auf den Platten",
+      "Flüssiger mit Portalen: Portal-Ansichten rechnen nur noch, was im Portalrahmen zu sehen ist, Skelette einmal pro Bild",
+      "High Heels und Stiefel: matte Absätze in der Schuhfarbe, keine Nähte unter weiten Hosen"] },
   { v: '2026-12-26.11', en: [
       "Wardrobe: mixed clothes fit much better – tight trousers and bare legs go into the boots, wide trousers fall over them, skirt-and-boots outfits get bare calves with heels, no more torn seams",
       "High heels and high-heel boots: less pointed feet, sturdier heels sitting right under the heel",
@@ -11151,7 +11696,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -11291,6 +11836,7 @@ function updateHUD(dt) {
   const u = $('use');
   if (player.held) { u.innerHTML = `${K('use')} ablegen · ${K('portalA')} werfen`; u.classList.add('on'); }
   else if (lt) { u.innerHTML = lt.kind === 'crate' ? `${K('use')} ${L('Pick up crate', 'Kiste aufheben')}` : `${K('use')} ${esc(tx(typeof lt.obj.label === 'function' ? lt.obj.label() : lt.obj.label))}`; u.classList.add('on'); }
+  else if (dogTarget) { u.innerHTML = `${K('use')} ${L('Pet', 'Streicheln:')} ${esc(dogTarget.d.name)}`; u.classList.add('on'); }
   else if (!npcTalkTarget && nearTrafficCar()) { u.innerHTML = `${K('use')} ${L('Take this car', 'Auto übernehmen')}`; u.classList.add('on'); }
   else if (player.car && player.car.own) { u.innerHTML = `${K('use')} ${L('Get out', 'Aussteigen')}`; u.classList.add('on'); }
   else if (npcTalkTarget) { const n = npcTalkTarget; u.innerHTML = `${K('use')} ${n.giver && sideJobOpen(n.giver) ? '<b style="color:#ffcf3a">!</b> ' : ''}${L('Talk to', 'Ansprechen:')} ${esc(npcName(n))}`; u.classList.add('on'); }
@@ -11343,6 +11889,7 @@ function buildPost() {
 }
 let _mmTick = 0, _instList = null; const _instHid = [];
 function render() {
+  RENDER_TICK++; IN_RENDER = true;
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   camera.updateMatrixWorld();
   drawTraffic();
@@ -11356,6 +11903,7 @@ function render() {
     POST.comp.render();
   } else renderer.render(scene, camera);
   for (const im of _instHid) im.visible = true;
+  IN_RENDER = false;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
 function frame(now) {
@@ -11381,7 +11929,7 @@ buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -11402,7 +11950,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, DOGS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

@@ -514,7 +514,11 @@ function building(x0, z0, x1, z1, h, o = {}) {
       for (const [a, b2, c2, d2] of [[x0 - 0.05, z0 - 0.05, x1 + 0.05, z0 + t + 0.05], [x0 - 0.05, z1 - t - 0.05, x1 + 0.05, z1 + 0.05], [x0 - 0.05, z0 + t, x0 + t + 0.05, z1 - t], [x1 - t - 0.05, z0 + t, x1 + 0.05, z1 - t]]) addBox(a, h + p, b2, c2, h + p + 0.08, d2, 'plain', { col: trim, solid: false, bottom: true });
     }
   }
+  // Auf dem Penthouse-Turm (nördlich vom Hotel) liegt die Dachterrasse: dort keine Dachaufbauten. Zufallsfolge bleibt gleich.
+  const ptRoof = x0 < 8 && x1 > 8 && z0 < -100 && z1 > -100 && h >= 39 && !GEN_MUTE;
+  if (ptRoof) genMute(true);
   if (!o.noProps) rooftopProps(x0, z0, x1, z1, h, Math.max(1.5, R));
+  if (ptRoof) genMute(false);
   b.round = R;
   return b;
 }

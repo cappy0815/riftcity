@@ -4,16 +4,24 @@
 // reagieren auf Portale, Rempler, Stunts und auf Winken/Jubeln.
 // ===================================================================
 const npcs = [];
+// Liegestühle am Strand (Blick aufs Meer) und Picknickbänke im Park: [x, z, Blickrichtung]
+const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3], [119.8, 156.8, Math.PI]];
+const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
 const NPC_SPOTS = {
   rings: [...NPC_RINGS, ...NPC_EXTRA],   // Rundwege um Häuserblöcke, Abstand zur Blockmitte 20.4 m
   // feste Leute: [x, z, Blickrichtung, Animation, Modell?, Name?, Auftrag?]
   still: [[-8, 15.6, 0, 'sit'], [16.4, 8, -Math.PI / 2, 'sit'], [-9.3, 2.3, -2.222, 'talk'], [-8.25, 3.1, 0.919, 'listen'], [14.6, -4, 0.4, 'phone'], [-4.5, -9, 2.6, 'look'],
     [21.2, 57, -Math.PI / 2, 'wait'], [-35.6, -48, -Math.PI / 2, 'phone'], [-6.2, 34.9, -1.246, 'talk'], [-5.0, 34.5, 1.896, 'listen'],
     // Auftraggeber für Nebenaufgaben
-    [19, -19, 2.356, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],
-    [-19, 19, -0.785, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],
-    [20, 2, 1.571, 'idle', 'Male_Adult_11', 'Mo', 'run'],
-    [-19, -19, -2.356, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone']]
+    // (über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel)
+    [10, 161.5, 0, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],                       // Hafenpromenade
+    [-61, 40, -2.84, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                    // Park, am Spielplatz
+    [113, 149, Math.PI, 'idle', 'Male_Adult_11', 'Mo', 'run'],                       // Oststrand (Strandlauf)
+    [13, -44.8, Math.PI, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone'],   // vor dem Hotel Palmera
+    [-66, 66, -0.785, 'look', 'Male_Adult_07', ['Mr. Huber', 'Herr Huber'], 'gnomes'],        // Park, Gärtner
+    [124, 149.5, Math.PI, 'wait', 'Female_Adult_05', 'Jo', 'ice'],                   // Strand, Rettungsschwimmerin
+    // Leute am Strand auf Liegestühlen und beim Picknick im Park
+    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit'])]
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];

@@ -13,9 +13,16 @@ const FOTO_SPOTS = [
 ];
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
-// ---------- Stadtlauf: Ringe rund um den Platz ----------
-const RUN_RINGS = [new Vector3(28, 1.5, 10), new Vector3(28, 1.5, -28), new Vector3(0, 1.5, -28), new Vector3(-28, 1.5, -28), new Vector3(-28, 1.5, 28), new Vector3(0, 1.5, 28), new Vector3(19, 1.5, 6)];
-const RUN_GOLD = 34, RUN_SILVER = 44;
+// ---------- Strandlauf: Ringe am Oststrand, zwischen Sonnenschirmen, Leuchtturm und Strandbar ----------
+// (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
+const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
+const RUN_GOLD = 22, RUN_SILVER = 28;
+// Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
+const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
+// ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
+const GNOMES = [new Vector3(-73, 0.15, 71), new Vector3(-67, 0.25, 47), new Vector3(-50.5, 0.3, 66), new Vector3(-38, 0.15, 36), null];
+// ---------- Eis für den Strand: Ausgabe an der Strandbar ----------
+const ICE_SHOP = new Vector3(72.6, 0.15, 151.2);
 // ---------- Drohne: auf dem Hoteldach gelandet ----------
 const DRONE_POS = new Vector3(-5, 12.3, -50.6);
 
@@ -58,6 +65,39 @@ function buildSideProps() {
   dr.position.copy(DRONE_POS); dr.visible = false; dr.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(dr); SIDE.drone = dr;
   // Fotomotive: Kamerasymbole
   SIDE.spots = FOTO_SPOTS.map(s => { const m = makeMarker('#7fdcff', 'F'); m.position.copy(s.pos); m.visible = false; return m; });
+  // Liegestühle unter den Sonnenschirmen (Leute sitzen drauf) und Picknicktisch im Park
+  for (const [x, z, yaw] of BEACH_CHAIRS) {
+    const b = M4(x, 0, z, yaw), bx = Math.sin(yaw), bz = Math.cos(yaw);   // Rücklehne liegt hinter der Blickrichtung
+    addGeo('wood', roundedBoxGeo(0.62, 0.06, 0.62, 0.02, 1), M4(x, 0.42, z, yaw), '#e9d8b4');
+    addGeo('cloth', roundedBoxGeo(0.6, 0.04, 0.58, 0.02, 1), M4(x, 0.46, z, yaw), ['#ff7a6b', '#2fd6f0', '#ffc93c'][Math.abs(Math.round(x)) % 3]);
+    addGeo('wood', roundedBoxGeo(0.62, 0.7, 0.05, 0.02, 1), M4(x + bx * 0.34, 0.75, z + bz * 0.34, yaw, 1, 1, 1, -0.35), '#e9d8b4');
+    for (const [sx, sz] of [[-0.27, -0.25], [0.27, -0.25], [-0.27, 0.25], [0.27, 0.25]]) addGeo('wood', new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), new Matrix4().multiplyMatrices(b, M4(sx, 0.21, sz)), '#b98a5a');
+    addGeo('cloth', new THREE.PlaneGeometry(0.8, 1.7).rotateX(-Math.PI / 2), M4(x - bz * 1.0, 0.16, z + bx * 1.0, yaw), ['#3a86ff', '#ff70a6', '#7dff6a'][Math.abs(Math.round(z)) % 3]);   // Handtuch daneben
+  }
+  { const [a, b] = PICNIC_SEATS, cx = (a[0] + b[0]) / 2, cz = a[1];
+    addGeo('wood', roundedBoxGeo(1.0, 0.06, 1.9, 0.02, 1), M4(cx, 0.75, cz), '#b98a5a'); addBox(cx - 0.5, 0.15, cz - 0.95, cx + 0.5, 0.78, cz + 0.95, null, { visible: false });
+    for (const sx of [-1, 1]) { addGeo('wood', roundedBoxGeo(0.34, 0.05, 1.9, 0.02, 1), M4(cx + sx * 1.6, 0.45, cz), '#a07448'); for (const sz of [-0.8, 0.8]) { addGeo('wood', new THREE.BoxGeometry(0.06, 0.6, 0.06), M4(cx + sx * 0.4, 0.45, cz + sz), '#8a6544'); addGeo('wood', new THREE.BoxGeometry(0.06, 0.3, 0.06), M4(cx + sx * 1.6, 0.3, cz + sz), '#8a6544'); } }
+    addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), M4(cx, 0.785, cz + 0.3), '#ff4f5a');   // Decke mit Karomuster wäre schön, rot reicht
+    addGeo('plain', new THREE.CylinderGeometry(0.16, 0.13, 0.22, 12), M4(cx, 0.89, cz - 0.5), '#c9a24a'); }
+  // Gartenzwerge für Herrn Huber
+  const gz = (col) => {
+    const g = new THREE.Group(), skin = new THREE.MeshStandardMaterial({ color: '#f1c7a5', roughness: 0.7 });
+    const m = (geo, c, x, y, z) => { const o = new THREE.Mesh(geo, c.isMaterial ? c : new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    m(new THREE.CylinderGeometry(0.1, 0.15, 0.26, 12), col, 0, 0.13, 0); m(new THREE.SphereGeometry(0.085, 12, 10), skin, 0, 0.33, 0);
+    m(new THREE.ConeGeometry(0.075, 0.14, 12), '#f4f4f2', 0, 0.26, 0.05).rotation.x = Math.PI;   // Bart
+    m(new THREE.ConeGeometry(0.095, 0.24, 12), '#d7263d', 0, 0.48, -0.01).rotation.x = -0.15;
+    m(new THREE.SphereGeometry(0.02, 8, 6), '#e87a6b', 0, 0.33, 0.085);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffd23f', blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 0.3; glow.scale.set(1.3, 1.3, 1); g.add(glow);
+    g.scale.setScalar(1.35); g.visible = false; scene.add(g); return g;
+  };
+  SIDE.gnomes = GNOMES.map((p, i) => { const g = gz(['#2f80ff', '#3dbb5a', '#8f5bd6', '#ff9a3d', '#2fd6f0'][i]); if (p) g.position.copy(p); return g; });
+  // kleiner Stein im Teich (für einen der Zwerge)
+  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-50.5, 0.15, 66), '#9a958c'); addBox(-51, 0.15, 65.5, -50, 0.3, 66.5, null, { visible: false });
+  // Eis-Ausgabe an der Strandbar und das Eis in der Hand
+  const ice = new THREE.Group(); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 12), new THREE.MeshStandardMaterial({ color: '#d9a35b', roughness: 0.8 })); c.rotation.x = Math.PI; ice.add(c);
+    for (const [y, col] of [[0.1, '#ffb3c6'], [0.17, '#fff2c9']]) { const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); s2.position.y = y; ice.add(s2); } }
+  ice.visible = false; scene.add(ice); SIDE.ice = ice;
+  SIDE.iceMarker = makeMarker('#ff8fc8', 'EIS'); SIDE.iceMarker.position.copy(ICE_SHOP); SIDE.iceMarker.visible = false;
 }
 let _glow = null;
 function glowTex() {
@@ -81,7 +121,7 @@ const SIDE_MISSIONS = [
       const k = giverPos('foto');
       if (!left.length) {
         if (player.body.pos.distanceTo(k.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
-        return { text: L('All four photos taken! Bring them to <em>Kenji</em> at the northeast corner of the plaza.', 'Alle vier Fotos im Kasten! Bring sie zu <em>Kenji</em> an der Nordost-Ecke vom Platz.'), goal: k };
+        return { text: L('All four photos taken! Bring them to <em>Kenji</em> on the harbor promenade.', 'Alle vier Fotos im Kasten! Bring sie zu <em>Kenji</em> an der Hafenpromenade.'), goal: k };
       }
       const b = player.body.pos, s = left.slice().sort((a, c) => a.pos.distanceTo(b) - c.pos.distanceTo(b))[0];
       const near = b.distanceTo(s.pos) < 4;
@@ -101,7 +141,7 @@ const SIDE_MISSIONS = [
       const r = giverPos('tapes');
       if (mstate.got.length === 3) {
         if (player.body.pos.distanceTo(r.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
-        return { text: L('All three mixtapes! Off to <em>DJ Ray</em> at the southwest corner of the plaza.', 'Alle drei Mixtapes! Ab zu <em>DJ Ray</em> an der Südwest-Ecke vom Platz.'), goal: r };
+        return { text: L('All three mixtapes! Off to <em>DJ Ray</em> in the park, at the playground.', 'Alle drei Mixtapes! Ab zu <em>DJ Ray</em> in den Park, am Spielplatz.'), goal: r };
       }
       const b = player.body.pos, left = TAPES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
       const names = [L('on the <em>construction site</em> (concrete platform)', 'auf der <em>Baustelle</em> (Betonplattform)'), L('way up on the <em>harbor scaffold</em>', 'ganz oben auf dem <em>Hafengerüst</em>'), L('in the <em>park</em>', 'im <em>Park</em>')];
@@ -112,9 +152,9 @@ const SIDE_MISSIONS = [
     after() { if (!radio.on) radioToggle(); else radioNext(); setTimeout(() => sfx.cheer(giverPos('tapes'), 0.7), 400); }
   },
   {
-    id: 'run', side: true, giver: 'run', item: 'launcher:chrom', title: ['City Run', 'Stadtlauf'], sub: ['Seven rings around the plaza', 'Sieben Ringe um den Platz'], reward: 1500, time: 75, replay: true,
-    intro: [`Hi, I'm Mo! I run once around the plaza every evening. Can you make it through the seven rings in under ${RUN_GOLD} seconds? Then there's something golden for you!`, `Hi, ich bin Mo! Ich lauf jeden Abend einmal um den Platz. Schaffst du die sieben Ringe in unter ${RUN_GOLD} Sekunden? Dann gibt's was Goldenes!`],
-    hint: ['Always head for the glowing ring! And watch out for the cars.', 'Immer zum leuchtenden Ring! Und pass auf die Autos auf.'],
+    id: 'run', side: true, giver: 'run', item: 'launcher:chrom', title: ['Beach Run', 'Strandlauf'], sub: ['Eleven rings along the beach', 'Elf Ringe am Strand'], reward: 1500, time: 75, replay: true,
+    intro: [`Hi, I'm Mo! Every evening I run along the beach: past the lighthouse, down to the water and back to the beach bar. Can you make it through the eleven rings in under ${RUN_GOLD} seconds? Then there's something golden for you!`, `Hi, ich bin Mo! Ich lauf jeden Abend am Strand entlang: am Leuchtturm vorbei, runter ans Wasser und zurück zur Strandbar. Schaffst du die elf Ringe in unter ${RUN_GOLD} Sekunden? Dann gibt's was Goldenes!`],
+    hint: ['Always head for the glowing ring, the white one shows where it goes next. And sprint!', 'Immer zum leuchtenden Ring, der weiße zeigt dir, wo es danach hingeht. Und sprinten!'],
     thanks: ['Great run! If you like, talk to me and we\'ll run again.', 'Starker Lauf! Wenn du willst, sprich mich an, dann laufen wir nochmal.'],
     setup() { mstate.ring = 0; mstate.go = 0; SIDE.rings.forEach(r => r.visible = false); showRings(0); },
     update(dt) {
@@ -126,7 +166,7 @@ const SIDE_MISSIONS = [
         if (mstate.ring >= RUN_RINGS.length) {
           const secs = (performance.now() - mstate.t0) / 1000; mstate.secs = secs;
           const medal = secs < RUN_GOLD ? 'GOLD' : secs < RUN_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
-          setTimeout(() => showBanner(`${medal}!`, L(`City Run in ${secs.toFixed(1)} s`, `Stadtlauf in ${secs.toFixed(1)} s`), 4), 4200);
+          setTimeout(() => showBanner(`${medal}!`, L(`Beach Run in ${secs.toFixed(1)} s`, `Strandlauf in ${secs.toFixed(1)} s`), 4), 4200);
           if (medal === 'GOLD') unlockItem('launcher:gold', 6000);
           return { done: true };
         }
@@ -155,10 +195,69 @@ const SIDE_MISSIONS = [
       const f = fwdVec(player.yaw, 0), tgt = _sd.copy(b).addScaledVector(f, -0.9).add(_sd2.set(0.6, 1.1 + Math.sin(performance.now() / 300) * 0.08, 0));
       d.position.lerp(tgt, Math.min(1, dt * 4)); d.rotation.y = player.yaw;
       if (b.distanceTo(w.clone().setY(b.y)) < 2.6) return { done: true };
-      return { text: L('Bring the drone back to <em>Mrs. Weber</em> at the northwest corner of the plaza.', 'Bring die Drohne zurück zu <em>Frau Weber</em> an der Nordwest-Ecke vom Platz.'), goal: w };
+      return { text: L('Bring the drone back to <em>Mrs. Weber</em> in front of the Hotel Palmera.', 'Bring die Drohne zurück zu <em>Frau Weber</em> vor dem Hotel Palmera.'), goal: w };
     },
     pins() { return mstate.has ? [] : [{ p: DRONE_POS, kind: 'drone', col: '#ffffff' }]; },
     cleanup() { SIDE.drone.visible = false; }
+  },
+  {
+    id: 'gnomes', side: true, giver: 'gnomes', title: ['Gnome Hunt', 'Zwergenjagd'], sub: ['Mr. Huber\'s garden gnomes', 'Herrn Hubers Gartenzwerge'], reward: 2200,
+    intro: ['Psst! Somebody pinched my five garden gnomes and hid them. Four are somewhere here in the park – one is even in the pond. And the fifth? Up on a roof, with one of those turquoise relays. Would you bring them back to me?', 'Psst! Irgendwer hat meine fünf Gartenzwerge geklaut und versteckt. Vier sind hier irgendwo im Park – einer steht sogar im Teich. Und der fünfte? Oben auf einem Dach, bei so einem türkisen Relais. Bringen Sie sie mir zurück?'],
+    hint: ['The gnomes glow yellow. Bushes, playground, pond, park entrance – and one on a roof with a relay.', 'Die Zwerge leuchten gelb. Büsche, Spielplatz, Teich, Parkeingang – und einer auf einem Dach mit Relais.'],
+    thanks: ['All five! My garden is complete again. Here, for your trouble.', 'Alle fünf! Mein Garten ist wieder komplett. Hier, für die Mühe.'],
+    setup() {
+      mstate.got = [];
+      // Dach-Zwerg: Relais am nächsten zum Park, neben der Bodenplatte
+      const ctr = new Vector3(-56, 0, 56), r = PNET.slice().sort((a, b) => a.land.distanceTo(ctr) - b.land.distanceTo(ctr))[0];
+      if (r) { GNOMES[4] = r.land.clone().addScaledVector(r.n, -0.6).setY(r.h + 0.02); mstate.gRelay = r; }   // dort, wo man aus dem Relais herauskommt
+      else GNOMES[4] = new Vector3(-56, 0.15, 74);
+      SIDE.gnomes.forEach((g, i) => { g.position.copy(GNOMES[i]); g.visible = true; });
+    },
+    update(dt) {
+      SIDE.gnomes.forEach((g, i) => { if (mstate.got.includes(i)) return; g.rotation.y += dt * 1.2; if (player.body.pos.distanceTo(_sd.copy(g.position).setY(g.position.y + 0.5)) < 1.7) { mstate.got.push(i); g.visible = false; sfx.pick(); burst(g.position, '#ffd23f', 18, 3, 0.5); toast(L(`Gnome ${mstate.got.length}/5 found`, `Zwerg ${mstate.got.length}/5 gefunden`)); } });
+      const h = giverPos('gnomes');
+      if (mstate.got.length === 5) {
+        if (player.body.pos.distanceTo(h.clone().setY(player.body.pos.y)) < 2.6) return { done: true };
+        return { text: L('All five gnomes! Back to <em>Mr. Huber</em> in the park.', 'Alle fünf Zwerge! Zurück zu <em>Herrn Huber</em> in den Park.'), goal: h };
+      }
+      const b = player.body.pos, left = GNOMES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
+      const names = [L('in the <em>bushes</em> (northwest corner of the park)', 'in den <em>Büschen</em> (Nordwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
+      const k = left[0][1];
+      if (k === 4 && mstate.gRelay) { const R = mstate.gRelay; rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); } else { rallyFrame(0, null); rallyFrame(1, null); }
+      return { text: L(`Gnomes ${mstate.got.length}/5. The nearest one is ${names[k]}.`, `Zwerge ${mstate.got.length}/5. Der nächste ist ${names[k]}.`), goal: k === 4 && mstate.gRelay && b.y < mstate.gRelay.h - 1 ? mstate.gRelay.street.clone() : left[0][0] };
+    },
+    pins() { return GNOMES.filter((p, i) => p && !mstate.got.includes(i)).map(p => ({ p, kind: 'gnome', col: '#ffd23f' })); },
+    cleanup() { SIDE.gnomes.forEach(g => g.visible = false); rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ice', side: true, giver: 'ice', title: ['Ice Cream Run', 'Eis-Lieferung'], sub: ['Three ice creams for the beach', 'Drei Eis für den Strand'], reward: 1800, time: 90, replay: true,
+    intro: ['Hi, I\'m Jo, lifeguard. I can\'t leave my post, but three people on the deck chairs are dying for ice cream. Get it at the Sunset Shack and bring it to them – one at a time, and quick, it melts in the sun!', 'Hi, ich bin Jo, Rettungsschwimmerin. Ich kann hier nicht weg, aber drei Leute auf den Liegestühlen lechzen nach Eis. Hol es an der Strandbar Sunset Shack und bring es hin – eins nach dem anderen, und fix, in der Sonne schmilzt es!'],
+    hint: ['Ice cream at the Sunset Shack (pink marker), then to the person with the pink arrow. Each ice cream lasts 25 seconds.', 'Eis an der Strandbar (pinke Markierung), dann zu der Person mit dem pinken Pfeil. Jedes Eis hält 25 Sekunden.'],
+    thanks: ['Three happy faces! You\'re faster than any ice cream van. Thanks!', 'Drei glückliche Gesichter! Du bist schneller als jeder Eiswagen. Danke!'],
+    setup() { mstate.k = 0; mstate.has = false; mstate.melt = 0; SIDE.iceMarker.visible = true; },
+    update(dt) {
+      const b = player.body.pos, C = BEACH_CHAIRS.map(([x, z]) => new Vector3(x, 0.15, z)), tgt = C[mstate.k];
+      if (!mstate.has) {
+        SIDE.iceMarker.visible = true; SIDE.ice.visible = false;
+        if (b.distanceTo(_sd.copy(ICE_SHOP).setY(b.y)) < 1.6) { mstate.has = true; mstate.melt = 25; sfx.pick(); toast(L('Ice cream! Quick, before it melts.', 'Eis geholt! Schnell, bevor es schmilzt.')); }
+        return { text: L(`Ice cream ${mstate.k}/3 · get one at the <em>Sunset Shack</em> (pink marker).`, `Eis ${mstate.k}/3 · hol eins an der <em>Strandbar Sunset Shack</em> (pinke Markierung).`), goal: ICE_SHOP.clone() };
+      }
+      SIDE.iceMarker.visible = false;
+      mstate.melt -= dt;
+      // Eis vor der Kamera halten
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.ice.visible = true; SIDE.ice.position.copy(e).addScaledVector(f, 0.55).add(new Vector3(Math.cos(player.yaw) * 0.22, -0.28, -Math.sin(player.yaw) * 0.22)); SIDE.ice.rotation.set(0, player.yaw, 0);
+      SIDE.ice.scale.setScalar(Math.max(0.35, mstate.melt / 25));
+      if (mstate.melt <= 0) { mstate.has = false; SIDE.ice.visible = false; sfx.fizzle(); toast(L('Melted! Get a new one.', 'Geschmolzen! Hol ein neues.')); return { text: '', goal: ICE_SHOP.clone() }; }
+      if (b.distanceTo(_sd.copy(tgt).setY(b.y)) < 2.0) {
+        mstate.k++; mstate.has = false; SIDE.ice.visible = false; sfx.cash(); burst(tgt.clone().setY(1.2), '#ff8fc8', 16, 2.5, 0.5);
+        const n = npcs.find(q => q.giver === undefined && Math.hypot(q.x - tgt.x, q.z - tgt.z) < 0.5); if (n) npcReact(n, { anim: n.baseAnim, line: [L('Oh, thank you!', 'Oh, danke!'), L('Yummy!', 'Lecker!'), L('Perfect timing!', 'Genau richtig!')][mstate.k - 1], t: 2.5 });
+        if (mstate.k >= 3) return { done: true };
+        toast(L(`Delivered ${mstate.k}/3`, `Geliefert ${mstate.k}/3`));
+      }
+      return { text: L(`Ice cream ${mstate.k}/3 · bring it to the <em>deck chair</em> (pink arrow) · melts in ${Math.ceil(mstate.melt)} s`, `Eis ${mstate.k}/3 · bring es zum <em>Liegestuhl</em> (pinker Pfeil) · schmilzt in ${Math.ceil(mstate.melt)} s`), goal: tgt.clone().setY(1.0) };
+    },
+    pins() { return mstate.has ? [{ p: BEACH_CHAIRS[mstate.k] ? new Vector3(BEACH_CHAIRS[mstate.k][0], 0.15, BEACH_CHAIRS[mstate.k][1]) : ICE_SHOP, kind: 'ice', col: '#ff8fc8' }] : [{ p: ICE_SHOP, kind: 'ice', col: '#ff8fc8' }]; },
+    cleanup() { SIDE.iceMarker.visible = false; SIDE.ice.visible = false; }
   }
 ];
 const _sd = new Vector3(), _sd2 = new Vector3();

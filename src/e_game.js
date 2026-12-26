@@ -117,7 +117,10 @@ function dropCrate(throwIt = false) {
   const c = player.held; if (!c) return;
   c.held = false; player.held = null; c.through = null;
   c.body.vel.multiplyScalar(0.4);
-  if (throwIt) { c.body.vel.copy(fwdVec(player.yaw, player.pitch)).multiplyScalar(11).add(player.body.vel); sfx.throw(); }
+  if (throwIt) {
+    c.body.vel.copy(fwdVec(player.yaw, player.pitch)).multiplyScalar(11).add(player.body.vel); sfx.throw();
+    if (c === FUN.ball) { const v = hoopShot(c.body.pos, true); if (v) c.body.vel.copy(v); FUN.thrownT = 1; FUN.thrownAge = 0; }
+  }
   c.settled = 0;
 }
 function resetCrate(c, fx = true) {
@@ -149,7 +152,7 @@ function useAction() {
   if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
   if (player.held) { dropCrate(); return; }
-  const t = lookTarget(); if (!t) { const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
+  const t = lookTarget(); if (!t) { if (petDog()) return; const tc = nearTrafficCar(); if (tc && !npcTalkTarget) { stealCar(tc); return; } talkToNPC(); return; }
   if (t.kind === 'crate') pickCrate(t.obj);
   else if (t.kind === 'switch') { t.obj.onUse(); t.obj.btnMat.emissive.set('#40ff60'); setTimeout(() => t.obj.btnMat.emissive.set('#ffb000'), 600); }
 }

@@ -438,8 +438,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { foto: ['northeast corner of the plaza', 'Nordost-Ecke vom Platz'], tapes: ['southwest corner of the plaza', 'Südwest-Ecke vom Platz'], run: ['east side of the plaza', 'Ostseite vom Platz'], drone: ['northwest corner of the plaza', 'Nordwest-Ecke vom Platz'] };
-const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'] };
+const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, northwest', 'Park, Nordwestecke'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'] };
+const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo' };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -509,7 +509,7 @@ function blipsList() {
   if (mission && mstate.goal && !pins.some(q => q.p.distanceTo(mstate.goal) < 1)) L.push({ p: mstate.goal, kind: 'goal', col: '#ffc93a', edge: true });
   for (const p of pickups) if (!p.taken) L.push({ p: p.pos, kind: 'cash', col: '#62d667' });
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
-  for (const d of HOME.doors) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
+  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
@@ -530,6 +530,14 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'tape') {   // Kassette
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.roundRect(-9 * s, -6 * s, 18 * s, 12 * s, 2 * s); g.fill();
     g.fillStyle = '#000'; for (const sx of [-4, 4]) { g.beginPath(); g.arc(sx * s, -1 * s, 2.2 * s, 0, 7); g.fill(); } g.fillRect(-5 * s, 3 * s, 10 * s, 2 * s);
+  }
+  else if (b.kind === 'gnome') {   // Gartenzwerg: rote Zipfelmütze
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6 * s, 2 * s); g.lineTo(-6 * s, 2 * s); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.arc(0, 5 * s, 4 * s, 0, 7); g.fill();
+  }
+  else if (b.kind === 'ice') {   // Eistüte
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d9a35b'; g.beginPath(); g.moveTo(-5 * s, -1 * s); g.lineTo(5 * s, -1 * s); g.lineTo(0, 9 * s); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.arc(0, -3 * s, 5 * s, 0, 7); g.fill();
   }
   else if (b.kind === 'ring') {   // Laufring
     g.strokeStyle = '#000'; g.lineWidth = 6 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke(); g.strokeStyle = b.col; g.lineWidth = 3.5 * s; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.stroke();

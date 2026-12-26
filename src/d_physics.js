@@ -293,7 +293,7 @@ function placePortal(portal, origin, dir) {
 
 // ---------- Portal-Ansichten rendern ----------
 const vcam = new THREE.PerspectiveCamera(); vcam.matrixAutoUpdate = false; vcam.layers.disableAll(); vcam.layers.enable(0); vcam.layers.enable(2);
-const _clip = new THREE.Plane(), _frus = new THREE.Frustum(), _pv = new Matrix4(), _sph = new THREE.Sphere(), _corner = new Vector3();
+const _sub = new Matrix4(), _clip = new THREE.Plane(), _frus = new THREE.Frustum(), _pv = new Matrix4(), _sph = new THREE.Sphere(), _corner = new Vector3();
 function ensureRT(p) {
   const w = Math.max(2, Math.floor(renderer.domElement.width * Q.portal)), h = Math.max(2, Math.floor(renderer.domElement.height * Q.portal));
   if (!p.rt) p.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: Q.samples });
@@ -320,11 +320,15 @@ function renderPortalViews() {
   if (!list.length) return;
   for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; p.light.visible = false; }
   const W = renderer.domElement.width, H = renderer.domElement.height;
+  const far = scene.fog ? Math.min(camera.far, scene.fog.far + 60) : camera.far;
   for (const p of list) {
     ensureRT(p);
     portalMatrix(p, p.partner, vcam.matrix).multiply(camera.matrixWorld);
-    vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    vcam.projectionMatrix.copy(camera.projectionMatrix);
+    { const e = vcam.projectionMatrix.elements, n0 = camera.near; e[10] = -(far + n0) / (far - n0); e[14] = -2 * far * n0 / (far - n0); }   // gleiche Optik, nur bis zum Nebelende
+    vcam.projectionMatrixInverse.copy(vcam.projectionMatrix).invert();
     vcam.updateMatrixWorld(true);
+    _pvHide(vcam.matrixWorld.elements[12], vcam.matrixWorld.elements[13], vcam.matrixWorld.elements[14]);
     _clip.setFromNormalAndCoplanarPoint(p.partner.n, _corner.copy(p.partner.pos).addScaledVector(p.partner.n, -0.015));
     // Scissor auf die Bildschirmfläche des Portals
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = false;
@@ -335,12 +339,20 @@ function renderPortalViews() {
       x0 = Math.min(x0, v4.x / v4.w); x1 = Math.max(x1, v4.x / v4.w); y0 = Math.min(y0, v4.y / v4.w); y1 = Math.max(y1, v4.y / v4.w);
     }
     const rw = p.rt.width, rh = p.rt.height;
-    if (behind) p.rt.scissor.set(0, 0, rw, rh);
+    // winzige Portale in der Ferne (unter 0,3 % des Bildes) zeigen nur ihr Leuchten statt einer eigenen Ansicht
+    if (!behind && (x1 - x0) * (y1 - y0) < 0.012 && camera.position.distanceTo(p.pos) > 20) { p.uni.linked.value = 0; continue; }
+    if (behind) { p.rt.scissor.set(0, 0, rw, rh); p.rt.viewport.set(0, 0, rw, rh); }
     else {
       const sx0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * rw) - 2), sy0 = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * rh) - 2);
       const sx1 = Math.min(rw, Math.ceil((x1 * 0.5 + 0.5) * rw) + 2), sy1 = Math.min(rh, Math.ceil((y1 * 0.5 + 0.5) * rh) + 2);
       if (sx1 <= sx0 || sy1 <= sy0) continue;
-      p.rt.scissor.set(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      p.rt.scissor.set(sx0, sy0, sx1 - sx0, sy1 - sy0); p.rt.viewport.set(0, 0, rw, rh);
+      { p.rt.viewport.copy(p.rt.scissor);
+      // Nur den Bildausschnitt des Portals rechnen: Teil-Frustum in genau diesen Pixelbereich. Das Bild ist dasselbe,
+      // aber alles außerhalb des Portalrahmens fällt schon beim Aussortieren weg (spart die meisten Zeichenaufrufe)
+      const nx0 = sx0 / rw * 2 - 1, nx1 = sx1 / rw * 2 - 1, ny0 = sy0 / rh * 2 - 1, ny1 = sy1 / rh * 2 - 1, dx = nx1 - nx0, dy = ny1 - ny0;
+      _sub.set(2 / dx, 0, 0, -(nx1 + nx0) / dx, 0, 2 / dy, 0, -(ny1 + ny0) / dy, 0, 0, 1, 0, 0, 0, 0, 1);
+      vcam.projectionMatrix.premultiply(_sub); vcam.projectionMatrixInverse.copy(vcam.projectionMatrix).invert(); }
     }
     p.rt.scissorTest = true;
     renderer.clippingPlanes = [_clip];
@@ -348,9 +360,34 @@ function renderPortalViews() {
     renderer.render(scene, vcam);
   }
   renderer.clippingPlanes = []; renderer.setRenderTarget(null);
+  _pvHide(null);
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; p.light.visible = true; p.uni.res.value.set(W, H); }
 }
+// Passanten, die von der Kamera der Portal-Ansicht weiter als 45 m weg sind, dort nicht zeichnen (jede Figur kostet mehrere
+// Zeichenaufrufe mit Skelett); nach den Portal-Ansichten wieder einblenden
+const _pvHidden = [];
+function _pvHide(x, y, z) {
+  for (const o of _pvHidden) o.visible = true; _pvHidden.length = 0;
+  if (x === null || typeof npcs === 'undefined') return;
+  for (const n of npcs) { const g = n.g; if (!g || !g.visible) continue; const dx = g.position.x - x, dz = g.position.z - z; if (dx * dx + dz * dz > 45 * 45) { g.visible = false; _pvHidden.push(g); } }
+}
 
+// Die Varianten eines Objekts für die Portal-Ansicht (mit Schnittebene, ins Zwischenbild) vorab übersetzen: Figuren und
+// Autos, die erst später geladen werden, ließen das Spiel sonst kurz hängen, sobald man sie zum ersten Mal durch ein Portal sieht
+let _warmRT = null;
+function compileForPortals(obj) {
+  if (!_warmRT) _warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  const old = renderer.getRenderTarget(), oc = renderer.clippingPlanes;
+  vcam.matrix.copy(camera.matrixWorld); vcam.projectionMatrix.copy(camera.projectionMatrix); vcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse); vcam.updateMatrixWorld(true);
+  let set = new Set();
+  try {
+    renderer.clippingPlanes = [_clip.set(new Vector3(0, 1, 0), 1e5)];
+    renderer.setRenderTarget(_warmRT); renderer.render(_warmScene, vcam);   // stellt Schnittebene und Zielbild ein
+    set = renderer.compile(obj, vcam, scene);
+  } catch (e) { }
+  renderer.clippingPlanes = oc; renderer.setRenderTarget(old);
+  return set;
+}
 // Shader für die Portal-Ansicht vorab übersetzen (mit Schnittebene und Zwischenbild): sonst hängt das Spiel kurz,
 // sobald das zweite Portal steht und zum ersten Mal durch ein Portal gerendert wird
 const _warmScene = new THREE.Scene();

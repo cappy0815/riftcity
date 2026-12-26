@@ -96,10 +96,38 @@ function closeArcade() {
 }
 
 // ---------- Portal-Korbwurf ----------
+// Wurfhilfe am Korb: Wer in Korbnähe (vor dem Brett, bis 14 m) ungefähr auf den Korb schaut, wirft im Bogen hinein.
+// Je genauer man hinschaut, desto sicherer der Treffer. Liefert die Abwurfgeschwindigkeit oder null.
+const _hs = new Vector3();
+function hoopShot(p0, jitter) {
+  const H = FUN.hoop, dx = H.x - p0.x, dz = H.z - p0.z, d = Math.hypot(dx, dz);
+  if (d < 1.2 || d > 14 || p0.z > H.z + 0.3) return null;
+  const f = fwdVec(player.yaw, 0), ang = Math.acos(clamp((f.x * dx + f.z * dz) / d, -1, 1));
+  if (ang > 0.6) return null;
+  const err = ang < 0.22 ? 0 : (ang - 0.22) * 1.4;   // bis gut 0,5 m daneben, wenn man nur grob hinschaut
+  const tx = H.x + (jitter ? (Math.random() - 0.5) * 2 * err : 0), tz = H.z + (jitter ? (Math.random() - 0.5) * 2 * err : 0);
+  const t = 0.45 + d * 0.075;
+  return _hs.set((tx - p0.x) / t, (H.y + 0.05 - p0.y + 0.5 * GRAV * t * t) / t, (tz - p0.z) / t);
+}
+// gestrichelte Wurfbahn, solange man den Ball hält und die Wurfhilfe greift
+const HOOP_ARC = (() => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(26 * 3), 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffe08a', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+  m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+})();
+function updateHoopArc() {
+  const b = FUN.ball, on = b && player.held === b;
+  const v = on ? hoopShot(b.body.pos, false) : null;
+  HOOP_ARC.visible = !!v; if (!v) return;
+  const pa = HOOP_ARC.geometry.attributes.position, H = FUN.hoop, p0 = b.body.pos, d = Math.hypot(H.x - p0.x, H.z - p0.z), T = 0.45 + d * 0.075;
+  for (let i = 0; i < 26; i++) { const t = (i + 1) / 26 * T; pa.setXYZ(i, p0.x + v.x * t, p0.y + v.y * t - 0.5 * GRAV * t * t, p0.z + v.z * t); }
+  pa.needsUpdate = true;
+}
 function startHoops() {
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   FUN.bb = { on: true, t: 60, pts: 0 }; resetCrate(FUN.ball); sfx.stinger();
-  showHelp(L(`Pick up the ball (${K('use')}), throw it with ${K('portalA')}. Shots through a portal count 3.`, `Ball aufheben (${K('use')}), mit ${K('portalA')} werfen. Würfe durch ein Portal zählen 3.`), 7);
+  showHelp(L(`Pick up the ball (${K('use')}), look at the basket and throw with ${K('portalA')}. Near the basket the throw aims by itself – the dotted arc shows where it goes. The ball comes back to you after every throw. Shots through a portal count 3.`,
+    `Ball aufheben (${K('use')}), auf den Korb schauen und mit ${K('portalA')} werfen. In Korbnähe zielt der Wurf von selbst – die gepunktete Bahn zeigt, wohin er fliegt. Nach jedem Wurf kommt der Ball zu dir zurück. Würfe durch ein Portal zählen 3.`), 10);
 }
 function endHoops() {
   const B = FUN.bb; if (!B.on) return; B.on = false; funBox('');
@@ -134,10 +162,23 @@ function updateFun(dt) {
   // Korbwurf: Treffer zählen, Portal-Würfe erkennen
   const b = FUN.ball; if (!b) return;
   const p = b.body.pos, H = FUN.hoop;
-  if (p.distanceTo(FUN.lastBall) > 2.5) FUN.portalT = performance.now();
+  if (player.held !== b && p.distanceTo(FUN.lastBall) > 2.5) FUN.portalT = performance.now();
   if (FUN.bb.on && FUN.lastBall.y > H.y && p.y <= H.y && Math.hypot(p.x - H.x, p.z - H.z) < 0.7) {
-    const pts = performance.now() - FUN.portalT < 2500 ? 3 : 2; FUN.bb.pts += pts; sfx.ui('confirm'); burst(H.clone(), new Color('#ffc93c'), 18, 3, 0.5); toast(pts === 3 ? L('Through the portal: 3 points!', 'Durchs Portal: 3 Punkte!') : L('Basket: 2 points', 'Korb: 2 Punkte'));
+    const pts = performance.now() - FUN.portalT < 2500 ? 3 : 2; FUN.bb.pts += pts; FUN.scoredT = 1; sfx.ui('confirm'); burst(H.clone(), new Color('#ffc93c'), 18, 3, 0.5); toast(pts === 3 ? L('Through the portal: 3 points!', 'Durchs Portal: 3 Punkte!') : L('Basket: 2 points', 'Korb: 2 Punkte'));
   }
   FUN.lastBall.copy(p);
+  updateHoopArc();
+  // Ball nach dem Wurf zurück in die Hände (während einer Runde, in Korbnähe), sonst nach einer Weile zurück zum Ständer
+  if (FUN.thrownT && player.held === b) FUN.thrownT = 0;
+  if (FUN.bb.on && FUN.thrownT && player.held !== b) {
+    const age = (FUN.thrownAge += dt), settled = b.body.onGround && b.body.vel.lengthSq() < 9;
+    if ((settled && age > 0.8) || age > 2.2 || (FUN.scoredT && age > 1.1)) {
+      FUN.scoredT = 0;
+      FUN.thrownT = 0;
+      if (!player.held && player.body.pos.distanceTo(H) < 18) { b.body.pos.copy(heldTarget(_hs)); b.body.vel.set(0, 0, 0); pickCrate(b); burst(b.body.pos, new Color('#ffc93c'), 8, 2, 0.3); }
+      else resetCrate(b);
+      FUN.lastBall.copy(b.body.pos); FUN.portalT = 0;
+    }
+  }
   if (FUN.bb.on) { FUN.bb.t -= dt; funBox(`🏀 <b>${FUN.bb.pts}</b> ${L('points', 'Punkte')} · ${fmtTime(FUN.bb.t)}`); if (FUN.bb.t <= 0) endHoops(); }
 }

@@ -1,6 +1,32 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.11';
+const VERSION = '2026-12-26.12';
 const CHANGES = [
+  { v: '2026-12-26.12', en: [
+      "Penthouse: exit no longer behind the kitchen (kitchen moved to the east wall), new bathroom with shower, stairs up to a real roof terrace on the 40 m tower",
+      "Roof terrace with loungers, hot tub, string lights and a 22 m portal pillar with panels on all four sides; panels at the foot of the tower too",
+      "After buying the penthouse you can sell the old apartment ($9,000)",
+      "Apartment: sofa and coffee table moved apart, you can walk between them",
+      "Ring run moved to the east beach (eleven rings, past the lighthouse)",
+      "Quest givers spread over the city: harbor, park, beach, in front of the hotel",
+      "New: Gnome Hunt in the park (Mr. Huber) and Ice Cream Run on the beach (Jo)",
+      "Four dogs in the park, on the beach and on the plaza – pet them all",
+      "Portal Hoops: aim assist with a dotted arc, the ball comes back to you",
+      "Rooftop courier: green goal beacon, step-by-step instructions, frames on the panels",
+      "Smoother with portals: portal views only compute what is inside the portal frame, skeletons once per frame",
+      "High heels and boots: matte heels in the shoe's colour, no seams under wide trousers"],
+    de: [
+      "Penthouse: Der Ausgang liegt nicht mehr hinter der Küche (Küche an der Ostwand), neues Bad mit Dusche, Treppe hoch zu einer echten Dachterrasse auf dem 40-m-Turm",
+      "Dachterrasse mit Liegen, Whirlpool, Lichterkette und einer 22 m hohen Portalsäule mit Platten auf allen vier Seiten; dazu Platten unten am Turm",
+      "Nach dem Penthouse-Kauf kann man die alte Wohnung verkaufen (9.000 $)",
+      "Wohnung: Sofa und Couchtisch auseinander, man kann dazwischen durchlaufen",
+      "Ringlauf jetzt am Oststrand (elf Ringe, am Leuchtturm vorbei)",
+      "Auftraggeber über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel",
+      "Neu: Zwergenjagd im Park (Herr Huber) und Eis-Lieferung am Strand (Jo)",
+      "Vier Hunde im Park, am Strand und am Platz – alle streicheln",
+      "Portal-Korb: Wurfhilfe mit gepunkteter Bahn, der Ball kommt zu dir zurück",
+      "Dachkurier: grüne Ziel-Lichtsäule, Schritt-für-Schritt-Anleitung, Rahmen auf den Platten",
+      "Flüssiger mit Portalen: Portal-Ansichten rechnen nur noch, was im Portalrahmen zu sehen ist, Skelette einmal pro Bild",
+      "High Heels und Stiefel: matte Absätze in der Schuhfarbe, keine Nähte unter weiten Hosen"] },
   { v: '2026-12-26.11', en: [
       "Wardrobe: mixed clothes fit much better – tight trousers and bare legs go into the boots, wide trousers fall over them, skirt-and-boots outfits get bare calves with heels, no more torn seams",
       "High heels and high-heel boots: less pointed feet, sturdier heels sitting right under the heel",

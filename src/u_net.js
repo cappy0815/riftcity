@@ -157,16 +157,64 @@ MISSIONS.push(RALLY_MISSION);
 const rallyMarker = makeMarker(RALLY_MISSION.color, RALLY_MISSION.label); startMarkers[MISSIONS.length - 1] = rallyMarker;
 
 // ---------- Aufgabe „Dachkurier“ (allein, beliebig oft, mit Zeitlimit) ----------
+// Ziel auf dem Dach: grüner Ring mit Lichtsäule, von weitem zu sehen
+const COURIER_GOAL = (() => {
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.0, 48), mat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; g.add(ring);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#3dff7a', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 40, 32, 1, true), beamMat); beam.position.y = 20; g.add(beam);
+  g.visible = false; scene.add(g); return g;
+})();
 const COURIER_MISSION = {
   id: 'courier', repeat: true, label: 'P', color: '#ff9a3d', title: ['Rooftop Courier', 'Dachkurier'], sub: ['A parcel across the roofs', 'Ein Paket über die Dächer'], reward: 5000, time: 150,
   start: new Vector3(0, 0.15, 40), cp: { pos: new Vector3(0, 0.15, 40), yaw: 0 },
-  setup() { const C = PNET.courier; if (C) { resetCrate(C.crate, false); netCrate(C.crate, true); } showHelp(L('The parcel waits on the roof above you, next to the turquoise relay. Get up there with portals and carry it to the relay marked on the map. You can carry crates through portals.', 'Das Paket wartet auf dem Dach über dir, neben dem türkisen Relais. Mit Portalen hoch und es zum markierten Relais bringen. Kisten kann man durch Portale tragen.'), 10); },
+  setup() {
+    const C = PNET.courier; if (C) { resetCrate(C.crate, false); netCrate(C.crate, true); COURIER_GOAL.position.copy(C.to.land).setY(C.to.h); COURIER_GOAL.visible = true; }
+    mstate.roof = -1;
+    showHelp(L(`Rooftop courier: the parcel waits up on the roof next to the turquoise relay. Bring it to the <em>green ring with the light beam</em> three relays further on, hopping from roof to roof with portals – you can carry the parcel through portals (${K('use')} picks it up). <em>Glowing frames</em> show where your two portals go.`,
+      `Dachkurier: Das Paket wartet oben auf dem Dach neben dem türkisen Relais. Bring es zum <em>grünen Ring mit der Lichtsäule</em> drei Relais weiter, mit Portalen von Dach zu Dach – das Paket kannst du durch Portale tragen (${K('use')} hebt es auf). <em>Leuchtrahmen</em> zeigen dir, wohin deine zwei Portale gehören.`), 14);
+  },
+  cleanup() { COURIER_GOAL.visible = false; rallyFrame(0, null); rallyFrame(1, null); },
   update() {
-    const C = PNET.courier; if (!C) return { fail: L('No parcel found.', 'Kein Paket gefunden.') };
-    const p = C.crate.body.pos, T = C.to;
+    const C = PNET.courier, r = PNET.route; if (!C || !r) return { fail: L('No parcel found.', 'Kein Paket gefunden.') };
+    const p = C.crate.body.pos, T = C.to, me = player.body.pos, i0 = r.indexOf(C.from), i1 = r.indexOf(C.to);
+    COURIER_GOAL.children[0].material.opacity = 0.6 + 0.3 * Math.sin(performance.now() / 200) ** 2;
     if (Math.hypot(p.x - T.land.x, p.z - T.land.z) < 4.2 && p.y > T.h) return { done: true };
-    if (player.held === C.crate) return { text: L('Carry the parcel to the <em>marked relay</em>. Floor panel on this roof, other portal on the next relay.', 'Bring das Paket zum <em>markierten Relais</em>. Bodenplatte auf diesem Dach, das andere Portal aufs nächste Relais.'), goal: T.land.clone().setY(T.h + 0.2) };
-    return { text: L(`Get the <em>parcel</em> (${K('use')} picks it up).`, `Hol das <em>Paket</em> (${K('use')} hebt es auf).`), goal: p.clone() };
+    // Auf welchem Relais-Dach der Strecke steht man gerade, und wo liegt das Paket?
+    const roofOf = (q, dy) => { for (let k = i0; k <= i1; k++) { const s = r[k]; if (q.y > s.h - dy && q.y < s.h + 3 && Math.hypot(q.x - s.land.x, q.z - s.land.z) < 14) return k; } return -1; };
+    const roof = roofOf(me, 0.6), held = player.held === C.crate, near = !held && ((me.distanceTo(p) < 7 && Math.abs(me.y - p.y) < 2) || (roof >= 0 && roofOf(p, 1.2) === roof));
+    const nr = k => `${L('relay', 'Relais')} ${k - i0 + 1}/${i1 - i0 + 1}`;
+    const putDown = L(`Put the parcel down for a moment (${K('use')}) – with your hands full you can't shoot portals. `, `Stell das Paket kurz ab (${K('use')}) – mit vollen Händen gehen keine Portale. `);
+    let A = null, B = null, text, goal;
+    // ein Sprung: Portal A auf a, Portal B auf b; dann mit dem Paket hinein
+    const hop = (a, b, aTxt, bTxt, goTxt, goPos) => {
+      A = a; B = b;
+      if (onPanel(a) && onPanel(b)) return held ? [goTxt, goPos] : [L(`Pick up the parcel (${K('use')}) and `, `Heb das Paket auf (${K('use')}) und `) + goTxt.charAt(0).toLowerCase() + goTxt.slice(1), p.clone()];
+      const pre = held ? putDown : '';
+      if (!onPanel(a)) return [pre + aTxt, boxCtr(a)];
+      return [pre + bTxt, boxCtr(b)];
+    };
+    const roofHop = k => hop(r[k].P3, r[k + 1].P1,
+      L(`Portal (${K('portalA')}) onto the <em>floor panel</em> on this roof.`, `Portal (${K('portalA')}) auf die <em>Bodenplatte</em> auf diesem Dach.`),
+      L(`Other portal (${K('portalB')}) onto the <em>raised panel of the next relay</em> (glowing frame).`, `Das andere Portal (${K('portalB')}) auf die <em>erhöhte Platte am nächsten Relais</em> (Leuchtrahmen).`),
+      L('Jump into the floor portal with the parcel.', 'Spring mit dem Paket ins Bodenportal.'), boxCtr(r[k].P3));
+    const streetHop = t => hop(t.P2, t.P1,
+      L(`Portal (${K('portalA')}) onto the <em>bright panel down on the facade</em> (arrow).`, `Portal (${K('portalA')}) auf die <em>helle Platte unten an der Fassade</em> (Pfeil).`),
+      L(`Step back across the street, other portal (${K('portalB')}) <em>up onto the raised panel</em> next to the turquoise light.`, `Ein paar Schritte zurück auf die andere Straßenseite, das andere Portal (${K('portalB')}) <em>hoch auf die erhöhte Platte</em> neben dem türkisen Licht.`),
+      L('Walk into the portal on the facade with the parcel.', 'Lauf mit dem Paket ins Portal an der Fassade.'), t.street.clone());
+    const head = L(`To the <em>green light beam</em> · `, `Zur <em>grünen Lichtsäule</em> · `);
+    if (held || near) {
+      if (roof === i1) { text = held ? L(`Put the parcel down inside the <em>green ring</em> (${K('use')}).`, `Stell das Paket im <em>grünen Ring</em> ab (${K('use')}).`) : L(`Pick up the parcel (${K('use')}) and put it down in the <em>green ring</em>.`, `Heb das Paket auf (${K('use')}) und stell es im <em>grünen Ring</em> ab.`); goal = T.land.clone().setY(T.h + 0.2); }
+      else if (roof >= i0) { [text, goal] = roofHop(roof); text = head + nr(roof + 1) + ' · ' + text; }
+      else { const k = Math.max(i0, Math.min(i1, mstate.roof >= i0 ? mstate.roof + 1 : i0)); [text, goal] = streetHop(r[k]); text = L('Back up onto the roof: ', 'Wieder rauf aufs Dach: ') + text; }
+    } else {
+      const k = roofOf(p, 1.2);   // Paket auf einem Dach der Strecke?
+      if (k >= 0 && roof !== k) { [text, goal] = streetHop(r[k]); text = L('The parcel is up on the roof (arrow). ', 'Das Paket steht oben auf dem Dach (Pfeil). ') + text; if (!(onPanel(A) && onPanel(B))) { } else text = L('The parcel is up on the roof. Walk into the portal on the facade.', 'Das Paket steht oben auf dem Dach. Lauf ins Portal an der Fassade.'); }
+      else { text = L('Go to the <em>parcel</em> (arrow).', 'Geh zum <em>Paket</em> (Pfeil).'); goal = p.clone(); }
+    }
+    if (roof >= 0) mstate.roof = roof;
+    rallyFrame(0, A); rallyFrame(1, B);
+    return { text, goal };
   }
 };
 MISSIONS.push(COURIER_MISSION);
