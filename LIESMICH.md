@@ -216,6 +216,10 @@ Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders
 
 Die Imbisskette **Burger Bro's** hat vier Filialen: am Park (Neon Street), an der Uferpromenade West, am Hafen und am Strand. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
 
+### Kraft-Pegel
+
+Links über der Karte zeigt ein Balken mit Blitz deine **Kraft** (Idee von Linus). Sprinten und Springen kosten Kraft, normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten, kein Springen. Auftanken: bei **Burger Bro's** (Mitarbeiter an der Theke ansprechen, Bestell-Terminal oder Getränkeautomat – das Bro-Menü geht aufs Haus) oder **zu Hause** (Snack aus dem Kühlschrank oder schlafen). In Aufgaben bleibt immer ein Rest von 15 %, damit man nicht mitten im Parcours festsitzt. Unter „Einstellungen“ lässt sich der Kraft-Pegel abschalten.
+
 ### Launcher und Leute
 
 Mit `X` steckst du den Portal-Launcher weg (er hängt dann auf dem Rücken); ein Klick zum Schießen holt ihn automatisch wieder. Solange du ihn in der Hand hast, fragen dich Leute in der Nähe ständig, was das für ein Ding ist. Sprechblasen erscheinen knapp über dem Kopf und bleiben immer im Bild. Das Stimmengewirr auf dem Platz ist nur so laut, wie dort auch Leute stehen.

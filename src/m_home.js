@@ -193,7 +193,7 @@ function buildApartment(O) {
   const R = { O, S, def, kind: 'apt', name: L('Your apartment', 'Deine Wohnung'),
     frames: { x: X - 1.9, z: Z + 3.49, ry: Math.PI, cols: 3, rows: 2, w: 0.66, h: 0.46, y: 1.45 },
     trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 },
-    bed: new Vector3(X - 3.1, 0.9, Z + 1.75), ward: new Vector3(X - 3.75, 1.2, Z - 1.6), radio: new Vector3(X + 2.6, 0.95, Z + 1.9) };
+    fridge: new Vector3(X + 4.1, 1.25, Z - 2.16), bed: new Vector3(X - 3.1, 0.9, Z + 1.75), ward: new Vector3(X - 3.75, 1.2, Z - 1.6), radio: new Vector3(X + 2.6, 0.95, Z + 1.9) };
   return R;
 }
 function buildPenthouse(O) {
@@ -217,7 +217,7 @@ function buildPenthouse(O) {
   return { O, S, def, kind: 'pent', name: 'Penthouse',
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
-    bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
+    fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
 }
 // Fotos aus dem Album an die Wand
 function fillFrames(R) {
@@ -315,6 +315,7 @@ function buildHome() {
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
     hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the evening', 'Schlafen bis zum Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
+    if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
   buildNightExtras();
   if (state.night) setNight(true);
@@ -338,7 +339,7 @@ function leaveHome() {
 function sleepInBed() {
   const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
   setTimeout(() => {
-    setNight(!HOME.night); state.night = HOME.night; saveProgress();
+    setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
     if (HOME.in) renderView(HOME.in);
     setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! The sun is back where it belongs.', 'Guten Abend! Die Sonne steht wieder, wo sie hingehört.')); }, 700);
   }, 1200);

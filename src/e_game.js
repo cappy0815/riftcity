@@ -39,7 +39,8 @@ function playerStep(dt, input) {
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
   if (_w.lengthSq() > 1) _w.normalize();
-  const speed = player.crouch ? 2.7 : input.sprint ? 8.4 : 5.3;
+  const sprint = input.sprint && canSprint(), speed = player.crouch ? 2.7 : sprint ? 8.4 : 5.3;
+  if (b.onGround && _w.lengthSq() > 0.01) usePower(dt * (sprint ? 0.7 : 0.05));   // Kraft-Pegel: Sprinten kostet, Gehen kaum
   const vh = new Vector3(b.vel.x, 0, b.vel.z);
   if (b.onGround) {
     const tgt = _w.clone().multiplyScalar(speed), diff = tgt.sub(vh);
@@ -55,7 +56,7 @@ function playerStep(dt, input) {
     }
   }
   if (input.jump) player.jumpBuf = 0.14; else player.jumpBuf -= dt;
-  if (player.jumpBuf > 0 && player.coyote > 0) { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); }
+  if (player.jumpBuf > 0 && player.coyote > 0) { if (!canJump()) { player.jumpBuf = 0; noJump(); } else { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); usePower(2.5); } }
   }
   b.vel.y = Math.max(b.vel.y - GRAV * dt, -60);
   portalFunnel(b, dt);

@@ -294,7 +294,7 @@ function voiceCatalog() {
         for (const l of Object.values(LINES.look)) add(lang, vs, tx(resLine(l)));
         for (const f of Object.values(LINES.fame)) add(lang, vs, tx(f()));
         for (const nm of NPC_NAMES[g]) add(lang, vs, tx(LINES.intro(nm)));
-        for (const l of BRO_STAFF_LINES) add(lang, vs, tx(l));
+        for (const l of BRO_STAFF_LINES.concat(BRO_MEAL_LINES)) add(lang, vs, tx(l));
       }
       for (const s of NPC_SPOTS.still.filter(s => s[5])) {
         const g = /Female|Chef/.test(s[4]) ? 'f' : 'm', vs = [g + '1', g + '2'];

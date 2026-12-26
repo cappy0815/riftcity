@@ -182,9 +182,12 @@ const BRO_JOKES = {
   kiosk: [['The order system is on its lunch break. Back in 5 minutes. Since 2019.', 'Das Bestellsystem macht Mittagspause. Bin in 5 Minuten zurück. Seit 2019.'], ['Error 404: Burger not found.', 'Fehler 404: Burger nicht gefunden.'], ['Please insert real money. Pixel dollars are not accepted.', 'Bitte echtes Geld einwerfen. Pixel-Dollar werden nicht angenommen.'], ['Your order: 1x nothing. Ready in 0 seconds!', 'Deine Bestellung: 1x nichts. Fertig in 0 Sekunden!'], ['Upsell: Would you like extra air with that?', 'Darf es noch etwas extra Luft dazu sein?']],
   drink: [['Glug glug … only flavored air came out.', 'Blubb … leider nur Luft mit Geschmack.'], ['Rift Cola tastes a bit like a portal. Fizzy.', 'Rift-Cola schmeckt ein bisschen nach Portal. Prickelt.'], ['Free refill! Of nothing.', 'Gratis nachfüllen! Und zwar nichts.']]
 };
+const BRO_MEAL_LINES = [['You look exhausted! Here, a Bro meal – on the house.', 'Du siehst ja völlig fertig aus! Hier, ein Bro-Menü – geht aufs Haus.'], ['Hungry? Here are a few Puck Nuggets, that gives you power.', 'Hunger? Hier, ein paar Puck-Nuggets, das gibt Kraft.']];
 const BRO_STAFF_LINES = [['Welcome to Burger Bro\'s! The fryer is on vacation today, sorry.', 'Willkommen bei Burger Bro\'s! Die Fritteuse hat heute leider Urlaub.'], ['Our boss always wears his red cap. Even in the shower, they say.', 'Der Chef trägt immer seine rote Cap. Sogar unter der Dusche, sagt man.'], ['Puck Nuggets are sold out. The hockey team was here.', 'Puck-Nuggets sind aus. Die Eishockey-Mannschaft war da.'], ['You can find our flyers everywhere. Really everywhere.', 'Unsere Flyer findest du überall. Wirklich überall.'], ['Delivery? Our drivers are somewhere out there. Somewhere.', 'Lieferung? Unsere Fahrer sind da draußen irgendwo unterwegs. Irgendwo.']];
 let broJokeK = 0;
-function broUse(kind) { const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
+function broUse(kind) {
+  if (powerOn() && powerVal() < 95) { sfx.ui('confirm'); refillPower(kind === 'drink' ? L('Rift Cola: fizzy and full of sugar.', 'Rift-Cola: prickelt und ist voller Zucker.') : L('Order: 1x Bro meal – on the house!', 'Bestellung: 1x Bro-Menü – geht aufs Haus!')); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return; }
+  const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
 // ---------- Bestell-Flyer ----------
 let broFlyerMat = null;
 function broFlyer(x, z, y, yaw) {

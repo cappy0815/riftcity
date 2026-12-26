@@ -329,7 +329,10 @@ function smallTalk(n) {
 function talkToNPC() {
   const n = npcTalkTarget; if (!n) return false;
   sfx.ui('select');
-  if (n.giver === 'bro') { npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true; }
+  if (n.giver === 'bro') {
+    if (powerOn() && powerVal() < 95) { npcReact(n, { anim: 'talk', line: tx(rr(BRO_MEAL_LINES)), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => refillPower(L("Bro meal on the house.", "Bro-Menü aufs Haus.")), 900); return true; }
+    npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true;
+  }
   if (n.giver && sideTalk(n)) return true;
   const first = !n.met; n.met = true;
   const line = first ? [rr(LINES.hi), LINES.intro(npcName(n)), smallTalk(n)] : smallTalk(n);

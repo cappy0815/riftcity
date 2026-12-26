@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.1';
+const VERSION = '2026-12-26.2';
 const CHANGES = [
+  { v: '2026-12-26.2', en: [
+      "Power meter (Linus's idea): sprinting and jumping cost power – at 0 % you can only walk. Refuel at Burger Bro's (counter, order terminal, drinks) or at home (fridge, bed). Can be switched off in the settings.",
+      "Burger Bro's logo: cap closed all round, smoother picture, lettering follows the banner"
+    ], de: [
+      "Kraft-Pegel (Idee von Linus): Rennen und Springen kosten Kraft – bei 0 % geht nur noch Gehen. Auftanken bei Burger Bro's (Theke, Bestell-Terminal, Getränke) oder zu Hause (Kühlschrank, Bett). In den Einstellungen abschaltbar.",
+      "Burger-Bro's-Logo: Cap rundum geschlossen, glatteres Bild, Schriftzug folgt dem Band"
+    ] },
   { v: '2026-12-26.1', en: [
       "Burger Bro's: four restaurants to walk into, delivery vans in traffic, order flyers everywhere",
       'Bank heist: drive the getaway car, shake off the Palmera Bay Police (sirens and lights), park in the hideout',

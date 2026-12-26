@@ -100,6 +100,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phRadio b{font:400 24px Anton,Impact,sans-serif;letter-spacing:.04em}#phRadio span{font:500 13px system-ui,Arial,sans-serif;opacity:.9;min-height:34px}
 #phRadio .btns{display:flex;gap:14px}#phRadio button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px}#phRadio button:hover{background:rgba(255,255,255,.3)}
 #note:not(.hand) #phRadio button{pointer-events:none}
+#power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
 #note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp{display:flex}
@@ -182,6 +183,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
   <div id="hold"><i id="holdbar"></i></div>
   <div id="obj" class="out"></div>
   <div id="flyer"></div>
+  <div id="power" class="hide"><i><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg></i><div class="bar"><b></b></div><span>100 %</span></div>
   <div id="note" data-v="notes"><div class="scr"><div class="sb"><b id="noteClock">19:32</b><span class="ic"><i></i><i></i><i></i><i></i><u></u></span></div><div class="nbar"><span id="phBack">‹ <span id="phoneApp">Notizen</span></span><span id="phX">✕</span></div><div id="noteIn"><div class="inner"></div></div><canvas id="navi" width="480" height="720"></canvas><div id="phHome"></div><div id="phRadio"><div class="disc"><i></i></div><b>RIFT FM 88.5</b><span id="phTrack"></span><div class="btns"><button data-r="toggle" id="phPlay">▶</button><button data-r="next">⏭</button></div></div><div id="phApp"></div><div id="phHint"></div><div id="phBar"><i></i></div></div></div>
   <canvas id="map" width="420" height="420"></canvas>
   <div id="radio" class="out">RIFT FM 88.5</div>
@@ -328,6 +330,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sVol"><span class="l-en">Effects volume</span><span class="l-de">Lautstärke Effekte</span></label><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sMus"><span class="l-en">Radio volume</span><span class="l-de">Lautstärke Radio</span></label><input type="range" id="sMus" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sVoice"><span class="l-en">Voices</span><span class="l-de">Stimmen</span></label><input type="checkbox" id="sVoice"></div>
+    <div class="row"><label for="sPower"><span class="l-en">Power meter (sprinting and jumping cost power)</span><span class="l-de">Kraft-Pegel (Rennen und Springen kosten Kraft)</span></label><input type="checkbox" id="sPower"></div>
     <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
     <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
     <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
@@ -3072,7 +3075,8 @@ function playerStep(dt, input) {
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
   if (_w.lengthSq() > 1) _w.normalize();
-  const speed = player.crouch ? 2.7 : input.sprint ? 8.4 : 5.3;
+  const sprint = input.sprint && canSprint(), speed = player.crouch ? 2.7 : sprint ? 8.4 : 5.3;
+  if (b.onGround && _w.lengthSq() > 0.01) usePower(dt * (sprint ? 0.7 : 0.05));   // Kraft-Pegel: Sprinten kostet, Gehen kaum
   const vh = new Vector3(b.vel.x, 0, b.vel.z);
   if (b.onGround) {
     const tgt = _w.clone().multiplyScalar(speed), diff = tgt.sub(vh);
@@ -3088,7 +3092,7 @@ function playerStep(dt, input) {
     }
   }
   if (input.jump) player.jumpBuf = 0.14; else player.jumpBuf -= dt;
-  if (player.jumpBuf > 0 && player.coyote > 0) { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); }
+  if (player.jumpBuf > 0 && player.coyote > 0) { if (!canJump()) { player.jumpBuf = 0; noJump(); } else { b.vel.y = 7.6; player.jumpBuf = 0; player.coyote = 0; b.onGround = false; sfx.jump(); usePower(2.5); } }
   }
   b.vel.y = Math.max(b.vel.y - GRAV * dt, -60);
   portalFunnel(b, dt);
@@ -5642,7 +5646,10 @@ function smallTalk(n) {
 function talkToNPC() {
   const n = npcTalkTarget; if (!n) return false;
   sfx.ui('select');
-  if (n.giver === 'bro') { npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true; }
+  if (n.giver === 'bro') {
+    if (powerOn() && powerVal() < 95) { npcReact(n, { anim: 'talk', line: tx(rr(BRO_MEAL_LINES)), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => refillPower(L("Bro meal on the house.", "Bro-Menü aufs Haus.")), 900); return true; }
+    npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true;
+  }
   if (n.giver && sideTalk(n)) return true;
   const first = !n.met; n.met = true;
   const line = first ? [rr(LINES.hi), LINES.intro(npcName(n)), smallTalk(n)] : smallTalk(n);
@@ -5997,7 +6004,7 @@ function voiceCatalog() {
         for (const l of Object.values(LINES.look)) add(lang, vs, tx(resLine(l)));
         for (const f of Object.values(LINES.fame)) add(lang, vs, tx(f()));
         for (const nm of NPC_NAMES[g]) add(lang, vs, tx(LINES.intro(nm)));
-        for (const l of BRO_STAFF_LINES) add(lang, vs, tx(l));
+        for (const l of BRO_STAFF_LINES.concat(BRO_MEAL_LINES)) add(lang, vs, tx(l));
       }
       for (const s of NPC_SPOTS.still.filter(s => s[5])) {
         const g = /Female|Chef/.test(s[4]) ? 'f' : 'm', vs = [g + '1', g + '2'];
@@ -6419,7 +6426,7 @@ function buildApartment(O) {
   const R = { O, S, def, kind: 'apt', name: L('Your apartment', 'Deine Wohnung'),
     frames: { x: X - 1.9, z: Z + 3.49, ry: Math.PI, cols: 3, rows: 2, w: 0.66, h: 0.46, y: 1.45 },
     trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 },
-    bed: new Vector3(X - 3.1, 0.9, Z + 1.75), ward: new Vector3(X - 3.75, 1.2, Z - 1.6), radio: new Vector3(X + 2.6, 0.95, Z + 1.9) };
+    fridge: new Vector3(X + 4.1, 1.25, Z - 2.16), bed: new Vector3(X - 3.1, 0.9, Z + 1.75), ward: new Vector3(X - 3.75, 1.2, Z - 1.6), radio: new Vector3(X + 2.6, 0.95, Z + 1.9) };
   return R;
 }
 function buildPenthouse(O) {
@@ -6443,7 +6450,7 @@ function buildPenthouse(O) {
   return { O, S, def, kind: 'pent', name: 'Penthouse',
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
-    bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
+    fridge: new Vector3(X + 7.16, 1.25, Z + 4.4), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9) };
 }
 // Fotos aus dem Album an die Wand
 function fillFrames(R) {
@@ -6541,6 +6548,7 @@ function buildHome() {
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
     hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the evening', 'Schlafen bis zum Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
+    if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
   buildNightExtras();
   if (state.night) setNight(true);
@@ -6564,7 +6572,7 @@ function leaveHome() {
 function sleepInBed() {
   const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
   setTimeout(() => {
-    setNight(!HOME.night); state.night = HOME.night; saveProgress();
+    setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
     if (HOME.in) renderView(HOME.in);
     setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! The sun is back where it belongs.', 'Guten Abend! Die Sonne steht wieder, wo sie hingehört.')); }, 700);
   }, 1200);
@@ -8003,7 +8011,7 @@ function phoneOpen(app) {
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
-  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Burgers eaten', 'Burger gegessen'))}</td><td>0 😢</td></tr></table>`;
+  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`;
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
 }
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
@@ -8461,8 +8469,22 @@ function drawBroLogo(g, size = 512, opt = {}) {
     g.beginPath(); g.moveTo(494, 392); g.lineTo(442, 382); g.lineTo(442, 452); g.lineTo(494, 462); g.lineTo(472, 427); g.closePath(); g.fill();
     g.fillStyle = BRO.red; g.beginPath(); g.moveTo(52, 372); g.quadraticCurveTo(256, 352, 460, 372); g.lineTo(460, 446); g.quadraticCurveTo(256, 426, 52, 446); g.closePath(); g.fill();
     g.lineWidth = 5; g.strokeStyle = BRO.yellow; g.stroke();
-    g.fillStyle = '#ffffff'; g.font = '400 70px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = 3; g.shadowBlur = 4; g.fillText("BURGER BRO'S", 256, 404); g.shadowColor = 'transparent';
+    // Schrift folgt dem Bogen des Bandes und passt mit Rand hinein
+    const T = "BURGER BRO'S", sp = 3; let fs = 60;
+    g.font = `400 ${fs}px Anton, Impact, sans-serif`;
+    const tw = () => [...T].reduce((a, ch) => a + g.measureText(ch).width + sp, -sp);
+    while (tw() > 340 && fs > 30) { fs -= 2; g.font = `400 ${fs}px Anton, Impact, sans-serif`; }
+    const cap = g.measureText('B').actualBoundingBoxAscent || fs * 0.72, total = tw();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = 3; g.shadowBlur = 4;
+    let x = 256 - total / 2;
+    for (const ch of T) {
+      const w = g.measureText(ch).width, cx = x + w / 2, t = (cx - 52) / 408;
+      const cy = 409 - 40 * t * (1 - t), ang = Math.atan((-40 + 80 * t) / 408);   // Mittellinie des Bandes
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.fillText(ch, 0, cap / 2); g.restore();
+      x += w + sp;
+    }
+    g.shadowColor = 'transparent';
   }
   g.restore();
 }
@@ -8650,9 +8672,12 @@ const BRO_JOKES = {
   kiosk: [['The order system is on its lunch break. Back in 5 minutes. Since 2019.', 'Das Bestellsystem macht Mittagspause. Bin in 5 Minuten zurück. Seit 2019.'], ['Error 404: Burger not found.', 'Fehler 404: Burger nicht gefunden.'], ['Please insert real money. Pixel dollars are not accepted.', 'Bitte echtes Geld einwerfen. Pixel-Dollar werden nicht angenommen.'], ['Your order: 1x nothing. Ready in 0 seconds!', 'Deine Bestellung: 1x nichts. Fertig in 0 Sekunden!'], ['Upsell: Would you like extra air with that?', 'Darf es noch etwas extra Luft dazu sein?']],
   drink: [['Glug glug … only flavored air came out.', 'Blubb … leider nur Luft mit Geschmack.'], ['Rift Cola tastes a bit like a portal. Fizzy.', 'Rift-Cola schmeckt ein bisschen nach Portal. Prickelt.'], ['Free refill! Of nothing.', 'Gratis nachfüllen! Und zwar nichts.']]
 };
+const BRO_MEAL_LINES = [['You look exhausted! Here, a Bro meal – on the house.', 'Du siehst ja völlig fertig aus! Hier, ein Bro-Menü – geht aufs Haus.'], ['Hungry? Here are a few Puck Nuggets, that gives you power.', 'Hunger? Hier, ein paar Puck-Nuggets, das gibt Kraft.']];
 const BRO_STAFF_LINES = [['Welcome to Burger Bro\'s! The fryer is on vacation today, sorry.', 'Willkommen bei Burger Bro\'s! Die Fritteuse hat heute leider Urlaub.'], ['Our boss always wears his red cap. Even in the shower, they say.', 'Der Chef trägt immer seine rote Cap. Sogar unter der Dusche, sagt man.'], ['Puck Nuggets are sold out. The hockey team was here.', 'Puck-Nuggets sind aus. Die Eishockey-Mannschaft war da.'], ['You can find our flyers everywhere. Really everywhere.', 'Unsere Flyer findest du überall. Wirklich überall.'], ['Delivery? Our drivers are somewhere out there. Somewhere.', 'Lieferung? Unsere Fahrer sind da draußen irgendwo unterwegs. Irgendwo.']];
 let broJokeK = 0;
-function broUse(kind) { const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
+function broUse(kind) {
+  if (powerOn() && powerVal() < 95) { sfx.ui('confirm'); refillPower(kind === 'drink' ? L('Rift Cola: fizzy and full of sugar.', 'Rift-Cola: prickelt und ist voller Zucker.') : L('Order: 1x Bro meal – on the house!', 'Bestellung: 1x Bro-Menü – geht aufs Haus!')); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return; }
+  const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
 // ---------- Bestell-Flyer ----------
 let broFlyerMat = null;
 function broFlyer(x, z, y, yaw) {
@@ -8695,9 +8720,53 @@ function buildBurgers() {
   for (const s of BRO_SITES) broShop(s);
   for (const f of BRO_LATE.splice(0)) f();
 }
+// ===================================================================
+// Teil Z: Kraft-Pegel (Idee von Linus). Rennen und Springen kosten Kraft,
+// normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten,
+// kein Springen. Auftanken: bei Burger Bro's (Theke oder Bestell-Terminal)
+// oder zu Hause (Kühlschrank oder Bett). In Aufgaben bleibt immer ein Rest
+// Adrenalin (15 %), damit man nicht mitten im Parcours festsitzt.
+// ===================================================================
+const POWER = { warnLow: false, warnEmpty: false, last: -1, saveT: 10, saved: null, noJumpT: 0 };
+const powerOn = () => settings.power !== false;
+const powerVal = () => (typeof state.power === 'number' ? state.power : 100);
+function usePower(n) {
+  if (!powerOn() || n <= 0) return;
+  const floor = mission ? 15 : 0, v0 = powerVal(); if (v0 <= floor) return;
+  state.power = Math.max(floor, v0 - n);
+  if (state.power < 20 && !POWER.warnLow) { POWER.warnLow = true; toast(L("Your power is running low – eat something at Burger Bro's or at home.", "Deine Kraft wird knapp – iss was bei Burger Bro's oder zu Hause.")); }
+  if (state.power <= 0 && !POWER.warnEmpty) { POWER.warnEmpty = true; sfx.ui('error'); toast(L("No power left! Walking still works – refuel at Burger Bro's or at home (fridge, bed).", "Keine Kraft mehr! Gehen geht noch – auftanken bei Burger Bro's oder zu Hause (Kühlschrank, Bett).")); }
+}
+const canSprint = () => !powerOn() || powerVal() > 0;
+const canJump = () => !powerOn() || powerVal() >= 1;
+function noJump() { if (performance.now() - POWER.noJumpT > 4000) { POWER.noJumpT = performance.now(); sfx.ui('error'); toast(L('Too tired to jump.', 'Zu schlapp zum Springen.')); } }
+function refillPower(msg) {
+  const was = powerVal(); state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();
+  if (msg) toast(msg + (powerOn() && was < 99 ? L(' Power full again!', ' Kraft wieder voll!') : ''));
+  playSnd('j_item', { vol: 0.55 });
+}
+function updatePower(dt) {
+  const el = $('power'), on = powerOn() && mode === 'play' && !photo.on;
+  el.classList.toggle('hide', !on);
+  if (on) {
+    const v = Math.round(powerVal());
+    if (v !== POWER.last) {
+      POWER.last = v; el.querySelector('b').style.width = v + '%'; el.querySelector('span').textContent = L('POWER ', 'KRAFT ') + v + ' %';
+      el.classList.toggle('empty', v <= 0); el.classList.toggle('low', v > 0 && v < 20); el.classList.toggle('mid', v >= 20 && v < 50);
+    }
+  }
+  if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
+}
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.1';
+const VERSION = '2026-12-26.2';
 const CHANGES = [
+  { v: '2026-12-26.2', en: [
+      "Power meter (Linus's idea): sprinting and jumping cost power – at 0 % you can only walk. Refuel at Burger Bro's (counter, order terminal, drinks) or at home (fridge, bed). Can be switched off in the settings.",
+      "Burger Bro's logo: cap closed all round, smoother picture, lettering follows the banner"
+    ], de: [
+      "Kraft-Pegel (Idee von Linus): Rennen und Springen kosten Kraft – bei 0 % geht nur noch Gehen. Auftanken bei Burger Bro's (Theke, Bestell-Terminal, Getränke) oder zu Hause (Kühlschrank, Bett). In den Einstellungen abschaltbar.",
+      "Burger-Bro's-Logo: Cap rundum geschlossen, glatteres Bild, Schriftzug folgt dem Band"
+    ] },
   { v: '2026-12-26.1', en: [
       "Burger Bro's: four restaurants to walk into, delivery vans in traffic, order flyers everywhere",
       'Bank heist: drive the getaway car, shake off the Palmera Bay Police (sirens and lights), park in the hideout',
@@ -8998,7 +9067,7 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
-function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; natInfo(); }
+function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
   const de = settings.lang === 'de';
@@ -9026,6 +9095,7 @@ if (KIOSK) for (const id of ['bExit', 'bExit2', 'kExit']) { $(id).classList.remo
 $('sAutoCam').onchange = e => { settings.autoCam = e.target.checked; saveSettings(); if (!settings.autoCam) CAM.auto = null; };
 $('sVoice').onchange = e => { settings.voices = e.target.checked; saveSettings(); if (!settings.voices) stopSpeech(); };
 $('sNat').onchange = e => { settings.natVoices = e.target.checked; saveSettings(); stopSpeech(); natInfo(); };
+$('sPower').onchange = e => { settings.power = e.target.checked; saveSettings(); };
 $('sSens').oninput = e => { settings.sens = +e.target.value; saveSettings(); };
 $('sInv').onchange = e => { settings.invertY = e.target.checked; saveSettings(); };
 $('sFov').oninput = e => { settings.fov = +e.target.value; saveSettings(); };
@@ -9131,7 +9201,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -9368,7 +9438,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

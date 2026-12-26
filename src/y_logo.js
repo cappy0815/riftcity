@@ -113,8 +113,22 @@ function drawBroLogo(g, size = 512, opt = {}) {
     g.beginPath(); g.moveTo(494, 392); g.lineTo(442, 382); g.lineTo(442, 452); g.lineTo(494, 462); g.lineTo(472, 427); g.closePath(); g.fill();
     g.fillStyle = BRO.red; g.beginPath(); g.moveTo(52, 372); g.quadraticCurveTo(256, 352, 460, 372); g.lineTo(460, 446); g.quadraticCurveTo(256, 426, 52, 446); g.closePath(); g.fill();
     g.lineWidth = 5; g.strokeStyle = BRO.yellow; g.stroke();
-    g.fillStyle = '#ffffff'; g.font = '400 70px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = 3; g.shadowBlur = 4; g.fillText("BURGER BRO'S", 256, 404); g.shadowColor = 'transparent';
+    // Schrift folgt dem Bogen des Bandes und passt mit Rand hinein
+    const T = "BURGER BRO'S", sp = 3; let fs = 60;
+    g.font = `400 ${fs}px Anton, Impact, sans-serif`;
+    const tw = () => [...T].reduce((a, ch) => a + g.measureText(ch).width + sp, -sp);
+    while (tw() > 340 && fs > 30) { fs -= 2; g.font = `400 ${fs}px Anton, Impact, sans-serif`; }
+    const cap = g.measureText('B').actualBoundingBoxAscent || fs * 0.72, total = tw();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = 3; g.shadowBlur = 4;
+    let x = 256 - total / 2;
+    for (const ch of T) {
+      const w = g.measureText(ch).width, cx = x + w / 2, t = (cx - 52) / 408;
+      const cy = 409 - 40 * t * (1 - t), ang = Math.atan((-40 + 80 * t) / 408);   // Mittellinie des Bandes
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.fillText(ch, 0, cap / 2); g.restore();
+      x += w + sp;
+    }
+    g.shadowColor = 'transparent';
   }
   g.restore();
 }
