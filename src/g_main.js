@@ -428,7 +428,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -541,7 +541,7 @@ function updateCamera(dt) {
   const c = mode === 'play' ? b.pos : new Vector3(0, 0, -10);
   const tex = 140 / (Q.shadow || 1024);
   sun.target.position.set(Math.round(c.x / tex) * tex, 0, Math.round(c.z / tex) * tex);
-  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 150);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_CUR, 150);
   sun.target.updateMatrixWorld();
 }
 let lastMoneyText = '';
@@ -549,7 +549,7 @@ function updateHUD(dt) {
   if (mode !== 'play') return;
   moneyAnim += (state.money - moneyAnim) * Math.min(1, dt * 4); if (Math.abs(state.money - moneyAnim) < 1) moneyAnim = state.money;
   const mt = fmtMoney(moneyAnim); if (mt !== lastMoneyText) { $('money').textContent = mt; lastMoneyText = mt; }
-  const mins = (HOME.night ? 23 * 60 + 5 : 19 * 60 + 30) + Math.floor(sharedTime() / 4) % 75;
+  const mins = Math.floor(TOD.min);
   $('clock').textContent = `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
   $('ga').classList.toggle('on', myPortals[0].placed); $('gb').classList.toggle('on', myPortals[1].placed);
   $('ca').classList.toggle('on', myPortals[0].placed); $('cb').classList.toggle('on', myPortals[1].placed);
@@ -650,7 +650,6 @@ buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
-if (HOME.night) setNight(true);
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -669,7 +668,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
-  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

@@ -1,6 +1,16 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.6';
+const VERSION = '2026-12-26.7';
 const CHANGES = [
+  { v: '2026-12-26.7', en: [
+      "Time of day: the clock now runs through the whole day (one game day = 72 minutes) – bright day with blue sky, golden evening, night with stars and street lights, with smooth transitions",
+      "Bed: from 8 pm to 3 am you sleep until 10 am the next morning, from 3 am to 3 pm you take a 2-hour nap, otherwise you're not tired",
+      "Wardrobe (women): new shoes “High heels” and “High-heel boots” under Shoes",
+      "Fixed an error that could occur when changing outfits quickly"],
+    de: [
+      "Tageszeit: Die Uhr läuft jetzt durch den ganzen Tag (ein Spieltag dauert 72 Minuten) – heller Tag mit blauem Himmel, goldener Abend, Nacht mit Sternen und Laternen, mit weichen Übergängen",
+      "Bett: Von 20 bis 3 Uhr schläfst du bis 10 Uhr morgens, von 3 bis 15 Uhr machst du ein Nickerchen von 2 Stunden, sonst bist du nicht müde",
+      "Kleiderschrank (Frauen): neue Schuhe „High Heels“ und „Stiefel mit hohem Absatz“ unter Schuhe",
+      "Fehler behoben, der beim schnellen Umziehen auftreten konnte"] },
   { v: '2026-12-26.6', en: [
       "Fixed: if a control had only one key (e.g. Crouch only on left Ctrl), your character kept hopping",
       "Wardrobe with tabs (no more scrolling): Outfit, Top, Bottoms, Shoes, Head, Glasses, Hair, Colour, Launcher – tops, bottoms and shoes can now be mixed from all outfits",

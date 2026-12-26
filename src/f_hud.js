@@ -42,7 +42,7 @@ function sanitizeOutfit(o) {
   if (PEOPLE.HEROES[o.who] && PEOPLE.HEROES[o.who].g === b) r.who = o.who;
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
-  for (const k of ['bottom', 'shoes']) if (o[k] && wardItems('look', b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
+  for (const k of ['bottom', 'shoes']) if (o[k] && (wardItems('look', b).some(([id]) => id === String(o[k])) || (k === 'shoes' && PEOPLE.SHOE_STYLES[b][o[k]]))) r[k] = String(o[k]);
   return r;
 }
 
@@ -157,10 +157,10 @@ function playState(U, st, ts = 1) {
   }
   A[st].timeScale = ts;
 }
-const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
+const _qh = new Quaternion(), _hlx = new Vector3(), _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
-  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z);
+  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
   av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
@@ -202,6 +202,13 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   U.mixer.update(dt);
   const piv = U.pivot, B = U.bones;
+  if (U.heel && B.Bip01_L_Foot && !R) {   // hohe Absätze: Fuß im Spann strecken, Zehen bleiben flach
+    av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
+    for (const sd of ['L', 'R']) {
+      const f = B[`Bip01_${sd}_Foot`], t = B[`Bip01_${sd}_Toe0`];
+      rotateBoneWorld(f, _qa.setFromAxisAngle(_hlx, U.heel.ang)); if (t) rotateBoneWorld(t, _qa.setFromAxisAngle(_hlx, -U.heel.ang));
+    }
+  }
   if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
     av.updateMatrixWorld(true);
     for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));

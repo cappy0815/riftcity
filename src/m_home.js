@@ -318,12 +318,13 @@ function buildHome() {
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the next evening', 'Schlafen bis zum nächsten Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
+    hotspot(R.bed.clone(), bedLabel, () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
     if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
   buildNightExtras();
-  if (state.night) setNight(true);
+  TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
+  applyTime(true);
 }
 function enterHome(kind) {
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
@@ -342,13 +343,19 @@ function leaveHome() {
   fadeTo(() => { HOME.in = null; player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
 }
 function sleepInBed() {
+  const plan = sleepPlan();
+  if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
   const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
   setTimeout(() => {
-    setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
-    if (HOME.in) renderView(HOME.in);
-    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! You slept through almost a whole day – the sun is low again.', 'Guten Abend! Du hast fast einen ganzen Tag verschlafen – die Sonne steht schon wieder tief.')); }, 700);
+    setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
+    state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
+    setTimeout(() => {
+      f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
+      toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr.`));
+    }, 700);
   }, 1200);
 }
+
 
 // ---------- Abend / Nacht ----------
 let LIGHTS0 = null;
@@ -360,24 +367,56 @@ function buildNightExtras() {
   lampList.forEach(([x, y, z, ry], i) => im.setMatrixAt(i, M4(x + Math.sin(ry) * 1.42, y + 0.02, z + Math.cos(ry) * 1.42)));
   im.visible = false; im.renderOrder = 1; scene.add(im); HOME.pools = im;
 }
-function setNight(on) {
-  HOME.night = on; HOME.nightK = on ? 1 : 0;
+// ---------- Tageszeit ----------
+// Uhr im Spiel: 1 Spielminute = 3 Sekunden (ein Tag dauert 72 Minuten). Licht: Tag (etwa 8:30 bis 17 Uhr), goldenes
+// Abendlicht (auch in der Morgendämmerung), Nacht (22 bis 5 Uhr), dazwischen weiche Übergänge
+const TOD = { min: 19 * 60 + 30, w: null, t: 0 };
+function todWeights(m) {
+  const h = m / 60, ramp = (a, b) => clamp((h - a) / (b - a), 0, 1);
+  const night = h >= 21 ? ramp(21, 22) : h < 6 ? 1 - ramp(5.25, 6) : 0;
+  const day = h >= 6 && h < 18.5 ? Math.min(ramp(7, 8.5), 1 - ramp(17, 18.5)) : 0;
+  return [day, Math.max(0, 1 - night - day), night];   // [Tag, Abend, Nacht]
+}
+const _tA = new Color(), _tB = new Color(), _tC = new Color();
+function applyTime(force) {
+  const w = todWeights(TOD.min);
+  if (!force && TOD.w && Math.abs(w[0] - TOD.w[0]) + Math.abs(w[2] - TOD.w[2]) < 0.004) return;
+  TOD.w = w;
   if (!LIGHTS0) {
     const hemi = scene.children.find(o => o.isHemisphereLight), amb = scene.children.find(o => o.isAmbientLight);
-    LIGHTS0 = { hemi, amb, hemiI: hemi?.intensity, ambI: amb?.intensity, sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: renderer.toneMappingExposure };
+    LIGHTS0 = { hemi, amb, hemiI: hemi?.intensity, ambI: amb?.intensity, sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: renderer.toneMappingExposure, hemiC: hemi ? hemi.color.clone() : new Color(), hemiG: hemi ? hemi.groundColor.clone() : new Color() };
   }
-  const D = LIGHTS0;
-  sun.intensity = on ? 0.42 : D.sunI; sun.color.copy(on ? new Color('#9fb6ff') : D.sunC);
-  if (D.hemi) { D.hemi.intensity = on ? 0.2 : D.hemiI; D.hemi.color.set(on ? '#6f7fb0' : '#ffd9b8'); D.hemi.groundColor.set(on ? '#1c1626' : '#5b4a72'); }
-  if (D.amb) D.amb.intensity = on ? 0.08 : D.ambI;
-  scene.environmentIntensity = on ? 0.16 : (D.env < 0.8 ? 0.85 : D.env);
-  scene.fog.color.set(on ? '#161a2e' : '#dfae8e');
-  renderer.toneMappingExposure = on ? 1.3 : D.exp;
-  sky.material.uniforms.night.value = on ? 1 : 0;
-  WIN_U.litRatio.value = on ? 0.72 : 0.42;
-  if (HOME.pools) HOME.pools.visible = on;
-  if (LAMP_HEADS) LAMP_HEADS.material.color.set(on ? '#ffe7c2' : '#ffd9a0').multiplyScalar(on ? 2.4 : 1);
-  if (POST.bloom) POST.bloom.strength = on ? 0.55 : 0.28;
+  const D = LIGHTS0, [d, e, n] = w, num = (vd, ve, vn) => vd * d + ve * e + vn * n;
+  const col = (out, cd, ce, cn) => out.setRGB(0, 0, 0).add(_tA.set(cd).multiplyScalar(d)).add(_tB.set(ce).multiplyScalar(e)).add(_tC.set(cn).multiplyScalar(n));
+  sun.intensity = num(D.sunI * 1.25, D.sunI, 0.42);
+  col(sun.color, '#fff4e2', D.sunC, '#9fb6ff');
+  if (D.hemi) { D.hemi.intensity = num(D.hemiI * 1.15, D.hemiI, 0.2); col(D.hemi.color, '#d7e6ff', '#ffd9b8', '#6f7fb0'); col(D.hemi.groundColor, '#776a5c', '#5b4a72', '#1c1626'); }
+  if (D.amb) D.amb.intensity = num(D.ambI * 1.1, D.ambI, 0.08);
+  scene.environmentIntensity = num(1.0, D.env < 0.8 ? 0.85 : D.env, 0.16);
+  col(scene.fog.color, '#bdd1e7', '#dfae8e', '#161a2e');
+  renderer.toneMappingExposure = num(D.exp * 0.9, D.exp, 1.3);
+  SUN_CUR.copy(SUN_DIR).lerp(SUN_DAY, d).normalize();
+  sky.material.uniforms.night.value = n; sky.material.uniforms.day.value = d;
+  WIN_U.litRatio.value = num(0.1, 0.42, 0.72);
+  if (POST.bloom) POST.bloom.strength = num(0.18, 0.28, 0.55);
+  const night = n > 0.5;
+  if (night !== HOME.night || force) {   // Laternen, Lichtkegel, Autoscheinwerfer: an oder aus
+    HOME.night = night; HOME.nightK = night ? 1 : 0; state.night = night;
+    if (HOME.pools) HOME.pools.visible = night;
+    if (LAMP_HEADS) LAMP_HEADS.material.color.set(night ? '#ffe7c2' : '#ffd9a0').multiplyScalar(night ? 2.4 : 1);
+  }
+}
+function setTime(min) { TOD.min = ((min % 1440) + 1440) % 1440; state.tod = TOD.min; applyTime(true); if (HOME.in) renderView(HOME.in); }
+function updateTime(dt) {
+  if (mode === 'play') { TOD.min = (TOD.min + dt / 3) % 1440; state.tod = TOD.min; }
+  if ((TOD.t -= dt) <= 0) { TOD.t = 0.5; applyTime(); }
+}
+const clockText = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+// Schlafen: ab 20 Uhr bis 3 Uhr nachts bis 10 Uhr morgens, von 3 bis 15 Uhr ein Nickerchen von 2 Stunden, sonst gar nicht
+function sleepPlan() { const h = TOD.min / 60; return h >= 20 || h < 3 ? 'night' : h < 15 ? 'nap' : null; }
+function bedLabel() {
+  const p = sleepPlan();
+  return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
 function updateHome(dt) {
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);

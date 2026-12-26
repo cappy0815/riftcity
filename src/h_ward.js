@@ -35,7 +35,8 @@ function buildWardUI() {
     html = lookChips('top', id => o.look === id);
     note = L('The top comes from this outfit; bottoms and shoes stay as they are.', 'Das Oberteil kommt aus diesem Outfit; Unterteil und Schuhe bleiben, wie sie sind.');
   } else if (tab === 'bottom' || tab === 'shoes') {
-    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + sep + lookChips(tab, id => o[tab] === id);
+    const styles = tab === 'shoes' ? Object.entries(PEOPLE.SHOE_STYLES[g]).map(([id, st]) => chip('shoes', id, st.name, o.shoes === id)).join('') : '';
+    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + styles + sep + lookChips(tab, id => o[tab] === id);
     note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
   } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
     note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
@@ -51,7 +52,7 @@ function buildWardUI() {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
-    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = pp.bottom; n.shoes = pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
+    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
     else n[cat] = id;
     ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');

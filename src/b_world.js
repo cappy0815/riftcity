@@ -245,6 +245,8 @@ const M4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new Matr
 
 // ---------- Himmel, Licht, Wasser ----------
 const SUN_DIR = new Vector3(-0.62, 0.27, -0.42).normalize();
+// Tagsüber steht die Sonne höher (Licht und Himmel folgen SUN_CUR, das je nach Tageszeit zwischen beiden liegt)
+const SUN_DAY = new Vector3(-0.5, 0.78, -0.36).normalize(), SUN_CUR = SUN_DIR.clone();
 // Höhennebel mit Sonnenstreuung (für alle Materialien): Dunst sammelt sich in Bodennähe, zur Sonne hin warm aufgehellt
 {
   const S = THREE.ShaderChunk, f = v => v.toFixed(4);
@@ -259,15 +261,15 @@ const SUN_DIR = new Vector3(-0.62, 0.27, -0.42).normalize();
    ff = max(ff, smoothstep(fogNear, fogFar, fd) * 0.9);
    #endif
    float sa = max(dot(fdir, vec3(${f(SUN_DIR.x)}, ${f(SUN_DIR.y)}, ${f(SUN_DIR.z)})), 0.0);
-   vec3 fc = fogColor * (0.9 + 0.1 * clamp(fdir.y * 4.0, -1.0, 1.0)) + vec3(1.0, 0.6, 0.3) * (pow(sa, 6.0) * 0.5 + pow(sa, 48.0) * 0.7) * smoothstep(0.08, 0.35, dot(fogColor, vec3(0.3333)));
+   vec3 fc = fogColor * (0.9 + 0.1 * clamp(fdir.y * 4.0, -1.0, 1.0)) + vec3(1.0, 0.6, 0.3) * (pow(sa, 6.0) * 0.5 + pow(sa, 48.0) * 0.7) * smoothstep(0.0, 0.25, fogColor.r - fogColor.b);
    gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(ff, 0.0, 0.93)); }
 #endif`;
 }
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { sun: { value: SUN_DIR }, night: { value: 0 } },
+  uniforms: { sun: { value: SUN_CUR }, night: { value: 0 }, day: { value: 0 } },
   vertexShader: 'varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z = gl_Position.w; }',
-  fragmentShader: `varying vec3 vd; uniform vec3 sun; uniform float night;
+  fragmentShader: `varying vec3 vd; uniform vec3 sun; uniform float night; uniform float day;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     return mix(mix(hash(i), hash(i+vec2(1.,0.)), f.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), f.x), f.y); }
@@ -279,14 +281,24 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.Sha
     float s = max(dot(d, sun), 0.);
     c += vec3(1.,.62,.3) * pow(s, 8.) * .55 + vec3(1.,.8,.55)*pow(s,64.)*.6;
     c = mix(c, vec3(1.,.95,.8), smoothstep(.9985,.9992,s));
+    float n = 0., cl = 0.;
     if (h > 0.) {
       vec2 cp = d.xz / (h + .1) * .9 + vec2(4.,2.);
-      float n = fbm(cp) * .65 + fbm(cp * 2.7 + 7.) * .35;
-      float cl = smoothstep(.5, .74, n) * smoothstep(.0, .06, h) * (1. - smoothstep(.35, .7, h));
+      n = fbm(cp) * .65 + fbm(cp * 2.7 + 7.) * .35;
+      cl = smoothstep(.5, .74, n) * smoothstep(.0, .06, h) * (1. - smoothstep(.35, .7, h));
       float lit = pow(s, 3.);
       vec3 cc = mix(vec3(.9,.62,.56), vec3(1.,.8,.52), lit) * (.82 + .5 * lit);
       cc = mix(cc, vec3(.42,.38,.52), smoothstep(.6, .9, n) * .5);
       c = mix(c, cc, cl * .85);
+    }
+    if (day > 0.) {   // Tag: klares Blau, heller Horizont, weiße Wolken, kleine helle Sonne
+      vec3 dc = h > 0. ? mix(vec3(.74,.84,.95), vec3(.42,.63,.92), smoothstep(0.,.25,h)) : mix(vec3(.74,.84,.95), vec3(.5,.55,.6), smoothstep(0.,-.2,h));
+      dc = mix(dc, vec3(.14,.34,.8), smoothstep(.22,.85,h));
+      dc += vec3(1.,.95,.85) * pow(s, 24.) * .35;
+      dc = mix(dc, vec3(1.,.99,.95), smoothstep(.9988,.9994,s));
+      vec3 wc = mix(vec3(.96,.97,1.), vec3(.68,.72,.8), smoothstep(.62, .92, n) * .6) * (.92 + .15 * pow(s, 4.));
+      dc = mix(dc, wc, cl * .9);
+      c = mix(c, dc, day);
     }
     if (night > 0.) {   // Nacht: dunkelblau, Lichtschein der Stadt am Horizont, Sterne, Mond
       vec3 nc = mix(vec3(.05,.045,.11), vec3(.012,.018,.05), smoothstep(0.,.6,h));

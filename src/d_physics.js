@@ -363,7 +363,11 @@ function warmPortalShaders() {
   renderer.setRenderTarget(rt); renderer.render(_warmScene, vcam);   // stellt die Schnittebene ein
   let done;
   for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; }   // Portale erscheinen in Portal-Ansichten mit Ersatzmaterial
-  try { done = renderer.compileAsync(scene, vcam); } catch (e) { done = Promise.resolve(); }
+  // wie renderer.compileAsync, aber ohne Fehler, wenn in der Zeit Materialien freigegeben werden (Figur umgezogen)
+  try {
+    const set = renderer.compile(scene, vcam);
+    done = new Promise(res => { const poll = () => { for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); } if (set.size) setTimeout(poll, 10); else res(); }; poll(); });
+  } catch (e) { done = Promise.resolve(); }
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; }
   renderer.clippingPlanes = []; renderer.setRenderTarget(null);
   Promise.resolve(done).catch(() => { }).finally(() => { rt.dispose(); _warmBusy = false; });

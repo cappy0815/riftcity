@@ -81,11 +81,19 @@ const PEOPLE = (() => {
   // Alle Outfit-Dateien eines Geschlechts sitzen auf demselben Skelett, darum passen die Teile aufeinander.
   // Voreinstellung je Outfit, wenn nichts eigenes gewählt ist (Business: geschlossene Pumps statt Peeptoes)
   const PART_DEF = { f: { business: { shoes: 'smart' } }, m: {} };
+  // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
+  const SHOE_STYLES = {
+    f: {
+      heels: { from: 'smart', ang: 0.62, r: [0.011, 0.0042], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      hboots: { from: 'kleid', ang: 0.55, r: [0.013, 0.0055], col: '#2a1a12', boots: true, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
+    }, m: {}
+  };
   const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
   const partsOf = o => {
     const g = o.body || 'f', look = validLook(g, o.look) ? o.look : OUTFITS[g][0][0], d = PART_DEF[g][look] || {};
     const pick = (k) => validLook(g, o[k]) ? o[k] : (d[k] || look);
-    return { look, bottom: pick('bottom'), shoes: pick('shoes') };
+    const st = SHOE_STYLES[g][o.shoes] || null;
+    return { look, bottom: pick('bottom'), shoes: st ? st.from : pick('shoes'), heel: st, boots: !!(st && st.boots) };
   };
   const SKIN_FP = { f: '#d9a184', m: '#6e4634' };
   const outfitEntry = (g, id) => OUTFITS[g].find(e => e[0] === id) || OUTFITS[g][0];
@@ -113,8 +121,19 @@ const PEOPLE = (() => {
   function cardFade(mat) { mat.onBeforeCompile = cardFadeSrc; mat.customProgramCacheKey = () => 'rc-card'; }
   // Shader einer neuen Figur im Hintergrund übersetzen (paralleles Übersetzen im Browser), bevor sie das erste Mal gezeichnet
   // wird: sonst hängt das Bild kurz, wenn jemand Neues ins Blickfeld kommt
+  // Shader im Hintergrund übersetzen (wie renderer.compileAsync, aber robust): wird ein Material in der Zeit freigegeben
+  // (Figur schon wieder abgebaut), fehlt sein Programm – dann einfach nicht mehr darauf warten statt einen Fehler zu werfen
   function precompile(obj) {
-    try { return renderer.compileAsync ? renderer.compileAsync(obj, camera, scene).catch(() => {}) : Promise.resolve(); } catch (e) { return Promise.resolve(); }
+    try {
+      const set = renderer.compile(obj, camera, scene);
+      return new Promise(res => {
+        const poll = () => {
+          for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); }
+          if (set.size) setTimeout(poll, 10); else res();
+        };
+        poll();
+      });
+    } catch (e) { return Promise.resolve(); }
   }
   // Viele kleine Teilnetze mit demselben Material (Knöpfe, Schnürsenkel, Augen …) zu einem zusammenfassen: spart pro Figur
   // ein gutes Dutzend Zeichenaufrufe (und noch einmal so viele für die Schatten)
@@ -208,18 +227,21 @@ const PEOPLE = (() => {
   // Spielfigur: Outfit (Körper, Kleidung, Skelett) + Kopf und Haare von Mara/Leon
   const KEEP_FROM_ID = /_(head|opacity)$/;
   // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
-  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh|[LR]_Calf)/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
-  function partShares(m) {
+  // (bei Stiefeln gehören die Unterschenkel zu den Schuhen)
+  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh)/, PART_C = /^Bip01_[LR]_Calf/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
+  function partShares(m, boots) {
     const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
-    const isB = bones.map(b => PART_B.test(b.name)), isS = bones.map(b => PART_S.test(b.name)), vb = new Float32Array(n), vs = new Float32Array(n);
-    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const b = si.getComponent(i, q); if (isB[b]) vb[i] += w; else if (isS[b]) vs[i] += w; }
+    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? (boots ? 2 : 1) : PART_S.test(b.name) ? 2 : 0), vb = new Float32Array(n), vs = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vs[i] += w; }
     return [vb, vs];
   }
   // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
-  function cutGeometry(m, keep) {
+  function cutGeometry(m, keep, boots, noBlue) {
     const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
-    const [vb, vs] = partShares(m), out = [];
-    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3)) out.push(a, b, c); }
+    const [vb, vs] = partShares(m, boots), out = [], uv = g.attributes.uv, map = m.material.map;
+    // Farbfilter: blaue Flächen (Jeanssaum über dem Schuh) weglassen
+    const blue = (a, b, c) => { if (!noBlue || !uv || !map) return false; const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true); return !!col && col[2] > col[0] * 1.2 && col[2] > 0.03; };
+    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3) && !blue(a, b, c)) out.push(a, b, c); }
     const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
     ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
     ng.userData.cut = true; return ng;
@@ -232,16 +254,17 @@ const PEOPLE = (() => {
     const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
     let parent = null; const base = [];
     P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
-    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6));
+    const bt = parts.boots;
+    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6), bt);
     const jobs = [];
     if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3]);
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3, parts.heel && parts.heel.noBlue]);
     const used = [];
-    for (const [lk, keep] of jobs) {
+    for (const [lk, keep, nb] of jobs) {
       const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
       G.scene.traverse(m => {
         if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
-        const c = new THREE.SkinnedMesh(cutGeometry(m, keep), m.material.clone());
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, bt, nb), m.material.clone());
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
         c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
@@ -251,6 +274,34 @@ const PEOPLE = (() => {
       });
     }
     return used;
+  }
+  // Absätze: Fuß um den Knöchel strecken (Zehen nach unten), Zehen wieder flach, Figur um 'lift' anheben, Absatz unter die Ferse.
+  // Gerechnet im Modellraum (Zehen nach +z, Boden y = 0); animateAvatar wendet Streckung und Anhebung in jedem Bild an.
+  function attachHeels(P, st) {
+    const B = P.bones; P.root.updateMatrixWorld(true);
+    const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
+    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.22, metalness: 0.1, clearcoat: 0.8 });
+    let lift = 0; const feet = [];
+    for (const sd of ['L', 'R']) {
+      const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
+      const A = foot.getWorldPosition(new Vector3()).applyMatrix4(inv), T = toe.getWorldPosition(new Vector3()).applyMatrix4(inv);
+      const T2 = T.clone().sub(A).applyQuaternion(R).add(A); lift = Math.max(lift, T.y - T2.y);
+      feet.push({ foot, A });
+    }
+    for (const { foot, A } of feet) {
+      const H = new Vector3(A.x, 0.012, A.z - 0.028).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const len = H.y + lift; if (len < 0.02) continue;
+      const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
+      const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
+      const heel = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
+      // Lage im gestreckten Fuß: M_fuß' = T(A)·R·T(-A)·M_fuß; Absatz im Modellraum senkrecht an H
+      const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
+      const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);
+      const Mh = new Matrix4().makeTranslation(H.x, H.y, H.z);
+      heel.matrixAutoUpdate = false; heel.matrix.copy(Mp.invert().multiply(Mh)); heel.userData.heel = true;
+      foot.add(heel);
+    }
+    return { ang: st.ang, lift };
   }
   async function character(o, holder) {
     const gender = o.body, hero = heroOf(o.who || gender), parts = partsOf(o), look = parts.look;
@@ -277,6 +328,7 @@ const PEOPLE = (() => {
     }
     const extra = await mixParts(P, o, parts);
     styleCharacter(P, o, hero);
+    P.heel = parts.heel ? attachHeels(P, parts.heel) : null;
     // Kleidung beidseitig zeichnen: Säume und Kragen sind nach innen umgeschlagen, ihre Innenseite wäre sonst durchsichtig
     // (schmale Ritzen am Ausschnitt, Blick durch Ärmel und Hosenbeine)
     P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.side = THREE.DoubleSide; m.material.shadowSide = THREE.FrontSide; } });
@@ -702,7 +754,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------

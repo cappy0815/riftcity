@@ -979,6 +979,8 @@ const M4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new Matr
 
 // ---------- Himmel, Licht, Wasser ----------
 const SUN_DIR = new Vector3(-0.62, 0.27, -0.42).normalize();
+// Tagsüber steht die Sonne höher (Licht und Himmel folgen SUN_CUR, das je nach Tageszeit zwischen beiden liegt)
+const SUN_DAY = new Vector3(-0.5, 0.78, -0.36).normalize(), SUN_CUR = SUN_DIR.clone();
 // Höhennebel mit Sonnenstreuung (für alle Materialien): Dunst sammelt sich in Bodennähe, zur Sonne hin warm aufgehellt
 {
   const S = THREE.ShaderChunk, f = v => v.toFixed(4);
@@ -993,15 +995,15 @@ const SUN_DIR = new Vector3(-0.62, 0.27, -0.42).normalize();
    ff = max(ff, smoothstep(fogNear, fogFar, fd) * 0.9);
    #endif
    float sa = max(dot(fdir, vec3(${f(SUN_DIR.x)}, ${f(SUN_DIR.y)}, ${f(SUN_DIR.z)})), 0.0);
-   vec3 fc = fogColor * (0.9 + 0.1 * clamp(fdir.y * 4.0, -1.0, 1.0)) + vec3(1.0, 0.6, 0.3) * (pow(sa, 6.0) * 0.5 + pow(sa, 48.0) * 0.7) * smoothstep(0.08, 0.35, dot(fogColor, vec3(0.3333)));
+   vec3 fc = fogColor * (0.9 + 0.1 * clamp(fdir.y * 4.0, -1.0, 1.0)) + vec3(1.0, 0.6, 0.3) * (pow(sa, 6.0) * 0.5 + pow(sa, 48.0) * 0.7) * smoothstep(0.0, 0.25, fogColor.r - fogColor.b);
    gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(ff, 0.0, 0.93)); }
 #endif`;
 }
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { sun: { value: SUN_DIR }, night: { value: 0 } },
+  uniforms: { sun: { value: SUN_CUR }, night: { value: 0 }, day: { value: 0 } },
   vertexShader: 'varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z = gl_Position.w; }',
-  fragmentShader: `varying vec3 vd; uniform vec3 sun; uniform float night;
+  fragmentShader: `varying vec3 vd; uniform vec3 sun; uniform float night; uniform float day;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     return mix(mix(hash(i), hash(i+vec2(1.,0.)), f.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), f.x), f.y); }
@@ -1013,14 +1015,24 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), new THREE.Sha
     float s = max(dot(d, sun), 0.);
     c += vec3(1.,.62,.3) * pow(s, 8.) * .55 + vec3(1.,.8,.55)*pow(s,64.)*.6;
     c = mix(c, vec3(1.,.95,.8), smoothstep(.9985,.9992,s));
+    float n = 0., cl = 0.;
     if (h > 0.) {
       vec2 cp = d.xz / (h + .1) * .9 + vec2(4.,2.);
-      float n = fbm(cp) * .65 + fbm(cp * 2.7 + 7.) * .35;
-      float cl = smoothstep(.5, .74, n) * smoothstep(.0, .06, h) * (1. - smoothstep(.35, .7, h));
+      n = fbm(cp) * .65 + fbm(cp * 2.7 + 7.) * .35;
+      cl = smoothstep(.5, .74, n) * smoothstep(.0, .06, h) * (1. - smoothstep(.35, .7, h));
       float lit = pow(s, 3.);
       vec3 cc = mix(vec3(.9,.62,.56), vec3(1.,.8,.52), lit) * (.82 + .5 * lit);
       cc = mix(cc, vec3(.42,.38,.52), smoothstep(.6, .9, n) * .5);
       c = mix(c, cc, cl * .85);
+    }
+    if (day > 0.) {   // Tag: klares Blau, heller Horizont, weiße Wolken, kleine helle Sonne
+      vec3 dc = h > 0. ? mix(vec3(.74,.84,.95), vec3(.42,.63,.92), smoothstep(0.,.25,h)) : mix(vec3(.74,.84,.95), vec3(.5,.55,.6), smoothstep(0.,-.2,h));
+      dc = mix(dc, vec3(.14,.34,.8), smoothstep(.22,.85,h));
+      dc += vec3(1.,.95,.85) * pow(s, 24.) * .35;
+      dc = mix(dc, vec3(1.,.99,.95), smoothstep(.9988,.9994,s));
+      vec3 wc = mix(vec3(.96,.97,1.), vec3(.68,.72,.8), smoothstep(.62, .92, n) * .6) * (.92 + .15 * pow(s, 4.));
+      dc = mix(dc, wc, cl * .9);
+      c = mix(c, dc, day);
     }
     if (night > 0.) {   // Nacht: dunkelblau, Lichtschein der Stadt am Horizont, Sterne, Mond
       vec3 nc = mix(vec3(.05,.045,.11), vec3(.012,.018,.05), smoothstep(0.,.6,h));
@@ -3038,7 +3050,11 @@ function warmPortalShaders() {
   renderer.setRenderTarget(rt); renderer.render(_warmScene, vcam);   // stellt die Schnittebene ein
   let done;
   for (const p of portals) { p.front.material = p.matFallback; p.cup.material = p.matCupFallback; }   // Portale erscheinen in Portal-Ansichten mit Ersatzmaterial
-  try { done = renderer.compileAsync(scene, vcam); } catch (e) { done = Promise.resolve(); }
+  // wie renderer.compileAsync, aber ohne Fehler, wenn in der Zeit Materialien freigegeben werden (Figur umgezogen)
+  try {
+    const set = renderer.compile(scene, vcam);
+    done = new Promise(res => { const poll = () => { for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); } if (set.size) setTimeout(poll, 10); else res(); }; poll(); });
+  } catch (e) { done = Promise.resolve(); }
   for (const p of portals) { p.front.material = p.matFront; p.cup.material = p.matCup; }
   renderer.clippingPlanes = []; renderer.setRenderTarget(null);
   Promise.resolve(done).catch(() => { }).finally(() => { rt.dispose(); _warmBusy = false; });
@@ -3883,11 +3899,19 @@ const PEOPLE = (() => {
   // Alle Outfit-Dateien eines Geschlechts sitzen auf demselben Skelett, darum passen die Teile aufeinander.
   // Voreinstellung je Outfit, wenn nichts eigenes gewählt ist (Business: geschlossene Pumps statt Peeptoes)
   const PART_DEF = { f: { business: { shoes: 'smart' } }, m: {} };
+  // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
+  const SHOE_STYLES = {
+    f: {
+      heels: { from: 'smart', ang: 0.62, r: [0.011, 0.0042], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      hboots: { from: 'kleid', ang: 0.55, r: [0.013, 0.0055], col: '#2a1a12', boots: true, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
+    }, m: {}
+  };
   const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
   const partsOf = o => {
     const g = o.body || 'f', look = validLook(g, o.look) ? o.look : OUTFITS[g][0][0], d = PART_DEF[g][look] || {};
     const pick = (k) => validLook(g, o[k]) ? o[k] : (d[k] || look);
-    return { look, bottom: pick('bottom'), shoes: pick('shoes') };
+    const st = SHOE_STYLES[g][o.shoes] || null;
+    return { look, bottom: pick('bottom'), shoes: st ? st.from : pick('shoes'), heel: st, boots: !!(st && st.boots) };
   };
   const SKIN_FP = { f: '#d9a184', m: '#6e4634' };
   const outfitEntry = (g, id) => OUTFITS[g].find(e => e[0] === id) || OUTFITS[g][0];
@@ -3915,8 +3939,19 @@ const PEOPLE = (() => {
   function cardFade(mat) { mat.onBeforeCompile = cardFadeSrc; mat.customProgramCacheKey = () => 'rc-card'; }
   // Shader einer neuen Figur im Hintergrund übersetzen (paralleles Übersetzen im Browser), bevor sie das erste Mal gezeichnet
   // wird: sonst hängt das Bild kurz, wenn jemand Neues ins Blickfeld kommt
+  // Shader im Hintergrund übersetzen (wie renderer.compileAsync, aber robust): wird ein Material in der Zeit freigegeben
+  // (Figur schon wieder abgebaut), fehlt sein Programm – dann einfach nicht mehr darauf warten statt einen Fehler zu werfen
   function precompile(obj) {
-    try { return renderer.compileAsync ? renderer.compileAsync(obj, camera, scene).catch(() => {}) : Promise.resolve(); } catch (e) { return Promise.resolve(); }
+    try {
+      const set = renderer.compile(obj, camera, scene);
+      return new Promise(res => {
+        const poll = () => {
+          for (const m of set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || !pr.isReady || pr.isReady()) set.delete(m); }
+          if (set.size) setTimeout(poll, 10); else res();
+        };
+        poll();
+      });
+    } catch (e) { return Promise.resolve(); }
   }
   // Viele kleine Teilnetze mit demselben Material (Knöpfe, Schnürsenkel, Augen …) zu einem zusammenfassen: spart pro Figur
   // ein gutes Dutzend Zeichenaufrufe (und noch einmal so viele für die Schatten)
@@ -4010,18 +4045,21 @@ const PEOPLE = (() => {
   // Spielfigur: Outfit (Körper, Kleidung, Skelett) + Kopf und Haare von Mara/Leon
   const KEEP_FROM_ID = /_(head|opacity)$/;
   // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
-  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh|[LR]_Calf)/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
-  function partShares(m) {
+  // (bei Stiefeln gehören die Unterschenkel zu den Schuhen)
+  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh)/, PART_C = /^Bip01_[LR]_Calf/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
+  function partShares(m, boots) {
     const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
-    const isB = bones.map(b => PART_B.test(b.name)), isS = bones.map(b => PART_S.test(b.name)), vb = new Float32Array(n), vs = new Float32Array(n);
-    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const b = si.getComponent(i, q); if (isB[b]) vb[i] += w; else if (isS[b]) vs[i] += w; }
+    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? (boots ? 2 : 1) : PART_S.test(b.name) ? 2 : 0), vb = new Float32Array(n), vs = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vs[i] += w; }
     return [vb, vs];
   }
   // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
-  function cutGeometry(m, keep) {
+  function cutGeometry(m, keep, boots, noBlue) {
     const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
-    const [vb, vs] = partShares(m), out = [];
-    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3)) out.push(a, b, c); }
+    const [vb, vs] = partShares(m, boots), out = [], uv = g.attributes.uv, map = m.material.map;
+    // Farbfilter: blaue Flächen (Jeanssaum über dem Schuh) weglassen
+    const blue = (a, b, c) => { if (!noBlue || !uv || !map) return false; const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true); return !!col && col[2] > col[0] * 1.2 && col[2] > 0.03; };
+    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3) && !blue(a, b, c)) out.push(a, b, c); }
     const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
     ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
     ng.userData.cut = true; return ng;
@@ -4034,16 +4072,17 @@ const PEOPLE = (() => {
     const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
     let parent = null; const base = [];
     P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
-    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6));
+    const bt = parts.boots;
+    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6), bt);
     const jobs = [];
     if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3]);
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3, parts.heel && parts.heel.noBlue]);
     const used = [];
-    for (const [lk, keep] of jobs) {
+    for (const [lk, keep, nb] of jobs) {
       const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
       G.scene.traverse(m => {
         if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
-        const c = new THREE.SkinnedMesh(cutGeometry(m, keep), m.material.clone());
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, bt, nb), m.material.clone());
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
         c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
@@ -4053,6 +4092,34 @@ const PEOPLE = (() => {
       });
     }
     return used;
+  }
+  // Absätze: Fuß um den Knöchel strecken (Zehen nach unten), Zehen wieder flach, Figur um 'lift' anheben, Absatz unter die Ferse.
+  // Gerechnet im Modellraum (Zehen nach +z, Boden y = 0); animateAvatar wendet Streckung und Anhebung in jedem Bild an.
+  function attachHeels(P, st) {
+    const B = P.bones; P.root.updateMatrixWorld(true);
+    const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
+    const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.22, metalness: 0.1, clearcoat: 0.8 });
+    let lift = 0; const feet = [];
+    for (const sd of ['L', 'R']) {
+      const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
+      const A = foot.getWorldPosition(new Vector3()).applyMatrix4(inv), T = toe.getWorldPosition(new Vector3()).applyMatrix4(inv);
+      const T2 = T.clone().sub(A).applyQuaternion(R).add(A); lift = Math.max(lift, T.y - T2.y);
+      feet.push({ foot, A });
+    }
+    for (const { foot, A } of feet) {
+      const H = new Vector3(A.x, 0.012, A.z - 0.028).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const len = H.y + lift; if (len < 0.02) continue;
+      const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
+      const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
+      const heel = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
+      // Lage im gestreckten Fuß: M_fuß' = T(A)·R·T(-A)·M_fuß; Absatz im Modellraum senkrecht an H
+      const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
+      const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);
+      const Mh = new Matrix4().makeTranslation(H.x, H.y, H.z);
+      heel.matrixAutoUpdate = false; heel.matrix.copy(Mp.invert().multiply(Mh)); heel.userData.heel = true;
+      foot.add(heel);
+    }
+    return { ang: st.ang, lift };
   }
   async function character(o, holder) {
     const gender = o.body, hero = heroOf(o.who || gender), parts = partsOf(o), look = parts.look;
@@ -4079,6 +4146,7 @@ const PEOPLE = (() => {
     }
     const extra = await mixParts(P, o, parts);
     styleCharacter(P, o, hero);
+    P.heel = parts.heel ? attachHeels(P, parts.heel) : null;
     // Kleidung beidseitig zeichnen: Säume und Kragen sind nach innen umgeschlagen, ihre Innenseite wäre sonst durchsichtig
     // (schmale Ritzen am Ausschnitt, Blick durch Ärmel und Hosenbeine)
     P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.side = THREE.DoubleSide; m.material.shadowSide = THREE.FrontSide; } });
@@ -4504,7 +4572,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------
@@ -4582,7 +4650,7 @@ function sanitizeOutfit(o) {
   if (PEOPLE.HEROES[o.who] && PEOPLE.HEROES[o.who].g === b) r.who = o.who;
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
-  for (const k of ['bottom', 'shoes']) if (o[k] && wardItems('look', b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
+  for (const k of ['bottom', 'shoes']) if (o[k] && (wardItems('look', b).some(([id]) => id === String(o[k])) || (k === 'shoes' && PEOPLE.SHOE_STYLES[b][o[k]]))) r[k] = String(o[k]);
   return r;
 }
 
@@ -4697,10 +4765,10 @@ function playState(U, st, ts = 1) {
   }
   A[st].timeScale = ts;
 }
-const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
+const _qh = new Quaternion(), _hlx = new Vector3(), _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
-  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z);
+  av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
   av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
@@ -4742,6 +4810,13 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   U.mixer.update(dt);
   const piv = U.pivot, B = U.bones;
+  if (U.heel && B.Bip01_L_Foot && !R) {   // hohe Absätze: Fuß im Spann strecken, Zehen bleiben flach
+    av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
+    for (const sd of ['L', 'R']) {
+      const f = B[`Bip01_${sd}_Foot`], t = B[`Bip01_${sd}_Toe0`];
+      rotateBoneWorld(f, _qa.setFromAxisAngle(_hlx, U.heel.ang)); if (t) rotateBoneWorld(t, _qa.setFromAxisAngle(_hlx, -U.heel.ang));
+    }
+  }
   if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
     av.updateMatrixWorld(true);
     for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));
@@ -5462,7 +5537,8 @@ function buildWardUI() {
     html = lookChips('top', id => o.look === id);
     note = L('The top comes from this outfit; bottoms and shoes stay as they are.', 'Das Oberteil kommt aus diesem Outfit; Unterteil und Schuhe bleiben, wie sie sind.');
   } else if (tab === 'bottom' || tab === 'shoes') {
-    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + sep + lookChips(tab, id => o[tab] === id);
+    const styles = tab === 'shoes' ? Object.entries(PEOPLE.SHOE_STYLES[g]).map(([id, st]) => chip('shoes', id, st.name, o.shoes === id)).join('') : '';
+    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + styles + sep + lookChips(tab, id => o[tab] === id);
     note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
   } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
     note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
@@ -5478,7 +5554,7 @@ function buildWardUI() {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
-    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = pp.bottom; n.shoes = pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
+    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
     else n[cat] = id;
     ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');
@@ -6768,12 +6844,13 @@ function buildHome() {
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the next evening', 'Schlafen bis zum nächsten Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
+    hotspot(R.bed.clone(), bedLabel, () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
     if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
   buildNightExtras();
-  if (state.night) setNight(true);
+  TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
+  applyTime(true);
 }
 function enterHome(kind) {
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
@@ -6792,13 +6869,19 @@ function leaveHome() {
   fadeTo(() => { HOME.in = null; player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
 }
 function sleepInBed() {
+  const plan = sleepPlan();
+  if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
   const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
   setTimeout(() => {
-    setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
-    if (HOME.in) renderView(HOME.in);
-    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! You slept through almost a whole day – the sun is low again.', 'Guten Abend! Du hast fast einen ganzen Tag verschlafen – die Sonne steht schon wieder tief.')); }, 700);
+    setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
+    state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
+    setTimeout(() => {
+      f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
+      toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr.`));
+    }, 700);
   }, 1200);
 }
+
 
 // ---------- Abend / Nacht ----------
 let LIGHTS0 = null;
@@ -6810,24 +6893,56 @@ function buildNightExtras() {
   lampList.forEach(([x, y, z, ry], i) => im.setMatrixAt(i, M4(x + Math.sin(ry) * 1.42, y + 0.02, z + Math.cos(ry) * 1.42)));
   im.visible = false; im.renderOrder = 1; scene.add(im); HOME.pools = im;
 }
-function setNight(on) {
-  HOME.night = on; HOME.nightK = on ? 1 : 0;
+// ---------- Tageszeit ----------
+// Uhr im Spiel: 1 Spielminute = 3 Sekunden (ein Tag dauert 72 Minuten). Licht: Tag (etwa 8:30 bis 17 Uhr), goldenes
+// Abendlicht (auch in der Morgendämmerung), Nacht (22 bis 5 Uhr), dazwischen weiche Übergänge
+const TOD = { min: 19 * 60 + 30, w: null, t: 0 };
+function todWeights(m) {
+  const h = m / 60, ramp = (a, b) => clamp((h - a) / (b - a), 0, 1);
+  const night = h >= 21 ? ramp(21, 22) : h < 6 ? 1 - ramp(5.25, 6) : 0;
+  const day = h >= 6 && h < 18.5 ? Math.min(ramp(7, 8.5), 1 - ramp(17, 18.5)) : 0;
+  return [day, Math.max(0, 1 - night - day), night];   // [Tag, Abend, Nacht]
+}
+const _tA = new Color(), _tB = new Color(), _tC = new Color();
+function applyTime(force) {
+  const w = todWeights(TOD.min);
+  if (!force && TOD.w && Math.abs(w[0] - TOD.w[0]) + Math.abs(w[2] - TOD.w[2]) < 0.004) return;
+  TOD.w = w;
   if (!LIGHTS0) {
     const hemi = scene.children.find(o => o.isHemisphereLight), amb = scene.children.find(o => o.isAmbientLight);
-    LIGHTS0 = { hemi, amb, hemiI: hemi?.intensity, ambI: amb?.intensity, sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: renderer.toneMappingExposure };
+    LIGHTS0 = { hemi, amb, hemiI: hemi?.intensity, ambI: amb?.intensity, sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fog: scene.fog.color.clone(), exp: renderer.toneMappingExposure, hemiC: hemi ? hemi.color.clone() : new Color(), hemiG: hemi ? hemi.groundColor.clone() : new Color() };
   }
-  const D = LIGHTS0;
-  sun.intensity = on ? 0.42 : D.sunI; sun.color.copy(on ? new Color('#9fb6ff') : D.sunC);
-  if (D.hemi) { D.hemi.intensity = on ? 0.2 : D.hemiI; D.hemi.color.set(on ? '#6f7fb0' : '#ffd9b8'); D.hemi.groundColor.set(on ? '#1c1626' : '#5b4a72'); }
-  if (D.amb) D.amb.intensity = on ? 0.08 : D.ambI;
-  scene.environmentIntensity = on ? 0.16 : (D.env < 0.8 ? 0.85 : D.env);
-  scene.fog.color.set(on ? '#161a2e' : '#dfae8e');
-  renderer.toneMappingExposure = on ? 1.3 : D.exp;
-  sky.material.uniforms.night.value = on ? 1 : 0;
-  WIN_U.litRatio.value = on ? 0.72 : 0.42;
-  if (HOME.pools) HOME.pools.visible = on;
-  if (LAMP_HEADS) LAMP_HEADS.material.color.set(on ? '#ffe7c2' : '#ffd9a0').multiplyScalar(on ? 2.4 : 1);
-  if (POST.bloom) POST.bloom.strength = on ? 0.55 : 0.28;
+  const D = LIGHTS0, [d, e, n] = w, num = (vd, ve, vn) => vd * d + ve * e + vn * n;
+  const col = (out, cd, ce, cn) => out.setRGB(0, 0, 0).add(_tA.set(cd).multiplyScalar(d)).add(_tB.set(ce).multiplyScalar(e)).add(_tC.set(cn).multiplyScalar(n));
+  sun.intensity = num(D.sunI * 1.25, D.sunI, 0.42);
+  col(sun.color, '#fff4e2', D.sunC, '#9fb6ff');
+  if (D.hemi) { D.hemi.intensity = num(D.hemiI * 1.15, D.hemiI, 0.2); col(D.hemi.color, '#d7e6ff', '#ffd9b8', '#6f7fb0'); col(D.hemi.groundColor, '#776a5c', '#5b4a72', '#1c1626'); }
+  if (D.amb) D.amb.intensity = num(D.ambI * 1.1, D.ambI, 0.08);
+  scene.environmentIntensity = num(1.0, D.env < 0.8 ? 0.85 : D.env, 0.16);
+  col(scene.fog.color, '#bdd1e7', '#dfae8e', '#161a2e');
+  renderer.toneMappingExposure = num(D.exp * 0.9, D.exp, 1.3);
+  SUN_CUR.copy(SUN_DIR).lerp(SUN_DAY, d).normalize();
+  sky.material.uniforms.night.value = n; sky.material.uniforms.day.value = d;
+  WIN_U.litRatio.value = num(0.1, 0.42, 0.72);
+  if (POST.bloom) POST.bloom.strength = num(0.18, 0.28, 0.55);
+  const night = n > 0.5;
+  if (night !== HOME.night || force) {   // Laternen, Lichtkegel, Autoscheinwerfer: an oder aus
+    HOME.night = night; HOME.nightK = night ? 1 : 0; state.night = night;
+    if (HOME.pools) HOME.pools.visible = night;
+    if (LAMP_HEADS) LAMP_HEADS.material.color.set(night ? '#ffe7c2' : '#ffd9a0').multiplyScalar(night ? 2.4 : 1);
+  }
+}
+function setTime(min) { TOD.min = ((min % 1440) + 1440) % 1440; state.tod = TOD.min; applyTime(true); if (HOME.in) renderView(HOME.in); }
+function updateTime(dt) {
+  if (mode === 'play') { TOD.min = (TOD.min + dt / 3) % 1440; state.tod = TOD.min; }
+  if ((TOD.t -= dt) <= 0) { TOD.t = 0.5; applyTime(); }
+}
+const clockText = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+// Schlafen: ab 20 Uhr bis 3 Uhr nachts bis 10 Uhr morgens, von 3 bis 15 Uhr ein Nickerchen von 2 Stunden, sonst gar nicht
+function sleepPlan() { const h = TOD.min / 60; return h >= 20 || h < 3 ? 'night' : h < 15 ? 'nap' : null; }
+function bedLabel() {
+  const p = sleepPlan();
+  return p === 'night' ? L('Sleep until 10 am', 'Schlafen bis 10 Uhr morgens') : p === 'nap' ? L('Take a nap (2 hours)', 'Nickerchen (2 Stunden)') : L('Not tired yet (bedtime from 8 pm)', 'Noch nicht müde (schlafen ab 20 Uhr)');
 }
 function updateHome(dt) {
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
@@ -9869,8 +9984,18 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.6';
+const VERSION = '2026-12-26.7';
 const CHANGES = [
+  { v: '2026-12-26.7', en: [
+      "Time of day: the clock now runs through the whole day (one game day = 72 minutes) – bright day with blue sky, golden evening, night with stars and street lights, with smooth transitions",
+      "Bed: from 8 pm to 3 am you sleep until 10 am the next morning, from 3 am to 3 pm you take a 2-hour nap, otherwise you're not tired",
+      "Wardrobe (women): new shoes “High heels” and “High-heel boots” under Shoes",
+      "Fixed an error that could occur when changing outfits quickly"],
+    de: [
+      "Tageszeit: Die Uhr läuft jetzt durch den ganzen Tag (ein Spieltag dauert 72 Minuten) – heller Tag mit blauem Himmel, goldener Abend, Nacht mit Sternen und Laternen, mit weichen Übergängen",
+      "Bett: Von 20 bis 3 Uhr schläfst du bis 10 Uhr morgens, von 3 bis 15 Uhr machst du ein Nickerchen von 2 Stunden, sonst bist du nicht müde",
+      "Kleiderschrank (Frauen): neue Schuhe „High Heels“ und „Stiefel mit hohem Absatz“ unter Schuhe",
+      "Fehler behoben, der beim schnellen Umziehen auftreten konnte"] },
   { v: '2026-12-26.6', en: [
       "Fixed: if a control had only one key (e.g. Crouch only on left Ctrl), your character kept hopping",
       "Wardrobe with tabs (no more scrolling): Outfit, Top, Bottoms, Shoes, Head, Glasses, Hair, Colour, Launcher – tops, bottoms and shoes can now be mixed from all outfits",
@@ -10438,7 +10563,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -10551,7 +10676,7 @@ function updateCamera(dt) {
   const c = mode === 'play' ? b.pos : new Vector3(0, 0, -10);
   const tex = 140 / (Q.shadow || 1024);
   sun.target.position.set(Math.round(c.x / tex) * tex, 0, Math.round(c.z / tex) * tex);
-  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 150);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_CUR, 150);
   sun.target.updateMatrixWorld();
 }
 let lastMoneyText = '';
@@ -10559,7 +10684,7 @@ function updateHUD(dt) {
   if (mode !== 'play') return;
   moneyAnim += (state.money - moneyAnim) * Math.min(1, dt * 4); if (Math.abs(state.money - moneyAnim) < 1) moneyAnim = state.money;
   const mt = fmtMoney(moneyAnim); if (mt !== lastMoneyText) { $('money').textContent = mt; lastMoneyText = mt; }
-  const mins = (HOME.night ? 23 * 60 + 5 : 19 * 60 + 30) + Math.floor(sharedTime() / 4) % 75;
+  const mins = Math.floor(TOD.min);
   $('clock').textContent = `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
   $('ga').classList.toggle('on', myPortals[0].placed); $('gb').classList.toggle('on', myPortals[1].placed);
   $('ca').classList.toggle('on', myPortals[0].placed); $('cb').classList.toggle('on', myPortals[1].placed);
@@ -10660,7 +10785,6 @@ buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
 buildPalms(); buildLamps(); buildBushes();
-if (HOME.night) setNight(true);
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -10679,7 +10803,7 @@ requestAnimationFrame(frame);
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
-  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
