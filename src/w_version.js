@@ -1,6 +1,8 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.4';
+const VERSION = '2026-12-26.5';
 const CHANGES = [
+  { v: '2026-12-26.5', en: ["Walking sideways and backwards is calm again: the legs no longer flip back and forth (that looked like constant hopping)"],
+    de: ["Seitwärts und rückwärts laufen ist wieder ruhig: Die Beine springen nicht mehr hin und her (das sah aus wie dauerndes Hüpfen)"] },
   { v: '2026-12-26.4', en: [
       "Palmera Valley: through the new gate in the north wall (Neon Street) Valley Road winds up a valley with real hills – villas with pools, a vineyard, the PALMERA VALLEY sign, a radio mast, a lake with a lookout, Burger Bro's and a scooter station at the entrance",
       "Four new side jobs in the valley: Hill Climb (Tina), Shake Express (Earl at Burger Bro's), Grape Harvest (Rosa) and Lights On! (Mr. Brandt, with portals)",

@@ -163,8 +163,9 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
   // Bewegungsrichtung aus der Positionsänderung (geglättet; Sprünge wie Teleports zählen nicht)
-  if (U.pp) { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 12); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
-  else { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; }
+  if (!U.pp) { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; U.back = false; }
+  else if (opt.vel) { const k = Math.min(1, dt * 10); U.vx += (opt.vel.x - U.vx) * k; U.vz += (opt.vel.z - U.vz) * k; }   // eigene Figur: echte Geschwindigkeit (ruhiger)
+  else { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 6); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
   U.pp.copy(pos);
   if (!U.ready) return;
   let st = 'idle', ts = 1;
@@ -178,12 +179,14 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
   const fp = opt.fp || !!opt.fpL;
   let legT = 0;
-  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.5) {
+  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8) {
     let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    if (Math.abs(rel) > 1.95) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
-    legT = clamp(rel, -1.1, 1.1);
-  }
-  U.leg += (legT - U.leg) * Math.min(1, dt * 9);
+    // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
+    if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
+    if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+    legT = clamp(rel, -0.95, 0.95);
+  } else U.back = false;
+  U.leg += (legT - U.leg) * Math.min(1, dt * 6);
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
   av.rotation.y = yaw + U.leg;
   playState(U, st, ts);

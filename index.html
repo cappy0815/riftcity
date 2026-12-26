@@ -4600,8 +4600,9 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
   // Bewegungsrichtung aus der Positionsänderung (geglättet; Sprünge wie Teleports zählen nicht)
-  if (U.pp) { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 12); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
-  else { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; }
+  if (!U.pp) { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; U.back = false; }
+  else if (opt.vel) { const k = Math.min(1, dt * 10); U.vx += (opt.vel.x - U.vx) * k; U.vz += (opt.vel.z - U.vz) * k; }   // eigene Figur: echte Geschwindigkeit (ruhiger)
+  else { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 6); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
   U.pp.copy(pos);
   if (!U.ready) return;
   let st = 'idle', ts = 1;
@@ -4615,12 +4616,14 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
   const fp = opt.fp || !!opt.fpL;
   let legT = 0;
-  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.5) {
+  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8) {
     let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    if (Math.abs(rel) > 1.95) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
-    legT = clamp(rel, -1.1, 1.1);
-  }
-  U.leg += (legT - U.leg) * Math.min(1, dt * 9);
+    // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
+    if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
+    if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+    legT = clamp(rel, -0.95, 0.95);
+  } else U.back = false;
+  U.leg += (legT - U.leg) * Math.min(1, dt * 6);
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
   av.rotation.y = yaw + U.leg;
   playState(U, st, ts);
@@ -9616,8 +9619,10 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.4';
+const VERSION = '2026-12-26.5';
 const CHANGES = [
+  { v: '2026-12-26.5', en: ["Walking sideways and backwards is calm again: the legs no longer flip back and forth (that looked like constant hopping)"],
+    de: ["Seitwärts und rückwärts laufen ist wieder ruhig: Die Beine springen nicht mehr hin und her (das sah aus wie dauerndes Hüpfen)"] },
   { v: '2026-12-26.4', en: [
       "Palmera Valley: through the new gate in the north wall (Neon Street) Valley Road winds up a valley with real hills – villas with pools, a vineyard, the PALMERA VALLEY sign, a radio mast, a lake with a lookout, Burger Bro's and a scooter station at the entrance",
       "Four new side jobs in the valley: Hill Climb (Tina), Shake Express (Earl at Burger Bro's), Grape Harvest (Rosa) and Lights On! (Mr. Brandt, with portals)",
@@ -10221,7 +10226,7 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
     if (fpBody) fpBody.visible = !!fpOn;
