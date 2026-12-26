@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.18';
+const VERSION = '2026-12-26.19';
 const CHANGES = [
+  { v: '2026-12-26.19', en: [
+      "Penthouse: a real spiral staircase with railing up to a roof hatch (no more bookshelf look)",
+      "Rounded roofs: the parapets are now solid everywhere – no more walking through them and falling off",
+      "Glitch fix: if you slip through the ground (e.g. right after a portal), you are put back on your feet instead of a 'splash' death; real water still counts"
+    ], de: [
+      "Penthouse: eine echte Wendeltreppe mit Geländer hoch zur Dachluke (sieht nicht mehr aus wie ein Bücherregal)",
+      "Runde Dächer: Die Brüstungen sind jetzt überall fest – kein Durchlaufen und Runterfallen mehr",
+      "Glitch behoben: Wer durch den Boden rutscht (z. B. direkt nach einem Portal), wird wieder auf die Füße gestellt statt „Ab ins Wasser“; echtes Wasser zählt weiter"
+    ] },
   { v: '2026-12-26.18', en: [
       "Duo-Lab 'Synchron' (C3) can now be played solo too: take lane A, SUNNY opens each door for 6.5 seconds after your switch, at the end the crate goes through the fence to lane B while you hold the green switch"
     ], de: [

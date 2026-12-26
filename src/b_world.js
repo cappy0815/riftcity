@@ -493,7 +493,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
     roundedPrism('plain', x0, z0, x1, z1, y0, y0 + 0.55, R, '#9d958c', { out: 0.06 });
     if (!o.noParapet) {
       roundedRing('plain', x0 - 0.05, z0 - 0.05, x1 + 0.05, z1 + 0.05, h + 0.04, h + p, R + 0.05, t, pc);
-      if (o.parColl) {
+      if (o.parColl !== false) {   // Brüstung immer fest (sonst läuft man durch und fällt vom Dach)
         const S = { visible: false };
         addBox(x0 + R, h, z0, x1 - R, h + p, z0 + t, null, S); addBox(x0 + R, h, z1 - t, x1 - R, h + p, z1, null, S);
         addBox(x0, h, z0 + R, x0 + t, h + p, z1 - R, null, S); addBox(x1 - t, h, z0 + R, x1, h + p, z1 - R, null, S);

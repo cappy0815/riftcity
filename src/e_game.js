@@ -274,9 +274,16 @@ function updateEntities(dt, T) {
   for (const m of markerMats) m.uniforms.t.value = T;
   // Wasser & Absturz
   const b = player.body;
+  // Durch den Boden gerutscht (z. B. direkt nach einem Portal)? Wo darüber fester Boden ist, ist das kein Wasser: wieder draufstellen
+  if (player.dead <= 0 && b.pos.y < WATER_Y - 0.6 && b.pos.y > -30 && !player.car && !player.ride) {
+    const gh = raycast(_fall.set(b.pos.x, 1.2, b.pos.z), _fallD, 3.2), vy = VAL.h && inValley({ x: b.pos.x, z: b.pos.z }) ? valleyY(b.pos.x, b.pos.z) : null;
+    const top = gh && gh.point.y > WATER_Y + 0.3 ? gh.point.y : vy != null && vy > WATER_Y + 0.3 ? vy : null;
+    if (top != null) { b.pos.y = top + 0.95; b.vel.set(0, 0, 0); console.warn('Durch den Boden gefallen – zurückgesetzt bei', b.pos.x.toFixed(1), b.pos.z.toFixed(1)); }
+  }
   if (player.dead <= 0 && (b.pos.y < WATER_Y - 0.6 || b.pos.y < -30)) { sfx.splash(); const lemo = b.pos.x > 1200; killPlayer(lemo ? L('LEMONADE BATH!', 'LIMONADENBAD!') : b.pos.y > -10 ? L('SPLASH!', 'AB INS WASSER') : ''); if (lemo && !TC.bathSaid) { TC.bathSaid = true; setTimeout(() => sunnySay(SUNNY_TEST.bath[0], { force: true }), 1600); } }
   for (const c of crates) if (c.body.pos.y < WATER_Y - 1 && (!c.owner || c.owner === net.id)) { resetCrate(c); netCrate(c, true); }
 }
+const _fall = new Vector3(), _fallD = new Vector3(0, -1, 0);
 function doorBox(d, open) {
   const min = d.cmin.clone(), max = d.cmax.clone();
   if (d.slide) { min.addScaledVector(d.slide, open); max.addScaledVector(d.slide, open); }

@@ -282,9 +282,25 @@ function buildPenthouse(O) {
   fShelf(H, X + 7.7, Z - 2.2, -Math.PI / 2, 3.2, 3);
   const bath = buildBath(H, X - 8, Z - 1.0);   // Bad hinter der Westwand
   // Treppe zur Dachterrasse (in der Ecke neben der Tür)
-  { const b = M4(X + 4.3, 0, Z + 4.9); for (let k = 0; k < 6; k++) H.part('wood', rb(1.1, 0.08, 0.32, 0.01), b, 0, 0.18 + k * 0.32, -0.15 - k * 0.0, '#b98a5a');
-    H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, 0.55, 1.0, -0.15, '#2b2d33'); H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, -0.55, 1.0, -0.15, '#2b2d33');
-    H.part('plain', rb(1.3, 0.12, 1.3, 0.02), b, 0, 3.74, -0.15, '#2b3440'); solid(X + 4.3, Z + 4.75, 1.2, 0.5, 2.0); }
+  // Wendeltreppe: Mittelsäule, zwölf Holzstufen im Kreis, Geländer außen, oben die Dachluke mit Tageslicht
+  { const cx = X + 4.3, cz = Z + 4.55, rise = 0.3, n = 12, top = def.Ht || 3.8;
+    H.add('metal', new THREE.CylinderGeometry(0.07, 0.07, top, 12), M4(cx, top / 2, cz), '#2b2d33');
+    const posts = [];
+    for (let k = 0; k < n; k++) {
+      const a = Math.PI * 0.5 + k * (Math.PI * 2 / n) * 0.92, y = 0.16 + k * rise;
+      const ox = Math.cos(a), oz = -Math.sin(a);
+      H.add('wood', rb(0.74, 0.06, 0.34, 0.01), M4(cx + ox * 0.44, y, cz + oz * 0.44, a), '#b98a5a');
+      H.add('wood', rb(0.74, 0.02, 0.3, 0.005), M4(cx + ox * 0.44, y - 0.04, cz + oz * 0.44, a), '#8a6544');
+      const px = cx + ox * 0.8, pz = cz + oz * 0.8; posts.push([px, y + 0.95, pz]);
+      H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.92, 6), M4(px, y + 0.49, pz), '#2b2d33');
+    }
+    for (let k = 1; k < posts.length; k++) { const [x0, y0, z0] = posts[k - 1], [x1, y1, z1] = posts[k], L = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+      const g = new THREE.CylinderGeometry(0.02, 0.02, L, 6); g.rotateX(Math.PI / 2); g.lookAt(new Vector3(x1 - x0, y1 - y0, z1 - z0));
+      H.add('metal', g, M4((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), '#c9a24a'); }
+    // Dachluke: Rahmen und helle Öffnung in der Decke
+    H.add('plain', rb(1.9, 0.08, 1.9, 0.02), M4(cx, top - 0.05, cz), '#2b3440');
+    H.add('glow', new THREE.PlaneGeometry(1.6, 1.6), M4(cx, top - 0.095, cz, 0, 1, 1, 1, Math.PI / 2), '#cfe6f5');
+    solid(cx, cz, 1.7, 1.7, 2.0); }
   H.add('plain', rb(3.4, 0.5, 0.45, 0.04), M4(X + 1.2, 0.25, Z + 5.27), '#2b3440'); solid(X + 1.2, Z + 5.27, 3.4, 0.45, 0.5);   // Lowboard
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
@@ -292,7 +308,7 @@ function buildPenthouse(O) {
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
-    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 4.3) };
+    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {

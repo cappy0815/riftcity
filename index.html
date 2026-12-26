@@ -1253,7 +1253,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
     roundedPrism('plain', x0, z0, x1, z1, y0, y0 + 0.55, R, '#9d958c', { out: 0.06 });
     if (!o.noParapet) {
       roundedRing('plain', x0 - 0.05, z0 - 0.05, x1 + 0.05, z1 + 0.05, h + 0.04, h + p, R + 0.05, t, pc);
-      if (o.parColl) {
+      if (o.parColl !== false) {   // Brüstung immer fest (sonst läuft man durch und fällt vom Dach)
         const S = { visible: false };
         addBox(x0 + R, h, z0, x1 - R, h + p, z0 + t, null, S); addBox(x0 + R, h, z1 - t, x1 - R, h + p, z1, null, S);
         addBox(x0, h, z0 + R, x0 + t, h + p, z1 - R, null, S); addBox(x1 - t, h, z0 + R, x1, h + p, z1 - R, null, S);
@@ -3522,9 +3522,16 @@ function updateEntities(dt, T) {
   for (const m of markerMats) m.uniforms.t.value = T;
   // Wasser & Absturz
   const b = player.body;
+  // Durch den Boden gerutscht (z. B. direkt nach einem Portal)? Wo darüber fester Boden ist, ist das kein Wasser: wieder draufstellen
+  if (player.dead <= 0 && b.pos.y < WATER_Y - 0.6 && b.pos.y > -30 && !player.car && !player.ride) {
+    const gh = raycast(_fall.set(b.pos.x, 1.2, b.pos.z), _fallD, 3.2), vy = VAL.h && inValley({ x: b.pos.x, z: b.pos.z }) ? valleyY(b.pos.x, b.pos.z) : null;
+    const top = gh && gh.point.y > WATER_Y + 0.3 ? gh.point.y : vy != null && vy > WATER_Y + 0.3 ? vy : null;
+    if (top != null) { b.pos.y = top + 0.95; b.vel.set(0, 0, 0); console.warn('Durch den Boden gefallen – zurückgesetzt bei', b.pos.x.toFixed(1), b.pos.z.toFixed(1)); }
+  }
   if (player.dead <= 0 && (b.pos.y < WATER_Y - 0.6 || b.pos.y < -30)) { sfx.splash(); const lemo = b.pos.x > 1200; killPlayer(lemo ? L('LEMONADE BATH!', 'LIMONADENBAD!') : b.pos.y > -10 ? L('SPLASH!', 'AB INS WASSER') : ''); if (lemo && !TC.bathSaid) { TC.bathSaid = true; setTimeout(() => sunnySay(SUNNY_TEST.bath[0], { force: true }), 1600); } }
   for (const c of crates) if (c.body.pos.y < WATER_Y - 1 && (!c.owner || c.owner === net.id)) { resetCrate(c); netCrate(c, true); }
 }
+const _fall = new Vector3(), _fallD = new Vector3(0, -1, 0);
 function doorBox(d, open) {
   const min = d.cmin.clone(), max = d.cmax.clone();
   if (d.slide) { min.addScaledVector(d.slide, open); max.addScaledVector(d.slide, open); }
@@ -7502,9 +7509,25 @@ function buildPenthouse(O) {
   fShelf(H, X + 7.7, Z - 2.2, -Math.PI / 2, 3.2, 3);
   const bath = buildBath(H, X - 8, Z - 1.0);   // Bad hinter der Westwand
   // Treppe zur Dachterrasse (in der Ecke neben der Tür)
-  { const b = M4(X + 4.3, 0, Z + 4.9); for (let k = 0; k < 6; k++) H.part('wood', rb(1.1, 0.08, 0.32, 0.01), b, 0, 0.18 + k * 0.32, -0.15 - k * 0.0, '#b98a5a');
-    H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, 0.55, 1.0, -0.15, '#2b2d33'); H.part('metal', rb(0.05, 2.0, 0.05, 0.01), b, -0.55, 1.0, -0.15, '#2b2d33');
-    H.part('plain', rb(1.3, 0.12, 1.3, 0.02), b, 0, 3.74, -0.15, '#2b3440'); solid(X + 4.3, Z + 4.75, 1.2, 0.5, 2.0); }
+  // Wendeltreppe: Mittelsäule, zwölf Holzstufen im Kreis, Geländer außen, oben die Dachluke mit Tageslicht
+  { const cx = X + 4.3, cz = Z + 4.55, rise = 0.3, n = 12, top = def.Ht || 3.8;
+    H.add('metal', new THREE.CylinderGeometry(0.07, 0.07, top, 12), M4(cx, top / 2, cz), '#2b2d33');
+    const posts = [];
+    for (let k = 0; k < n; k++) {
+      const a = Math.PI * 0.5 + k * (Math.PI * 2 / n) * 0.92, y = 0.16 + k * rise;
+      const ox = Math.cos(a), oz = -Math.sin(a);
+      H.add('wood', rb(0.74, 0.06, 0.34, 0.01), M4(cx + ox * 0.44, y, cz + oz * 0.44, a), '#b98a5a');
+      H.add('wood', rb(0.74, 0.02, 0.3, 0.005), M4(cx + ox * 0.44, y - 0.04, cz + oz * 0.44, a), '#8a6544');
+      const px = cx + ox * 0.8, pz = cz + oz * 0.8; posts.push([px, y + 0.95, pz]);
+      H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.92, 6), M4(px, y + 0.49, pz), '#2b2d33');
+    }
+    for (let k = 1; k < posts.length; k++) { const [x0, y0, z0] = posts[k - 1], [x1, y1, z1] = posts[k], L = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+      const g = new THREE.CylinderGeometry(0.02, 0.02, L, 6); g.rotateX(Math.PI / 2); g.lookAt(new Vector3(x1 - x0, y1 - y0, z1 - z0));
+      H.add('metal', g, M4((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), '#c9a24a'); }
+    // Dachluke: Rahmen und helle Öffnung in der Decke
+    H.add('plain', rb(1.9, 0.08, 1.9, 0.02), M4(cx, top - 0.05, cz), '#2b3440');
+    H.add('glow', new THREE.PlaneGeometry(1.6, 1.6), M4(cx, top - 0.095, cz, 0, 1, 1, 1, Math.PI / 2), '#cfe6f5');
+    solid(cx, cz, 1.7, 1.7, 2.0); }
   H.add('plain', rb(3.4, 0.5, 0.45, 0.04), M4(X + 1.2, 0.25, Z + 5.27), '#2b3440'); solid(X + 1.2, Z + 5.27, 3.4, 0.45, 0.5);   // Lowboard
   fRadio(H, X + 4.6, 0.98, Z + 1.9, 0);
   H.finish();
@@ -7512,7 +7535,7 @@ function buildPenthouse(O) {
     frames: { x: X + 1.2, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 1.75 },
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
-    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 4.3) };
+    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {
@@ -11924,8 +11947,17 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.18';
+const VERSION = '2026-12-26.19';
 const CHANGES = [
+  { v: '2026-12-26.19', en: [
+      "Penthouse: a real spiral staircase with railing up to a roof hatch (no more bookshelf look)",
+      "Rounded roofs: the parapets are now solid everywhere – no more walking through them and falling off",
+      "Glitch fix: if you slip through the ground (e.g. right after a portal), you are put back on your feet instead of a 'splash' death; real water still counts"
+    ], de: [
+      "Penthouse: eine echte Wendeltreppe mit Geländer hoch zur Dachluke (sieht nicht mehr aus wie ein Bücherregal)",
+      "Runde Dächer: Die Brüstungen sind jetzt überall fest – kein Durchlaufen und Runterfallen mehr",
+      "Glitch behoben: Wer durch den Boden rutscht (z. B. direkt nach einem Portal), wird wieder auf die Füße gestellt statt „Ab ins Wasser“; echtes Wasser zählt weiter"
+    ] },
   { v: '2026-12-26.18', en: [
       "Duo-Lab 'Synchron' (C3) can now be played solo too: take lane A, SUNNY opens each door for 6.5 seconds after your switch, at the end the crate goes through the fence to lane B while you hold the green switch"
     ], de: [
