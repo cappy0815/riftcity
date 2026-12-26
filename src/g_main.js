@@ -647,7 +647,7 @@ function render() {
   // Instanz-Netze ohne Instanzen kosten trotzdem je einen Zeichenaufruf (auch im Schattendurchgang): für dieses Bild ausblenden
   if (!_instList) { _instList = []; scene.traverse(o => { if (o.isInstancedMesh) _instList.push(o); }); }
   _instHid.length = 0; for (const im of _instList) if (im.visible && im.count === 0) { im.visible = false; _instHid.push(im); }
-  updateMirrors();
+  updateMirrors(); updateWindowView();
   if (mode !== 'title') renderPortalViews();
   if (POST.comp) {
     POST.grade.uniforms.time.value = performance.now() / 1000; POST.grade.uniforms.res.value.set(innerWidth, innerHeight);

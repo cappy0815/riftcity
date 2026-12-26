@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.16';
+const VERSION = '2026-12-26.17';
 const CHANGES = [
+  { v: '2026-12-26.17', en: [
+      "Penthouse: real view out of the window (the city is drawn live from the tower and shifts as you move, no more flat picture), mirror twice as big, much bigger TV, a mirror in the bathroom"
+    ], de: [
+      "Penthouse: echter Blick aus dem Fenster (die Stadt wird live vom Turm aus gezeichnet und verschiebt sich beim Herumgehen, kein flaches Bild mehr), Spiegel doppelt so groß, deutlich größerer Fernseher, Spiegel im Bad"
+    ] },
   { v: '2026-12-26.16', en: [
       "Walking gets a little brisker the longer you walk (still a walk, no jogging)",
       "Construction site garage: the roller door now always opens from the inside – nobody gets locked in any more",

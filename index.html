@@ -7354,11 +7354,16 @@ function homeShell(H, O, def) {
   for (const [lx, lz] of def.lights) { H.add('glow', new THREE.CylinderGeometry(0.28, 0.28, 0.03, 24), M4(O.x + lx, Ht - 0.01, O.z + lz), '#fff1da'); H.add('plain', new THREE.CylinderGeometry(0.32, 0.32, 0.03, 24), M4(O.x + lx, Ht + 0.005, O.z + lz), '#e9e6e1'); }
   // Glas und das Bild der Stadt dahinter
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wy1 - wy0), MATERIALS.glass); glass.position.set(O.x, (wy0 + wy1) / 2, z0 - 0.06); glass.renderOrder = 2; scene.add(glass);
-  const vw = ww + 7, vh = (wy1 - wy0) + 5;
-  const rt = new THREE.WebGLRenderTarget(1600, Math.round(1600 * vh / vw), { type: THREE.HalfFloatType });
-  const view = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false }));
-  view.position.set(O.x, (wy0 + wy1) / 2 + 0.6, z0 - 3.2); scene.add(view);
-  return { rt, aspect: vw / vh, x0, x1, z0, z1, door: new Vector3(dx, 0, z1 - 0.8) };
+  // Blick nach draußen wie durch ein echtes Fenster: Die Stadt wird jedes Bild von der passenden Stelle am Gebäude aus
+  // gezeichnet (Kamera bewegt sich mit dir, also echte Tiefe statt eines flachen Fotos) und bildschirmgenau eingeblendet
+  const vw = ww + 0.5, vh = (wy1 - wy0) + 0.5;
+  const rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 2 }), tm = new Matrix4();
+  const vmat = new THREE.ShaderMaterial({ uniforms: { tex: { value: rt.texture }, tm: { value: tm } }, fog: false,
+    vertexShader: 'uniform mat4 tm; varying vec4 vU; void main(){ vU = tm * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform sampler2D tex; varying vec4 vU; void main(){ gl_FragColor = vec4(texture2DProj(tex, vU).rgb, 1.); }' });
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), vmat);
+  view.position.set(O.x, (wy0 + wy1) / 2, z0 - t + 0.01); scene.add(view); view.updateMatrixWorld();
+  return { rt, tm, view, wc: new Vector3(O.x, (wy0 + wy1) / 2, z0), aspect: vw / vh, x0, x1, z0, z1, door: new Vector3(dx, 0, z1 - 0.8) };
 }
 // Spiegel: echte Spiegelung (planar), wird nur gerendert, wenn man davor steht
 function makeMirror(x, y, z, ry, w, h) {
@@ -7403,6 +7408,31 @@ function updateMirrors() {
   }
 }
 
+// Live-Blick aus dem Fenster: Kamera = Spielerkamera, verschoben vom Fenster im Zimmer an die Fensterstelle am echten Gebäude
+const _wvCam = new THREE.PerspectiveCamera(), _wvT = new Matrix4(), _wvA = new Matrix4(), _wvB = new Matrix4(), _wvD = new Vector3(), _wvN = new Vector3(), _wvP = new Vector3();
+function updateWindowView() {
+  const R = HOME.in; if (!R || !R.S || !R.S.view || !R.viewFrom) return;
+  const S = R.S, v = R.viewFrom, cam = _wvCam;
+  renderer.getDrawingBufferSize(_mds); const w = Math.max(2, Math.round(_mds.x * 0.6)), h = Math.max(2, Math.round(_mds.y * 0.6));
+  if (S.rt.width !== w || S.rt.height !== h) S.rt.setSize(w, h);
+  _wvD.subVectors(v.at, v.pos).setY(0).normalize();
+  const yaw = Math.atan2(-_wvD.x, -_wvD.z);
+  _wvT.makeTranslation(v.pos.x, v.pos.y, v.pos.z).multiply(_wvA.makeRotationY(yaw)).multiply(_wvB.makeTranslation(-S.wc.x, -S.wc.y, -S.wc.z));
+  camera.updateMatrixWorld();
+  cam.matrixWorld.multiplyMatrices(_wvT, camera.matrixWorld); cam.matrixWorld.decompose(cam.position, cam.quaternion, cam.scale);
+  cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.projectionMatrix.copy(camera.projectionMatrix); cam.far = camera.far;
+  // schräge Nahebene genau in der Fensterebene am Gebäude: Wände und Fassade hinter der Kamera stören nicht
+  _wvN.copy(_wvD); _wvP.copy(v.pos).addScaledVector(_wvD, 0.05);
+  _pl.setFromNormalAndCoplanarPoint(_wvN, _wvP); _pl.applyMatrix4(cam.matrixWorldInverse);
+  _cl.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
+  const e = cam.projectionMatrix.elements;
+  _q4.set((Math.sign(_cl.x) + e[8]) / e[0], (Math.sign(_cl.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+  _cl.multiplyScalar(2 / _cl.dot(_q4)); e[2] = _cl.x; e[6] = _cl.y; e[10] = _cl.z + 1; e[14] = _cl.w;
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  S.tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); S.tm.multiply(camera.projectionMatrix); S.tm.multiply(camera.matrixWorldInverse); S.tm.multiply(S.view.matrixWorld);
+  S.view.visible = false; const old = renderer.getRenderTarget();
+  renderer.setRenderTarget(S.rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(old); S.view.visible = true;
+}
 // ---------- Bad (an der Westwand des Penthouse, Durchgang bei zc) ----------
 function buildBath(H, xw, zc) {
   const x0 = xw - 3.4, x1 = xw, z0 = zc - 2.0, z1 = zc + 2.0, Ht = 3.0, t = 0.2;
@@ -7422,7 +7452,7 @@ function buildBath(H, xw, zc) {
   H.add('metal', new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), M4(x0 + 0.12, 1.15, z0 + 0.3), '#c8ccd2'); H.add('metal', new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), M4(x0 + 0.25, 2.05, z0 + 0.3), '#c8ccd2');
   // Waschbecken mit Spiegel (Westwand) und WC (Südecke)
   H.add('plain', rb(0.9, 0.12, 0.5, 0.03), M4(x0 + 0.28, 0.86, zc + 0.4), '#f4f6f7'); H.add('wood', rb(0.85, 0.7, 0.45, 0.02), M4(x0 + 0.26, 0.45, zc + 0.4), '#8a6544');
-  H.add('metal', rb(0.02, 1.0, 0.7, 0.01), M4(x0 + 0.02, 1.55, zc + 0.4), '#dbe6ea'); H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), M4(x0 + 0.12, 1.0, zc + 0.4), '#c8ccd2');
+  H.add('wood', rb(0.03, 1.08, 0.78, 0.01), M4(x0 + 0.015, 1.55, zc + 0.4), '#e9e4da'); makeMirror(x0 + 0.033, 1.55, zc + 0.4, Math.PI / 2, 0.7, 1.0);   // echter Spiegel überm Waschbecken H.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), M4(x0 + 0.12, 1.0, zc + 0.4), '#c8ccd2');
   solid(x0 + 0.28, zc + 0.4, 0.5, 0.9, 0.95);
   H.add('plain', rb(0.42, 0.42, 0.55, 0.1), M4(x0 + 0.35, 0.21, z1 - 0.45), '#f4f6f7'); H.add('plain', rb(0.42, 0.06, 0.5, 0.02), M4(x0 + 0.35, 0.45, z1 - 0.47), '#ffffff'); H.add('plain', rb(0.4, 0.45, 0.2, 0.03), M4(x0 + 0.35, 0.65, z1 - 0.18), '#f4f6f7');
   solid(x0 + 0.35, z1 - 0.4, 0.45, 0.6, 0.6);
@@ -7466,8 +7496,8 @@ function buildPenthouse(O) {
   fTable(H, X + 2.3, Z - 2.6, 1.8, 0.95, 0.75, '#f1ece4', '#c9a24a'); broFlyer(X + 2.8, Z - 2.5, 0.775, 0.8);
   fBed(H, X - 6.4, Z + 2.6, Math.PI / 2, '#ffc93c'); fRug(H, X - 5.8, Z + 2.6, 2.6, 3.2, '#efe6da');
   fWardrobe(H, X - 4.1, Z + 5.17, Math.PI);
-  makeMirror(X - 2.55, 1.35, Z + 5.435, Math.PI, 0.85, 1.9);
-  H.add('wood', rb(0.95, 2.0, 0.06, 0.02), M4(X - 2.55, 1.35, Z + 5.47), '#c9a24a');
+  makeMirror(X - 2.3, 1.4, Z + 5.435, Math.PI, 1.7, 2.3);   // großer Wandspiegel (doppelt so breit wie früher)
+  H.add('wood', rb(1.82, 2.42, 0.06, 0.02), M4(X - 2.3, 1.4, Z + 5.47), '#c9a24a');
   fPlant(H, X - 7.4, Z - 4.9, 1.2); fPlant(H, X + 7.3, Z - 4.9, 1.2); fFloorLamp(H, X + 0.9, Z - 1.0); fFloorLamp(H, X - 5.2, Z + 0.5);
   fShelf(H, X + 7.7, Z - 2.2, -Math.PI / 2, 3.2, 3);
   const bath = buildBath(H, X - 8, Z - 1.0);   // Bad hinter der Westwand
@@ -7539,7 +7569,7 @@ function fillTrophies(R) {
 }
 // Blick aus dem Fenster: die echte Stadt einmal in ein Bild rendern
 function renderView(R) {
-  const v = R.viewFrom; if (!v) return;
+  const v = R.viewFrom; if (!v || R.S.view) return;   // Fenster mit Live-Blick: nichts vorzurendern
   const cam = new THREE.PerspectiveCamera(R.kind === 'pent' ? 62 : 54, R.S.aspect, 0.5, 1500);
   cam.position.copy(v.pos); cam.lookAt(v.at); cam.updateMatrixWorld();
   const old = renderer.getRenderTarget(); renderer.setRenderTarget(R.S.rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(old);
@@ -7712,7 +7742,7 @@ function buildHome() {
     setTimeout(() => enterHome('pent'), 1800);
   });
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
-  homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.2, z: 5.2, ry: Math.PI, w: 1.45, h: 0.62, y0: 0.5 }, [-2.55, 4.9]);
+  homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
   // Dusche (Kraft auf) und Treppe zur Dachterrasse
   hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 0.3); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
   hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
@@ -11873,8 +11903,13 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.16';
+const VERSION = '2026-12-26.17';
 const CHANGES = [
+  { v: '2026-12-26.17', en: [
+      "Penthouse: real view out of the window (the city is drawn live from the tower and shifts as you move, no more flat picture), mirror twice as big, much bigger TV, a mirror in the bathroom"
+    ], de: [
+      "Penthouse: echter Blick aus dem Fenster (die Stadt wird live vom Turm aus gezeichnet und verschiebt sich beim Herumgehen, kein flaches Bild mehr), Spiegel doppelt so groß, deutlich größerer Fernseher, Spiegel im Bad"
+    ] },
   { v: '2026-12-26.16', en: [
       "Walking gets a little brisker the longer you walk (still a walk, no jogging)",
       "Construction site garage: the roller door now always opens from the inside – nobody gets locked in any more",
@@ -12775,7 +12810,7 @@ function render() {
   // Instanz-Netze ohne Instanzen kosten trotzdem je einen Zeichenaufruf (auch im Schattendurchgang): für dieses Bild ausblenden
   if (!_instList) { _instList = []; scene.traverse(o => { if (o.isInstancedMesh) _instList.push(o); }); }
   _instHid.length = 0; for (const im of _instList) if (im.visible && im.count === 0) { im.visible = false; _instHid.push(im); }
-  updateMirrors();
+  updateMirrors(); updateWindowView();
   if (mode !== 'title') renderPortalViews();
   if (POST.comp) {
     POST.grade.uniforms.time.value = performance.now() / 1000; POST.grade.uniforms.res.value.set(innerWidth, innerHeight);
