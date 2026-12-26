@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.17';
+const VERSION = '2026-12-26.18';
 const CHANGES = [
+  { v: '2026-12-26.18', en: [
+      "Duo-Lab 'Synchron' (C3) can now be played solo too: take lane A, SUNNY opens each door for 6.5 seconds after your switch, at the end the crate goes through the fence to lane B while you hold the green switch"
+    ], de: [
+      "Duo-Labor „Synchron“ (K3) jetzt auch allein spielbar: Bahn A nehmen, SUNNY öffnet jede Tür nach deinem Schalter für 6,5 Sekunden, zum Schluss muss die Kiste durchs Gitter auf Bahn B, während du den grünen Schalter hältst"
+    ] },
   { v: '2026-12-26.17', en: [
       "Penthouse: real view out of the window (the city is drawn live from the tower and shifts as you move, no more flat picture), mirror twice as big, much bigger TV, a mirror in the bathroom"
     ], de: [

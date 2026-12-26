@@ -9552,7 +9552,9 @@ function duoSoloTick(dt) {
   r = ph(SOLO_CYCLE.laser, 1.3); S.laserOff = r[0]; S.laserLeft = r[1];
   r = ph(SOLO_CYCLE.shutter, 2.1); S.shutter = r[0]; S.shutterLeft = r[1];
 }
-function duoSoloStop() { Object.assign(DUO_SOLO, { on: false, t: 0, bridge: false, laserOff: false, shutter: false }); }
+// Solo-Weg in Synchron: Auf Bahn A hält SUNNY nach jedem Schalter die nächste Tür nur kurz offen (Zeitschalter)
+const K3_SOLO = { w1: 0, w2: 0, w3: 0 }, K3_LATCH = 6.5;
+function duoSoloStop() { K3_SOLO.w1 = K3_SOLO.w2 = K3_SOLO.w3 = 0; Object.assign(DUO_SOLO, { on: false, t: 0, bridge: false, laserOff: false, shutter: false }); }
 const DUO_WALL = { col: '#f3efe8' }, DUO_DARK = { col: '#3a3f48' };
 function duoSign(text, x, y, z, w, h, ry, glow, color = '#ffffff', bg = null) {
   return addSign(textTex(text, { w: 1024, h: Math.round(1024 * h / w), size: Math.round(1024 * h / w * 0.62), color, glow, bg }), x, y, z, w, h, ry, !bg);
@@ -9665,9 +9667,9 @@ function buildDuoLab() {
   dynamics.push(S.crate.box); S.crate.box.min.copy(S.crate.body.pos).sub(S.crate.body.half); S.crate.box.max.copy(S.crate.body.pos).add(S.crate.body.half);
   const doorA = (z, cond) => addDoor('k3a' + z, 177, 0.15, z - 0.2, 181, 4.4, z + 0.2, { col: '#43e6ff', stripe: true, speed: 1.2, cond });
   const doorB = (z, cond) => addDoor('k3b' + z, 213, 0.15, z - 0.2, 217, 4.4, z + 0.2, { col: '#ff9a3d', stripe: true, speed: 1.2, cond });
-  S.e1 = doorB(-38, () => S.bW0.pressed); S.w1 = doorA(-38, () => S.bE1.pressed);
-  S.e2 = doorB(-28, () => S.bW1.pressed); S.w2 = doorA(-28, () => S.bE2.pressed);
-  S.e3 = doorB(-18, () => S.bW2.pressed); S.w3 = doorA(-18, () => S.bE3.pressed);
+  S.e1 = doorB(-38, () => S.bW0.pressed); S.w1 = doorA(-38, () => S.bE1.pressed || K3_SOLO.w1 > 0);
+  S.e2 = doorB(-28, () => S.bW1.pressed); S.w2 = doorA(-28, () => S.bE2.pressed || K3_SOLO.w2 > 0);
+  S.e3 = doorB(-18, () => S.bW2.pressed); S.w3 = doorA(-18, () => S.bE3.pressed || K3_SOLO.w3 > 0);
   // Bahnfarben am Boden
   addBox(178.2, 0.152, -48, 179.8, 0.165, -6, 'paint', { col: '#43e6ff', solid: false }); addBox(214.2, 0.152, -48, 215.8, 0.165, -6, 'paint', { col: '#ff9a3d', solid: false });
   // Farbmarken: Schalter auf Bahn A öffnen orange Türen (Bahn B) und umgekehrt
@@ -9729,10 +9731,13 @@ function k2Solo(dt) {
 }
 const K3X = { lane: p => p.x < 197 ? 'A' : 'B', zone: p => p.z > -48 && p.z < -6 && p.x > 162 && p.x < 232 && p.y < 5 ? (p.z < -38 ? 0 : p.z < -28 ? 1 : p.z < -18 ? 2 : 3) : -1 };
 const K3_MISSION = {
-  id: 'coop3', coop: true, label: L('C3', 'K3'), color: '#ff4fd8', title: ['Synchron', 'Synchron'], sub: ['Co-op: two lanes, one plan', 'Koop: zwei Bahnen, ein Plan'], reward: 14000,
+  id: 'coop3', coop: true, label: L('C3', 'K3'), color: '#ff4fd8', title: ['Synchron', 'Synchron'], sub: ['Co-op (or solo with SUNNY): two lanes, one plan', 'Koop (oder solo mit SUNNY): zwei Bahnen, ein Plan'], reward: 14000,
   start: new Vector3(197, 0.15, -54), cp: { pos: new Vector3(197, 0.15, -56), yaw: Math.PI },
-  setup() { mstate.hold = 0; resetCrate(DUO.k3.crate, false); netCrate(DUO.k3.crate, true); showHelp(L('Co-op: one takes lane A, the other lane B. Every door opens only with a switch on the OTHER lane.', 'Koop: Einer nimmt Bahn A, der andere Bahn B. Jede Tür geht nur über einen Schalter auf der ANDEREN Bahn auf.'), 10); },
+  soloOk: true, cleanup() { duoSoloStop(); },
+  setup() { mstate.hold = 0; mstate.solo = !(net.connected && net.players.size > 0); duoSoloStop();
+    if (mstate.solo) { resetCrate(DUO.k3.crate, false); showHelp(L('Solo run: take lane A. SUNNY plays your partner, but she only holds each door open for a few seconds after you step on a switch – then run! At the end the crate has to get through the fence to lane B while you stand on the green switch.', 'Solo-Lauf: Nimm Bahn A. SUNNY spielt deinen Partner, hält aber jede Tür nur ein paar Sekunden offen, nachdem du auf einen Schalter getreten bist – dann renn! Zum Schluss muss die Kiste durchs Gitter auf Bahn B, während du auf dem grünen Schalter stehst.')); return; } resetCrate(DUO.k3.crate, false); netCrate(DUO.k3.crate, true); showHelp(L('Co-op: one takes lane A, the other lane B. Every door opens only with a switch on the OTHER lane.', 'Koop: Einer nimmt Bahn A, der andere Bahn B. Jede Tür geht nur über einen Schalter auf der ANDEREN Bahn auf.'), 10); },
   update(dt) {
+    if (mstate.solo) return k3Solo(dt);
     const f = needTeam(); if (f) return f;
     const S = DUO.k3, me = player.body.pos, z = K3X.zone(me), lane = K3X.lane(me), crateOk = (() => { const b = S.fM, c = S.crate.body.pos; return Math.abs(c.x - b.pos.x) < 1.1 && Math.abs(c.z - b.pos.z) < 1.1 && c.y < 1.4; })();
     if (S.fW.pressed && S.fE.pressed && S.fM.pressed && crateOk) {
@@ -9764,6 +9769,22 @@ const K3_MISSION = {
     return { text: L('Now stand on the <em>green switch</em> at the wall and hold together for three seconds.', 'Jetzt auf den <em>grünen Schalter</em> an der Wand und gemeinsam drei Sekunden halten.'), goal: S.fE.pos };
   }
 };
+function k3Solo(dt) {
+  const S = DUO.k3, me = player.body.pos, z = K3X.zone(me), lane = K3X.lane(me), Q = K3_SOLO, sec = v => Math.max(1, Math.ceil(v));
+  for (const k of ['w1', 'w2', 'w3']) Q[k] = Math.max(0, Q[k] - dt);
+  if (S.bW0.pressed) Q.w1 = K3_LATCH; if (S.bW1.pressed) Q.w2 = K3_LATCH; if (S.bW2.pressed) Q.w3 = K3_LATCH;
+  const c = S.crate.body.pos, crateInB = c.x > 197.2 && c.z > -18 && c.z < -4;
+  if (S.fW.pressed && crateInB) { mstate.hold += dt; if (mstate.hold >= 3) { duoSoloStop(); return { done: true }; } return { text: L(`Hold it! SUNNY holds the other side. <em>${Math.ceil(3 - mstate.hold)}</em> …`, `Halt durch! SUNNY hält die andere Seite. <em>${Math.ceil(3 - mstate.hold)}</em> …`) }; }
+  mstate.hold = 0;
+  if (z < 0) return { text: L('Solo: go through door <em>A</em> (left).', 'Solo: Geh durch Tür <em>A</em> (links).'), goal: new Vector3(172, 0.15, -50) };
+  if (lane === 'B') return { text: L('Solo works on lane <em>A</em> only – SUNNY covers lane B. Back to lane A.', 'Solo geht nur auf Bahn <em>A</em> – Bahn B übernimmt SUNNY. Zurück auf Bahn A.'), goal: new Vector3(172, 0.15, -45) };
+  const door = (open, t, sw, d) => open > 0 ? { text: L(`Door open for <em>${sec(open)} s</em> – run!`, `Tür <em>${sec(open)} s</em> offen – renn!`), goal: d } : { text: t, goal: sw };
+  if (z === 0) return door(Q.w1, L('Step on the switch: SUNNY opens the door ahead for a few seconds.', 'Tritt auf den Schalter: SUNNY öffnet die Tür vor dir für ein paar Sekunden.'), S.bW0.pos, new Vector3(179, 0.15, -38));
+  if (z === 1) return door(Q.w2, L('Next switch – then sprint to the door.', 'Nächster Schalter – dann zur Tür sprinten.'), S.bW1.pos, new Vector3(179, 0.15, -28));
+  if (z === 2) return door(Q.w3, L('Last switch on this lane.', 'Letzter Schalter auf dieser Bahn.'), S.bW2.pos, new Vector3(179, 0.15, -18));
+  if (!crateInB) return { text: L(`The <em>crate</em> has to get through the fence to lane B: one portal on the <em>floor panel</em> next to the crate, the other through the fence on the panel at the <em>back wall of lane B</em>, then push the crate in (${K('use')}).`, `Die <em>Kiste</em> muss durchs Gitter auf Bahn B: ein Portal auf die <em>Bodenplatte</em> neben der Kiste, das andere durchs Gitter auf die Platte an der <em>Rückwand von Bahn B</em>, dann die Kiste hineinbringen (${K('use')}).`), goal: c.clone() };
+  return { text: L('Crate is on lane B! Now stand on the <em>green switch</em> on your lane for three seconds.', 'Die Kiste ist auf Bahn B! Jetzt drei Sekunden auf den <em>grünen Schalter</em> auf deiner Bahn.'), goal: S.fW.pos };
+}
 for (const m of [K2_MISSION, K3_MISSION]) {
   MISSIONS.push(m);
   const g = makeMarker(m.color, m.label); g.position.copy(m.start); startMarkers[MISSIONS.length - 1] = g;
@@ -11903,8 +11924,13 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.17';
+const VERSION = '2026-12-26.18';
 const CHANGES = [
+  { v: '2026-12-26.18', en: [
+      "Duo-Lab 'Synchron' (C3) can now be played solo too: take lane A, SUNNY opens each door for 6.5 seconds after your switch, at the end the crate goes through the fence to lane B while you hold the green switch"
+    ], de: [
+      "Duo-Labor „Synchron“ (K3) jetzt auch allein spielbar: Bahn A nehmen, SUNNY öffnet jede Tür nach deinem Schalter für 6,5 Sekunden, zum Schluss muss die Kiste durchs Gitter auf Bahn B, während du den grünen Schalter hältst"
+    ] },
   { v: '2026-12-26.17', en: [
       "Penthouse: real view out of the window (the city is drawn live from the tower and shifts as you move, no more flat picture), mirror twice as big, much bigger TV, a mirror in the bathroom"
     ], de: [
