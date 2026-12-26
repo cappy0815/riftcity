@@ -136,7 +136,9 @@ function homeShell(H, O, def) {
 }
 // Spiegel: echte Spiegelung (planar), wird nur gerendert, wenn man davor steht
 function makeMirror(x, y, z, ry, w, h) {
-  const rt = new THREE.WebGLRenderTarget(512, Math.round(512 * h / w), { type: THREE.HalfFloatType });
+  // Das Spiegelbild wird mit der Bildschirm-Projektion gezeichnet: volle Bildschirmauflösung (mit Kantenglättung),
+  // sonst wirkt es neben dem scharfen Raum verwaschen
+  const rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 4 });
   const tm = new Matrix4();
   const mat = new THREE.ShaderMaterial({
     uniforms: { tex: { value: rt.texture }, tm: { value: tm } },
@@ -148,10 +150,13 @@ function makeMirror(x, y, z, ry, w, h) {
   HOME.mirrors.push({ m, rt, tm, cam });
 }
 const _mp = new Vector3(), _cp2 = new Vector3(), _mn = new Vector3(), _mv = new Vector3(), _mt = new Vector3(), _ml = new Vector3(), _mr = new Matrix4(), _pl = new THREE.Plane(), _cl = new THREE.Vector4(), _q4 = new THREE.Vector4();
+const _mds = new THREE.Vector2();
 function updateMirrors() {
   if (!HOME.in) return;
+  renderer.getDrawingBufferSize(_mds);
   for (const M of HOME.mirrors) {
     const { m, rt, tm, cam } = M;
+    if (rt.width !== _mds.x || rt.height !== _mds.y) rt.setSize(_mds.x, _mds.y);
     _mp.setFromMatrixPosition(m.matrixWorld); _cp2.setFromMatrixPosition(camera.matrixWorld);
     if (_mp.distanceTo(_cp2) > 9) continue;
     _mr.extractRotation(m.matrixWorld); _mn.set(0, 0, 1).applyMatrix4(_mr);
@@ -313,7 +318,7 @@ function buildHome() {
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the evening', 'Schlafen bis zum Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
+    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the next evening', 'Schlafen bis zum nächsten Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
     if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
@@ -341,7 +346,7 @@ function sleepInBed() {
   setTimeout(() => {
     setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
     if (HOME.in) renderView(HOME.in);
-    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! The sun is back where it belongs.', 'Guten Abend! Die Sonne steht wieder, wo sie hingehört.')); }, 700);
+    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! You slept through almost a whole day – the sun is low again.', 'Guten Abend! Du hast fast einen ganzen Tag verschlafen – die Sonne steht schon wieder tief.')); }, 700);
   }, 1200);
 }
 

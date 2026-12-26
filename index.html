@@ -42,6 +42,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<pre id="dbg" class="hide"></pre>
 <div id="scopeOv"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><mask id="scopeM"><rect x="-2000" y="-2000" width="5600" height="4900" fill="#fff"/><circle cx="590" cy="450" r="350" fill="#000"/><circle cx="1010" cy="450" r="350" fill="#000"/></mask><radialGradient id="scopeG" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><rect x="-2000" y="-2000" width="5600" height="4900" fill="#050608" mask="url(#scopeM)"/><circle cx="590" cy="450" r="352" fill="url(#scopeG)"/><circle cx="1010" cy="450" r="352" fill="url(#scopeG)"/></svg></div>
 <div id="arcade" class="hide"><canvas id="arcCv" width="480" height="360"></canvas><div><span class="l-en">Mouse or ←/→ · Click or Space to serve · Esc or E to quit</span><span class="l-de">Maus oder ←/→ · Klick oder Leertaste zum Aufschlag · Esc oder E beendet</span></div></div>
 
@@ -161,6 +162,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #arcade.hide{display:none}
 #arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
 #speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}#natInfo{opacity:.65;font-size:12px;display:block}#speedo .bat{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px Oswald,Arial,sans-serif;color:#dfe7ee;letter-spacing:.04em;margin-top:-4px}#speedo .bat i{position:relative;display:block;width:46px;height:14px;border:2px solid #dfe7ee;border-radius:3px}#speedo .bat i:after{content:'';position:absolute;right:-6px;top:3px;width:3px;height:4px;background:#dfe7ee;border-radius:0 2px 2px 0}#speedo .bat i b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}
+#dbg{position:fixed;left:8px;top:8px;z-index:50;margin:0;padding:8px 10px;max-width:70vw;white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;color:#9fffb0;background:rgba(0,0,0,.78);border-radius:6px;pointer-events:none}
 #scopeOv{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}#scopeOv.on{opacity:1}#scopeOv svg{width:100%;height:100%;display:block}
 #zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
@@ -220,14 +222,19 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 
 <style>
 #ward{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
-#ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;bottom:20px;width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:20px 22px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-#ward h2{font:400 36px var(--title);margin:0 0 12px;color:#ff7ae6;letter-spacing:1px}
+#ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;max-height:calc(100vh - 40px);width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:14px 18px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#ward h2{font:400 30px var(--title);margin:0 0 8px;color:#ff7ae6;letter-spacing:1px}
 #ward h4{font:700 15px var(--ui);margin:14px 0 6px;color:#ddd;letter-spacing:.5px}
-#wchars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:6px 8px;font:700 19px var(--ui);min-height:40px}
+#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:4px 2px;font:700 15px var(--ui);min-height:34px}
+#wtabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 10px;border-bottom:1px solid #3a3150;padding-bottom:8px}
+.wt{background:none;color:#bbb;border:0;border-bottom:3px solid transparent;padding:4px 7px;font:700 14px var(--ui);letter-spacing:.3px}
+.wt.on{color:#ff9ae9;border-bottom-color:#ff4fd8}
+.wt:hover{color:#fff}
+.csep{flex-basis:100%;height:2px}
 .wc.on{border-color:#ff4fd8;background:#2a1430;color:#ff9ae9}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:6px 12px;font:600 14px system-ui,Arial,sans-serif;min-height:36px}
+.chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:4px 10px;font:600 13.5px system-ui,Arial,sans-serif;min-height:32px}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 .chip.lock{opacity:.5;border-style:dashed}
 .sws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -236,15 +243,17 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .sw.lock{opacity:.3;border-style:dashed}
 #ward .chip:focus-visible,#ward .sw:focus-visible,.wc:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ward .wtip{position:absolute;right:24px;bottom:24px;font:600 15px system-ui,Arial,sans-serif;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:4px}
+#pPause .pver,#sVer{margin:10px 0 0;font:600 13px var(--ui);color:#9a93ad;text-align:center}
 #wDone{background:#ff4fd8;border-color:#ff4fd8;color:#fff}
 </style>
 <div id="ward" class="hide">
   <div class="wp">
     <h2><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></h2>
     <div id="wchars"></div>
+    <div id="wtabs" role="tablist"></div>
     <div id="wbody"></div>
     <div class="bar"><button class="btn" id="wRand"><span class="l-en">Random</span><span class="l-de">Zufall</span></button><button class="btn" id="wDone"><span class="l-en">Done</span><span class="l-de">Fertig</span></button></div>
-    <p class="note" id="wcount" style="margin-top:12px"></p>
+    <p class="note" id="wcount" style="margin-top:8px"></p>
   </div>
   <div class="wtip"><span class="l-en">Drag the mouse to turn · Esc = pause</span><span class="l-de">Maus ziehen zum Drehen · Esc = Pause</span></div>
 </div>
@@ -323,6 +332,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
       <button id="bHelp2"><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></button>
       <button class="kioskonly hide" id="bExit2"><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
     </div>
+    <p class="note pver" id="pVer"></p>
   </div>
 
   <div class="panel hide" id="pKeys">
@@ -350,6 +360,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
     <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
     <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
+    <div class="row"><label for="sWipe"><span class="l-en">Everything (progress, settings, controls, photos, outfits)</span><span class="l-de">Alles (Fortschritt, Einstellungen, Tasten, Fotos, Outfits)</span></label><button class="btn" id="sWipe"><span class="l-en">Reset everything</span><span class="l-de">Alles zurücksetzen</span></button></div>
+    <p class="note" id="sVer"></p>
     <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
   </div>
 
@@ -411,9 +423,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(20260616);
 const pick = arr => arr[Math.floor(rnd() * arr.length)];
+let WIPED = false;   // nach „Alles zurücksetzen“ bis zum Neuladen nichts mehr speichern
 const store = {
   get(k, d) { try { const v = localStorage.getItem('riftcity.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('riftcity.' + k, JSON.stringify(v)); } catch (e) { } }
+  set(k, v) { if (WIPED) return; try { localStorage.setItem('riftcity.' + k, JSON.stringify(v)); } catch (e) { } }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtMoney = n => '$' + String(Math.max(0, Math.floor(n))).padStart(8, '0');
@@ -463,7 +476,7 @@ const bindLabel = a => keyName(settings.binds[a][0] || settings.binds[a][1]);
 const keys = new Set();
 const pressed = new Set();   // Aktionen, die in diesem Frame neu gedrückt wurden
 let mouseDX = 0, mouseDY = 0;
-const isDown = a => { const b = settings.binds[a]; return (b[0] && keys.has(b[0])) || (b[1] && keys.has(b[1])); };
+const isDown = a => { const b = settings.binds[a]; return !!((b[0] && keys.has(b[0])) || (b[1] && keys.has(b[1]))); };   // immer true/false: ein leerer Platz ('') darf nicht als Wert durchrutschen
 function codeDown(code) {
   if (keys.has(code)) return;
   keys.add(code);
@@ -3080,7 +3093,7 @@ const fwdVec = (yaw, pitch, out = new Vector3()) => out.set(-Math.sin(yaw) * Mat
 const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye + (player.ride ? 0.14 : 0));
 
 function setCrouch(want) {
-  const b = player.body;
+  const b = player.body; want = !!want;
   if (want === player.crouch) return;
   const list = queryBoxes(b.pos.x - 1, b.pos.z - 1, b.pos.x + 1, b.pos.z + 1);
   if (want) { player.crouch = true; b.half.y = 0.55; b.pos.y += b.onGround ? -0.35 : 0.35; }
@@ -3866,6 +3879,16 @@ const PEOPLE = (() => {
   };
   // Outfits mit eigener Kopfbedeckung (dann kein Cap/Mütze/Hut)
   const HAT = { f: new Set(['bau', 'pilot', 'feuer']), m: new Set(['bau', 'feuer']) };
+  // Kleidung einzeln: Oberteil = Grundmodell (look), Unterteil (Becken, Beine) und Schuhe (Füße) aus anderen Outfits.
+  // Alle Outfit-Dateien eines Geschlechts sitzen auf demselben Skelett, darum passen die Teile aufeinander.
+  // Voreinstellung je Outfit, wenn nichts eigenes gewählt ist (Business: geschlossene Pumps statt Peeptoes)
+  const PART_DEF = { f: { business: { shoes: 'smart' } }, m: {} };
+  const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
+  const partsOf = o => {
+    const g = o.body || 'f', look = validLook(g, o.look) ? o.look : OUTFITS[g][0][0], d = PART_DEF[g][look] || {};
+    const pick = (k) => validLook(g, o[k]) ? o[k] : (d[k] || look);
+    return { look, bottom: pick('bottom'), shoes: pick('shoes') };
+  };
   const SKIN_FP = { f: '#d9a184', m: '#6e4634' };
   const outfitEntry = (g, id) => OUTFITS[g].find(e => e[0] === id) || OUTFITS[g][0];
   const outfitModel = (g, id) => { const e = outfitEntry(g, id); return e[1] === IDENT[g] ? IDENT[g] : `o_${g}_${e[0]}`; };
@@ -3953,6 +3976,23 @@ const PEOPLE = (() => {
   const loadAnims = g => anims[g] || (anims[g] = loader.loadAsync(pUrl(`anims_${g}.glb`)).then(r => {
     const m = {}; for (const c of r.animations) { c.tracks = c.tracks.filter(t => !t.name.startsWith('MotionExtractionHelper')); m[c.name] = c; } return m;
   }));
+  // Schleichen: Die Hock-Animation steht still. Darüber kommen die Beinbewegungen der Geh-Animation als Zusatz
+  // (Abweichung vom mittleren Schritt), so bleiben Knie gebeugt und Oberkörper geduckt, die Beine laufen trotzdem.
+  const sneaks = {};
+  function sneakClip(g, clips) {
+    if (sneaks[g] !== undefined) return sneaks[g];
+    const w = clips.walk; if (!w) return (sneaks[g] = null);
+    const legs = w.tracks.filter(t => /^Bip01_[LR]_(Thigh|Calf|Foot|Toe0)\.quaternion$/.test(t.name)).map(t => t.clone());
+    if (!legs.length) return (sneaks[g] = null);
+    const ref = legs.map(t => {   // mittlere Drehung über den Schritt
+      const v = t.values, m = [0, 0, 0, 0];
+      for (let i = 0; i < v.length; i += 4) { const sg = v[i] * v[0] + v[i + 1] * v[1] + v[i + 2] * v[2] + v[i + 3] * v[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) m[k] += sg * v[i + k]; }
+      const l = Math.hypot(...m) || 1; return new THREE.QuaternionKeyframeTrack(t.name, [0], m.map(x => x / l));
+    });
+    const clip = new THREE.AnimationClip('sneak', w.duration, legs);
+    THREE.AnimationUtils.makeClipAdditive(clip, 0, new THREE.AnimationClip('sneakRef', 0, ref));
+    return (sneaks[g] = clip);
+  }
   const genderOf = name => /Female|Chef/.test(name) ? 'f' : 'm';
   // Neue Figur: Hülle sofort, Modell kommt nach (Promise)
   async function instance(name, holder, gender) {
@@ -3963,13 +4003,59 @@ const PEOPLE = (() => {
     const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(root), actions = {};
     for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
+    const sn = sneakClip(g, clips); if (sn) actions.sneak = mixer.clipAction(sn);
     holder.add(root); holder.updateMatrixWorld(true);
     return { root, bones, mixer, actions, gender: g, name };
   }
   // Spielfigur: Outfit (Körper, Kleidung, Skelett) + Kopf und Haare von Mara/Leon
   const KEEP_FROM_ID = /_(head|opacity)$/;
+  // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
+  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh|[LR]_Calf)/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
+  function partShares(m) {
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
+    const isB = bones.map(b => PART_B.test(b.name)), isS = bones.map(b => PART_S.test(b.name)), vb = new Float32Array(n), vs = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const b = si.getComponent(i, q); if (isB[b]) vb[i] += w; else if (isS[b]) vs[i] += w; }
+    return [vb, vs];
+  }
+  // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
+  function cutGeometry(m, keep) {
+    const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
+    const [vb, vs] = partShares(m), out = [];
+    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3)) out.push(a, b, c); }
+    const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
+    ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
+    ng.userData.cut = true; return ng;
+  }
+  // Teile aus anderen Outfits ansetzen. Übergangszonen (Taille, Knöchel) gehören beiden Teilen, damit keine Ritze bleibt;
+  // die angesetzten Teile liegen in der Tiefe minimal dahinter, damit das Oberteil über dem Hosenbund bleibt.
+  async function mixParts(P, o, parts) {
+    const takeB = parts.bottom !== parts.look, takeS = parts.shoes !== parts.look;
+    if (!takeB && !takeS) return [];
+    const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
+    let parent = null; const base = [];
+    P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
+    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6));
+    const jobs = [];
+    if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3]);
+    const used = [];
+    for (const [lk, keep] of jobs) {
+      const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
+      G.scene.traverse(m => {
+        if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep), m.material.clone());
+        c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
+        c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
+        c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
+        c.bind(new THREE.Skeleton(m.skeleton.bones.map(b => P.bones[b.name] || b), m.skeleton.boneInverses), m.bindMatrix);
+        c.castShadow = c.receiveShadow = true; c.frustumCulled = false;
+        (parent || P.root).add(c);
+      });
+    }
+    return used;
+  }
   async function character(o, holder) {
-    const gender = o.body, look = o.look, hero = heroOf(o.who || gender);
+    const gender = o.body, hero = heroOf(o.who || gender), parts = partsOf(o), look = parts.look;
     const model = outfitModel(gender, look), id = hero.id;
     const idP = loadModel(id);   // Kopf gleichzeitig laden
     holder.visible = false;      // erst zeigen, wenn Kopf und Körper zusammen sind
@@ -3991,14 +4077,20 @@ const PEOPLE = (() => {
       });
       neckFill(P, o); neckBridge(P, o);
     }
+    const extra = await mixParts(P, o, parts);
     styleCharacter(P, o, hero);
     // Kleidung beidseitig zeichnen: Säume und Kragen sind nach innen umgeschlagen, ihre Innenseite wäre sonst durchsichtig
     // (schmale Ritzen am Ausschnitt, Blick durch Ärmel und Hosenbeine)
     P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.side = THREE.DoubleSide; m.material.shadowSide = THREE.FrontSide; } });
     // alles, was nur zu dieser Figur gehört, beim Abbau mit freigeben (Materialkopien, Streifen, Skelett-Texturen)
     P.root.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt !== baseMat.get(m)) mt.userData.inst = true; });
-    holder.userData.models = [model, id]; useModel(model, 1); useModel(id, 1);
+    holder.userData.models = [model, id, ...extra]; for (const n of holder.userData.models) useModel(n, 1);
+    // Während der Shader im Hintergrund übersetzt werden, darf nichts freigegeben werden (der Browser fragt die Materialien
+    // noch ab); wer die Figur in der Zeit schon wieder abbaut, wird hinterher erledigt
+    holder.userData.compiling = true;
     await precompile(P.root);
+    holder.userData.compiling = false;
+    if (holder.userData.releaseLater) { holder.userData.releaseLater = false; releaseCharacter(holder); return P; }
     holder.visible = true;
     return P;
   }
@@ -4018,10 +4110,12 @@ const PEOPLE = (() => {
     }
   }
   function releaseCharacter(holder) {
+    if (holder.userData.compiling) { holder.userData.releaseLater = true; return; }
     holder.traverse(o => {
       if (o.isSkinnedMesh && o.skeleton && !o.skeleton._freed) { o.skeleton.dispose(); o.skeleton._freed = true; }
       if (!o.isMesh) return;
       if (o.userData.neckBridge || o.userData.neckFill) o.geometry.dispose();
+      else if (o.geometry && o.geometry.userData.cut) { for (const k in o.geometry.attributes) o.geometry.deleteAttribute(k); o.geometry.dispose(); }   // nur der eigene Index; Eckpunkte gehören dem Modell
       for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) if (mt.userData.inst) mt.dispose();
     });
     const ms = holder.userData.models; if (ms) { holder.userData.models = null; for (const n of ms) useModel(n, -1); }
@@ -4305,9 +4399,12 @@ const PEOPLE = (() => {
     mat.customProgramCacheKey = () => masked ? 'rc-hairhead' : 'rc-hair';
   }
   function styleCharacter(P, o, hero) {
-    const key = (o.who || o.body), rec = SKIN.outfits[o.body + ':' + o.look], me = SKIN.idents[key];
-    const tint = key !== hero.g && rec && rec[7] && me, tone = TONES[+o.tone || 0] || 0;
-    if (tint || tone) {
+    const key = (o.who || o.body), me = SKIN.idents[key], tone = TONES[+o.tone || 0] || 0, cache = new Map();
+    // Uniforms je Outfit (angesetzte Teile haben ihre eigene Hautmaske)
+    const uniformsFor = lk => {
+      if (cache.has(lk)) return cache.get(lk);
+      const rec = SKIN.outfits[o.body + ':' + lk], tint = key !== hero.g && rec && rec[7] && me;
+      if (!tint && !tone) { cache.set(lk, null); return null; }
       const cell = rec ? rec[0] : 0, cw = 1 / SKIN.cols, ch = 1 / SKIN.rows;
       const U = {
         rcMask: { value: skinMask() }, rcRect: { value: new THREE.Vector4((cell % SKIN.cols) * cw, Math.floor(cell / SKIN.cols) * ch, cw, ch) },
@@ -4319,8 +4416,14 @@ const PEOPLE = (() => {
         const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
         U.rcScale.value.set(...[0, 1, 2].map(i => clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
       }
-      P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true; } });
-    }
+      cache.set(lk, U); return U;
+    };
+    P.root.traverse(m => {
+      if (!m.isMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
+      const U = uniformsFor(m.userData.part || o.look); if (!U) return;
+      const keep = m.material; m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true;
+      if (m.userData.part && keep !== baseMat.get(m)) keep.dispose();
+    });
     const hc = HAIR[o.hair], hh = HAIRHEAD[key];
     if (hc && me) {
       // sichtbare Haar- und Kopfflächen gehören immer zur gewählten Figur (Outfit-Dateien haben keine, fremde Köpfe sind ausgeblendet)
@@ -4401,7 +4504,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------
@@ -4478,6 +4581,8 @@ function sanitizeOutfit(o) {
   if (!o || typeof o !== 'object') return r;
   if (PEOPLE.HEROES[o.who] && PEOPLE.HEROES[o.who].g === b) r.who = o.who;
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
+  // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
+  for (const k of ['bottom', 'shoes']) if (o[k] && wardItems('look', b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   return r;
 }
 
@@ -4608,7 +4713,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   let st = 'idle', ts = 1;
   if (opt.anim) st = opt.anim;
   else if (R) st = 'idle';
-  else if (crouch) { st = 'crouch'; ts = speed > 0.4 ? 1.8 : 1; }
+  else if (crouch) st = 'crouch';
   else if (opt.air) { st = 'run'; ts = 0.35; }
   else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
   else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
@@ -4627,6 +4732,14 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
   av.rotation.y = yaw + U.leg;
   playState(U, st, ts);
+  // geduckt gehen: Schrittbewegung der Beine dazumischen (rückwärts: Schritte rückwärts)
+  const SN = U.actions.sneak;
+  if (SN) {
+    const want = st === 'crouch' && speed > 0.4 ? Math.min(1, 0.45 + speed * 0.2) : 0;
+    U.snW = (U.snW || 0) + (want - (U.snW || 0)) * Math.min(1, dt * 8);
+    if (U.snW > 0.01) { if (!SN.isRunning()) { SN.reset(); SN.play(); } SN.setEffectiveWeight(U.snW); SN.timeScale = (U.back ? -1 : 1) * clamp(speed / 1.9, 0.6, 1.6); }
+    else if (SN.isRunning()) SN.stop();
+  }
   U.mixer.update(dt);
   const piv = U.pivot, B = U.bones;
   if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
@@ -4635,6 +4748,13 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   _qm.copy(av.quaternion).multiply(_qa.setFromAxisAngle(_up, -U.leg));   // Blickrichtung (ohne Beindrehung)
   if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
+  if (fp) {
+    // Ich-Ansicht mit weggestecktem Launcher: schwingende Arme nur zeigen, wenn man nach unten schaut (sonst ragen Fäuste
+    // und Ärmel von unten ins Bild); Kleidung nur von außen zeichnen, sonst sieht man ins Innere von Kapuze und Ärmeln
+    const hide = !!opt.relaxed && pitch > -0.45 ? 0.001 : 1;
+    for (const n of ['Bip01_L_Clavicle', 'Bip01_R_Clavicle']) if (B[n]) B[n].scale.setScalar(hide);
+    if (!U.fpSide) { U.fpSide = true; av.traverse(m => { if (m.isMesh && m.userData.ownMat && m.material) m.material.side = THREE.FrontSide; }); }
+  }
   if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
     const cp = m => { const c = m.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [U.clip]; return c; };
@@ -5316,35 +5436,52 @@ function setOutfit(o) {
   state.outfits[state.char] = sanitizeOutfit(o);
   saveProgress(); rebuildMyAvatar(); buildWardUI();
 }
+// Reiter statt langer Liste: alles passt ohne Scrollen auf den Bildschirm
+const WARD_TABS = [
+  ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']],
+  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['tone', ['Colour', 'Farbe']], ['launcher', ['Launcher', 'Launcher']]
+];
 function buildWardUI() {
-  const o = currentOutfit(), g = o.body;
-  const me = PEOPLE.HEROES[state.char] ? state.char : 'f';
+  const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
+  const me = PEOPLE.HEROES[state.char] ? state.char : 'f', tab = ward.tab || 'look';
   $('wchars').innerHTML = HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${CHAR_NAMES[c]}</button>`).join('');
-  const chip = (cat, id, label) => {
-    const key = cat + ':' + id, lk = isLocked(key);
-    return `<button class="chip${o[cat] === id ? ' on' : ''}${lk ? ' lock' : ''}" data-cat="${cat}" data-id="${id}"${lk ? ` data-hint="${esc(tx(UNLOCK[key]))}"` : ''}>${lk ? LOCK_SVG : ''}${esc(tx(label))}</button>`;
+  $('wtabs').innerHTML = WARD_TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
+  // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
+  const chip = (cat, id, label, on, lockKey) => {
+    const lk = lockKey ? isLocked(lockKey) : false;
+    return `<button class="chip${on ? ' on' : ''}${lk ? ' lock' : ''}" data-cat="${cat}" data-id="${id}"${lk ? ` data-hint="${esc(tx(UNLOCK[lockKey]))}"` : ''}>${lk ? LOCK_SVG : ''}${esc(tx(label))}</button>`;
   };
-  let html = '';
-  for (const [cat, def] of Object.entries(WARD)) {
-    if (cat === 'head' && PEOPLE.HAT[g].has(o.look)) { html += `<h4>${tx(def.label)}</h4><p class="note">${L('This outfit already comes with its own headwear.', 'Dieses Outfit hat schon eine eigene Kopfbedeckung.')}</p>`; continue; }
-    const items = wardItems(cat, g);
-    if (cat === 'look') {
-      html += `<h4>${L('Outfit', 'Outfit')}</h4><div class="chips">` + items.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
-      html += `<h4>${L('Work & sport', 'Beruf & Sport')}</h4><div class="chips">` + items.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
-      continue;
-    }
-    html += `<h4>${tx(def.label)}</h4><div class="chips">` + items.map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
+  const looks = wardItems('look', g), sep = `<span class="csep"></span>`;
+  const lookChips = (cat, isOn) => looks.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('')
+    + sep + looks.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('');
+  let html = '', note = '';
+  if (tab === 'look') {
+    html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
+    note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');
+  } else if (tab === 'top') {
+    html = lookChips('top', id => o.look === id);
+    note = L('The top comes from this outfit; bottoms and shoes stay as they are.', 'Das Oberteil kommt aus diesem Outfit; Unterteil und Schuhe bleiben, wie sie sind.');
+  } else if (tab === 'bottom' || tab === 'shoes') {
+    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + sep + lookChips(tab, id => o[tab] === id);
+    note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
+  } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
+    note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
+  } else {
+    html = WARD[tab].items.map(([id, l]) => chip(tab, id, l, o[tab] === id, UNLOCK[tab + ':' + id] ? tab + ':' + id : null)).join('');
   }
-  $('wbody').innerHTML = html + '<p class="note" id="whint" aria-live="polite"></p>';
+  $('wbody').innerHTML = `<div class="chips">${html}</div><p class="note" id="whint" aria-live="polite">${esc(note)}</p>`;
   const total = Object.keys(UNLOCK).length, have = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
-  $('wcount').textContent = L(`Extras unlocked: ${have}/${total}. More are rewards for missions and hidden outfit packages. You can switch between six people; each one keeps their face. Outfits, hair and clothing colours are yours to choose.`,
-    `Extras freigeschaltet: ${have}/${total}. Weitere gibt es als Belohnung für Aufgaben und in versteckten Outfit-Paketen. Du kannst zwischen sechs Figuren wechseln, jede behält ihr Gesicht. Outfit, Haar- und Kleidungsfarbe wählst du selbst.`);
+  $('wcount').textContent = L(`Extras unlocked: ${have}/${total} (rewards for missions and hidden outfit packages).`, `Extras freigeschaltet: ${have}/${total} (Belohnungen für Aufgaben und versteckte Outfit-Pakete).`);
   $('wchars').querySelectorAll('.wc').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  $('wtabs').querySelectorAll('.wt').forEach(b => b.onclick = () => { ward.tab = b.dataset.tab; ward.showL = ward.tab === 'launcher'; buildWardUI(); sfx.ui('select'); });
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
-    const n = Object.assign({}, currentOutfit());
-    if (b.dataset.cat) n[b.dataset.cat] = b.dataset.id;
-    ward.showL = b.dataset.cat === 'launcher'; setOutfit(n); sfx.ui('select');
+    const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
+    if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
+    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = pp.bottom; n.shoes = pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
+    else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
+    else n[cat] = id;
+    ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');
   });
 }
 function randomOutfit() {
@@ -5355,6 +5492,7 @@ function randomOutfit() {
     if (cat === 'hair' && Math.random() < 0.5) { o.hair = 'natur'; continue; }
     o[cat] = ok[Math.floor(Math.random() * ok.length)][0];
   }
+  delete o.bottom; delete o.shoes;
   setOutfit(o);
 }
 function openWardrobe() {
@@ -5721,7 +5859,8 @@ function talkToNPC() {
   const n = npcTalkTarget; if (!n) return false;
   sfx.ui('select');
   if (n.giver === 'bro') {
-    if (powerOn() && powerVal() < 95) { npcReact(n, { anim: 'talk', line: tx(rr(BRO_MEAL_LINES)), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => refillPower(L("Bro meal on the house.", "Bro-Menü aufs Haus.")), 900); return true; }
+    // Nuggets gegen Geld (9 $); ohne Geld gibt es nur einen Spruch
+    if (powerOn() && powerVal() < 95 && state.money >= 9) { npcReact(n, { anim: 'talk', line: tx(BRO_MEAL_LINES[1]), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => { state.money -= 9; saveProgress(); netProgress(); refillPower(L('Puck Nuggets: $9.', 'Puck-Nuggets: 9 $.')); }, 900); return true; }
     npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true;
   }
   if (n.giver && sideTalk(n)) return true;
@@ -6447,7 +6586,9 @@ function homeShell(H, O, def) {
 }
 // Spiegel: echte Spiegelung (planar), wird nur gerendert, wenn man davor steht
 function makeMirror(x, y, z, ry, w, h) {
-  const rt = new THREE.WebGLRenderTarget(512, Math.round(512 * h / w), { type: THREE.HalfFloatType });
+  // Das Spiegelbild wird mit der Bildschirm-Projektion gezeichnet: volle Bildschirmauflösung (mit Kantenglättung),
+  // sonst wirkt es neben dem scharfen Raum verwaschen
+  const rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 4 });
   const tm = new Matrix4();
   const mat = new THREE.ShaderMaterial({
     uniforms: { tex: { value: rt.texture }, tm: { value: tm } },
@@ -6459,10 +6600,13 @@ function makeMirror(x, y, z, ry, w, h) {
   HOME.mirrors.push({ m, rt, tm, cam });
 }
 const _mp = new Vector3(), _cp2 = new Vector3(), _mn = new Vector3(), _mv = new Vector3(), _mt = new Vector3(), _ml = new Vector3(), _mr = new Matrix4(), _pl = new THREE.Plane(), _cl = new THREE.Vector4(), _q4 = new THREE.Vector4();
+const _mds = new THREE.Vector2();
 function updateMirrors() {
   if (!HOME.in) return;
+  renderer.getDrawingBufferSize(_mds);
   for (const M of HOME.mirrors) {
     const { m, rt, tm, cam } = M;
+    if (rt.width !== _mds.x || rt.height !== _mds.y) rt.setSize(_mds.x, _mds.y);
     _mp.setFromMatrixPosition(m.matrixWorld); _cp2.setFromMatrixPosition(camera.matrixWorld);
     if (_mp.distanceTo(_cp2) > 9) continue;
     _mr.extractRotation(m.matrixWorld); _mn.set(0, 0, 1).applyMatrix4(_mr);
@@ -6624,7 +6768,7 @@ function buildHome() {
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the evening', 'Schlafen bis zum Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
+    hotspot(R.bed.clone(), () => HOME.night ? L('Sleep until the next evening', 'Schlafen bis zum nächsten Abend') : L('Sleep until night', 'Schlafen bis zur Nacht'), () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
     if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
   }
@@ -6652,7 +6796,7 @@ function sleepInBed() {
   setTimeout(() => {
     setNight(!HOME.night); state.night = HOME.night; state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
     if (HOME.in) renderView(HOME.in);
-    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! The sun is back where it belongs.', 'Guten Abend! Die Sonne steht wieder, wo sie hingehört.')); }, 700);
+    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(HOME.night ? L('Good night, Palmera Bay. The neon is on.', 'Gute Nacht, Palmera Bay. Die Neonlichter sind an.') : L('Good evening! You slept through almost a whole day – the sun is low again.', 'Guten Abend! Du hast fast einen ganzen Tag verschlafen – die Sonne steht schon wieder tief.')); }, 700);
   }, 1200);
 }
 
@@ -7856,7 +8000,7 @@ function scooterMesh() {
 const scLabel = s => () => L(player.ride ? 'Get off (E)' : 'Ride e-scooter (E)', player.ride ? 'Absteigen (E)' : 'E-Scooter fahren (E)');
 function spawnScooter(pos, yaw, station = null) {
   const mesh = scooterMesh();
-  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null, bat: 0.6 + Math.random() * 0.4 };
+  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null, bat: 0.12 + Math.pow(Math.random(), 0.8) * 0.88 };   // Akku: mal fast voll, mal knapp
   s.spot = { enabled: true, pos: new Vector3(), label: scLabel(s), onUse: () => mountScooter(s), btnMat: { emissive: new Color() }, scooter: s };
   switches.push(s.spot); scooters.push(s); placeScooter(s); return s;
 }
@@ -8081,7 +8225,7 @@ function updateScooters(dt) {
     const v = Math.abs(s.speed || 0); if (v > 0.5) countStat('ride', v * dt);
     // Akku entlädt sich mit dem Fahren (volle Fahrt: gut zwei Minuten)
     if (s.bat > 0) {
-      s.bat = Math.max(0, s.bat - dt * (0.0012 + 0.0058 * v / SC.max));
+      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max));   // bei Vollgas etwa eine Minute
       if (s.bat < 0.15 && !s.lowWarn) { s.lowWarn = true; toast(L('Battery low – top speed reduced.', 'Akku schwach – Höchstgeschwindigkeit gedrosselt.')); sfx.ui('error'); }
       if (s.bat <= 0 && !s.emptyWarn) { s.emptyWarn = true; scHum(false); toast(L('Battery empty! You can still kick along – or get off, the rental service picks it up and charges it.', 'Akku leer! Mit dem Fuß anschieben geht noch – oder steig ab, der Verleih holt ihn ab und lädt ihn auf.')); }
     }
@@ -8100,7 +8244,7 @@ function updateScooters(dt) {
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
-    if (atDock) { q.bat = Math.min(1, q.bat + cdt * 0.025); q.lowWarn = q.emptyWarn = false; }
+    if (atDock) { q.bat = Math.min(1, q.bat + cdt * 0.006); q.lowWarn = q.emptyWarn = false; }
     const empty = q.bat < 0.05 && !atDock && pd > 25;
     q.away = (q.pos.distanceTo(q.dock.pos) > 30 && pd > 40) || empty ? q.away + cdt : 0;
     if (q.away > (empty ? 25 : 90)) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
@@ -8936,8 +9080,8 @@ function heistReset(success) {
 // Teil X2: Autos übernehmen und UNDER (Fahrdienst-App)
 // Mit E steigt man in ein Auto aus dem Verkehr (der Fahrer schimpft), fährt
 // selbst und steigt mit E wieder aus; der Wagen bleibt stehen und lässt sich
-// wieder nehmen. UNDER im Handy: Ziel wählen, kurz warten, Überblendung, man
-// steht am Ziel, der Wagen fährt weiter. Kein echter Fahrdienst – nur Spiel.
+// wieder nehmen. UNDER im Handy: Ziel wählen, der Wagen hält auf der nächsten
+// Straße, mit E einsteigen, Überblendung, am Ziel neben dem Wagen aussteigen. Kein echter Fahrdienst – nur Spiel.
 // ===================================================================
 const OWN = { car: null, engine: null, under: null, cabs: [] };
 const STEAL_LINES = [
@@ -9027,17 +9171,105 @@ function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.
 function underView(el) {
   const me = player.body.pos;
   el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>`
-    + UNDER_DEST().map(([id, nm, p]) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return `<button class="unRow" data-under="${id}"><b>${esc(tx(nm))}</b><span>${fmtDist(d)} · ${underPrice(p)} $</span></button>`; }).join('')
-    + `<small class="unFoot">${esc(L('UNDER – we drive, you arrive. Not a real service.', 'UNDER – wir fahren, du kommst an. Kein echter Fahrdienst.'))}</small>`;
+    + UNDER_DEST().map(([id, nm, p]) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return `<button class="unRow" data-under="${id}"><b>${esc(tx(nm))}</b><span>${fmtDist(d)} · ${state.underFree ? underPrice(p) + ' $' : L('free', 'gratis')}</span></button>`; }).join('')
+    + `<small class="unFoot">${esc(state.underFree ? L(`Balance: $${state.money}`, `Guthaben: ${state.money} $`) : L('Your first ride is free.', 'Deine erste Fahrt ist gratis.'))} · ${esc(L('UNDER – we drive, you arrive. Not a real service.', 'UNDER – wir fahren, du kommst an. Kein echter Fahrdienst.'))}</small>`;
+}
+// UNDER-Wagen fahren auf echten Fahrspuren: Stadt = Spurnetz des Verkehrs, Valley = Valley Road (rechte Spur)
+function nearestLane(p, maxD) {
+  let best = null;
+  for (const ln of LANES) {
+    const A = ln.pts[0], B = ln.pts[ln.pts.length - 1], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz || 1;
+    const t = clamp(((p.x - A[0]) * dx + (p.z - A[1]) * dz) / L2, 0, 1), d = Math.hypot(p.x - (A[0] + dx * t), p.z - (A[1] + dz * t));
+    if (d < maxD && (!best || d < best.d)) best = { ln, s: t * ln.L, d };
+  }
+  return best;
+}
+// Strecke für einen Wagen bei Punkt p: { seg (polySeg), s (Haltepunkt), right (Richtung zum Gehweg), valley }
+function cabRoute(p, maxD) {
+  if (VAL.road.length && inValley(p)) {
+    const R = VAL.road, i = roadNear(p.x, p.z).i, i0 = Math.max(0, i - 20), i1 = Math.min(R.length - 1, i + 45), pts = [];
+    for (let k = i0; k <= i1; k++) pts.push([R[k].x - R[k].tz * LANE, R[k].z + R[k].tx * LANE]);
+    if (pts.length < 3) return null;
+    const seg = polySeg(pts), sStop = clamp(seg.cum[i - i0] || 0, 16, seg.L - 16);
+    return { seg, s: sStop, valley: true, right: [-R[i].tz, R[i].tx], shift: 1.4 };
+  }
+  const n = nearestLane(p, maxD); if (!n) return null;
+  // Haltepunkt auf der Spur, danach geradeaus über die Kreuzung in die nächste Spur (zum Weiterfahren)
+  // Haltepunkt am Fahrbahnrand (Parkstreifen), nicht neben einem geparkten Auto
+  const ln = n.ln, RT = TD[(ln.d + 1) % 4], A = ln.pts[0], D = TD[ln.d];
+  let sStop = clamp(n.s, 14, ln.L - 6);
+  for (const off of [0, 6, -6, 12, -12, 18, -18, 24, -24]) {
+    const sc = clamp(n.s + off, 14, ln.L - 6), x = A[0] + D[0] * sc + RT[0] * 2.2, z = A[1] + D[1] * sc + RT[1] * 2.2;
+    if (!PARKED.some(c => (c.x - x) ** 2 + (c.z - z) ** 2 < 5.6 * 5.6)) { sStop = sc; break; }
+  }
+  const conn = ln.next.find(c => c.kind === 's') || ln.next[0], pts = ln.pts.map(q => q.slice());
+  if (conn) { pts.push(...conn.pts.slice(1)); pts.push(...conn.outLane.pts.slice(1)); }
+  return { seg: polySeg(pts), s: sStop, valley: false, right: [RT[0], RT[1]], shift: 2.2 };
+}
+function cabGroundY(x, z) { return VAL.h && inValley({ x, z }) ? valleyY(x, z) : 0; }
+function makeCab(route, s) {
+  const mesh = carMesh('sedan', '#141414'); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); mesh.rotation.order = 'YZX'; scene.add(mesh);
+  const c = { kind: 'sedan', mesh, wheels: mesh.children.filter(o => !o.isMesh), spots: wheelSpots('sedan'), pos: new Vector3(), yaw: 0, speed: 0, steer: 0, spin: 0,
+    route, s, v: 0, phase: 'arrive', t: 0, box: { min: new Vector3(), max: new Vector3(), solid: true, dyn: true, tag: 'car', off: false } };
+  dynamics.push(c.box); poseCab(c, 0); return c;
+}
+const _cs = [0, 0, 0];
+// seitlicher Versatz: auf der Spur anfahren, zum Halten an den Rand ziehen, beim Losfahren zurück auf die Spur
+const cabLat = (c, s) => (c.route.shift || 0) * (s <= c.route.s ? smooth01((s - (c.route.s - 14)) / 14) : 1 - smooth01((s - c.route.s) / 14));
+function poseCab(c, dt) {
+  segAt(c.route.seg, c.s, _cs);
+  const lat = cabLat(c, c.s), dl = cabLat(c, c.s + 0.5) - cabLat(c, c.s - 0.5);
+  const x = _cs[0] + c.route.right[0] * lat, z = _cs[1] + c.route.right[1] * lat, fx = Math.cos(_cs[2]), fz = -Math.sin(_cs[2]);
+  // sanft in die Kurve drehen statt an Knicken zu springen
+  const want = _cs[2] - Math.atan(dl);
+  let dy = want - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw += dt ? dy * Math.min(1, dt * 8) : dy;
+  const y = cabGroundY(x, z), yf = cabGroundY(x + fx * 1.4, z + fz * 1.4), yb = cabGroundY(x - fx * 1.4, z - fz * 1.4);
+  c.pos.set(x, y, z); c.spin += c.v * dt / 0.335; c.steer = clamp(dy * 2, -0.5, 0.5);
+  placeCarObj(c); c.mesh.rotation.z = Math.atan2(yf - yb, 2.8);
+  carBoxSet(c);
+}
+function removeCab(c) {
+  scene.remove(c.mesh); c.mesh.traverse(o => { if (o.isMesh) o.geometry?.dispose?.(); });
+  const di = dynamics.indexOf(c.box); if (di >= 0) dynamics.splice(di, 1);
+  if (c.spot) { const si = switches.indexOf(c.spot); if (si >= 0) switches.splice(si, 1); }
+  const k = OWN.cabs.indexOf(c); if (k >= 0) OWN.cabs.splice(k, 1);
 }
 function orderUnder(id) {
   const d = UNDER_DEST().find(q => q[0] === id); if (!d) return;
   if (mission) { toast(L('UNDER does not take rides during a mission.', 'Während einer Aufgabe nimmt UNDER keine Fahrten an.')); return; }
   if (player.car || player.ride) { toast(L('Get out first.', 'Erst aussteigen.')); return; }
   if (OWN.under) { toast(L('Your UNDER is already on its way.', 'Dein UNDER ist schon unterwegs.')); return; }
-  const who = rr(UNDER_DRIVERS); OWN.under = { d, t: 3.5, who, price: underPrice(d[2]) };
+  const price = underPrice(d[2]), free = !state.underFree;   // die erste Fahrt ist ein Willkommensgeschenk, danach kostet es
+  if (!free && state.money < price) { sfx.ui('error'); toast(L(`This ride costs $${price} – you don't have enough money.`, `Diese Fahrt kostet ${price} $ – du hast nicht genug Geld.`)); return; }
+  const route = cabRoute(player.body.pos, 70);
+  if (!route) { toast(L('No street nearby – UNDER can\'t pick you up here.', 'Keine Straße in der Nähe – hier kann UNDER dich nicht abholen.')); sfx.ui('error'); return; }
+  const who = rr(UNDER_DRIVERS); OWN.under = { d, t: 3, who, price, free, route, cab: null };
   phoneHand(false); sfx.ui('confirm');
-  toast(L(`UNDER: ${who} (★ 4.9) picks you up in a few seconds.`, `UNDER: ${who} (★ 4,9) holt dich in ein paar Sekunden ab.`));
+  const st = streetAt(...segAt(route.seg, route.s, [0, 0, 0]).slice(0, 2), 1, 0);
+  toast(L(`UNDER: ${who} (★ 4.9) is on the way${st ? ' – waiting on ' + st : ''}.`, `UNDER: ${who} (★ 4,9) ist unterwegs${st ? ' – hält in der ' + st : ''}.`));
+}
+// Einsteigen: Überblendung, am Ziel neben dem Wagen am Straßenrand aussteigen; der Wagen fährt auf seiner Spur weiter
+function underBoard() {
+  const U = OWN.under; if (!U || !U.cab || U.cab.phase !== 'wait') return;
+  if (mission || player.car || player.ride) return;
+  U.cab.phase = 'gone'; if (U.cab.spot) U.cab.spot.enabled = false;
+  sfx.metal(U.cab.pos, 0.4);
+  fadeTo(() => {
+    removeCab(U.cab); OWN.under = null;
+    const p = U.d[2], r = cabRoute(p, 45);
+    dropCrate(); setCrouch(false);
+    let q;
+    if (r) {
+      const c = makeCab(r, r.s); OWN.cabs.push(c); c.phase = 'leave'; c.t = 0;
+      const cx = c.pos.x + r.right[0] * 2.4, cz = c.pos.z + r.right[1] * 2.4;
+      q = freeSpot(cx, cz, 0.8, 0.8, 0, 4) || new Vector3(cx, cabGroundY(cx, cz), cz);
+      player.yaw = Math.atan2(c.pos.x - q.x, c.pos.z - q.z) + Math.PI;   // Blick weg vom Wagen, Richtung Ziel
+      const to = Math.atan2(-(p.x - q.x), -(p.z - q.z)); if (Math.hypot(p.x - q.x, p.z - q.z) > 4) player.yaw = to;
+    } else q = freeSpot(p.x, p.z, 0.8, 0.8, 0, 5) || p;
+    player.body.pos.set(q.x, Math.max(q.y || 0, cabGroundY(q.x, q.z)) + 1.0, q.z); player.body.vel.set(0, 0, 0); player.pitch = -0.05;
+    const paid = !U.free && state.money >= U.price; if (paid) state.money -= U.price; if (U.free) state.underFree = true; saveProgress(); netProgress();
+    toast(paid ? L(`Arrived: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ for ${U.who}`, `Angekommen: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ für ${U.who}`) : L(`Arrived: ${tx(U.d[1])} · this one is on the house (UNDER welcome bonus)`, `Angekommen: ${tx(U.d[1])} · diese Fahrt geht aufs Haus (UNDER-Willkommensbonus)`));
+  });
 }
 function updateCars(dt) {
   const c = player.car;
@@ -9045,24 +9277,36 @@ function updateCars(dt) {
   if (!player.car) OWN.exitReq = false;
   if (c && c.own && player.car) { const b = player.body; c.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); placeCarObj(c); if (OWN.engine) OWN.engine.playbackRate && (OWN.engine.playbackRate.value = 0.7 + Math.min(1, Math.abs(c.speed) / CARX.max) * 0.7); }
   const U = OWN.under;
-  if (U && (U.t -= dt) <= 0) {
-    OWN.under = null;
-    if (mission || player.car || player.ride) { toast(L('UNDER ride cancelled.', 'UNDER-Fahrt storniert.')); return; }
-    fadeTo(() => {
-      const p = U.d[2], q = freeSpot(p.x, p.z, 0.8, 0.8, 0, 5) || p;
-      dropCrate(); player.body.pos.set(q.x, Math.max(q.y, p.y) + 1.0, q.z); player.body.vel.set(0, 0, 0);
-      const paid = state.money >= U.price; if (paid) { state.money -= U.price; saveProgress(); netProgress(); }
-      toast(paid ? L(`Arrived: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ for ${U.who}`, `Angekommen: ${tx(U.d[1])} · ${U.price} $ · ★★★★★ für ${U.who}`) : L(`Arrived: ${tx(U.d[1])} · this one is on the house (UNDER welcome bonus)`, `Angekommen: ${tx(U.d[1])} · die Fahrt geht aufs Haus (UNDER-Startbonus)`));
-      // Wagen hält kurz neben dir und fährt dann weiter
-      const m = carMesh('sedan', '#141414'); const yaw = player.yaw + Math.PI / 2, f = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), s = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-      m.position.set(q.x + s.x * 2.6, Math.max(q.y, p.y) - 0.02, q.z + s.z * 2.6); m.rotation.y = yaw; scene.add(m);
-      OWN.cabs.push({ m, f, t: 0 }); sfx.honk(m.position);
-    });
+  if (U && (mission || player.car || player.ride || player.dead > 0) && (!U.cab || U.cab.phase !== 'gone')) {
+    if (U.cab) { U.cab.phase = 'leave'; U.cab.t = 1.5; if (U.cab.spot) U.cab.spot.enabled = false; }
+    OWN.under = null; toast(L('UNDER ride cancelled.', 'UNDER-Fahrt storniert.'));
+  } else if (U && !U.cab && (U.t -= dt) <= 0) {
+    // Wagen kommt auf der Spur angefahren und hält am Haltepunkt
+    const c = makeCab(U.route, Math.max(0, U.route.s - 38)); c.sStop = U.route.s; OWN.cabs.push(c); U.cab = c;
+    c.spot = { enabled: false, pos: new Vector3(), label: () => L('Get in (UNDER)', 'Einsteigen (UNDER)'), onUse: underBoard, btnMat: { emissive: new Color() } };
+    switches.push(c.spot);
+  } else if (U && U.cab && U.cab.phase === 'wait') {
+    U.wait = (U.wait || 0) + dt;
+    if (U.wait > 90 || player.body.pos.distanceTo(U.cab.pos) > 120) { U.cab.phase = 'leave'; U.cab.t = 1.5; U.cab.spot.enabled = false; OWN.under = null; toast(L('Your UNDER drove off without you.', 'Dein UNDER ist ohne dich weitergefahren.')); }
   }
   for (let k = OWN.cabs.length - 1; k >= 0; k--) {
-    const cb = OWN.cabs[k]; cb.t += dt;
-    if (cb.t > 2.2) { const v = Math.min(12, (cb.t - 2.2) * 6); cb.m.position.addScaledVector(cb.f, v * dt); }
-    if (cb.t > 6) { scene.remove(cb.m); OWN.cabs.splice(k, 1); }
+    const cb = OWN.cabs[k];
+    if (cb.phase === 'arrive') {
+      const rem = cb.sStop - cb.s, vT = Math.min(11, Math.sqrt(Math.max(0, 2 * 3.2 * rem)));
+      cb.v += clamp(vT - cb.v, -7 * dt, 4 * dt); cb.s = Math.min(cb.sStop, cb.s + cb.v * dt);
+      if (rem < 0.08) {
+        cb.s = cb.sStop; cb.v = 0; cb.phase = 'wait'; sfx.honk(cb.pos);
+        cb.spot.enabled = true; cb.spot.pos.set(cb.pos.x, cb.pos.y + 1.1, cb.pos.z);
+        toast(L(`Your UNDER is here – get in with ${bindLabel('use')}.`, `Dein UNDER ist da – einsteigen mit ${bindLabel('use')}.`));
+      }
+    } else if (cb.phase === 'leave') {
+      cb.t += dt;
+      if (cb.t > 1.6) { cb.v = Math.min(12, cb.v + 3.2 * dt); cb.s += cb.v * dt; }
+      const far = cb.pos.distanceTo(player.body.pos) > 70;
+      if (cb.s >= cb.route.seg.L - 0.5 || cb.t > 40 || far) { removeCab(cb); continue; }
+    } else if (cb.phase === 'gone') continue;
+    poseCab(cb, dt);
+    if (cb.spot && cb.spot.enabled) cb.spot.pos.set(cb.pos.x, cb.pos.y + 1.1, cb.pos.z);
   }
 }
 // ===================================================================
@@ -9389,7 +9633,13 @@ const BRO_MEAL_LINES = [['You look exhausted! Here, a Bro meal – on the house.
 const BRO_STAFF_LINES = [['Welcome to Burger Bro\'s! The fryer is on vacation today, sorry.', 'Willkommen bei Burger Bro\'s! Die Fritteuse hat heute leider Urlaub.'], ['Our boss always wears his red cap. Even in the shower, they say.', 'Der Chef trägt immer seine rote Cap. Sogar unter der Dusche, sagt man.'], ['Puck Nuggets are sold out. The hockey team was here.', 'Puck-Nuggets sind aus. Die Eishockey-Mannschaft war da.'], ['You can find our flyers everywhere. Really everywhere.', 'Unsere Flyer findest du überall. Wirklich überall.'], ['Delivery? Our drivers are somewhere out there. Somewhere.', 'Lieferung? Unsere Fahrer sind da draußen irgendwo unterwegs. Irgendwo.']];
 let broJokeK = 0;
 function broUse(kind) {
-  if (powerOn() && powerVal() < 95) { sfx.ui('confirm'); refillPower(kind === 'drink' ? L('Rift Cola: fizzy and full of sugar.', 'Rift-Cola: prickelt und ist voller Zucker.') : L('Order: 1x Bro meal – on the house!', 'Bestellung: 1x Bro-Menü – geht aufs Haus!')); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return; }
+  if (powerOn() && powerVal() < 95) {   // Essen und Trinken kosten Geld (Kraft voll gibt es auch umsonst: zu Hause schlafen)
+    const price = kind === 'drink' ? 3 : 9;
+    if (state.money < price) { sfx.ui('error'); toast(L(`That's $${price} – you don't have enough money. Sleeping at home fills your power for free.`, `Das macht ${price} $ – du hast nicht genug Geld. Zu Hause schlafen füllt die Kraft umsonst auf.`)); return; }
+    state.money -= price; saveProgress(); netProgress(); sfx.ui('confirm');
+    refillPower(kind === 'drink' ? L(`Rift Cola ($${price}): fizzy and full of sugar.`, `Rift-Cola (${price} $): prickelt und ist voller Zucker.`) : L(`Order: 1x Bro meal ($${price}).`, `Bestellung: 1x Bro-Menü (${price} $).`));
+    if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return;
+  }
   const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
 // ---------- Bestell-Flyer ----------
 let broFlyerMat = null;
@@ -9619,8 +9869,30 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.5';
+const VERSION = '2026-12-26.6';
 const CHANGES = [
+  { v: '2026-12-26.6', en: [
+      "Fixed: if a control had only one key (e.g. Crouch only on left Ctrl), your character kept hopping",
+      "Wardrobe with tabs (no more scrolling): Outfit, Top, Bottoms, Shoes, Head, Glasses, Hair, Colour, Launcher – tops, bottoms and shoes can now be mixed from all outfits",
+      "Business outfit (women) now has closed pumps",
+      "Crouch-walking moves the legs",
+      "First-person view: no more broken arms and torso at the bottom of the screen while walking with the launcher put away",
+      "UNDER: the car pulls up at the kerb of the nearest street, you get in with E, and at the destination you get out at the kerb while the car drives on along the street. Rides cost money now (the first one is free)",
+      "Burger Bro's: meals ($9) and Rift Cola ($3) cost money; sleeping at home still refills your power for free",
+      "Scooter batteries run down faster and are not always full",
+      "Mirrors at home in full screen resolution",
+      "Version shown in the pause menu and settings, F9 shows debug values, new button “Reset everything” in the settings"],
+    de: [
+      "Behoben: Hatte eine Aktion nur eine Taste (z. B. Ducken nur auf Strg links), hüpfte die Figur dauernd",
+      "Kleiderschrank mit Reitern (kein Scrollen mehr): Outfit, Oberteil, Unterteil, Schuhe, Kopf, Brille, Haare, Farbe, Launcher – Oberteil, Unterteil und Schuhe lassen sich aus allen Outfits mischen",
+      "Business-Outfit (Frauen) mit geschlossenen Pumps",
+      "Beim geduckten Gehen bewegen sich die Beine",
+      "Ich-Ansicht: keine kaputten Arme und kein Torso mehr am unteren Bildrand, wenn man mit weggestecktem Launcher geht",
+      "UNDER: Der Wagen hält am Rand der nächsten Straße, mit E steigst du ein, am Ziel steigst du am Straßenrand aus und der Wagen fährt auf der Straße weiter. Fahrten kosten jetzt Geld (die erste ist gratis)",
+      "Burger Bro's: Bro-Menü (9 $) und Rift-Cola (3 $) kosten Geld; zu Hause schlafen füllt die Kraft weiter umsonst auf",
+      "Scooter-Akkus sind schneller leer und nicht immer voll",
+      "Spiegel zu Hause in voller Bildschirmauflösung",
+      "Version im Pausenmenü und in den Einstellungen, F9 zeigt Messwerte, neuer Knopf „Alles zurücksetzen“ in den Einstellungen"] },
   { v: '2026-12-26.5', en: ["Walking sideways and backwards is calm again: the legs no longer flip back and forth (that looked like constant hopping)"],
     de: ["Seitwärts und rückwärts laufen ist wieder ruhig: Die Beine springen nicht mehr hin und her (das sah aus wie dauerndes Hüpfen)"] },
   { v: '2026-12-26.4', en: [
@@ -9699,6 +9971,7 @@ function showNews() {
   // wer schon vor dem Update-Hinweis gespielt hat (Spielstand vorhanden), sieht die Neuerungen auch
   const seen = store.get('seenVersion', null) || (store.get('progress', null) ? '0' : null), box = $('news');
   $('verTag').textContent = 'Version ' + VERSION;
+  verLine();
   if (seen && verNewer(VERSION, seen)) {
     const list = CHANGES.filter(c => verNewer(c.v, seen)).flatMap(c => settings.lang === 'de' ? c.de : c.en);
     box.innerHTML = `<h3>${L('Updated to version ', 'Aktualisiert auf Version ')}${esc(VERSION)}</h3><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="btn" id="newsOk">${L('Got it', 'Alles klar')}</button>`;
@@ -9922,7 +10195,8 @@ function closeChat(sendIt) {
 // ---------- Menüs ----------
 let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false, pauseT = 0;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
-function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
+function verLine() { $('pVer').textContent = $('sVer').textContent = 'Rift City · Version ' + VERSION + (LAUNCHER && LAUNCHER.version ? ' · EXE ' + LAUNCHER.version : '') + ' · F9 = ' + L('debug values', 'Messwerte'); }
+function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); verLine(); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
 // Fehlschläge zählen: Nach Esc lässt der Browser die Maus erst nach einem Klick wieder einfangen – das ist kein Grund
 // für die Ersatzsteuerung. Erst wenn es auch nach Klicks mehrmals scheitert, wird umgeschaltet.
@@ -10029,6 +10303,16 @@ $('sBob').onchange = e => { settings.bob = e.target.checked; saveSettings(); };
 $('sQ').onchange = e => { settings.quality = e.target.value; saveSettings(); applyQuality(); };
 $('sVol').oninput = e => { settings.volume = +e.target.value; saveSettings(); if (audio.sfx) audio.sfx.gain.value = settings.volume; };
 $('sMus').oninput = e => { settings.music = +e.target.value; saveSettings(); if (audio.music) audio.music.gain.value = settings.music; };
+// Alles zurücksetzen: alle gespeicherten Daten dieses Spiels im Browser löschen und neu laden (zwei Klicks)
+$('sWipe').onclick = () => {
+  const b = $('sWipe');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('Delete everything? Click again', 'Wirklich alles löschen? Nochmal klicken'); setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = L('Reset everything', 'Alles zurücksetzen'); } }, 5000); return; }
+  WIPED = true;
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('riftcity.')) localStorage.removeItem(k); } catch (e) { }
+  try { sessionStorage.clear(); } catch (e) { }
+  b.textContent = L('Deleted, restarting …', 'Gelöscht, Neustart …');
+  setTimeout(() => location.reload(), 400);
+};
 $('sReset').onclick = () => { const b = $('sReset'); if (b.dataset.sure) { state.money = 0; state.done = []; state.cash = []; state.best = {}; saveProgress(); for (const p of pickups) { p.taken = false; p.mesh.visible = true; } b.textContent = L('Reset done', 'Zurückgesetzt'); delete b.dataset.sure; netProgress(); } else { b.dataset.sure = 1; b.textContent = L('Sure? Click again', 'Wirklich? Nochmal klicken'); } };
 function applyQuality() {
   Q = QUALITY[settings.quality] || QUALITY.mittel;
@@ -10041,8 +10325,27 @@ function applyQuality() {
   buildPost();
 }
 
+// ---------- Fehlersuche: F9 zeigt Messwerte und die letzten Fehler ----------
+const DBG = { on: false, errs: [], t: 0, frames: 0, fps: 0, steps: 0, ymin: 1e9, ymax: -1e9 };
+addEventListener('error', e => { DBG.errs.unshift((e.message || String(e.error)).slice(0, 140) + (e.lineno ? ' @' + e.lineno : '')); DBG.errs.length = Math.min(DBG.errs.length, 4); });
+addEventListener('unhandledrejection', e => { DBG.errs.unshift(('Promise: ' + (e.reason && e.reason.message || e.reason)).slice(0, 140)); DBG.errs.length = Math.min(DBG.errs.length, 4); });
+function updateDebug(dt) {
+  if (!DBG.on) return;
+  DBG.frames++; DBG.t += dt; const b = player.body; DBG.ymin = Math.min(DBG.ymin, b.pos.y); DBG.ymax = Math.max(DBG.ymax, b.pos.y);
+  if (DBG.t < 0.5) return;
+  DBG.fps = Math.round(DBG.frames / DBG.t);
+  const g = b.groundBox, ks = [...keys].join(' ') || '–';
+  $('dbg').textContent = `Rift City ${VERSION} · ${DBG.fps} fps · ${navigator.userAgent.match(/(Edg|Chrome|Firefox)\/[\d.]+/)?.[0] || ''}\n`
+    + `pos ${b.pos.x.toFixed(2)} ${b.pos.y.toFixed(3)} ${b.pos.z.toFixed(2)} · y min/max ${DBG.ymin.toFixed(3)}/${DBG.ymax.toFixed(3)}\n`
+    + `vel ${b.vel.x.toFixed(2)} ${b.vel.y.toFixed(2)} ${b.vel.z.toFixed(2)} · Boden ${b.onGround ? 'ja' : 'NEIN'} ${g ? (g.mat || g.tag || 'box') + ' ' + g.max.y.toFixed(2) : ''}\n`
+    + `ducken ${player.crouch ? 'JA' : 'nein'} · Auge ${player.eye.toFixed(2)} · Ansicht ${settings.third ? 'Schulter' : 'Ich'} · Tasten: ${ks}\n`
+    + `Figur ${state.char} ${JSON.stringify(currentOutfit()).slice(0, 120)}\n`
+    + (DBG.errs.length ? 'Fehler:\n' + DBG.errs.join('\n') : 'keine Fehler');
+  DBG.t = 0; DBG.frames = 0; DBG.ymin = 1e9; DBG.ymax = -1e9;
+}
 // ---------- Eingabe-Ereignisse ----------
 addEventListener('keydown', e => {
+  if (e.code === 'F9') { e.preventDefault(); DBG.on = !DBG.on; $('dbg').classList.toggle('hide', !DBG.on); return; }
   if (bindWait) { e.preventDefault(); if (e.code === 'Escape') { bindWait = null; buildBinds(); } else assignBind(e.code); return; }
   if (chatOpen) { if (e.code === 'Enter') { e.preventDefault(); closeChat(true); } else if (e.code === 'Escape') { e.preventDefault(); closeChat(false); } return; }
   // Esc in den Menüs: eine Ebene zurück, im Pausenmenü zurück ins Spiel
@@ -10135,7 +10438,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }

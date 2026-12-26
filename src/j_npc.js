@@ -331,7 +331,8 @@ function talkToNPC() {
   const n = npcTalkTarget; if (!n) return false;
   sfx.ui('select');
   if (n.giver === 'bro') {
-    if (powerOn() && powerVal() < 95) { npcReact(n, { anim: 'talk', line: tx(rr(BRO_MEAL_LINES)), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => refillPower(L("Bro meal on the house.", "Bro-Menü aufs Haus.")), 900); return true; }
+    // Nuggets gegen Geld (9 $); ohne Geld gibt es nur einen Spruch
+    if (powerOn() && powerVal() < 95 && state.money >= 9) { npcReact(n, { anim: 'talk', line: tx(BRO_MEAL_LINES[1]), look: _pt, t: 4, face: true, voice: 'force' }); setTimeout(() => { state.money -= 9; saveProgress(); netProgress(); refillPower(L('Puck Nuggets: $9.', 'Puck-Nuggets: 9 $.')); }, 900); return true; }
     npcReact(n, { anim: 'talk', line: tx(BRO_STAFF_LINES[(n.broK = ((n.broK ?? -1) + 1)) % BRO_STAFF_LINES.length]), look: _pt, t: 4, face: true, voice: 'force' }); return true;
   }
   if (n.giver && sideTalk(n)) return true;

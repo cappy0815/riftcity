@@ -15,7 +15,7 @@ const fwdVec = (yaw, pitch, out = new Vector3()) => out.set(-Math.sin(yaw) * Mat
 const eyePos = (out = new Vector3()) => out.copy(player.body.pos).setY(player.body.pos.y + player.eye + (player.ride ? 0.14 : 0));
 
 function setCrouch(want) {
-  const b = player.body;
+  const b = player.body; want = !!want;
   if (want === player.crouch) return;
   const list = queryBoxes(b.pos.x - 1, b.pos.z - 1, b.pos.x + 1, b.pos.z + 1);
   if (want) { player.crouch = true; b.half.y = 0.55; b.pos.y += b.onGround ? -0.35 : 0.35; }

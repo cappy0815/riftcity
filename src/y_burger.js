@@ -188,7 +188,13 @@ const BRO_MEAL_LINES = [['You look exhausted! Here, a Bro meal – on the house.
 const BRO_STAFF_LINES = [['Welcome to Burger Bro\'s! The fryer is on vacation today, sorry.', 'Willkommen bei Burger Bro\'s! Die Fritteuse hat heute leider Urlaub.'], ['Our boss always wears his red cap. Even in the shower, they say.', 'Der Chef trägt immer seine rote Cap. Sogar unter der Dusche, sagt man.'], ['Puck Nuggets are sold out. The hockey team was here.', 'Puck-Nuggets sind aus. Die Eishockey-Mannschaft war da.'], ['You can find our flyers everywhere. Really everywhere.', 'Unsere Flyer findest du überall. Wirklich überall.'], ['Delivery? Our drivers are somewhere out there. Somewhere.', 'Lieferung? Unsere Fahrer sind da draußen irgendwo unterwegs. Irgendwo.']];
 let broJokeK = 0;
 function broUse(kind) {
-  if (powerOn() && powerVal() < 95) { sfx.ui('confirm'); refillPower(kind === 'drink' ? L('Rift Cola: fizzy and full of sugar.', 'Rift-Cola: prickelt und ist voller Zucker.') : L('Order: 1x Bro meal – on the house!', 'Bestellung: 1x Bro-Menü – geht aufs Haus!')); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return; }
+  if (powerOn() && powerVal() < 95) {   // Essen und Trinken kosten Geld (Kraft voll gibt es auch umsonst: zu Hause schlafen)
+    const price = kind === 'drink' ? 3 : 9;
+    if (state.money < price) { sfx.ui('error'); toast(L(`That's $${price} – you don't have enough money. Sleeping at home fills your power for free.`, `Das macht ${price} $ – du hast nicht genug Geld. Zu Hause schlafen füllt die Kraft umsonst auf.`)); return; }
+    state.money -= price; saveProgress(); netProgress(); sfx.ui('confirm');
+    refillPower(kind === 'drink' ? L(`Rift Cola ($${price}): fizzy and full of sugar.`, `Rift-Cola (${price} $): prickelt und ist voller Zucker.`) : L(`Order: 1x Bro meal ($${price}).`, `Bestellung: 1x Bro-Menü (${price} $).`));
+    if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); return;
+  }
   const J = BRO_JOKES[kind]; sfx.ui(kind === 'kiosk' ? 'click' : 'select'); toast(tx(J[(broJokeK++) % J.length])); if (kind === 'drink') playSnd('splash', { vol: 0.25, rate: 1.6 }); }
 // ---------- Bestell-Flyer ----------
 let broFlyerMat = null;

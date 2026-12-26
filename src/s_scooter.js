@@ -65,7 +65,7 @@ function scooterMesh() {
 const scLabel = s => () => L(player.ride ? 'Get off (E)' : 'Ride e-scooter (E)', player.ride ? 'Absteigen (E)' : 'E-Scooter fahren (E)');
 function spawnScooter(pos, yaw, station = null) {
   const mesh = scooterMesh();
-  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null, bat: 0.6 + Math.random() * 0.4 };
+  const s = { mesh, pos: pos.clone(), yaw, station, dock: station ? { pos: pos.clone(), yaw } : null, away: 0, spin: 0, lean: 0, fallen: 0, rider: null, bat: 0.12 + Math.pow(Math.random(), 0.8) * 0.88 };   // Akku: mal fast voll, mal knapp
   s.spot = { enabled: true, pos: new Vector3(), label: scLabel(s), onUse: () => mountScooter(s), btnMat: { emissive: new Color() }, scooter: s };
   switches.push(s.spot); scooters.push(s); placeScooter(s); return s;
 }
@@ -290,7 +290,7 @@ function updateScooters(dt) {
     const v = Math.abs(s.speed || 0); if (v > 0.5) countStat('ride', v * dt);
     // Akku entlädt sich mit dem Fahren (volle Fahrt: gut zwei Minuten)
     if (s.bat > 0) {
-      s.bat = Math.max(0, s.bat - dt * (0.0012 + 0.0058 * v / SC.max));
+      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max));   // bei Vollgas etwa eine Minute
       if (s.bat < 0.15 && !s.lowWarn) { s.lowWarn = true; toast(L('Battery low – top speed reduced.', 'Akku schwach – Höchstgeschwindigkeit gedrosselt.')); sfx.ui('error'); }
       if (s.bat <= 0 && !s.emptyWarn) { s.emptyWarn = true; scHum(false); toast(L('Battery empty! You can still kick along – or get off, the rental service picks it up and charges it.', 'Akku leer! Mit dem Fuß anschieben geht noch – oder steig ab, der Verleih holt ihn ab und lädt ihn auf.')); }
     }
@@ -309,7 +309,7 @@ function updateScooters(dt) {
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
-    if (atDock) { q.bat = Math.min(1, q.bat + cdt * 0.025); q.lowWarn = q.emptyWarn = false; }
+    if (atDock) { q.bat = Math.min(1, q.bat + cdt * 0.006); q.lowWarn = q.emptyWarn = false; }
     const empty = q.bat < 0.05 && !atDock && pd > 25;
     q.away = (q.pos.distanceTo(q.dock.pos) > 30 && pd > 40) || empty ? q.away + cdt : 0;
     if (q.away > (empty ? 25 : 90)) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }

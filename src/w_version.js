@@ -1,6 +1,28 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.5';
+const VERSION = '2026-12-26.6';
 const CHANGES = [
+  { v: '2026-12-26.6', en: [
+      "Fixed: if a control had only one key (e.g. Crouch only on left Ctrl), your character kept hopping",
+      "Wardrobe with tabs (no more scrolling): Outfit, Top, Bottoms, Shoes, Head, Glasses, Hair, Colour, Launcher – tops, bottoms and shoes can now be mixed from all outfits",
+      "Business outfit (women) now has closed pumps",
+      "Crouch-walking moves the legs",
+      "First-person view: no more broken arms and torso at the bottom of the screen while walking with the launcher put away",
+      "UNDER: the car pulls up at the kerb of the nearest street, you get in with E, and at the destination you get out at the kerb while the car drives on along the street. Rides cost money now (the first one is free)",
+      "Burger Bro's: meals ($9) and Rift Cola ($3) cost money; sleeping at home still refills your power for free",
+      "Scooter batteries run down faster and are not always full",
+      "Mirrors at home in full screen resolution",
+      "Version shown in the pause menu and settings, F9 shows debug values, new button “Reset everything” in the settings"],
+    de: [
+      "Behoben: Hatte eine Aktion nur eine Taste (z. B. Ducken nur auf Strg links), hüpfte die Figur dauernd",
+      "Kleiderschrank mit Reitern (kein Scrollen mehr): Outfit, Oberteil, Unterteil, Schuhe, Kopf, Brille, Haare, Farbe, Launcher – Oberteil, Unterteil und Schuhe lassen sich aus allen Outfits mischen",
+      "Business-Outfit (Frauen) mit geschlossenen Pumps",
+      "Beim geduckten Gehen bewegen sich die Beine",
+      "Ich-Ansicht: keine kaputten Arme und kein Torso mehr am unteren Bildrand, wenn man mit weggestecktem Launcher geht",
+      "UNDER: Der Wagen hält am Rand der nächsten Straße, mit E steigst du ein, am Ziel steigst du am Straßenrand aus und der Wagen fährt auf der Straße weiter. Fahrten kosten jetzt Geld (die erste ist gratis)",
+      "Burger Bro's: Bro-Menü (9 $) und Rift-Cola (3 $) kosten Geld; zu Hause schlafen füllt die Kraft weiter umsonst auf",
+      "Scooter-Akkus sind schneller leer und nicht immer voll",
+      "Spiegel zu Hause in voller Bildschirmauflösung",
+      "Version im Pausenmenü und in den Einstellungen, F9 zeigt Messwerte, neuer Knopf „Alles zurücksetzen“ in den Einstellungen"] },
   { v: '2026-12-26.5', en: ["Walking sideways and backwards is calm again: the legs no longer flip back and forth (that looked like constant hopping)"],
     de: ["Seitwärts und rückwärts laufen ist wieder ruhig: Die Beine springen nicht mehr hin und her (das sah aus wie dauerndes Hüpfen)"] },
   { v: '2026-12-26.4', en: [
@@ -79,6 +101,7 @@ function showNews() {
   // wer schon vor dem Update-Hinweis gespielt hat (Spielstand vorhanden), sieht die Neuerungen auch
   const seen = store.get('seenVersion', null) || (store.get('progress', null) ? '0' : null), box = $('news');
   $('verTag').textContent = 'Version ' + VERSION;
+  verLine();
   if (seen && verNewer(VERSION, seen)) {
     const list = CHANGES.filter(c => verNewer(c.v, seen)).flatMap(c => settings.lang === 'de' ? c.de : c.en);
     box.innerHTML = `<h3>${L('Updated to version ', 'Aktualisiert auf Version ')}${esc(VERSION)}</h3><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="btn" id="newsOk">${L('Got it', 'Alles klar')}</button>`;

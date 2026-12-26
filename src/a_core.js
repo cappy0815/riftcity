@@ -12,9 +12,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(20260616);
 const pick = arr => arr[Math.floor(rnd() * arr.length)];
+let WIPED = false;   // nach „Alles zurücksetzen“ bis zum Neuladen nichts mehr speichern
 const store = {
   get(k, d) { try { const v = localStorage.getItem('riftcity.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('riftcity.' + k, JSON.stringify(v)); } catch (e) { } }
+  set(k, v) { if (WIPED) return; try { localStorage.setItem('riftcity.' + k, JSON.stringify(v)); } catch (e) { } }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtMoney = n => '$' + String(Math.max(0, Math.floor(n))).padStart(8, '0');
@@ -64,7 +65,7 @@ const bindLabel = a => keyName(settings.binds[a][0] || settings.binds[a][1]);
 const keys = new Set();
 const pressed = new Set();   // Aktionen, die in diesem Frame neu gedrückt wurden
 let mouseDX = 0, mouseDY = 0;
-const isDown = a => { const b = settings.binds[a]; return (b[0] && keys.has(b[0])) || (b[1] && keys.has(b[1])); };
+const isDown = a => { const b = settings.binds[a]; return !!((b[0] && keys.has(b[0])) || (b[1] && keys.has(b[1]))); };   // immer true/false: ein leerer Platz ('') darf nicht als Wert durchrutschen
 function codeDown(code) {
   if (keys.has(code)) return;
   keys.add(code);

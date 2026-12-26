@@ -185,7 +185,8 @@ function closeChat(sendIt) {
 // ---------- Menüs ----------
 let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false, pauseT = 0;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
-function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
+function verLine() { $('pVer').textContent = $('sVer').textContent = 'Rift City · Version ' + VERSION + (LAUNCHER && LAUNCHER.version ? ' · EXE ' + LAUNCHER.version : '') + ' · F9 = ' + L('debug values', 'Messwerte'); }
+function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); verLine(); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
 // Fehlschläge zählen: Nach Esc lässt der Browser die Maus erst nach einem Klick wieder einfangen – das ist kein Grund
 // für die Ersatzsteuerung. Erst wenn es auch nach Klicks mehrmals scheitert, wird umgeschaltet.
@@ -292,6 +293,16 @@ $('sBob').onchange = e => { settings.bob = e.target.checked; saveSettings(); };
 $('sQ').onchange = e => { settings.quality = e.target.value; saveSettings(); applyQuality(); };
 $('sVol').oninput = e => { settings.volume = +e.target.value; saveSettings(); if (audio.sfx) audio.sfx.gain.value = settings.volume; };
 $('sMus').oninput = e => { settings.music = +e.target.value; saveSettings(); if (audio.music) audio.music.gain.value = settings.music; };
+// Alles zurücksetzen: alle gespeicherten Daten dieses Spiels im Browser löschen und neu laden (zwei Klicks)
+$('sWipe').onclick = () => {
+  const b = $('sWipe');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = L('Delete everything? Click again', 'Wirklich alles löschen? Nochmal klicken'); setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = L('Reset everything', 'Alles zurücksetzen'); } }, 5000); return; }
+  WIPED = true;
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('riftcity.')) localStorage.removeItem(k); } catch (e) { }
+  try { sessionStorage.clear(); } catch (e) { }
+  b.textContent = L('Deleted, restarting …', 'Gelöscht, Neustart …');
+  setTimeout(() => location.reload(), 400);
+};
 $('sReset').onclick = () => { const b = $('sReset'); if (b.dataset.sure) { state.money = 0; state.done = []; state.cash = []; state.best = {}; saveProgress(); for (const p of pickups) { p.taken = false; p.mesh.visible = true; } b.textContent = L('Reset done', 'Zurückgesetzt'); delete b.dataset.sure; netProgress(); } else { b.dataset.sure = 1; b.textContent = L('Sure? Click again', 'Wirklich? Nochmal klicken'); } };
 function applyQuality() {
   Q = QUALITY[settings.quality] || QUALITY.mittel;
@@ -304,8 +315,27 @@ function applyQuality() {
   buildPost();
 }
 
+// ---------- Fehlersuche: F9 zeigt Messwerte und die letzten Fehler ----------
+const DBG = { on: false, errs: [], t: 0, frames: 0, fps: 0, steps: 0, ymin: 1e9, ymax: -1e9 };
+addEventListener('error', e => { DBG.errs.unshift((e.message || String(e.error)).slice(0, 140) + (e.lineno ? ' @' + e.lineno : '')); DBG.errs.length = Math.min(DBG.errs.length, 4); });
+addEventListener('unhandledrejection', e => { DBG.errs.unshift(('Promise: ' + (e.reason && e.reason.message || e.reason)).slice(0, 140)); DBG.errs.length = Math.min(DBG.errs.length, 4); });
+function updateDebug(dt) {
+  if (!DBG.on) return;
+  DBG.frames++; DBG.t += dt; const b = player.body; DBG.ymin = Math.min(DBG.ymin, b.pos.y); DBG.ymax = Math.max(DBG.ymax, b.pos.y);
+  if (DBG.t < 0.5) return;
+  DBG.fps = Math.round(DBG.frames / DBG.t);
+  const g = b.groundBox, ks = [...keys].join(' ') || '–';
+  $('dbg').textContent = `Rift City ${VERSION} · ${DBG.fps} fps · ${navigator.userAgent.match(/(Edg|Chrome|Firefox)\/[\d.]+/)?.[0] || ''}\n`
+    + `pos ${b.pos.x.toFixed(2)} ${b.pos.y.toFixed(3)} ${b.pos.z.toFixed(2)} · y min/max ${DBG.ymin.toFixed(3)}/${DBG.ymax.toFixed(3)}\n`
+    + `vel ${b.vel.x.toFixed(2)} ${b.vel.y.toFixed(2)} ${b.vel.z.toFixed(2)} · Boden ${b.onGround ? 'ja' : 'NEIN'} ${g ? (g.mat || g.tag || 'box') + ' ' + g.max.y.toFixed(2) : ''}\n`
+    + `ducken ${player.crouch ? 'JA' : 'nein'} · Auge ${player.eye.toFixed(2)} · Ansicht ${settings.third ? 'Schulter' : 'Ich'} · Tasten: ${ks}\n`
+    + `Figur ${state.char} ${JSON.stringify(currentOutfit()).slice(0, 120)}\n`
+    + (DBG.errs.length ? 'Fehler:\n' + DBG.errs.join('\n') : 'keine Fehler');
+  DBG.t = 0; DBG.frames = 0; DBG.ymin = 1e9; DBG.ymax = -1e9;
+}
 // ---------- Eingabe-Ereignisse ----------
 addEventListener('keydown', e => {
+  if (e.code === 'F9') { e.preventDefault(); DBG.on = !DBG.on; $('dbg').classList.toggle('hide', !DBG.on); return; }
   if (bindWait) { e.preventDefault(); if (e.code === 'Escape') { bindWait = null; buildBinds(); } else assignBind(e.code); return; }
   if (chatOpen) { if (e.code === 'Enter') { e.preventDefault(); closeChat(true); } else if (e.code === 'Escape') { e.preventDefault(); closeChat(false); } return; }
   // Esc in den Menüs: eine Ebene zurück, im Pausenmenü zurück ins Spiel
@@ -398,7 +428,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }

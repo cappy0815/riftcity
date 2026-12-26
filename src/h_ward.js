@@ -9,35 +9,52 @@ function setOutfit(o) {
   state.outfits[state.char] = sanitizeOutfit(o);
   saveProgress(); rebuildMyAvatar(); buildWardUI();
 }
+// Reiter statt langer Liste: alles passt ohne Scrollen auf den Bildschirm
+const WARD_TABS = [
+  ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']],
+  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['tone', ['Colour', 'Farbe']], ['launcher', ['Launcher', 'Launcher']]
+];
 function buildWardUI() {
-  const o = currentOutfit(), g = o.body;
-  const me = PEOPLE.HEROES[state.char] ? state.char : 'f';
+  const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
+  const me = PEOPLE.HEROES[state.char] ? state.char : 'f', tab = ward.tab || 'look';
   $('wchars').innerHTML = HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${CHAR_NAMES[c]}</button>`).join('');
-  const chip = (cat, id, label) => {
-    const key = cat + ':' + id, lk = isLocked(key);
-    return `<button class="chip${o[cat] === id ? ' on' : ''}${lk ? ' lock' : ''}" data-cat="${cat}" data-id="${id}"${lk ? ` data-hint="${esc(tx(UNLOCK[key]))}"` : ''}>${lk ? LOCK_SVG : ''}${esc(tx(label))}</button>`;
+  $('wtabs').innerHTML = WARD_TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
+  // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
+  const chip = (cat, id, label, on, lockKey) => {
+    const lk = lockKey ? isLocked(lockKey) : false;
+    return `<button class="chip${on ? ' on' : ''}${lk ? ' lock' : ''}" data-cat="${cat}" data-id="${id}"${lk ? ` data-hint="${esc(tx(UNLOCK[lockKey]))}"` : ''}>${lk ? LOCK_SVG : ''}${esc(tx(label))}</button>`;
   };
-  let html = '';
-  for (const [cat, def] of Object.entries(WARD)) {
-    if (cat === 'head' && PEOPLE.HAT[g].has(o.look)) { html += `<h4>${tx(def.label)}</h4><p class="note">${L('This outfit already comes with its own headwear.', 'Dieses Outfit hat schon eine eigene Kopfbedeckung.')}</p>`; continue; }
-    const items = wardItems(cat, g);
-    if (cat === 'look') {
-      html += `<h4>${L('Outfit', 'Outfit')}</h4><div class="chips">` + items.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
-      html += `<h4>${L('Work & sport', 'Beruf & Sport')}</h4><div class="chips">` + items.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
-      continue;
-    }
-    html += `<h4>${tx(def.label)}</h4><div class="chips">` + items.map(([id, l]) => chip(cat, id, l)).join('') + '</div>';
+  const looks = wardItems('look', g), sep = `<span class="csep"></span>`;
+  const lookChips = (cat, isOn) => looks.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('')
+    + sep + looks.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('');
+  let html = '', note = '';
+  if (tab === 'look') {
+    html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
+    note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');
+  } else if (tab === 'top') {
+    html = lookChips('top', id => o.look === id);
+    note = L('The top comes from this outfit; bottoms and shoes stay as they are.', 'Das Oberteil kommt aus diesem Outfit; Unterteil und Schuhe bleiben, wie sie sind.');
+  } else if (tab === 'bottom' || tab === 'shoes') {
+    html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + sep + lookChips(tab, id => o[tab] === id);
+    note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
+  } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
+    note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
+  } else {
+    html = WARD[tab].items.map(([id, l]) => chip(tab, id, l, o[tab] === id, UNLOCK[tab + ':' + id] ? tab + ':' + id : null)).join('');
   }
-  $('wbody').innerHTML = html + '<p class="note" id="whint" aria-live="polite"></p>';
+  $('wbody').innerHTML = `<div class="chips">${html}</div><p class="note" id="whint" aria-live="polite">${esc(note)}</p>`;
   const total = Object.keys(UNLOCK).length, have = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
-  $('wcount').textContent = L(`Extras unlocked: ${have}/${total}. More are rewards for missions and hidden outfit packages. You can switch between six people; each one keeps their face. Outfits, hair and clothing colours are yours to choose.`,
-    `Extras freigeschaltet: ${have}/${total}. Weitere gibt es als Belohnung für Aufgaben und in versteckten Outfit-Paketen. Du kannst zwischen sechs Figuren wechseln, jede behält ihr Gesicht. Outfit, Haar- und Kleidungsfarbe wählst du selbst.`);
+  $('wcount').textContent = L(`Extras unlocked: ${have}/${total} (rewards for missions and hidden outfit packages).`, `Extras freigeschaltet: ${have}/${total} (Belohnungen für Aufgaben und versteckte Outfit-Pakete).`);
   $('wchars').querySelectorAll('.wc').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  $('wtabs').querySelectorAll('.wt').forEach(b => b.onclick = () => { ward.tab = b.dataset.tab; ward.showL = ward.tab === 'launcher'; buildWardUI(); sfx.ui('select'); });
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
-    const n = Object.assign({}, currentOutfit());
-    if (b.dataset.cat) n[b.dataset.cat] = b.dataset.id;
-    ward.showL = b.dataset.cat === 'launcher'; setOutfit(n); sfx.ui('select');
+    const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
+    if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
+    else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = pp.bottom; n.shoes = pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
+    else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
+    else n[cat] = id;
+    ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');
   });
 }
 function randomOutfit() {
@@ -48,6 +65,7 @@ function randomOutfit() {
     if (cat === 'hair' && Math.random() < 0.5) { o.hair = 'natur'; continue; }
     o[cat] = ok[Math.floor(Math.random() * ok.length)][0];
   }
+  delete o.bottom; delete o.shoes;
   setOutfit(o);
 }
 function openWardrobe() {

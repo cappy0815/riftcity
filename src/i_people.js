@@ -77,6 +77,16 @@ const PEOPLE = (() => {
   };
   // Outfits mit eigener Kopfbedeckung (dann kein Cap/Mütze/Hut)
   const HAT = { f: new Set(['bau', 'pilot', 'feuer']), m: new Set(['bau', 'feuer']) };
+  // Kleidung einzeln: Oberteil = Grundmodell (look), Unterteil (Becken, Beine) und Schuhe (Füße) aus anderen Outfits.
+  // Alle Outfit-Dateien eines Geschlechts sitzen auf demselben Skelett, darum passen die Teile aufeinander.
+  // Voreinstellung je Outfit, wenn nichts eigenes gewählt ist (Business: geschlossene Pumps statt Peeptoes)
+  const PART_DEF = { f: { business: { shoes: 'smart' } }, m: {} };
+  const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
+  const partsOf = o => {
+    const g = o.body || 'f', look = validLook(g, o.look) ? o.look : OUTFITS[g][0][0], d = PART_DEF[g][look] || {};
+    const pick = (k) => validLook(g, o[k]) ? o[k] : (d[k] || look);
+    return { look, bottom: pick('bottom'), shoes: pick('shoes') };
+  };
   const SKIN_FP = { f: '#d9a184', m: '#6e4634' };
   const outfitEntry = (g, id) => OUTFITS[g].find(e => e[0] === id) || OUTFITS[g][0];
   const outfitModel = (g, id) => { const e = outfitEntry(g, id); return e[1] === IDENT[g] ? IDENT[g] : `o_${g}_${e[0]}`; };
@@ -164,6 +174,23 @@ const PEOPLE = (() => {
   const loadAnims = g => anims[g] || (anims[g] = loader.loadAsync(pUrl(`anims_${g}.glb`)).then(r => {
     const m = {}; for (const c of r.animations) { c.tracks = c.tracks.filter(t => !t.name.startsWith('MotionExtractionHelper')); m[c.name] = c; } return m;
   }));
+  // Schleichen: Die Hock-Animation steht still. Darüber kommen die Beinbewegungen der Geh-Animation als Zusatz
+  // (Abweichung vom mittleren Schritt), so bleiben Knie gebeugt und Oberkörper geduckt, die Beine laufen trotzdem.
+  const sneaks = {};
+  function sneakClip(g, clips) {
+    if (sneaks[g] !== undefined) return sneaks[g];
+    const w = clips.walk; if (!w) return (sneaks[g] = null);
+    const legs = w.tracks.filter(t => /^Bip01_[LR]_(Thigh|Calf|Foot|Toe0)\.quaternion$/.test(t.name)).map(t => t.clone());
+    if (!legs.length) return (sneaks[g] = null);
+    const ref = legs.map(t => {   // mittlere Drehung über den Schritt
+      const v = t.values, m = [0, 0, 0, 0];
+      for (let i = 0; i < v.length; i += 4) { const sg = v[i] * v[0] + v[i + 1] * v[1] + v[i + 2] * v[2] + v[i + 3] * v[3] < 0 ? -1 : 1; for (let k = 0; k < 4; k++) m[k] += sg * v[i + k]; }
+      const l = Math.hypot(...m) || 1; return new THREE.QuaternionKeyframeTrack(t.name, [0], m.map(x => x / l));
+    });
+    const clip = new THREE.AnimationClip('sneak', w.duration, legs);
+    THREE.AnimationUtils.makeClipAdditive(clip, 0, new THREE.AnimationClip('sneakRef', 0, ref));
+    return (sneaks[g] = clip);
+  }
   const genderOf = name => /Female|Chef/.test(name) ? 'f' : 'm';
   // Neue Figur: Hülle sofort, Modell kommt nach (Promise)
   async function instance(name, holder, gender) {
@@ -174,13 +201,59 @@ const PEOPLE = (() => {
     const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(root), actions = {};
     for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
+    const sn = sneakClip(g, clips); if (sn) actions.sneak = mixer.clipAction(sn);
     holder.add(root); holder.updateMatrixWorld(true);
     return { root, bones, mixer, actions, gender: g, name };
   }
   // Spielfigur: Outfit (Körper, Kleidung, Skelett) + Kopf und Haare von Mara/Leon
   const KEEP_FROM_ID = /_(head|opacity)$/;
+  // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
+  const PART_B = /^Bip01_(Pelvis|[LR]_Thigh|[LR]_Calf)/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
+  function partShares(m) {
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
+    const isB = bones.map(b => PART_B.test(b.name)), isS = bones.map(b => PART_S.test(b.name)), vb = new Float32Array(n), vs = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const b = si.getComponent(i, q); if (isB[b]) vb[i] += w; else if (isS[b]) vs[i] += w; }
+    return [vb, vs];
+  }
+  // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
+  function cutGeometry(m, keep) {
+    const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
+    const [vb, vs] = partShares(m), out = [];
+    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3)) out.push(a, b, c); }
+    const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
+    ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
+    ng.userData.cut = true; return ng;
+  }
+  // Teile aus anderen Outfits ansetzen. Übergangszonen (Taille, Knöchel) gehören beiden Teilen, damit keine Ritze bleibt;
+  // die angesetzten Teile liegen in der Tiefe minimal dahinter, damit das Oberteil über dem Hosenbund bleibt.
+  async function mixParts(P, o, parts) {
+    const takeB = parts.bottom !== parts.look, takeS = parts.shoes !== parts.look;
+    if (!takeB && !takeS) return [];
+    const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
+    let parent = null; const base = [];
+    P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
+    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6));
+    const jobs = [];
+    if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3]);
+    const used = [];
+    for (const [lk, keep] of jobs) {
+      const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
+      G.scene.traverse(m => {
+        if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep), m.material.clone());
+        c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
+        c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
+        c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
+        c.bind(new THREE.Skeleton(m.skeleton.bones.map(b => P.bones[b.name] || b), m.skeleton.boneInverses), m.bindMatrix);
+        c.castShadow = c.receiveShadow = true; c.frustumCulled = false;
+        (parent || P.root).add(c);
+      });
+    }
+    return used;
+  }
   async function character(o, holder) {
-    const gender = o.body, look = o.look, hero = heroOf(o.who || gender);
+    const gender = o.body, hero = heroOf(o.who || gender), parts = partsOf(o), look = parts.look;
     const model = outfitModel(gender, look), id = hero.id;
     const idP = loadModel(id);   // Kopf gleichzeitig laden
     holder.visible = false;      // erst zeigen, wenn Kopf und Körper zusammen sind
@@ -202,14 +275,20 @@ const PEOPLE = (() => {
       });
       neckFill(P, o); neckBridge(P, o);
     }
+    const extra = await mixParts(P, o, parts);
     styleCharacter(P, o, hero);
     // Kleidung beidseitig zeichnen: Säume und Kragen sind nach innen umgeschlagen, ihre Innenseite wäre sonst durchsichtig
     // (schmale Ritzen am Ausschnitt, Blick durch Ärmel und Hosenbeine)
     P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.side = THREE.DoubleSide; m.material.shadowSide = THREE.FrontSide; } });
     // alles, was nur zu dieser Figur gehört, beim Abbau mit freigeben (Materialkopien, Streifen, Skelett-Texturen)
     P.root.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt !== baseMat.get(m)) mt.userData.inst = true; });
-    holder.userData.models = [model, id]; useModel(model, 1); useModel(id, 1);
+    holder.userData.models = [model, id, ...extra]; for (const n of holder.userData.models) useModel(n, 1);
+    // Während der Shader im Hintergrund übersetzt werden, darf nichts freigegeben werden (der Browser fragt die Materialien
+    // noch ab); wer die Figur in der Zeit schon wieder abbaut, wird hinterher erledigt
+    holder.userData.compiling = true;
     await precompile(P.root);
+    holder.userData.compiling = false;
+    if (holder.userData.releaseLater) { holder.userData.releaseLater = false; releaseCharacter(holder); return P; }
     holder.visible = true;
     return P;
   }
@@ -229,10 +308,12 @@ const PEOPLE = (() => {
     }
   }
   function releaseCharacter(holder) {
+    if (holder.userData.compiling) { holder.userData.releaseLater = true; return; }
     holder.traverse(o => {
       if (o.isSkinnedMesh && o.skeleton && !o.skeleton._freed) { o.skeleton.dispose(); o.skeleton._freed = true; }
       if (!o.isMesh) return;
       if (o.userData.neckBridge || o.userData.neckFill) o.geometry.dispose();
+      else if (o.geometry && o.geometry.userData.cut) { for (const k in o.geometry.attributes) o.geometry.deleteAttribute(k); o.geometry.dispose(); }   // nur der eigene Index; Eckpunkte gehören dem Modell
       for (const mt of (Array.isArray(o.material) ? o.material : [o.material])) if (mt.userData.inst) mt.dispose();
     });
     const ms = holder.userData.models; if (ms) { holder.userData.models = null; for (const n of ms) useModel(n, -1); }
@@ -516,9 +597,12 @@ const PEOPLE = (() => {
     mat.customProgramCacheKey = () => masked ? 'rc-hairhead' : 'rc-hair';
   }
   function styleCharacter(P, o, hero) {
-    const key = (o.who || o.body), rec = SKIN.outfits[o.body + ':' + o.look], me = SKIN.idents[key];
-    const tint = key !== hero.g && rec && rec[7] && me, tone = TONES[+o.tone || 0] || 0;
-    if (tint || tone) {
+    const key = (o.who || o.body), me = SKIN.idents[key], tone = TONES[+o.tone || 0] || 0, cache = new Map();
+    // Uniforms je Outfit (angesetzte Teile haben ihre eigene Hautmaske)
+    const uniformsFor = lk => {
+      if (cache.has(lk)) return cache.get(lk);
+      const rec = SKIN.outfits[o.body + ':' + lk], tint = key !== hero.g && rec && rec[7] && me;
+      if (!tint && !tone) { cache.set(lk, null); return null; }
       const cell = rec ? rec[0] : 0, cw = 1 / SKIN.cols, ch = 1 / SKIN.rows;
       const U = {
         rcMask: { value: skinMask() }, rcRect: { value: new THREE.Vector4((cell % SKIN.cols) * cw, Math.floor(cell / SKIN.cols) * ch, cw, ch) },
@@ -530,8 +614,14 @@ const PEOPLE = (() => {
         const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
         U.rcScale.value.set(...[0, 1, 2].map(i => clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
       }
-      P.root.traverse(m => { if (m.isMesh && !m.userData.ident && /_body$/.test(m.material.name)) { m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true; } });
-    }
+      cache.set(lk, U); return U;
+    };
+    P.root.traverse(m => {
+      if (!m.isMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
+      const U = uniformsFor(m.userData.part || o.look); if (!U) return;
+      const keep = m.material; m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true;
+      if (m.userData.part && keep !== baseMat.get(m)) keep.dispose();
+    });
     const hc = HAIR[o.hair], hh = HAIRHEAD[key];
     if (hc && me) {
       // sichtbare Haar- und Kopfflächen gehören immer zur gewählten Figur (Outfit-Dateien haben keine, fremde Köpfe sind ausgeblendet)
@@ -612,7 +702,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------

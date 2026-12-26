@@ -42,6 +42,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<pre id="dbg" class="hide"></pre>
 <div id="scopeOv"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><mask id="scopeM"><rect x="-2000" y="-2000" width="5600" height="4900" fill="#fff"/><circle cx="590" cy="450" r="350" fill="#000"/><circle cx="1010" cy="450" r="350" fill="#000"/></mask><radialGradient id="scopeG" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><rect x="-2000" y="-2000" width="5600" height="4900" fill="#050608" mask="url(#scopeM)"/><circle cx="590" cy="450" r="352" fill="url(#scopeG)"/><circle cx="1010" cy="450" r="352" fill="url(#scopeG)"/></svg></div>
 <div id="arcade" class="hide"><canvas id="arcCv" width="480" height="360"></canvas><div><span class="l-en">Mouse or ←/→ · Click or Space to serve · Esc or E to quit</span><span class="l-de">Maus oder ←/→ · Klick oder Leertaste zum Aufschlag · Esc oder E beendet</span></div></div>
 
@@ -161,6 +162,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #arcade.hide{display:none}
 #arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
 #speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}#natInfo{opacity:.65;font-size:12px;display:block}#speedo .bat{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px Oswald,Arial,sans-serif;color:#dfe7ee;letter-spacing:.04em;margin-top:-4px}#speedo .bat i{position:relative;display:block;width:46px;height:14px;border:2px solid #dfe7ee;border-radius:3px}#speedo .bat i:after{content:'';position:absolute;right:-6px;top:3px;width:3px;height:4px;background:#dfe7ee;border-radius:0 2px 2px 0}#speedo .bat i b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}
+#dbg{position:fixed;left:8px;top:8px;z-index:50;margin:0;padding:8px 10px;max-width:70vw;white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;color:#9fffb0;background:rgba(0,0,0,.78);border-radius:6px;pointer-events:none}
 #scopeOv{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}#scopeOv.on{opacity:1}#scopeOv svg{width:100%;height:100%;display:block}
 #zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
@@ -220,14 +222,19 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 
 <style>
 #ward{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
-#ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;bottom:20px;width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:20px 22px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-#ward h2{font:400 36px var(--title);margin:0 0 12px;color:#ff7ae6;letter-spacing:1px}
+#ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;max-height:calc(100vh - 40px);width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:14px 18px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#ward h2{font:400 30px var(--title);margin:0 0 8px;color:#ff7ae6;letter-spacing:1px}
 #ward h4{font:700 15px var(--ui);margin:14px 0 6px;color:#ddd;letter-spacing:.5px}
-#wchars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:6px 8px;font:700 19px var(--ui);min-height:40px}
+#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:4px 2px;font:700 15px var(--ui);min-height:34px}
+#wtabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 10px;border-bottom:1px solid #3a3150;padding-bottom:8px}
+.wt{background:none;color:#bbb;border:0;border-bottom:3px solid transparent;padding:4px 7px;font:700 14px var(--ui);letter-spacing:.3px}
+.wt.on{color:#ff9ae9;border-bottom-color:#ff4fd8}
+.wt:hover{color:#fff}
+.csep{flex-basis:100%;height:2px}
 .wc.on{border-color:#ff4fd8;background:#2a1430;color:#ff9ae9}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:6px 12px;font:600 14px system-ui,Arial,sans-serif;min-height:36px}
+.chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:4px 10px;font:600 13.5px system-ui,Arial,sans-serif;min-height:32px}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 .chip.lock{opacity:.5;border-style:dashed}
 .sws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -236,15 +243,17 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .sw.lock{opacity:.3;border-style:dashed}
 #ward .chip:focus-visible,#ward .sw:focus-visible,.wc:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ward .wtip{position:absolute;right:24px;bottom:24px;font:600 15px system-ui,Arial,sans-serif;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:4px}
+#pPause .pver,#sVer{margin:10px 0 0;font:600 13px var(--ui);color:#9a93ad;text-align:center}
 #wDone{background:#ff4fd8;border-color:#ff4fd8;color:#fff}
 </style>
 <div id="ward" class="hide">
   <div class="wp">
     <h2><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></h2>
     <div id="wchars"></div>
+    <div id="wtabs" role="tablist"></div>
     <div id="wbody"></div>
     <div class="bar"><button class="btn" id="wRand"><span class="l-en">Random</span><span class="l-de">Zufall</span></button><button class="btn" id="wDone"><span class="l-en">Done</span><span class="l-de">Fertig</span></button></div>
-    <p class="note" id="wcount" style="margin-top:12px"></p>
+    <p class="note" id="wcount" style="margin-top:8px"></p>
   </div>
   <div class="wtip"><span class="l-en">Drag the mouse to turn · Esc = pause</span><span class="l-de">Maus ziehen zum Drehen · Esc = Pause</span></div>
 </div>
@@ -323,6 +332,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
       <button id="bHelp2"><span class="l-en">How to play</span><span class="l-de">So wird gespielt</span></button>
       <button class="kioskonly hide" id="bExit2"><span class="l-en">Exit game</span><span class="l-de">Spiel beenden</span></button>
     </div>
+    <p class="note pver" id="pVer"></p>
   </div>
 
   <div class="panel hide" id="pKeys">
@@ -350,6 +360,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
     <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
     <div class="row"><label for="sReset"><span class="l-en">Save game</span><span class="l-de">Spielstand</span></label><button class="btn" id="sReset"><span class="l-en">Reset progress</span><span class="l-de">Fortschritt zurücksetzen</span></button></div>
+    <div class="row"><label for="sWipe"><span class="l-en">Everything (progress, settings, controls, photos, outfits)</span><span class="l-de">Alles (Fortschritt, Einstellungen, Tasten, Fotos, Outfits)</span></label><button class="btn" id="sWipe"><span class="l-en">Reset everything</span><span class="l-de">Alles zurücksetzen</span></button></div>
+    <p class="note" id="sVer"></p>
     <div class="bar"><button class="btn back"><span class="l-en">Back</span><span class="l-de">Zurück</span></button></div>
   </div>
 

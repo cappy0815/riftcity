@@ -41,6 +41,8 @@ function sanitizeOutfit(o) {
   if (!o || typeof o !== 'object') return r;
   if (PEOPLE.HEROES[o.who] && PEOPLE.HEROES[o.who].g === b) r.who = o.who;
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
+  // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
+  for (const k of ['bottom', 'shoes']) if (o[k] && wardItems('look', b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   return r;
 }
 
@@ -171,7 +173,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   let st = 'idle', ts = 1;
   if (opt.anim) st = opt.anim;
   else if (R) st = 'idle';
-  else if (crouch) { st = 'crouch'; ts = speed > 0.4 ? 1.8 : 1; }
+  else if (crouch) st = 'crouch';
   else if (opt.air) { st = 'run'; ts = 0.35; }
   else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
   else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
@@ -190,6 +192,14 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
   av.rotation.y = yaw + U.leg;
   playState(U, st, ts);
+  // geduckt gehen: Schrittbewegung der Beine dazumischen (rückwärts: Schritte rückwärts)
+  const SN = U.actions.sneak;
+  if (SN) {
+    const want = st === 'crouch' && speed > 0.4 ? Math.min(1, 0.45 + speed * 0.2) : 0;
+    U.snW = (U.snW || 0) + (want - (U.snW || 0)) * Math.min(1, dt * 8);
+    if (U.snW > 0.01) { if (!SN.isRunning()) { SN.reset(); SN.play(); } SN.setEffectiveWeight(U.snW); SN.timeScale = (U.back ? -1 : 1) * clamp(speed / 1.9, 0.6, 1.6); }
+    else if (SN.isRunning()) SN.stop();
+  }
   U.mixer.update(dt);
   const piv = U.pivot, B = U.bones;
   if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
@@ -198,6 +208,13 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   _qm.copy(av.quaternion).multiply(_qa.setFromAxisAngle(_up, -U.leg));   // Blickrichtung (ohne Beindrehung)
   if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
+  if (fp) {
+    // Ich-Ansicht mit weggestecktem Launcher: schwingende Arme nur zeigen, wenn man nach unten schaut (sonst ragen Fäuste
+    // und Ärmel von unten ins Bild); Kleidung nur von außen zeichnen, sonst sieht man ins Innere von Kapuze und Ärmeln
+    const hide = !!opt.relaxed && pitch > -0.45 ? 0.001 : 1;
+    for (const n of ['Bip01_L_Clavicle', 'Bip01_R_Clavicle']) if (B[n]) B[n].scale.setScalar(hide);
+    if (!U.fpSide) { U.fpSide = true; av.traverse(m => { if (m.isMesh && m.userData.ownMat && m.material) m.material.side = THREE.FrontSide; }); }
+  }
   if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
     const cp = m => { const c = m.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [U.clip]; return c; };
