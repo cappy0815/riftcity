@@ -1,14 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.14';
+const VERSION = '2026-12-26.15';
 const CHANGES = [
-  { v: '2026-12-26.14', en: [
-      "Duo-Lab 'Control Room' (C2) can now be played solo: SUNNY steers on her own timer – bridges, laser grid and shutter switch on and off in turn, a countdown shows when to go"
+  { v: '2026-12-26.15', en: [
+      "Duo-Lab 'Control Room' (C2) can now be played solo: SUNNY steers on her own timer – bridges, laser grid and shutter switch on and off in turn, a countdown shows when to go",
+      "Look around your character in the shoulder view: now hold the mouse wheel button or B (Ctrl stays crouch); new key in the key bindings",
+      "If you own the penthouse, 'Continue' starts there"
     ], de: [
-      "Duo-Labor „Kontrollraum“ (K2) jetzt auch allein spielbar: SUNNY steuert nach ihrem eigenen Takt – Brücken, Lasergitter und Schott gehen im Wechsel an und aus, ein Countdown zeigt, wann es losgeht"
+      "Duo-Labor „Kontrollraum“ (K2) jetzt auch allein spielbar: SUNNY steuert nach ihrem eigenen Takt – Brücken, Lasergitter und Schott gehen im Wechsel an und aus, ein Countdown zeigt, wann es losgeht",
+      "Figur umkreisen in der Schulteransicht: jetzt Mausrad-Taste oder B halten (Strg bleibt Ducken); eigene Taste in der Tastenbelegung",
+      "Mit gekauftem Penthouse beginnt „Fortsetzen“ im Penthouse"
     ] },
   { v: '2026-12-26.13', en: [
       "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",
-      "Shoulder view: hold Ctrl and move the mouse to look at your character from all sides",
       "High heels fixed (wardrobe and everywhere): the shoe's own small heel is gone, the new heel is one clean piece",
       "Passers-by now and then flirt with the female characters (nice compliments, nothing pushy)",
       "Children: four Rocketbox kids play tag at the new playground (swings, slide, sandbox, seesaw) and on the beach; six new passer-by models, Mr. Huber is now a real gardener",
@@ -19,7 +22,6 @@ const CHANGES = [
       "New side jobs: 'Ball on the Roof' (Sabine at the playground) and 'Feeding the Ducks' (Granny Gerda at the duck pond)"
     ], de: [
       "Gehen ist jetzt zügiges Gehen, Umschalt rennt (schnelles Laufen statt Joggen); in der Schulteransicht dreht sich die ganze Figur in die Laufrichtung – keine verdrehten Beine mehr",
-      "Schulteransicht: Strg halten und Maus bewegen, dann siehst du deine Figur von allen Seiten",
       "High Heels repariert (Kleiderschrank und überall): der kleine eigene Absatz des Schuhs ist weg, der neue Absatz ist ein sauberes Stück",
       "Passanten flirten ab und zu mit den Spielerinnen (nette Komplimente, nichts Aufdringliches)",
       "Kinder: vier Rocketbox-Kinder spielen Fangen auf dem neuen Spielplatz (Schaukel, Rutsche, Sandkasten, Wippe) und am Strand; sechs neue Passanten-Modelle, Herr Huber ist jetzt ein echter Gärtner",

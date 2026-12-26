@@ -210,7 +210,7 @@ function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
   if (!started) {
     started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 };
-    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome('apt'); }, 60);   // Weiterspielen beginnt in der Wohnung
+    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome(state.pent ? 'pent' : 'apt'); }, 60);   // Weiterspiel: wer das Penthouse hat, startet dorten beginnt in der Wohnung
   }
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
@@ -254,7 +254,7 @@ function assignBind(code) {
 }
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { settings.binds = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset])); saveSettings(); buildBinds(); $('bindmsg').textContent = L('Preset applied.', 'Vorlage übernommen.'); });
 function buildHelp() {
-  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Run (normal speed is a brisk walk)', 'Rennen (normal geht die Figur zügig)')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view (hold Ctrl and move the mouse to look at your character from all sides)', 'Ich-Ansicht / Schulteransicht (Strg halten und Maus bewegen: Figur von allen Seiten ansehen)')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
+  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Run (normal speed is a brisk walk)', 'Rennen (normal geht die Figur zügig)')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L(`First person / over-the-shoulder view (hold the mouse wheel button or ${bindLabel('orbit')} and move the mouse to look at your character from all sides)`, `Ich-Ansicht / Schulteransicht (Mausrad-Taste oder ${bindLabel('orbit')} halten und Maus bewegen: Figur von allen Seiten ansehen)`)], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
   $('helpkeys').innerHTML = `<b>${esc(bindLabel('forward'))} ${esc(bindLabel('left'))} ${esc(bindLabel('back'))} ${esc(bindLabel('right'))}</b><span>${L('Walk, mouse = look around', 'Laufen, Maus = Umsehen')}</span>` + rows.map(([a, t]) => `<b>${esc(bindLabel(a))}</b><span>${t}</span>`).join('');
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
@@ -392,7 +392,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, fal
 const STEP = 1 / 120;
 let acc = 0, T = 0, last = performance.now(), stepSound = 0, moneyAnim = state.money;
 function gatherInput() {
-  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch') && !CAM.freeUsed, sprint: isDown('sprint') };
+  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch'), sprint: isDown('sprint') };
 }
 // Untergrund für Schrittgeräusche
 function surfaceOf(g) { if (!g) return 'stone'; const m = g.top || g.mat; if (m === 'grass') return 'grass'; if (m === 'metal' || m === 'container' || m === 'fence') return 'metal'; if (m === 'wood') return 'wood'; return 'stone'; }
@@ -400,8 +400,8 @@ function tick(dt) {
   T += dt;
   if (mode === 'play' && !chatOpen) {
     const s = 0.0022 * settings.sens * (photo.on ? photo.fov / settings.fov : 1 / ZOOM.level);
-    // Außenansicht + Strg gedrückt: Maus dreht die Kamera um die Figur (von allen Seiten ansehen), die Figur selbst bleibt stehen
-    const orbit = settings.third && !player.car && !photo.on && (keys.has('ControlLeft') || keys.has('ControlRight'));
+    // Außenansicht + Umkreisen-Taste (Mausrad-Klick oder B) gedrückt: Maus dreht die Kamera um die Figur (von allen Seiten ansehen), die Figur selbst bleibt stehen
+    const orbit = settings.third && !player.car && !photo.on && isDown('orbit');
     if (orbit) {
       CAM.fy = (CAM.fy || 0) - mouseDX * s; CAM.fp = clamp((CAM.fp || 0) - mouseDY * s * (settings.invertY ? -1 : 1), -1.1 - player.pitch, 1.2 - player.pitch);
       if (Math.abs(mouseDX) + Math.abs(mouseDY) > 3) CAM.freeUsed = true;   // erst bei echter Mausbewegung: dann nicht mehr ducken

@@ -151,7 +151,7 @@ const needTeam = () => (!net.connected || net.players.size === 0) ? { fail: L('Y
 const K2X = { onGallery: p => p.z < -100.1 && p.y > 4.6 && p.x > 160.5 && p.x < 235.5, onLedge: p => p.x > 230.9 && p.x < 235.5 && p.z > -100 && p.z < -90 && p.y > 4.7,
   stage: p => p.y > 4.6 ? (p.x > 230.9 && p.z > -100 ? 4 : -1) : p.z < -100 || p.z > -72.5 || p.x < 160.5 || p.x > 235.5 ? -2 : p.x < 182 ? 0 : p.x < 192 ? 0.5 : p.x < 199.15 ? 1 : p.x < 202 ? 2 : p.x < 212 ? 2.5 : 3 };
 const K2_MISSION = {
-  id: 'coop2', coop: true, label: L('C2', 'K2'), color: '#ff4fd8', title: ['Control Room', 'Kontrollraum'], sub: ['Co-op: one steers, one runs', 'Koop: einer steuert, einer läuft'], reward: 12000,
+  id: 'coop2', coop: true, label: L('C2', 'K2'), color: '#ff4fd8', title: ['Control Room', 'Kontrollraum'], sub: ['Co-op (or solo with SUNNY): one steers, one runs', 'Koop (oder solo mit SUNNY): einer steuert, einer läuft'], reward: 12000,
   start: new Vector3(168, 0.15, -68), cp: { pos: new Vector3(168, 0.15, -76), yaw: 0 },
   soloOk: true, cleanup() { duoSoloStop(); },
   setup() { mstate.hold = 0; mstate.cpStage = -9; mstate.solo = !(net.connected && net.players.size > 0); duoSoloStop(); DUO_SOLO.on = mstate.solo;
