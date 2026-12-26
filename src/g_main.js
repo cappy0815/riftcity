@@ -183,7 +183,7 @@ function closeChat(sendIt) {
 }
 
 // ---------- Menüs ----------
-let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false;
+let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false, pauseT = 0;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
 function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
@@ -210,7 +210,7 @@ function play() {
   lockPointer(); canvas.focus();
 }
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }
-function pause() { if (mode !== 'play') return; photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
+function pause() { if (mode !== 'play') return; pauseT = performance.now(); photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !fallbackLook && !PHONE.hand) { if (chatOpen) closeChat(false); pause(); } });
 document.addEventListener('pointerlockerror', () => enableFallback());
 
@@ -249,7 +249,7 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
-function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; natInfo(); }
+function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
   const de = settings.lang === 'de';
@@ -278,6 +278,7 @@ $('sAutoCam').onchange = e => { settings.autoCam = e.target.checked; saveSetting
 $('sVoice').onchange = e => { settings.voices = e.target.checked; saveSettings(); if (!settings.voices) stopSpeech(); };
 $('sNat').onchange = e => { settings.natVoices = e.target.checked; saveSettings(); stopSpeech(); natInfo(); };
 $('sPower').onchange = e => { settings.power = e.target.checked; saveSettings(); };
+$('sInvZoom').onchange = e => { settings.invZoom = e.target.checked; saveSettings(); };
 $('sSens').oninput = e => { settings.sens = +e.target.value; saveSettings(); };
 $('sInv').onchange = e => { settings.invertY = e.target.checked; saveSettings(); };
 $('sFov').oninput = e => { settings.fov = +e.target.value; saveSettings(); };
@@ -301,6 +302,14 @@ function applyQuality() {
 addEventListener('keydown', e => {
   if (bindWait) { e.preventDefault(); if (e.code === 'Escape') { bindWait = null; buildBinds(); } else assignBind(e.code); return; }
   if (chatOpen) { if (e.code === 'Enter') { e.preventDefault(); closeChat(true); } else if (e.code === 'Escape') { e.preventDefault(); closeChat(false); } return; }
+  // Esc in den Menüs: eine Ebene zurück, im Pausenmenü zurück ins Spiel
+  if (e.code === 'Escape' && (mode === 'pause' || mode === 'title') && performance.now() - pauseT > 450) {
+    e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const open = PANELS.find(p => !$(p).classList.contains('hide'));
+    if (open && open !== 'pPause' && open !== 'pTitle') { bindWait = null; showPanel(menuBack); sfx.ui('click'); }
+    else if (open === 'pPause') resume();
+    return;
+  }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
   if (mode === 'play') {
@@ -383,7 +392,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -444,7 +453,7 @@ function updateCamera(dt) {
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
     const fpView = player.dead <= 0 && !settings.third && !photo.on;
     player.hol = clamp(player.hol + (launcherAway() ? dt : -dt) * 4.5, 0, 1);
-    viewModel.visible = fpView && player.hol < 0.97 && !player.car;
+    viewModel.visible = fpView && player.hol < 0.97 && !player.car && !TOWER.scopeOn;
     // Scooter und Winken/Jubeln: automatisch Schulteransicht (wie in vielen Ich-Spielen bei Fahrzeugen und Emotes)
     autoCam(player.ride || player.car ? 'ride' : player.emote && hs < 0.5 ? 'emote' : null);
     if (player.car && !photo.on) {   // im Auto: Blick zieht langsam in Fahrtrichtung nach (wie in Fahrspielen)
@@ -596,7 +605,7 @@ buildFun();
 buildDistrict();
 buildDetails();
 buildSecrets();
-buildScooters(); buildGetaway(); buildBurgers();
+buildScooters(); buildGetaway(); buildBurgers(); buildTower();
 buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
@@ -620,6 +629,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
+  TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },

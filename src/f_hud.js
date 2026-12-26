@@ -155,13 +155,17 @@ function playState(U, st, ts = 1) {
   }
   A[st].timeScale = ts;
 }
-const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion();
+const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z);
-  av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? -(R.lean || 0) : 0);
+  av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
+  // Bewegungsrichtung aus der Positionsänderung (geglättet; Sprünge wie Teleports zählen nicht)
+  if (U.pp) { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 12); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
+  else { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; }
+  U.pp.copy(pos);
   if (!U.ready) return;
   let st = 'idle', ts = 1;
   if (opt.anim) st = opt.anim;
@@ -171,9 +175,25 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
   else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
   else if (speed > 0.35) { st = 'walk'; ts = Math.max(0.6, speed / 1.6); }
+  // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
+  const fp = opt.fp || !!opt.fpL;
+  let legT = 0;
+  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.5) {
+    let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    if (Math.abs(rel) > 1.95) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+    legT = clamp(rel, -1.1, 1.1);
+  }
+  U.leg += (legT - U.leg) * Math.min(1, dt * 9);
+  if (Math.abs(U.leg) < 0.002) U.leg = 0;
+  av.rotation.y = yaw + U.leg;
   playState(U, st, ts);
   U.mixer.update(dt);
-  const piv = U.pivot, B = U.bones, fp = opt.fp || !!opt.fpL;
+  const piv = U.pivot, B = U.bones;
+  if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
+    av.updateMatrixWorld(true);
+    for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));
+  }
+  _qm.copy(av.quaternion).multiply(_qa.setFromAxisAngle(_up, -U.leg));   // Blickrichtung (ohne Beindrehung)
   if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
   if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
@@ -185,10 +205,11 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     av.updateMatrixWorld(true);
     // weggesteckt (oder beim Winken/Fahren): Launcher hängt schräg auf dem Rücken
     if (!opt.relaxed && !fp && B.Bip01_Spine2 && B.Bip01_Neck) {
-      B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh); const bz = _sh.z;
-      B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh);
-      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125);
-      piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); piv.scale.setScalar(0.85); piv.visible = true;
+      B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg); const bz = _sh.z;
+      B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg);
+      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125).applyAxisAngle(_up, -U.leg);
+      piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); if (U.leg) piv.quaternion.premultiply(_qa.setFromAxisAngle(_up, -U.leg));
+      piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
@@ -199,22 +220,22 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   av.updateMatrixWorld(true);
   // Oberkörper leicht mit dem Blick neigen
   const aimP = clamp(pitch, -1.1, 1.1), sf = opt.fpL ? (pitch < 0 ? 0.2 : 0.55) : 1;
-  _ax.set(1, 0, 0).applyQuaternion(av.quaternion);
+  _ax.set(1, 0, 0).applyQuaternion(_qm);
   for (const [n, f] of [['Bip01_Spine1', 0.1], ['Bip01_Spine2', 0.12], ['Bip01_Neck', 0.08], ['Bip01_Head', 0.12]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_ax, aimP * f * sf));
   if (!opt.fpL) {
     // Schulterstütze an der rechten Schulter, Gerät zielt mit dem Blick
     B.Bip01_R_UpperArm.getWorldPosition(_sh); av.worldToLocal(_sh);
-    piv.position.set(_sh.x - 0.045, _sh.y - 0.075, _sh.z - 0.05);
-    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05, 0, 'XYZ'); piv.scale.setScalar(1);
+    piv.position.copy(_sh).add(_ax.set(-0.045, -0.075, -0.05).applyAxisAngle(_up, -U.leg));
+    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05 - U.leg, 0, 'YXZ'); piv.scale.setScalar(1);
     piv.updateMatrixWorld(true);
   } else L.updateMatrixWorld(true);
   if (opt.fpL) _gp.set(0.02, -0.03, 0.055); else _gp.set(0.018, -0.07, 0.04);
   _gp.add(L.userData.gripR); L.localToWorld(_gp);
-  _pole.set(0.6, -1, 0.5).applyQuaternion(av.quaternion).normalize();
+  _pole.set(0.6, -1, 0.5).applyQuaternion(_qm).normalize();
   ikArm(B.Bip01_R_UpperArm, B.Bip01_R_Forearm, B.Bip01_R_Hand, _gp, _pole);
   if (opt.fpL) _gp.set(-0.018, -0.035, 0.15); else _gp.set(-0.012, -0.075, 0.03);
   _gp.add(L.userData.gripL); L.localToWorld(_gp);
-  _pole.set(-0.7, -1, 0.1).applyQuaternion(av.quaternion).normalize();
+  _pole.set(-0.7, -1, 0.1).applyQuaternion(_qm).normalize();
   ikArm(B.Bip01_L_UpperArm, B.Bip01_L_Forearm, B.Bip01_L_Hand, _gp, _pole);
   // Hände um die Griffe legen: Finger zeigen zum Griff
   const fr = B.Bip01_R_Finger2, fl = B.Bip01_L_Finger2;
@@ -363,7 +384,7 @@ function noteContent() {
   });
   for (const m of MISSIONS.filter(m => m.coop)) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
   if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${L('construction site, south gate', 'Baustelle, Tor im Süden')}</li>`); }
-  { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}</li>`); }
+  { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
   const extras = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
@@ -379,6 +400,7 @@ function updateNote(dt) {
   if (!show) return;
   if (el.dataset.v !== app) { el.dataset.v = app; el.classList.toggle('dark', app !== 'notes'); noteT = 0; }
   if (app === 'navi') drawNavi(dt);
+  if (app === 'bro' && PHONE.hand && (PHONE.broT = (PHONE.broT || 0) - dt) <= 0) { PHONE.broT = 1; broAppRefresh(); }
   if ((noteT -= dt) > 0) return; noteT = 0.5; $('noteClock').textContent = $('clock').textContent;
   $('phoneApp').textContent = app === 'home' ? 'Sungate OS' : tx((PH_APPS.find(a => a[0] === app) || PH_APPS[0])[1]);
   $('phHint').innerHTML = L(`${K('notes')} take phone`, `${K('notes')} Handy nehmen`);
@@ -471,6 +493,20 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
     g.fillStyle = 'rgba(8,10,20,.85)'; g.beginPath(); g.ellipse(0, 0, ax - 2.6 * s, Math.max(1, ay - 2.4 * s), 0, 0, 7); g.fill();
     g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(-ax * 0.35, -ay * 0.55, 2.2 * s, 0.9 * s, 0, 0, 7); g.fill();
     if (b.mine === false) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(0, 0, ax + 4 * s, ay + 4 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  }
+  else if (b.kind === 'bro') {   // Burger Bro's
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 9.5 * s, 0, 7); g.fill();
+    g.fillStyle = '#c8102e'; g.beginPath(); g.ellipse(0, -1.6 * s, 6 * s, 3.6 * s, 0, Math.PI, 0); g.fill(); g.fillRect(-6 * s, -0.6 * s, 12 * s, 1.6 * s);
+    g.fillStyle = '#5a2d0c'; g.fillRect(-6 * s, 1.4 * s, 12 * s, 1.8 * s); g.fillStyle = '#c8102e'; g.beginPath(); g.roundRect(-6 * s, 3.6 * s, 12 * s, 2.4 * s, 1.2 * s); g.fill();
+  }
+  else if (b.kind === 'tower') {   // Palmera Tower
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    g.beginPath(); g.moveTo(0, -11 * s); g.lineTo(2 * s, -5 * s); g.lineTo(-2 * s, -5 * s); g.fill();
+    g.fillRect(-6 * s, -5 * s, 12 * s, 3.5 * s); g.beginPath(); g.moveTo(-2.4 * s, -1.5 * s); g.lineTo(2.4 * s, -1.5 * s); g.lineTo(3.6 * s, 9 * s); g.lineTo(-3.6 * s, 9 * s); g.fill();
+  }
+  else if (b.kind === 'coin') {   // Sonnenmünze (nach dem Blick durchs Fernglas)
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 6.5 * s, 0, 7); g.fill();
+    g.fillStyle = '#a8700f'; g.beginPath(); g.arc(0, 0, 2.6 * s, 0, 7); g.fill();
   }
   else if (b.kind === 'player') { g.rotate(-(b.yaw || 0)); g.fillStyle = b.col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11 * s); g.lineTo(8 * s, 9 * s); g.lineTo(-8 * s, 9 * s); g.closePath(); g.fill(); g.stroke(); }
   g.restore();

@@ -1,6 +1,25 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.2';
+const VERSION = '2026-12-26.3';
 const CHANGES = [
+  { v: '2026-12-26.3', en: [
+      "Palmera Tower at the east end of the beach: the tallest tower in Rift City, 100 m. Elevator at the entrance, observation deck with two binoculars: they show the sun coins as golden beams (and on your map).",
+      "Phone: Photos app with your photo album. The Burger Bro's app is now a branch finder (distance and route for the navi).",
+      "Burger Bro's: still 4 branches, now spread across the city (two of them on Flamingo Street in the north), shown on the map",
+      "E-scooters: stations moved off the road onto the sidewalk; when cornering you lean into the curve",
+      "Settings: invert mouse-wheel zoom. Esc goes back one menu level (in the pause menu: back to the game).",
+      "Walking diagonally: legs turn into the walking direction, upper body keeps aiming; walking backwards steps backwards",
+      "Update notice while playing: SUNNY tells you when there is a new version, and the pause menu shows “Load update now” (your progress stays)",
+      "Photo Safari: the RIFT FM photo is now taken from the plaza across the street (not right in front of the wall)"
+    ], de: [
+      "Palmera Tower am Ostende des Strands: der höchste Turm in Rift City, 100 m. Aufzug am Eingang, Aussichtsplattform mit zwei Ferngläsern: Sie zeigen die Sonnenmünzen als goldene Lichtsäulen (und auf der Karte).",
+      "Handy: Foto-App mit deinem Fotoalbum. Die Burger-Bro's-App ist jetzt ein Filialfinder (Entfernung und Route fürs Navi).",
+      "Burger Bro's: weiterhin 4 Filialen, jetzt über die Stadt verteilt (zwei an der Flamingo Street im Norden), auf der Karte eingezeichnet",
+      "E-Scooter: Stationen von der Fahrbahn auf den Gehweg; in der Kurve neigt man sich jetzt hinein",
+      "Einstellungen: Mausrad-Zoom umkehrbar. Esc geht eine Menüebene zurück (im Pausenmenü: zurück ins Spiel).",
+      "Schräg laufen: Beine drehen in die Laufrichtung, der Oberkörper zielt weiter; rückwärts läuft man echte Schritte rückwärts",
+      "Update-Hinweis beim Spielen: SUNNY sagt Bescheid, wenn es eine neue Version gibt, im Pausenmenü steht dann „Update jetzt laden“ (Spielstand bleibt)",
+      "Fotosafari: Das RIFT-FM-Foto macht man jetzt vom Platz aus über die Straße (nicht mehr direkt vor der Wand)"
+    ] },
   { v: '2026-12-26.2', en: [
       "Power meter (Linus's idea): sprinting and jumping cost power – at 0 % you can only walk. Refuel at Burger Bro's (counter, order terminal, drinks) or at home (fridge, bed). Can be switched off in the settings.",
       "Burger Bro's logo: cap closed all round, smoother picture, lettering follows the banner"
@@ -57,3 +76,23 @@ function showNews() {
     }).catch(() => { });
   }
 }
+
+// Während des Spielens: alle 10 Minuten nachsehen, ob online eine neuere Version liegt. Dann sagt SUNNY Bescheid,
+// und im Pausenmenü erscheint „Update jetzt laden“ (Spielstand bleibt; die EXE holt dabei die neuen Dateien).
+const UPD = { t: 120, known: null };
+function updateWatch(dt) {
+  if ((UPD.t -= dt) > 0 || UPD.known) return;
+  UPD.t = 600;
+  if (location.hostname !== 'cappy0815.github.io' && !LAUNCHER) return;   // nur dort, wo ein Neuladen das Update auch bringt
+  fetch('https://cappy0815.github.io/riftcity/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.version || !verNewer(j.version, VERSION)) return;
+    UPD.known = j.version; $('bUpdate').classList.remove('hide');
+    if (sessionStorage.getItem('rcUpdTried') === j.version) { toast(L('The update arrives the next time you start Rift City.', 'Das Update kommt beim nächsten Start von Rift City.')); return; }
+    sunny.queue = { line: SUNNY_LINES.update[0], t: 0.5 };
+  }).catch(() => { });
+}
+$('bUpdate').onclick = () => {
+  saveProgress(); saveSettings(); sessionStorage.setItem('rcUpdTried', UPD.known || '');
+  const go = () => location.reload();
+  if (LAUNCHER) fetch('/__refresh', { cache: 'no-store' }).catch(() => { }).finally(go); else go();
+};

@@ -86,6 +86,9 @@ const SUNNY_FACE = canvasTex(768, 256, g => {
 
 // Sprüche: [Englisch, Deutsch]
 const SUNNY_LINES = {
+  tower: [["Welcome to the top! A hundred metres of pure view. Take a look through the binoculars – they find the sun coins for you.", 'Willkommen ganz oben! Hundert Meter pure Aussicht. Schau mal durchs Fernglas – damit findest du die Sonnenmünzen.'],
+    ["See the golden beams? A sun coin is waiting under each one. You get onto those roofs with two portals: one on the panel at the bottom of the facade, one on the panel up on the roof.", 'Siehst du die goldenen Lichtsäulen? Unter jeder wartet eine Sonnenmünze. Auf die Dächer kommst du mit zwei Portalen: eins auf die Platte unten an der Fassade, eins auf die Platte oben auf dem Dach.']],
+  update: [["Psst, quick note from me: there's a fresh update for Rift City! You can reload in the pause menu – your progress stays.", 'Psst, kurze Info von mir: Es gibt ein frisches Update für Rift City! Im Pausenmenü kannst du neu laden – dein Spielstand bleibt erhalten.']],
   hello: [["Hi! I'm SUNNY, the assistant in your Sungate Portal Launcher. I'm here to cheer you on. Sincerely. Not sarcastically.", 'Hi! Ich bin SUNNY, die Assistentin in deinem Sungate-Portal-Launcher. Ich feuere dich an. Ehrlich gemeint. Nicht sarkastisch.']],
   done: [
     ['Test complete! A real cake is waiting for you. Not a metaphor. An actual cake.', 'Test bestanden! Ein echter Kuchen wartet auf dich. Keine Metapher. Ein richtiger Kuchen.'],

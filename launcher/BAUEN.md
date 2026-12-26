@@ -5,7 +5,7 @@ Ein Programm für alles: holt das Spiel von https://cappy0815.github.io/riftcity
 Bauen (Go 1.22 oder neuer, keine Zusatzpakete):
 
 ```
-python3 mkres.py rsrc_windows_amd64.syso 1.1.0.0 ../assets/icons/riftcity.ico "Rift City" "Rift City.exe"
+python3 mkres.py rsrc_windows_amd64.syso 1.2.0.0 ../assets/icons/riftcity.ico "Rift City" "Rift City.exe"
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsgui -s -w" -o "Rift City.exe" .
 ```
 

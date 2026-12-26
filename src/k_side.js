@@ -9,7 +9,7 @@ const FOTO_SPOTS = [
   { id: 'tor', name: ['The Palmera Bay Gate', 'Das Palmera-Bay-Tor'], pos: new Vector3(-12, 0.15, 8), target: new Vector3(-10.5, 6, -24.5), hint: ['the <em>Palmera Bay Gate</em> from the plaza', 'vom Platz aus aufs <em>Palmera-Bay-Tor</em>'] },
   { id: 'hotel', name: ['View from the hotel roof', 'Blick vom Hoteldach'], pos: new Vector3(-6, 12, -53), target: new Vector3(0, 2, 0), hint: ['the plaza from the <em>hotel roof</em>', 'vom <em>Hoteldach</em> runter auf den Platz'] },
   { id: 'hafen', name: ['The harbor', 'Der Hafen'], pos: new Vector3(2, 0.15, 164), target: new Vector3(8, 2, 186), hint: ['the <em>pier</em> from the harbor shore', 'vom Ufer am Hafen auf den <em>Pier</em>'] },
-  { id: 'sender', name: ['The RIFT FM building', 'Die RIFT-FM-Zentrale'], pos: new Vector3(36, 0.15, 4), target: new Vector3(64, 9, 0), hint: ['the <em>RIFT FM broadcast center</em> east of the plaza', 'auf die <em>RIFT-FM-Sendezentrale</em> östlich vom Platz'] }
+  { id: 'sender', name: ['The RIFT FM building', 'Die RIFT-FM-Zentrale'], pos: new Vector3(18, 0.15, 4), target: new Vector3(37, 5, 0), hint: ['from the east edge of the plaza, across the street onto the <em>RIFT FM broadcast center</em>', 'vom Ostrand des Platzes über die Straße auf die <em>RIFT-FM-Sendezentrale</em>'] }
 ];
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
@@ -233,8 +233,9 @@ function autoCam(reason) {
   else if (!reason && CAM.auto) { const back = !CAM.autoPrev; CAM.auto = null; if (back) setThird(false, true); }
 }
 addEventListener('wheel', e => {
-  if (photo.on) { photo.fov = clamp(photo.fov + Math.sign(e.deltaY) * 4, 18, 100); e.preventDefault(); return; }
-  if (mode === 'play' && document.pointerLockElement) { e.preventDefault(); camWheel(e.deltaY > 0 ? 1 : -1); }
+  const dir = Math.sign(e.deltaY) * (settings.invZoom ? -1 : 1);   // Einstellungen: Mausrad-Zoom umkehrbar
+  if (photo.on) { photo.fov = clamp(photo.fov + dir * 4, 18, 100); e.preventDefault(); return; }
+  if (mode === 'play' && document.pointerLockElement) { e.preventDefault(); if (dir) camWheel(dir > 0 ? 1 : -1); }
 }, { passive: false });
 const album = { list: store.get('album', []) };
 // Wird direkt nach dem Rendern aufgerufen: Bild aus dem Canvas holen

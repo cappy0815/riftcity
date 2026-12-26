@@ -14,6 +14,7 @@ function buildSecrets() {
     .filter(c => !special.has(c.i + ',' + c.j));
   cand.sort(() => R() - 0.5);
   for (const { b, i, j } of cand) {
+    if (b.ghost) continue;   // freigehaltenes Grundstück (kein Haus)
     if (SECRETS.spots.length >= 8 || (used.get(i + ',' + j) || 0) >= 2) continue;
     const cx = blockC(i), cz = blockC(j);
     // Fassade zur Straße: die Seite, die am nächsten am Blockrand liegt
@@ -66,7 +67,7 @@ function updateSecrets(dt) {
     if (p.distanceTo(c.mesh.position) < 1.5) {
       const got = state.coins || (state.coins = []); got.push(c.id); c.mesh.visible = false; sfx.cash(); burst(c.mesh.position.clone(), new Color('#ffc93c'), 24, 3, 0.6);
       if (got.length >= COIN_GOAL) { addMoney(5000); showBanner(L('ALL SUN COINS!', 'ALLE SONNENMÜNZEN!'), L('+$5,000 and a new trophy at home.', '+5.000 $ und eine neue Trophäe zuhause.'), 4); sfx.passed(); }
-      else toast(L(`Sun coin ${got.length}/${COIN_GOAL}. They are hidden on rooftops – look for portal panels up there.`, `Sonnenmünze ${got.length}/${COIN_GOAL}. Sie liegen auf Dächern – such dort oben nach Portalplatten.`));
+      else toast(L(`Sun coin ${got.length}/${COIN_GOAL}. The others are on rooftops too. Tip: the binoculars on Palmera Tower show all of them.`, `Sonnenmünze ${got.length}/${COIN_GOAL}. Die anderen liegen auch auf Dächern. Tipp: Das Fernglas oben auf dem Palmera Tower zeigt dir alle.`));
       saveProgress();
     }
   }

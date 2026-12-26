@@ -71,18 +71,23 @@ function spawnScooter(pos, yaw, station = null) {
 }
 function placeScooter(s) {
   s.mesh.position.copy(s.pos); s.mesh.rotation.set(0, s.yaw, 0);
-  const B = s.mesh.userData.body; B.rotation.set(0, 0, s.fallen ? 1.35 : s.rider ? -s.lean : 0.07); B.position.set(s.fallen ? 0.08 : 0, 0, 0);
+  const B = s.mesh.userData.body; B.rotation.set(0, 0, s.fallen ? 1.35 : s.rider ? s.lean : 0.07); B.position.set(s.fallen ? 0.08 : 0, 0, 0);
   s.mesh.userData.stand.visible = !s.rider && !s.fallen;
   s.spot.pos.set(s.pos.x - Math.sin(s.yaw) * -0.15, s.pos.y + (s.fallen ? 0.25 : 0.75), s.pos.z - Math.cos(s.yaw) * -0.15);
 }
 // freie Stelle in der Nähe suchen (Boden waagerecht, nichts im Weg)
-function freeSpot(x, z, w, d, ry, search = 6) {
+function freeSpot(x, z, w, d, ry, search = 6, minY = -1) {
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hx = (w * c + d * sn) / 2, hz = (w * sn + d * c) / 2;
   for (let r = 0; r <= search; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
     const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
     const g = raycast(new Vector3(px, 6, pz), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
-    if (!g || g.point.y > 0.5) continue;
+    if (!g || g.point.y > 0.5 || g.point.y < minY) continue;
     const y = g.point.y; let ok = true;
+    if (minY > -1) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {   // ganze Fläche erhöht (nicht halb auf der Fahrbahn)
+      const q = raycast(new Vector3(px + sx * (hx + 0.2), 6, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
+      if (!q || q.point.y < minY || Math.abs(q.point.y - y) > 0.06) { ok = false; break; }
+    }
+    if (!ok) continue;
     for (const b of queryBoxes(px - hx - 0.3, pz - hz - 0.3, px + hx + 0.3, pz + hz + 0.3)) {
       if (!b.solid || b.dyn) continue;
       if (b.max.y > y + 0.05 && b.min.y < y + 2.1 && b.max.x > px - hx - 0.25 && b.min.x < px + hx + 0.25 && b.max.z > pz - hz - 0.25 && b.min.z < pz + hz + 0.25) { ok = false; break; }
@@ -93,7 +98,7 @@ function freeSpot(x, z, w, d, ry, search = 6) {
 }
 function buildStation(name, x, z, ry, n = 3) {
   // Reihe aus n Scootern nebeneinander (quer zur Fahrtrichtung), dahinter Schild
-  const p = freeSpot(x, z, n * 0.75 + 0.6, 1.6, ry); if (!p) return null;
+  const p = freeSpot(x, z, n * 0.75 + 0.6, 1.6, ry, 6, 0.08); if (!p) return null;   // nur auf Gehweg/Platz, nie auf der Fahrbahn
   const side = new Vector3(Math.cos(ry), 0, -Math.sin(ry)), back = new Vector3(Math.sin(ry), 0, Math.cos(ry));
   const st = { name, pos: p.clone(), yaw: ry, list: [] };
   addBox(p.x - 0.05, p.y, p.z - 0.05, p.x + 0.05, p.y + 0.01, p.z + 0.05, null, { solid: false });
@@ -123,12 +128,13 @@ function scSignTex() {
 }
 function buildScooters() {
   // Stationen: Platz, Hotel, Baustelle, Sendezentrale, Hafen, Strandbar, Sunset Point
+  // (alle auf dem Gehweg, Reihe parallel zum Bordstein, Scooter schauen zur Straße)
   buildStation('plaza', -15, 20.3, 0);
-  buildStation('hotel', 14, -33.8, 0);
-  buildStation('site', -31.5, 21.5, Math.PI / 2);
-  buildStation('coop', 31.2, 21.2, 0);
+  buildStation('hotel', 14, -34.9, 0);
+  buildStation('site', -44.8, 21.5, Math.PI);   // Südseite der Baustelle (an der Westseite steht die Portalwand)
+  buildStation('coop', 34.6, 14, Math.PI / 2);
   buildStation('harbor', 20, 163.6, 0);
-  buildStation('beach', 56, 140, 0);
+  buildStation('beach', 56, 147.9, 0);
   buildStation('sunset', 214, 208, Math.PI / 4);
   buildPortalTrack();
 }

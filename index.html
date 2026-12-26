@@ -42,6 +42,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<div id="scopeOv"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><mask id="scopeM"><rect x="-2000" y="-2000" width="5600" height="4900" fill="#fff"/><circle cx="590" cy="450" r="350" fill="#000"/><circle cx="1010" cy="450" r="350" fill="#000"/></mask><radialGradient id="scopeG" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><rect x="-2000" y="-2000" width="5600" height="4900" fill="#050608" mask="url(#scopeM)"/><circle cx="590" cy="450" r="352" fill="url(#scopeG)"/><circle cx="1010" cy="450" r="352" fill="url(#scopeG)"/></svg></div>
 <div id="arcade" class="hide"><canvas id="arcCv" width="480" height="360"></canvas><div><span class="l-en">Mouse or ←/→ · Click or Space to serve · Esc or E to quit</span><span class="l-de">Maus oder ←/→ · Klick oder Leertaste zum Aufschlag · Esc oder E beendet</span></div></div>
 
 <style>
@@ -100,10 +101,20 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phRadio b{font:400 24px Anton,Impact,sans-serif;letter-spacing:.04em}#phRadio span{font:500 13px system-ui,Arial,sans-serif;opacity:.9;min-height:34px}
 #phRadio .btns{display:flex;gap:14px}#phRadio button{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px}#phRadio button:hover{background:rgba(255,255,255,.3)}
 #note:not(.hand) #phRadio button{pointer-events:none}
+#bUpdate.upd{background:linear-gradient(90deg,#ffc93c,#ff9a3d)!important;color:#1b1206!important}
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp{display:flex}
+#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp{display:flex}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}
+#phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
+#phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
+#phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
+#phApp .phBtns{display:flex;gap:8px;width:100%}#phApp .phBtns button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:18px;background:rgba(255,255,255,.14);font:700 13px system-ui,Arial}#phApp .phBtns button+button{background:#2f8cff}#note.dark[data-v=bro] .scr{background:linear-gradient(180deg,#c8102e,#8e0b1f)}
+#phApp .broHead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:2px}#phApp .broHead i{width:54px;height:54px;flex:none;border-radius:14px;background:#ffc72c center/112% no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}#phApp .broHead b{display:block;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.5px;color:#ffc72c}#phApp .broHead span{font-size:13px;opacity:.85}
+#phApp .broRow{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:1px 8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.13);cursor:pointer;text-align:left}#phApp .broRow:hover{background:rgba(255,255,255,.24)}
+#phApp .broRow b{font:700 14px/1.2 system-ui,Arial}#phApp .broRow b small{font-weight:600;font-size:10px;background:#ffc72c;color:#5a0a12;border-radius:6px;padding:1px 5px;margin-left:3px;vertical-align:1px}#phApp .broRow>span{grid-row:2;font-size:12px;opacity:.85}#phApp .broRow em{grid-row:1/3;grid-column:2;align-self:center;font:700 13px system-ui,Arial;font-style:normal;color:#ffc72c}
+#phApp .broOrder{all:unset;cursor:pointer;margin-top:4px;padding:9px 18px;border-radius:22px;background:#ffc72c;color:#5a0a12;font:800 14px system-ui,Arial}#phApp .broOrder.wig{animation:wig .5s}#phApp .broFoot{font-size:11px;opacity:.75}
 #note.dark[data-v=weather] .scr{background:linear-gradient(180deg,#3aa0ff,#7fd0ff)}#note.dark[data-v=stats] .scr{background:#0f2a22}#note.dark[data-v=flash] .scr{background:#fff}#note.dark[data-v=flash] .sb,#note.dark[data-v=flash] .nbar{color:#555}#note[data-v=flash] #phApp{color:#555}
 #phApp .big{font:300 54px/1 system-ui,Arial;letter-spacing:-1px}#phApp .sun{width:70px;height:70px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 10px rgba(255,210,63,.35),0 0 40px #ffd23f}
 #phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
@@ -148,6 +159,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #arcade.hide{display:none}
 #arcCv{width:min(720px,92vw);aspect-ratio:4/3;border:10px solid #16213e;border-radius:14px;box-shadow:0 0 40px rgba(255,122,61,.35);image-rendering:pixelated;cursor:none}
 #speedo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:400 44px Anton,Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:.02em;pointer-events:none}#speedo small{font:700 15px Oswald,Arial,sans-serif;margin-left:6px;color:#ffc93c}#natInfo{opacity:.65;font-size:12px;display:block}#speedo .bat{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px Oswald,Arial,sans-serif;color:#dfe7ee;letter-spacing:.04em;margin-top:-4px}#speedo .bat i{position:relative;display:block;width:46px;height:14px;border:2px solid #dfe7ee;border-radius:3px}#speedo .bat i:after{content:'';position:absolute;right:-6px;top:3px;width:3px;height:4px;background:#dfe7ee;border-radius:0 2px 2px 0}#speedo .bat i b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px}
+#scopeOv{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}#scopeOv.on{opacity:1}#scopeOv svg{width:100%;height:100%;display:block}
 #zoomInd{position:absolute;left:50%;top:50%;transform:translate(28px,14px);font:700 14px system-ui,Arial;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #feed{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font:600 15px system-ui,Arial,sans-serif}
 #feed div{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:3px;animation:fin .3s}
@@ -298,6 +310,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <h2>Pause</h2>
     <div class="big">
       <button class="main" id="bResume"><span class="l-en">Resume</span><span class="l-de">Weiterspielen</span></button>
+      <button id="bUpdate" class="hide upd"><span class="l-en">Load update now</span><span class="l-de">Update jetzt laden</span></button>
       <button id="bWard"><span class="l-en">Wardrobe</span><span class="l-de">Kleiderschrank</span></button>
       <button id="bAlbum"><span class="l-en">Photo album</span><span class="l-de">Fotoalbum</span></button>
       <button id="bRestart"><span class="l-en">Restart mission</span><span class="l-de">Aufgabe neu starten</span></button>
@@ -330,6 +343,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     <div class="row"><label for="sVol"><span class="l-en">Effects volume</span><span class="l-de">Lautstärke Effekte</span></label><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sMus"><span class="l-en">Radio volume</span><span class="l-de">Lautstärke Radio</span></label><input type="range" id="sMus" min="0" max="1" step="0.05"></div>
     <div class="row"><label for="sVoice"><span class="l-en">Voices</span><span class="l-de">Stimmen</span></label><input type="checkbox" id="sVoice"></div>
+    <div class="row"><label for="sInvZoom"><span class="l-en">Invert mouse-wheel zoom</span><span class="l-de">Mausrad-Zoom umkehren</span></label><input type="checkbox" id="sInvZoom"></div>
     <div class="row"><label for="sPower"><span class="l-en">Power meter (sprinting and jumping cost power)</span><span class="l-de">Kraft-Pegel (Rennen und Springen kosten Kraft)</span></label><input type="checkbox" id="sPower"></div>
     <div class="row"><label for="sNat"><span class="l-en">Natural online voices for people (if the browser has them)</span><span class="l-de">Natürliche Online-Stimmen für Passanten (wenn der Browser sie hat)</span> <small id="natInfo" class="dim"></small></label><input type="checkbox" id="sNat"></div>
     <div class="row"><label for="sAutoCam"><span class="l-en">Camera switches automatically (scooter, waving)</span><span class="l-de">Kamera wechselt automatisch (Scooter, Winken)</span></label><input type="checkbox" id="sAutoCam"></div>
@@ -873,7 +887,10 @@ const PHOTO_TEX = ['asphalt', 'sidewalk', 'pavers', 'roof', 'concrete', 'wood', 
 // ---------- Batches & Kollision ----------
 const BATCH = {};
 const newBuf = () => ({ pos: [], nrm: [], uv: [], col: [], idx: [], n: 0 });
-const batch = k => BATCH[k] || (BATCH[k] = newBuf());
+// GEN_MUTE: Bauteile werden berechnet (gleiche Zufallsfolge, damit der Rest der Stadt gleich bleibt), aber nicht gebaut
+let GEN_MUTE = false; const GEN_SINK = newBuf();
+function genMute(on) { GEN_MUTE = on; if (!on) { for (const k of ['pos', 'nrm', 'uv', 'col', 'idx']) GEN_SINK[k].length = 0; GEN_SINK.n = 0; } }
+const batch = k => GEN_MUTE ? GEN_SINK : BATCH[k] || (BATCH[k] = newBuf());
 const colliders = [];           // statische Kollisionsboxen
 const GRID = new Map(), GCELL = 8;
 const gkey = (x, z) => x * 73856093 ^ z * 19349663;
@@ -910,7 +927,7 @@ function boxGeo(mat, mn, mx, o = {}) {
 // o: portal, shoot (Portalschüsse gehen durch), solid(false = nur Optik), visible(false), col, top, sideMat, skip, tag
 function addBox(x0, y0, z0, x1, y1, z1, mat, o = {}) {
   const b = { min: new Vector3(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)), max: new Vector3(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)), portal: !!o.portal, shoot: !!o.shoot, glass: mat === 'glass', solid: o.solid !== false, tag: o.tag || null, mat, top: o.top || null, id: colliders.length };
-  if (b.solid) { colliders.push(b); gridAdd(b); }
+  if (b.solid && !GEN_MUTE) { colliders.push(b); gridAdd(b); }
   if (mat && o.visible !== false) boxGeo(mat, b.min, b.max, o);
   return b;
 }
@@ -1055,7 +1072,7 @@ const NEON = [['MOTEL', '#ff4fa0'], ['PIZZA', '#ffb43a'], ['DINER', '#43e6ff'], 
 const signs = [];   // einzelne Meshes (Neon, Plakate)
 function addSign(tex, x, y, z, w, h, ry, glow = true) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
-  m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); signs.push(m); return m;
+  m.position.set(x, y, z); m.rotation.y = ry; if (!GEN_MUTE) { scene.add(m); signs.push(m); } return m;
 }
 function neonSign(x, y, z, ry, word, color) { addSign(textTex(word, { color: '#fff', glow: color, size: 84, w: 512, h: 128 }), x, y, z, 4, 1, ry); }
 
@@ -1170,7 +1187,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
   const fac = o.facade || pick(['facade0', 'facade0', 'facade1', 'facade1', 'facade2']);
   const col = o.col || pick(PASTEL);
   const y0 = o.y0 ?? 0.15, R = o.round || 0, trim = o.trimCol || '#f6f1ea';
-  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R });
+  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, ghost: GEN_MUTE });
   const p = o.parH || 0.8, t = 0.3, pc = o.parCol || '#e2dbd0';
   let b;
   if (R) {
@@ -1229,7 +1246,7 @@ const palmList = [], lampList = [], bushList = [];
 let LAMP_HEADS = null;
 const palm = (x, z, y = 0.15) => { palmList.push([x, y, z]); addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 3.5, z + 0.25, null, { visible: false }); };
 const lamp = (x, z, ry, y = 0.15) => { lampList.push([x, y, z, ry]); addBox(x - 0.12, y, z - 0.12, x + 0.12, y + 3, z + 0.12, null, { visible: false }); };
-const bush = (x, z, s = 1, y = 0.15) => bushList.push([x, y, z, s]);
+const bush = (x, z, s = 1, y = 0.15) => GEN_MUTE || bushList.push([x, y, z, s]);
 
 // ---------- Straßenmöbel ----------
 const COLLIDE = { visible: false };
@@ -1319,6 +1336,8 @@ function sidewalkDecor(cx, cz, skipSides = '') {
 const NPC_RINGS = [[0, 56, 3], [-56, -56, 3], [0, -112, 2], [-112, 0, 2], [112, 0, 2], [-56, 112, 2]];
 // weitere Runden (nur Fußgänger, ändern den Stadtaufbau nicht)
 const NPC_EXTRA = [[-56, -112, 2], [56, -112, 2], [-112, -56, 2], [112, -56, 2], [-112, 56, 2], [112, 56, 2], [0, 112, 3], [56, 112, 2], [-112, -112, 2], [112, 112, 2], [0, 56, 1], [-56, -56, 1], [-112, 0, 1], [112, 0, 1]];
+// freizuhaltende Grundstücke: [Blockmitte x, z, Grundstück a, b, c, d]
+const GEN_RESERVED = [[-112, -56, 1, -20, 20, -1], [112, -56, -20, -20, -1, -1]];
 const GEN_BLD = [];   // Gebäude der normalen Blöcke mit Straßenseiten (für das Portal-Netz)
 function genericBlock(i, j) {
   const cx = blockC(i), cz = blockC(j);
@@ -1330,18 +1349,21 @@ function genericBlock(i, j) {
     : split < 0.7 ? [[-20, -20, 20, -3], [-20, 1, -4, 20], [-2, 1, 20, 20]]
       : [[-20, -20, -6, 20], [-4, -20, 20, 2], [-4, 4, 20, 20]];
   for (const [a, b, c, d] of lots) {
+    const ghost = GEN_RESERVED.some(r => r[0] === cx && r[1] === cz && r[2] === a && r[3] === b && r[4] === c && r[5] === d);
+    if (ghost) genMute(true);   // Grundstück frei halten (z. B. für eine Burger-Bro's-Filiale)
     const sb = rnd() * 1.5;
     const x0 = cx + a + sb, z0 = cz + b + sb, x1 = cx + c - sb, z1 = cz + d - sb;
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
     building(x0, z0, x1, z1, h, { round: R });
-    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null }; GEN_BLD.push(B);
+    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null, ghost }; GEN_BLD.push(B);
     if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');
       if (sides.length) { B.shop = pick(sides); shopFront(x0, z0, x1, z1, B.shop, Math.max(1, R)); }
     }
-    if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) continue; if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
+    if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) { genMute(false); continue; } if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
+    genMute(false);
   }
   sidewalkDecor(cx, cz);
   if (rnd() < 0.3 && !walkers) busStop(cx, cz + 21.85 - 1.45, 0);
@@ -4563,13 +4585,17 @@ function playState(U, st, ts = 1) {
   }
   A[st].timeScale = ts;
 }
-const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion();
+const _gp = new Vector3(), _pole = new Vector3(), _ax = new Vector3(), _sh = new Vector3(), _qa = new Quaternion(), _qm = new Quaternion(), _up = new Vector3(0, 1, 0);
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9), pos.z);
-  av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? -(R.lean || 0) : 0);
+  av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
+  // Bewegungsrichtung aus der Positionsänderung (geglättet; Sprünge wie Teleports zählen nicht)
+  if (U.pp) { const ix = 1 / Math.max(dt, 1e-3), vx = (pos.x - U.pp.x) * ix, vz = (pos.z - U.pp.z) * ix; if (vx * vx + vz * vz < 400) { const k = Math.min(1, dt * 12); U.vx += (vx - U.vx) * k; U.vz += (vz - U.vz) * k; } }
+  else { U.pp = new Vector3(); U.vx = U.vz = 0; U.leg = 0; }
+  U.pp.copy(pos);
   if (!U.ready) return;
   let st = 'idle', ts = 1;
   if (opt.anim) st = opt.anim;
@@ -4579,9 +4605,25 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
   else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
   else if (speed > 0.35) { st = 'walk'; ts = Math.max(0.6, speed / 1.6); }
+  // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
+  const fp = opt.fp || !!opt.fpL;
+  let legT = 0;
+  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.5) {
+    let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    if (Math.abs(rel) > 1.95) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+    legT = clamp(rel, -1.1, 1.1);
+  }
+  U.leg += (legT - U.leg) * Math.min(1, dt * 9);
+  if (Math.abs(U.leg) < 0.002) U.leg = 0;
+  av.rotation.y = yaw + U.leg;
   playState(U, st, ts);
   U.mixer.update(dt);
-  const piv = U.pivot, B = U.bones, fp = opt.fp || !!opt.fpL;
+  const piv = U.pivot, B = U.bones;
+  if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
+    av.updateMatrixWorld(true);
+    for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));
+  }
+  _qm.copy(av.quaternion).multiply(_qa.setFromAxisAngle(_up, -U.leg));   // Blickrichtung (ohne Beindrehung)
   if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
   if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
@@ -4593,10 +4635,11 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     av.updateMatrixWorld(true);
     // weggesteckt (oder beim Winken/Fahren): Launcher hängt schräg auf dem Rücken
     if (!opt.relaxed && !fp && B.Bip01_Spine2 && B.Bip01_Neck) {
-      B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh); const bz = _sh.z;
-      B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh);
-      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125);
-      piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); piv.scale.setScalar(0.85); piv.visible = true;
+      B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg); const bz = _sh.z;
+      B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg);
+      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125).applyAxisAngle(_up, -U.leg);
+      piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); if (U.leg) piv.quaternion.premultiply(_qa.setFromAxisAngle(_up, -U.leg));
+      piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
@@ -4607,22 +4650,22 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   av.updateMatrixWorld(true);
   // Oberkörper leicht mit dem Blick neigen
   const aimP = clamp(pitch, -1.1, 1.1), sf = opt.fpL ? (pitch < 0 ? 0.2 : 0.55) : 1;
-  _ax.set(1, 0, 0).applyQuaternion(av.quaternion);
+  _ax.set(1, 0, 0).applyQuaternion(_qm);
   for (const [n, f] of [['Bip01_Spine1', 0.1], ['Bip01_Spine2', 0.12], ['Bip01_Neck', 0.08], ['Bip01_Head', 0.12]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_ax, aimP * f * sf));
   if (!opt.fpL) {
     // Schulterstütze an der rechten Schulter, Gerät zielt mit dem Blick
     B.Bip01_R_UpperArm.getWorldPosition(_sh); av.worldToLocal(_sh);
-    piv.position.set(_sh.x - 0.045, _sh.y - 0.075, _sh.z - 0.05);
-    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05, 0, 'XYZ'); piv.scale.setScalar(1);
+    piv.position.copy(_sh).add(_ax.set(-0.045, -0.075, -0.05).applyAxisAngle(_up, -U.leg));
+    piv.rotation.set(aimP * 0.92 + (U.aim > 0 ? -U.aim * 0.15 : 0), -0.05 - U.leg, 0, 'YXZ'); piv.scale.setScalar(1);
     piv.updateMatrixWorld(true);
   } else L.updateMatrixWorld(true);
   if (opt.fpL) _gp.set(0.02, -0.03, 0.055); else _gp.set(0.018, -0.07, 0.04);
   _gp.add(L.userData.gripR); L.localToWorld(_gp);
-  _pole.set(0.6, -1, 0.5).applyQuaternion(av.quaternion).normalize();
+  _pole.set(0.6, -1, 0.5).applyQuaternion(_qm).normalize();
   ikArm(B.Bip01_R_UpperArm, B.Bip01_R_Forearm, B.Bip01_R_Hand, _gp, _pole);
   if (opt.fpL) _gp.set(-0.018, -0.035, 0.15); else _gp.set(-0.012, -0.075, 0.03);
   _gp.add(L.userData.gripL); L.localToWorld(_gp);
-  _pole.set(-0.7, -1, 0.1).applyQuaternion(av.quaternion).normalize();
+  _pole.set(-0.7, -1, 0.1).applyQuaternion(_qm).normalize();
   ikArm(B.Bip01_L_UpperArm, B.Bip01_L_Forearm, B.Bip01_L_Hand, _gp, _pole);
   // Hände um die Griffe legen: Finger zeigen zum Griff
   const fr = B.Bip01_R_Finger2, fl = B.Bip01_L_Finger2;
@@ -4771,7 +4814,7 @@ function noteContent() {
   });
   for (const m of MISSIONS.filter(m => m.coop)) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
   if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${L('construction site, south gate', 'Baustelle, Tor im Süden')}</li>`); }
-  { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}</li>`); }
+  { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
   const extras = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
@@ -4787,6 +4830,7 @@ function updateNote(dt) {
   if (!show) return;
   if (el.dataset.v !== app) { el.dataset.v = app; el.classList.toggle('dark', app !== 'notes'); noteT = 0; }
   if (app === 'navi') drawNavi(dt);
+  if (app === 'bro' && PHONE.hand && (PHONE.broT = (PHONE.broT || 0) - dt) <= 0) { PHONE.broT = 1; broAppRefresh(); }
   if ((noteT -= dt) > 0) return; noteT = 0.5; $('noteClock').textContent = $('clock').textContent;
   $('phoneApp').textContent = app === 'home' ? 'Sungate OS' : tx((PH_APPS.find(a => a[0] === app) || PH_APPS[0])[1]);
   $('phHint').innerHTML = L(`${K('notes')} take phone`, `${K('notes')} Handy nehmen`);
@@ -4879,6 +4923,20 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
     g.fillStyle = 'rgba(8,10,20,.85)'; g.beginPath(); g.ellipse(0, 0, ax - 2.6 * s, Math.max(1, ay - 2.4 * s), 0, 0, 7); g.fill();
     g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(-ax * 0.35, -ay * 0.55, 2.2 * s, 0.9 * s, 0, 0, 7); g.fill();
     if (b.mine === false) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.ellipse(0, 0, ax + 4 * s, ay + 4 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  }
+  else if (b.kind === 'bro') {   // Burger Bro's
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 9.5 * s, 0, 7); g.fill();
+    g.fillStyle = '#c8102e'; g.beginPath(); g.ellipse(0, -1.6 * s, 6 * s, 3.6 * s, 0, Math.PI, 0); g.fill(); g.fillRect(-6 * s, -0.6 * s, 12 * s, 1.6 * s);
+    g.fillStyle = '#5a2d0c'; g.fillRect(-6 * s, 1.4 * s, 12 * s, 1.8 * s); g.fillStyle = '#c8102e'; g.beginPath(); g.roundRect(-6 * s, 3.6 * s, 12 * s, 2.4 * s, 1.2 * s); g.fill();
+  }
+  else if (b.kind === 'tower') {   // Palmera Tower
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 13 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    g.beginPath(); g.moveTo(0, -11 * s); g.lineTo(2 * s, -5 * s); g.lineTo(-2 * s, -5 * s); g.fill();
+    g.fillRect(-6 * s, -5 * s, 12 * s, 3.5 * s); g.beginPath(); g.moveTo(-2.4 * s, -1.5 * s); g.lineTo(2.4 * s, -1.5 * s); g.lineTo(3.6 * s, 9 * s); g.lineTo(-3.6 * s, 9 * s); g.fill();
+  }
+  else if (b.kind === 'coin') {   // Sonnenmünze (nach dem Blick durchs Fernglas)
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 9 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.arc(0, 0, 6.5 * s, 0, 7); g.fill();
+    g.fillStyle = '#a8700f'; g.beginPath(); g.arc(0, 0, 2.6 * s, 0, 7); g.fill();
   }
   else if (b.kind === 'player') { g.rotate(-(b.yaw || 0)); g.fillStyle = b.col; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11 * s); g.lineTo(8 * s, 9 * s); g.lineTo(-8 * s, 9 * s); g.closePath(); g.fill(); g.stroke(); }
   g.restore();
@@ -5719,7 +5777,7 @@ const FOTO_SPOTS = [
   { id: 'tor', name: ['The Palmera Bay Gate', 'Das Palmera-Bay-Tor'], pos: new Vector3(-12, 0.15, 8), target: new Vector3(-10.5, 6, -24.5), hint: ['the <em>Palmera Bay Gate</em> from the plaza', 'vom Platz aus aufs <em>Palmera-Bay-Tor</em>'] },
   { id: 'hotel', name: ['View from the hotel roof', 'Blick vom Hoteldach'], pos: new Vector3(-6, 12, -53), target: new Vector3(0, 2, 0), hint: ['the plaza from the <em>hotel roof</em>', 'vom <em>Hoteldach</em> runter auf den Platz'] },
   { id: 'hafen', name: ['The harbor', 'Der Hafen'], pos: new Vector3(2, 0.15, 164), target: new Vector3(8, 2, 186), hint: ['the <em>pier</em> from the harbor shore', 'vom Ufer am Hafen auf den <em>Pier</em>'] },
-  { id: 'sender', name: ['The RIFT FM building', 'Die RIFT-FM-Zentrale'], pos: new Vector3(36, 0.15, 4), target: new Vector3(64, 9, 0), hint: ['the <em>RIFT FM broadcast center</em> east of the plaza', 'auf die <em>RIFT-FM-Sendezentrale</em> östlich vom Platz'] }
+  { id: 'sender', name: ['The RIFT FM building', 'Die RIFT-FM-Zentrale'], pos: new Vector3(18, 0.15, 4), target: new Vector3(37, 5, 0), hint: ['from the east edge of the plaza, across the street onto the <em>RIFT FM broadcast center</em>', 'vom Ostrand des Platzes über die Straße auf die <em>RIFT-FM-Sendezentrale</em>'] }
 ];
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
@@ -5943,8 +6001,9 @@ function autoCam(reason) {
   else if (!reason && CAM.auto) { const back = !CAM.autoPrev; CAM.auto = null; if (back) setThird(false, true); }
 }
 addEventListener('wheel', e => {
-  if (photo.on) { photo.fov = clamp(photo.fov + Math.sign(e.deltaY) * 4, 18, 100); e.preventDefault(); return; }
-  if (mode === 'play' && document.pointerLockElement) { e.preventDefault(); camWheel(e.deltaY > 0 ? 1 : -1); }
+  const dir = Math.sign(e.deltaY) * (settings.invZoom ? -1 : 1);   // Einstellungen: Mausrad-Zoom umkehrbar
+  if (photo.on) { photo.fov = clamp(photo.fov + dir * 4, 18, 100); e.preventDefault(); return; }
+  if (mode === 'play' && document.pointerLockElement) { e.preventDefault(); if (dir) camWheel(dir > 0 ? 1 : -1); }
 }, { passive: false });
 const album = { list: store.get('album', []) };
 // Wird direkt nach dem Rendern aufgerufen: Bild aus dem Canvas holen
@@ -6108,6 +6167,9 @@ const SUNNY_FACE = canvasTex(768, 256, g => {
 
 // Sprüche: [Englisch, Deutsch]
 const SUNNY_LINES = {
+  tower: [["Welcome to the top! A hundred metres of pure view. Take a look through the binoculars – they find the sun coins for you.", 'Willkommen ganz oben! Hundert Meter pure Aussicht. Schau mal durchs Fernglas – damit findest du die Sonnenmünzen.'],
+    ["See the golden beams? A sun coin is waiting under each one. You get onto those roofs with two portals: one on the panel at the bottom of the facade, one on the panel up on the roof.", 'Siehst du die goldenen Lichtsäulen? Unter jeder wartet eine Sonnenmünze. Auf die Dächer kommst du mit zwei Portalen: eins auf die Platte unten an der Fassade, eins auf die Platte oben auf dem Dach.']],
+  update: [["Psst, quick note from me: there's a fresh update for Rift City! You can reload in the pause menu – your progress stays.", 'Psst, kurze Info von mir: Es gibt ein frisches Update für Rift City! Im Pausenmenü kannst du neu laden – dein Spielstand bleibt erhalten.']],
   hello: [["Hi! I'm SUNNY, the assistant in your Sungate Portal Launcher. I'm here to cheer you on. Sincerely. Not sarcastically.", 'Hi! Ich bin SUNNY, die Assistentin in deinem Sungate-Portal-Launcher. Ich feuere dich an. Ehrlich gemeint. Nicht sarkastisch.']],
   done: [
     ['Test complete! A real cake is waiting for you. Not a metaphor. An actual cake.', 'Test bestanden! Ein echter Kuchen wartet auf dich. Keine Metapher. Ein richtiger Kuchen.'],
@@ -7138,7 +7200,7 @@ function buildDetails() {
       for (let k = 0; k < n; k++) {
         const t = (b.R || 0) + 1 + Math.floor(R() * (len / 4)) * 4 + 2, fl = 1 + Math.floor(R() * Math.min(floors, 7));
         const px = ax + (bx - ax) * (t / (len + 2 * (b.R || 0) + 2)), pz = az + (bz - az) * (t / (len + 2 * (b.R || 0) + 2)), py = b.y0 + fl * 3.5 + 0.35;
-        (R() < 0.82 ? ac : dish).push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
+        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
       }
     }
   }
@@ -7159,13 +7221,14 @@ function buildDetails() {
   for (const b of BUILDINGS) {
     if (fe >= 16 || b.x0 > 900 || b.h < 13 || b.fac !== 'facade0' && b.fac !== 'brick' || R() < 0.55) continue;
     const side = R() < 0.5 ? 'w' : 'e', x = side === 'w' ? b.x0 - 0.75 : b.x1 + 0.75, zc = (b.z0 + b.z1) / 2, w = Math.min(6, (b.z1 - b.z0) - 2 * (b.R || 0) - 2); if (w < 4) continue;
-    fe++;
+    fe++; genMute(!!b.ghost);
     for (let y = b.y0 + 3.6; y < b.h - 1; y += 3.5) {
       addGeo('metal', new THREE.BoxGeometry(1.4, 0.08, w), M4(x, y, zc), '#2b2d33');
       addGeo('metal', new THREE.BoxGeometry(0.04, 0.9, w), M4(x + (side === 'w' ? -0.68 : 0.68), y + 0.45, zc), '#2b2d33');
       for (let k = 0; k <= w; k += 0.5) addGeo('metal', new THREE.BoxGeometry(0.03, 0.9, 0.03), M4(x + (side === 'w' ? -0.68 : 0.68), y + 0.45, zc - w / 2 + k), '#2b2d33');
       if (y + 3.5 < b.h - 1) { const st = new THREE.BoxGeometry(0.6, 0.06, 4.0); st.rotateX(-Math.atan2(3.5, 3.6)); addGeo('metal', st, M4(x, y + 1.75, zc + (Math.round(y) % 2 ? 0.6 : -0.6)), '#2b2d33'); }
     }
+    genMute(false);
   }
   // Straße: Flicken, Ölflecken, Gullydeckel am Bordstein (nur Optik)
   const stain = canvasTex(128, 128, g => { g.clearRect(0, 0, 128, 128); for (let k = 0; k < 9; k++) { const gr = g.createRadialGradient(64 + (R() - 0.5) * 40, 64 + (R() - 0.5) * 40, 2, 64, 64, 30 + R() * 24); gr.addColorStop(0, 'rgba(10,10,14,.5)'); gr.addColorStop(1, 'rgba(10,10,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } }, { repeat: false });
@@ -7208,6 +7271,7 @@ function buildSecrets() {
     .filter(c => !special.has(c.i + ',' + c.j));
   cand.sort(() => R() - 0.5);
   for (const { b, i, j } of cand) {
+    if (b.ghost) continue;   // freigehaltenes Grundstück (kein Haus)
     if (SECRETS.spots.length >= 8 || (used.get(i + ',' + j) || 0) >= 2) continue;
     const cx = blockC(i), cz = blockC(j);
     // Fassade zur Straße: die Seite, die am nächsten am Blockrand liegt
@@ -7260,7 +7324,7 @@ function updateSecrets(dt) {
     if (p.distanceTo(c.mesh.position) < 1.5) {
       const got = state.coins || (state.coins = []); got.push(c.id); c.mesh.visible = false; sfx.cash(); burst(c.mesh.position.clone(), new Color('#ffc93c'), 24, 3, 0.6);
       if (got.length >= COIN_GOAL) { addMoney(5000); showBanner(L('ALL SUN COINS!', 'ALLE SONNENMÜNZEN!'), L('+$5,000 and a new trophy at home.', '+5.000 $ und eine neue Trophäe zuhause.'), 4); sfx.passed(); }
-      else toast(L(`Sun coin ${got.length}/${COIN_GOAL}. They are hidden on rooftops – look for portal panels up there.`, `Sonnenmünze ${got.length}/${COIN_GOAL}. Sie liegen auf Dächern – such dort oben nach Portalplatten.`));
+      else toast(L(`Sun coin ${got.length}/${COIN_GOAL}. The others are on rooftops too. Tip: the binoculars on Palmera Tower show all of them.`, `Sonnenmünze ${got.length}/${COIN_GOAL}. Die anderen liegen auch auf Dächern. Tipp: Das Fernglas oben auf dem Palmera Tower zeigt dir alle.`));
       saveProgress();
     }
   }
@@ -7338,18 +7402,23 @@ function spawnScooter(pos, yaw, station = null) {
 }
 function placeScooter(s) {
   s.mesh.position.copy(s.pos); s.mesh.rotation.set(0, s.yaw, 0);
-  const B = s.mesh.userData.body; B.rotation.set(0, 0, s.fallen ? 1.35 : s.rider ? -s.lean : 0.07); B.position.set(s.fallen ? 0.08 : 0, 0, 0);
+  const B = s.mesh.userData.body; B.rotation.set(0, 0, s.fallen ? 1.35 : s.rider ? s.lean : 0.07); B.position.set(s.fallen ? 0.08 : 0, 0, 0);
   s.mesh.userData.stand.visible = !s.rider && !s.fallen;
   s.spot.pos.set(s.pos.x - Math.sin(s.yaw) * -0.15, s.pos.y + (s.fallen ? 0.25 : 0.75), s.pos.z - Math.cos(s.yaw) * -0.15);
 }
 // freie Stelle in der Nähe suchen (Boden waagerecht, nichts im Weg)
-function freeSpot(x, z, w, d, ry, search = 6) {
+function freeSpot(x, z, w, d, ry, search = 6, minY = -1) {
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hx = (w * c + d * sn) / 2, hz = (w * sn + d * c) / 2;
   for (let r = 0; r <= search; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
     const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
     const g = raycast(new Vector3(px, 6, pz), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
-    if (!g || g.point.y > 0.5) continue;
+    if (!g || g.point.y > 0.5 || g.point.y < minY) continue;
     const y = g.point.y; let ok = true;
+    if (minY > -1) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {   // ganze Fläche erhöht (nicht halb auf der Fahrbahn)
+      const q = raycast(new Vector3(px + sx * (hx + 0.2), 6, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
+      if (!q || q.point.y < minY || Math.abs(q.point.y - y) > 0.06) { ok = false; break; }
+    }
+    if (!ok) continue;
     for (const b of queryBoxes(px - hx - 0.3, pz - hz - 0.3, px + hx + 0.3, pz + hz + 0.3)) {
       if (!b.solid || b.dyn) continue;
       if (b.max.y > y + 0.05 && b.min.y < y + 2.1 && b.max.x > px - hx - 0.25 && b.min.x < px + hx + 0.25 && b.max.z > pz - hz - 0.25 && b.min.z < pz + hz + 0.25) { ok = false; break; }
@@ -7360,7 +7429,7 @@ function freeSpot(x, z, w, d, ry, search = 6) {
 }
 function buildStation(name, x, z, ry, n = 3) {
   // Reihe aus n Scootern nebeneinander (quer zur Fahrtrichtung), dahinter Schild
-  const p = freeSpot(x, z, n * 0.75 + 0.6, 1.6, ry); if (!p) return null;
+  const p = freeSpot(x, z, n * 0.75 + 0.6, 1.6, ry, 6, 0.08); if (!p) return null;   // nur auf Gehweg/Platz, nie auf der Fahrbahn
   const side = new Vector3(Math.cos(ry), 0, -Math.sin(ry)), back = new Vector3(Math.sin(ry), 0, Math.cos(ry));
   const st = { name, pos: p.clone(), yaw: ry, list: [] };
   addBox(p.x - 0.05, p.y, p.z - 0.05, p.x + 0.05, p.y + 0.01, p.z + 0.05, null, { solid: false });
@@ -7390,12 +7459,13 @@ function scSignTex() {
 }
 function buildScooters() {
   // Stationen: Platz, Hotel, Baustelle, Sendezentrale, Hafen, Strandbar, Sunset Point
+  // (alle auf dem Gehweg, Reihe parallel zum Bordstein, Scooter schauen zur Straße)
   buildStation('plaza', -15, 20.3, 0);
-  buildStation('hotel', 14, -33.8, 0);
-  buildStation('site', -31.5, 21.5, Math.PI / 2);
-  buildStation('coop', 31.2, 21.2, 0);
+  buildStation('hotel', 14, -34.9, 0);
+  buildStation('site', -44.8, 21.5, Math.PI);   // Südseite der Baustelle (an der Westseite steht die Portalwand)
+  buildStation('coop', 34.6, 14, Math.PI / 2);
   buildStation('harbor', 20, 163.6, 0);
-  buildStation('beach', 56, 140, 0);
+  buildStation('beach', 56, 147.9, 0);
   buildStation('sunset', 214, 208, Math.PI / 4);
   buildPortalTrack();
 }
@@ -7817,6 +7887,7 @@ function buildPortalNet() {
   const free = (x0, y0, z0, x1, y1, z1) => !queryBoxes(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)).some(o => o.solid && !o.off && o.max.y > y0 && o.min.y < y1 && o.max.x > Math.min(x0, x1) && o.min.x < Math.max(x0, x1) && o.max.z > Math.min(z0, z1) && o.min.z < Math.max(z0, z1));
   const beaconGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12);
   for (const { b, i, j } of cand) {
+    if (b.ghost) continue;   // freigehaltenes Grundstück (kein Haus)
     if (PNET.length >= 40 || (used.get(i + ',' + j) || 0) >= 3) continue;
     const cx = b.cx, cz = b.cz;
     const opts = b.sides.map(sd => [sd, R()]).sort((a, c) => a[1] - c[1]).map(o => o[0]);
@@ -7970,6 +8041,7 @@ const PH_APPS = [
   ['navi', ['Navigation', 'Navi'], '#2f8cff', '<path d="M12 3l7 18-7-4-7 4z" fill="#fff"/>'],
   ['radio', ['Radio', 'Radio'], '#ff4f8b', '<circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="13" r="2.4" fill="#fff"/><path d="M7 5l9-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
+  ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
@@ -7978,7 +8050,7 @@ const PH_APPS = [
 ];
 function buildPhoneHome() {
   const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
-  $('phHome').innerHTML = PH_APPS.map(([id, nm, col, svg]) => id === 'bro' ? `<button data-app="bro" class="off"><i style="background:${col} url(${logo}) center/112% no-repeat"></i>${esc(tx(nm))}</button>` : `<button data-app="${id}"><i style="background:${col}"><svg viewBox="0 0 24 24">${svg}</svg></i>${esc(tx(nm))}</button>`).join('');
+  $('phHome').innerHTML = PH_APPS.map(([id, nm, col, svg]) => id === 'bro' ? `<button data-app="bro"><i style="background:${col} url(${logo}) center/112% no-repeat"></i>${esc(tx(nm))}</button>` : `<button data-app="${id}"><i style="background:${col}"><svg viewBox="0 0 24 24">${svg}</svg></i>${esc(tx(nm))}</button>`).join('');
 }
 // Handy in die Hand nehmen / weglegen
 function phoneHand(on) {
@@ -8000,16 +8072,40 @@ function phoneOpen(app) {
   if (app === 'camera') { phoneHand(false); photoMode(true); return; }
   if (app === 'off') { settings.phone = 'off'; settings.notes = false; saveSettings(); phoneHand(false); return; }
   if (app === 'home') { PHONE.view = 'home'; noteT = 0; return; }
-  if (app === 'bro') {   // nicht bedienbar – nur wackeln und ein Spruch
-    const b = $('phHome').querySelector('[data-app=bro]'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
+  if (app === 'bro' || app === 'album') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
+  if (app === 'broOrder') {   // Bestellen geht nicht – nur wackeln und ein Spruch
+    const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
   if (app === 'weather' || app === 'stats' || app === 'flash') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
+// Burger Bro's: Filialfinder mit Entfernung (über die Straßen) und Route fürs Navi
+function broDist(s) { const R = navRoute(player.body.pos, s.entry); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
+function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCALE() === 'de-DE' ? ',' : '.') + ' km' : (Math.round(d / 10) * 10) + ' m'; }
+function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
+  if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
+    const A = album.list;
+    if (PHONE.pic >= 0 && A[PHONE.pic]) {
+      el.innerHTML = `<div class="phPic"><img src="${A[PHONE.pic].url}" alt=""></div><span class="phDate">${esc(new Date(A[PHONE.pic].t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`;
+      return;
+    }
+    el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
+      ? `<div class="phGrid">${A.map((p, i) => `<button data-ph="${i}"><img src="${p.url}" alt=""></button>`).join('')}</div><small class="phFoot">${esc(L('The newest 12 photos are kept.', 'Die neuesten 12 Fotos werden aufgehoben.'))}</small>`
+      : `<span style="margin-top:30px">${esc(L(`No photos yet. Open the camera app (or press ${bindLabel('photo')}) and click.`, `Noch keine Fotos. Kamera-App öffnen (oder ${bindLabel('photo')} drücken) und klicken.`))}</span>`);
+    return;
+  }
+  if (app === 'bro') {
+    const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
+    const list = BRO_SITES.map(s => [s, broDist(s)]).sort((a, b) => a[1] - b[1]);
+    el.innerHTML = `<div class="broHead"><i style="background-image:url(${logo})"></i><div><b>Burger Bro's</b><span>${esc(L('Find a branch', 'Filialfinder'))}</span></div></div>`
+      + list.map(([s, d], k) => `<button class="broRow" data-bro="${s.id}"><b>${esc(s.name)}${k ? '' : ` <small>${esc(L('nearest', 'am nächsten'))}</small>`}</b><span>${esc(s.street)} · <span class="d">${fmtDist(d)}</span></span><em>${esc(L('Route', 'Route'))} ›</em></button>`).join('')
+      + `<button class="broOrder" data-bro="order">${esc(L('Order now', 'Jetzt bestellen'))}</button><small class="broFoot">${esc(L('Open: always. Ordering: never. Free meal when you are worn out.', 'Geöffnet: immer. Bestellen: nie. Wer schlapp ist, kriegt ein Menü aufs Haus.'))}</small>`;
+    return;
+  }
   if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
   else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`;
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
@@ -8017,7 +8113,18 @@ function phoneAppView(app) {
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
 $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
-  const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]');
+  const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
+  const ph = e.target.closest('[data-ph]');
+  if (ph) {
+    sfx.ui('click'); const v = ph.dataset.ph;
+    if (v === 'grid') PHONE.pic = -1; else if (v === 'save') { if (album.list[PHONE.pic]) savePhoto(album.list[PHONE.pic]); return; } else PHONE.pic = +v;
+    phoneAppView('album'); return;
+  }
+  if (br) {
+    if (br.dataset.bro === 'order') { phoneOpen('broOrder'); return; }
+    const s = BRO_SITES.find(q => q.id === br.dataset.bro); if (!s) return;
+    PHONE.dest = { pos: s.entry, label: s.name }; toast(L(`Route to ${s.name}.`, `Route zu ${s.name}.`)); phoneOpen('navi'); return;
+  }
   if (a) phoneOpen(a.dataset.app);
   else if (r) { sfx.ui('click'); if (r.dataset.r === 'next') radioNext(); else radioToggle(); noteT = 0; }
   else if (e.target.closest('#phBack') || e.target.closest('#phBar')) phoneOpen('home');
@@ -8057,12 +8164,15 @@ function streetAt(x, z, hx, hz) {
 }
 function navGoal() {
   if (mission && mstate.goal) return { pos: mstate.goal, label: tx(mission.title) };
+  if (PHONE.dest) return PHONE.dest;   // selbst gewähltes Ziel (z. B. eine Burger-Bro's-Filiale)
   const me = player.body.pos; let best = null;
   startMarkers.forEach((g, i) => { if (!g || !g.visible || !missionAvailable(i)) return; const d = g.position.distanceTo(me); if (!best || d < best.d) best = { d, pos: g.position, label: tx(MISSIONS[i].title) }; });
   return best;
 }
 function navUpdate() {
-  const me = player.body.pos, g = navGoal();
+  const me = player.body.pos;
+  if (PHONE.dest && !(mission && mstate.goal) && Math.hypot(me.x - PHONE.dest.pos.x, me.z - PHONE.dest.pos.z) < 6) { toast(L(`Destination reached: ${PHONE.dest.label}`, `Ziel erreicht: ${PHONE.dest.label}`)); PHONE.dest = null; }
+  const g = navGoal();
   if (!g) { PHONE.route = null; PHONE.nav = null; return; }
   PHONE.route = navRoute(me, g.pos); PHONE.goal = g;
   const R = PHONE.route; let dist = 0, turn = null;
@@ -8495,10 +8605,10 @@ function drawBroLogo(g, size = 512, opt = {}) {
 // Kaufen kann man nichts – die Geräte haben nur Sprüche.
 // ===================================================================
 const BRO_SITES = [
-  { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e' },        // am Park, Eingang zur Neon Street
-  { id: 'west', x0: -70, z0: 146.5, x1: -54, z1: 158.5, front: 'n' },  // Uferpromenade West
-  { id: 'harbor', x0: 27, z0: 146.5, x1: 43, z1: 158.5, front: 'n' },  // am Hafen
-  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n' }   // Strand
+  { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e', name: "Burger Bro's Parkside", street: 'Neon Street' },        // am Park, Eingang zur Neon Street
+  { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
+  { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
+  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
 let broTex = null;
@@ -8587,6 +8697,7 @@ function broShop(site) {
   const fc = [cx + F[0] * D / 2, cz + F[1] * D / 2];   // Mitte der Vorderkante
   const ry = Math.atan2(-F[0], -F[1]);   // dreht lokales -z auf die Vorderseite
   const P = (u, v) => [fc[0] + R[0] * u - F[0] * v, fc[1] + R[1] * u - F[1] * v];
+  { const [ex, ez] = P(0, -3.4); site.entry = new Vector3(ex, 0.15, ez); }   // vor dem Eingang (Ziel fürs Navi)
   const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
   const geo = (mat, g, u, y, v, rot = 0, col = null, s = 1) => { const [x, z] = P(u, v); addGeo(mat, g, M4(x, y, z, ry + rot, s, s, s), col); };
   const sign = (tex, u, y, v, w, h, out = true, glow = true) => { const [x, z] = P(u, v); return addSign(tex, x, y, z, w, h, ry + (out ? Math.PI : 0), glow); };
@@ -8718,7 +8829,155 @@ function broVanGfx(G, count) {
 // ---------- Aufbau ----------
 function buildBurgers() {
   for (const s of BRO_SITES) broShop(s);
+  BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();
+}
+// ---------- Palmera Tower: der höchste Turm der Stadt, am Ostende des Strands ----------
+// Aufzug unten am Eingang, Aussichtsplattform auf 100 m mit zwei Ferngläsern. Das Fernglas zeigt die Sonnenmünzen
+// als goldene Lichtsäulen über den Dächern (5 Minuten lang) und trägt sie dauerhaft auf der Karte ein.
+const TOWER = { x: 146, z: 140, deck: 100, beams: [], beamT: 0, lights: [], cabin: null, t: 0 };
+const towerR = y => 4.6 - (y - 7.5) / 92.5 * 1.6;   // Schaftradius (verjüngt sich nach oben)
+function buildTower() {
+  const X = TOWER.x, Z = TOWER.z, D = TOWER.deck, WHITE = '#efe9df', STEEL = '#c9ced4', SKY = '#8fe3ff';
+  // Palmen und Büsche auf dem Vorplatz weg
+  const inside = (x, z) => x > X - 11 && x < X + 11 && z > Z - 11 && z < Z + 11;
+  for (let i = palmList.length - 1; i >= 0; i--) { const [x, , z] = palmList[i]; if (inside(x, z)) { palmList.splice(i, 1); for (const b of queryBoxes(x - 0.3, z - 0.3, x + 0.3, z + 0.3)) if (Math.abs(b.min.x - (x - 0.25)) < 1e-3 && Math.abs(b.min.z - (z - 0.25)) < 1e-3) b.off = true; } }
+  for (let i = bushList.length - 1; i >= 0; i--) if (inside(bushList[i][0], bushList[i][2])) bushList.splice(i, 1);
+  // Vorplatz
+  addBox(X - 10, 0.15, Z - 9, X + 9, 0.19, Z + 9, 'pavers', { solid: false });
+  addBox(X - 10, 0.12, Z - 9, X + 9, 0.19, Z + 9, null, { visible: false });
+  // Sockel mit Eingang (Aufzugtür im Westen, zur Straße)
+  addBox(X - 6, 0.19, Z - 6, X + 6, 7.5, Z + 6, 'plain', { col: WHITE });
+  addBox(X - 6.2, 7.5, Z - 6.2, X + 6.2, 7.9, Z + 6.2, 'metal', { col: '#8d9298' });
+  addBox(X - 6.05, 1.0, Z - 5.2, X - 6.0, 6.6, Z - 2.0, 'glass', { solid: false });
+  addBox(X - 6.05, 1.0, Z + 2.0, X - 6.0, 6.6, Z + 5.2, 'glass', { solid: false });
+  addBox(X - 6.07, 0.19, Z - 1.25, X - 6.0, 3.2, Z + 1.25, 'metal', { col: '#b9c1ca', solid: false });
+  addBox(X - 6.09, 0.19, Z - 0.02, X - 6.06, 3.2, Z + 0.02, 'metal', { col: '#5a636d', solid: false });
+  addBox(X - 6.09, 3.2, Z - 1.4, X - 6.04, 3.32, Z + 1.4, 'glow', { col: SKY, solid: false });
+  addBox(X - 8.6, 4.15, Z - 2.8, X - 6.0, 4.4, Z + 2.8, 'metal', { col: '#e8e4de', solid: false });   // Vordach
+  addSign(textTex('PALMERA TOWER', { w: 1024, h: 160, size: 112, color: '#fff', glow: '#3fd0ff' }), X - 6.1, 5.55, Z, 7.2, 1.12, -Math.PI / 2);
+  addSign(textTex('▲ 100 m', { w: 512, h: 128, size: 80, color: '#fff', glow: '#ffc93c' }), X - 6.1, 3.75, Z + 2.9, 1.6, 0.4, -Math.PI / 2);
+  // Schaft: verjüngter Betonzylinder mit Ringen und einem leuchtenden Aufzugsband
+  { const g = new THREE.CylinderGeometry(towerR(D), towerR(7.5), D - 7.5, 24, 1, false), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 22);
+    addGeo('plain', g, M4(X, (D + 7.5) / 2, Z), WHITE); }
+  addBox(X - 3.6, 7.9, Z - 3.6, X + 3.6, D, Z + 3.6, null, { visible: false });
+  for (let y = 18; y < D - 6; y += 10) addGeo('metal', new THREE.CylinderGeometry(towerR(y) + 0.09, towerR(y) + 0.09, 0.35, 24), M4(X, y, Z), '#9aa1a8');
+  { const tilt = -Math.atan(1.6 / 92.5); addGeo('glow', new THREE.BoxGeometry(0.1, D - 7.5, 1.3), M4(X - towerR((D + 7.5) / 2) - 0.02, (D + 7.5) / 2, Z, 0, 1, 1, 1, 0, tilt), SKY); }
+  // Aufzugkabine fährt außen am Band auf und ab (nur Optik)
+  { const cab = new THREE.Group(), gl = new THREE.MeshStandardMaterial({ color: '#cfefff', roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.55 }), fr = new THREE.MeshStandardMaterial({ color: '#d9dde2', roughness: 0.4, metalness: 0.8 });
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.3, 1.5), gl), top = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.18, 1.6), fr), bot = top.clone();
+    top.position.y = 1.2; bot.position.y = -1.2; cab.add(glass, top, bot);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 1.2), new THREE.MeshBasicMaterial({ color: '#fff2c4' })); lamp.position.y = 1.08; cab.add(lamp);
+    scene.add(cab); TOWER.cabin = cab; }
+  // Kanzel unter der Plattform: Fensterband mit Licht dahinter, darunter ein umgedrehter Pyramidenstumpf
+  addGeo('plain', new THREE.CylinderGeometry(8.6 / Math.SQRT1_2, 3.6 / Math.SQRT1_2, 5, 4, 1), M4(X, 92.1, Z, Math.PI / 4), WHITE);
+  addBox(X - 5.2, 89.6, Z - 5.2, X + 5.2, 94.6, Z + 5.2, null, { visible: false });
+  addBox(X - 8.3, 94.6, Z - 8.3, X + 8.3, 99.4, Z + 8.3, 'glow', { col: '#ffd59a', solid: false });
+  addBox(X - 8.6, 94.6, Z - 8.6, X + 8.6, 99.4, Z + 8.6, 'glass', { solid: false });
+  addBox(X - 8.6, 94.6, Z - 8.6, X + 8.6, 99.4, Z + 8.6, null, { visible: false });
+  for (let k = -4; k <= 4; k++) { const u = k * 2.1; for (const [x0, z0, x1, z1] of [[u - 0.06, -8.66, u + 0.06, -8.6], [u - 0.06, 8.6, u + 0.06, 8.66], [-8.66, u - 0.06, -8.6, u + 0.06], [8.6, u - 0.06, 8.66, u + 0.06]]) addBox(X + x0, 94.6, Z + z0, X + x1, 99.4, Z + z1, 'metal', { col: '#7c848d', solid: false }); }
+  { const t = textTex('PALMERA TOWER', { w: 1024, h: 160, size: 112, color: '#fff', glow: '#ffb020' });
+    for (const [dx, dz, ry] of [[0, -8.72, Math.PI], [0, 8.72, 0], [-8.72, 0, -Math.PI / 2], [8.72, 0, Math.PI / 2]]) addSign(t, X + dx, 97.6, Z + dz, 11, 1.7, ry); }
+  // Plattform (Holzboden), Kern mit Aufzugtür, Glasgeländer, Dach
+  addBox(X - 8.9, 99.4, Z - 8.9, X + 8.9, D, Z + 8.9, 'concrete', { col: '#ddd7cd', top: 'wood' });
+  addBox(X - 3.1, D, Z - 3.1, X + 3.1, 105.2, Z + 3.1, 'plain', { col: WHITE });
+  addBox(X - 3.17, D, Z - 1.1, X - 3.1, D + 2.9, Z + 1.1, 'metal', { col: '#b9c1ca', solid: false });
+  addBox(X - 3.19, D, Z - 0.02, X - 3.16, D + 2.9, Z + 0.02, 'metal', { col: '#5a636d', solid: false });
+  addBox(X - 3.19, D + 2.9, Z - 1.25, X - 3.14, D + 3.02, Z + 1.25, 'glow', { col: SKY, solid: false });
+  // Glasgeländer als eigenes, leicht durchsichtiges Netz (das Stadt-Glas zeigt dahinter keine Lichtsäulen)
+  const railMat = new THREE.MeshStandardMaterial({ color: '#cfeeff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false });
+  for (const [x0, z0, x1, z1] of [[-8.6, -8.6, 8.6, -8.54], [-8.6, 8.54, 8.6, 8.6], [-8.6, -8.54, -8.54, 8.54], [8.54, -8.54, 8.6, 8.54]]) {
+    addBox(X + x0, D, Z + z0, X + x1, D + 1.15, Z + z1, null, { visible: false });
+    { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.15, z1 - z0), railMat); m.position.set(X + (x0 + x1) / 2, D + 0.575, Z + (z0 + z1) / 2); m.renderOrder = 3; scene.add(m); }
+    addBox(X + x0 - 0.03, D + 1.15, Z + z0 - 0.03, X + x1 + 0.03, D + 1.22, Z + z1 + 0.03, 'metal', { col: STEEL, solid: false });
+    addBox(X + x0 - 0.3, D + 1.15, Z + z0 - 0.3, X + x1 + 0.3, 105.2, Z + z1 + 0.3, null, { visible: false });   // unsichtbare Wand: niemand fällt runter
+  }
+  for (let k = -4; k <= 4; k++) { const u = k * 2.1; for (const [x, z] of [[u, -8.57], [u, 8.57], [-8.57, u], [8.57, u]]) addGeo('metal', new THREE.BoxGeometry(0.07, 1.15, 0.07), M4(X + x, D + 0.575, Z + z), STEEL); }
+  addBox(X - 7.4, 105.2, Z - 7.4, X + 7.4, 105.6, Z + 7.4, 'metal', { col: '#e8e4de' });
+  addBox(X - 7.45, 105.0, Z - 7.45, X + 7.45, 105.2, Z + 7.45, 'glow', { col: '#fff1d0', solid: false });
+  // Spitze mit Flugwarnlichtern
+  addGeo('metal', new THREE.CylinderGeometry(0.12, 0.55, 28, 12), M4(X, 119.6, Z), STEEL);
+  for (const y of [112, 120, 127]) addGeo('metal', new THREE.CylinderGeometry(0.7 - (y - 105) * 0.018, 0.7 - (y - 105) * 0.018, 0.12, 12), M4(X, y, Z), '#9aa1a8');
+  { const red = new THREE.MeshBasicMaterial({ color: '#ff2a2a', fog: false, toneMapped: false }), s = new THREE.SphereGeometry(0.32, 12, 8);
+    for (const [x, y, z, r] of [[0, 133.9, 0, 1.6], [-7.3, 105.85, -7.3, 1], [7.3, 105.85, -7.3, 1], [-7.3, 105.85, 7.3, 1], [7.3, 105.85, 7.3, 1], [-towerR(55) - 0.2, 55, 0, 1], [towerR(55) + 0.2, 55, 0, 1]]) {
+      const m = new THREE.Mesh(s, red); m.position.set(X + x, y, Z + z); m.scale.setScalar(r); scene.add(m); TOWER.lights.push(m);
+    } }
+  // Ferngläser
+  for (const [bx, bz, yaw] of [[X - 7.75, Z + 3.2, Math.PI / 2], [X - 3.2, Z - 7.75, 0]]) {
+    const Y = '#f0b429';
+    addGeo('metal', new THREE.CylinderGeometry(0.09, 0.16, 0.86, 10), M4(bx, D + 0.43, bz), '#5a636d');
+    addGeo('metal', new THREE.BoxGeometry(0.42, 0.24, 0.3), M4(bx, D + 0.98, bz, yaw), Y);
+    for (const s of [-0.12, 0.12]) { const ox = Math.cos(yaw) * s, oz = -Math.sin(yaw) * s, fx = -Math.sin(yaw) * 0.22, fz = -Math.cos(yaw) * 0.22;
+      addGeo('metal', new THREE.CylinderGeometry(0.065, 0.085, 0.26, 12), M4(bx + ox + fx, D + 1.0, bz + oz + fz, yaw, 1, 1, 1, Math.PI / 2), '#2c3138'); }
+    addBox(bx - 0.22, D, bz - 0.22, bx + 0.22, D + 1.1, bz + 0.22, null, { visible: false });
+    switches.push({ enabled: true, pos: new Vector3(bx, D + 1.15, bz), label: ['Binoculars: look for sun coins', 'Fernglas: nach Sonnenmünzen Ausschau halten'], onUse: () => towerScope(yaw, bx, bz), btnMat: { emissive: new Color() } });
+  }
+  // Aufzug: unten am Eingang, oben am Kern
+  switches.push({ enabled: true, pos: new Vector3(X - 6.4, 1.6, Z), label: ['Elevator up to the observation deck', 'Aufzug hoch zur Aussichtsplattform'], onUse: () => towerRide(true), btnMat: { emissive: new Color() } });
+  switches.push({ enabled: true, pos: new Vector3(X - 3.5, D + 1.5, Z), label: ['Elevator down', 'Aufzug nach unten'], onUse: () => towerRide(false), btnMat: { emissive: new Color() } });
+  // Lichtsäulen über den Sonnenmünzen (vom Fernglas eingeschaltet)
+  // hoch genug, dass man sie von der Plattform aus auch über dem Horizont sieht (unten verdeckt der Boden der Plattform die Dächer)
+  const bg = new THREE.CylinderGeometry(0.9, 0.9, 140, 14, 14, true); bg.translate(0, 70, 0);
+  { const p = bg.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i), f = y < 95 ? 1 : Math.pow(Math.max(0, 1 - (y - 95) / 45), 1.2); c.push(1, 1, 1, f); } bg.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); }
+  const bm = new THREE.MeshBasicMaterial({ color: '#ffb81f', vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false });
+  const om = new THREE.MeshBasicMaterial({ color: '#ffd24a', fog: false, toneMapped: false }), og = new THREE.SphereGeometry(0.9, 14, 10);
+  for (const c of SECRETS.coins) {
+    const m = new THREE.Mesh(bg, bm); m.position.copy(c.pos); m.position.y -= 0.6; m.visible = false; m.frustumCulled = false;
+    const orb = new THREE.Mesh(og, om); orb.position.y = 6; m.add(orb);   // leuchtende Kugel über dem Dach, von weitem gut zu sehen
+    scene.add(m); TOWER.beams.push([m, c]);
+  }
+  TOWER.beamMat = bm; TOWER.orbs = og;
+  BLIP_HOOKS.push(L0 => {
+    L0.push({ p: new Vector3(X, 0, Z), kind: 'tower', col: '#8fe3ff' });
+    if (state.coinSpy) { const got = state.coins || []; for (const c of SECRETS.coins) if (!got.includes(c.id)) L0.push({ p: c.pos, kind: 'coin', col: '#ffc93c' }); }
+  });
+}
+function towerRide(up) {
+  if (player.ride || player.car) { toast(L('Get off first.', 'Erst absteigen.')); return; }
+  sfx.button(); sfx.door(player.body.pos);
+  fadeTo(() => {
+    dropCrate();
+    const X = TOWER.x, Z = TOWER.z;
+    if (up) player.body.pos.set(X - 4.4, TOWER.deck + 0.9, Z); else player.body.pos.set(X - 7.6, 0.2 + 0.9, Z);
+    player.body.vel.set(0, 0, 0); player.yaw = Math.PI / 2; player.pitch = up ? -0.05 : 0;
+    sfx.ui('select');
+    if (up) {
+      showBanner('PALMERA TOWER', L('100 m – the tallest tower in Rift City', '100 m – der höchste Turm in Rift City'), 3.2);
+      if (!state.towerUp) { state.towerUp = true; saveProgress(); sunny.queue = { line: SUNNY_LINES.tower[0], t: 3.4 }; }
+    }
+  });
+}
+function towerScope(yaw, bx, bz) {
+  player.yaw = yaw; player.pitch = -0.1; if (settings.third) setThird(false, true);
+  player.body.pos.x = bx + Math.sin(yaw) * 0.85; player.body.pos.z = bz + Math.cos(yaw) * 0.85; player.body.vel.set(0, 0, 0);
+  ZOOM.level = 2.6; zoomInd(); TOWER.scope = [bx, bz];
+  TOWER.beamT = 300;
+  const first = !state.coinSpy; state.coinSpy = true; saveProgress();
+  const left = SECRETS.coins.filter(c => !(state.coins || []).includes(c.id)).length;
+  sfx.ui('select');
+  if (!left) { toast(L('All sun coins found. Great view anyway!', 'Alle Sonnenmünzen gefunden. Schöne Aussicht trotzdem!')); return; }
+  toast(L(`${left} sun coins now glow on the rooftops (golden beams, also on your map). Mouse wheel: zoom.`, `${left} Sonnenmünzen leuchten jetzt auf den Dächern (goldene Lichtsäulen, auch auf deiner Karte). Mausrad: zoomen.`));
+  if (first) sunny.queue = { line: SUNNY_LINES.tower[1], t: 2.5 };
+}
+function updateTower(dt) {
+  const T = TOWER; T.t += dt;
+  // Warnlichter blinken
+  const on = (T.t % 1.6) < 0.5; for (const m of T.lights) m.visible = on;
+  // Kabine: rauf, kurz oben warten, runter
+  if (T.cabin) { const ph = (T.t % 70) / 70, k = ph < 0.42 ? ph / 0.42 : ph < 0.5 ? 1 : ph < 0.92 ? 1 - (ph - 0.5) / 0.42 : 0, e = k * k * (3 - 2 * k), y = 9.4 + e * 83;
+    T.cabin.position.set(T.x - towerR(y) - 0.62, y, T.z); }
+  // Lichtsäulen
+  if (T.beamT > 0) T.beamT -= dt;
+  const vis = T.beamT > 0;
+  for (const [m, c] of T.beams) m.visible = vis && c.mesh.visible;
+  if (vis) { T.beamMat.opacity = (0.55 + 0.15 * Math.sin(T.t * 2.4)) * Math.min(1, T.beamT / 20); for (const [m] of T.beams) m.children[0].position.y = 6 + Math.sin(T.t * 2 + m.position.x) * 0.5; }
+  // Fernglas verlassen: Zoom zurück
+  if (T.scope && (Math.hypot(player.body.pos.x - T.scope[0], player.body.pos.z - T.scope[1]) > 1.8 || mode !== 'play')) { T.scope = null; ZOOM.level = 1; zoomInd(); }
+  const so = !!T.scope && ZOOM.level > 1 && !settings.third; if (so !== !!T.scopeOn) { T.scopeOn = so; $('scopeOv').classList.toggle('on', so); }
+  // weiter oben: weniger Dunst, damit man die ganze Stadt sieht
+  const h = clamp((camera.position.y - 30) / 65, 0, 1), k = h * h * (3 - 2 * h);
+  scene.fog.near = 110 + 330 * k; scene.fog.far = 520 + 980 * k;
 }
 // ===================================================================
 // Teil Z: Kraft-Pegel (Idee von Linus). Rennen und Springen kosten Kraft,
@@ -8758,8 +9017,27 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.2';
+const VERSION = '2026-12-26.3';
 const CHANGES = [
+  { v: '2026-12-26.3', en: [
+      "Palmera Tower at the east end of the beach: the tallest tower in Rift City, 100 m. Elevator at the entrance, observation deck with two binoculars: they show the sun coins as golden beams (and on your map).",
+      "Phone: Photos app with your photo album. The Burger Bro's app is now a branch finder (distance and route for the navi).",
+      "Burger Bro's: still 4 branches, now spread across the city (two of them on Flamingo Street in the north), shown on the map",
+      "E-scooters: stations moved off the road onto the sidewalk; when cornering you lean into the curve",
+      "Settings: invert mouse-wheel zoom. Esc goes back one menu level (in the pause menu: back to the game).",
+      "Walking diagonally: legs turn into the walking direction, upper body keeps aiming; walking backwards steps backwards",
+      "Update notice while playing: SUNNY tells you when there is a new version, and the pause menu shows “Load update now” (your progress stays)",
+      "Photo Safari: the RIFT FM photo is now taken from the plaza across the street (not right in front of the wall)"
+    ], de: [
+      "Palmera Tower am Ostende des Strands: der höchste Turm in Rift City, 100 m. Aufzug am Eingang, Aussichtsplattform mit zwei Ferngläsern: Sie zeigen die Sonnenmünzen als goldene Lichtsäulen (und auf der Karte).",
+      "Handy: Foto-App mit deinem Fotoalbum. Die Burger-Bro's-App ist jetzt ein Filialfinder (Entfernung und Route fürs Navi).",
+      "Burger Bro's: weiterhin 4 Filialen, jetzt über die Stadt verteilt (zwei an der Flamingo Street im Norden), auf der Karte eingezeichnet",
+      "E-Scooter: Stationen von der Fahrbahn auf den Gehweg; in der Kurve neigt man sich jetzt hinein",
+      "Einstellungen: Mausrad-Zoom umkehrbar. Esc geht eine Menüebene zurück (im Pausenmenü: zurück ins Spiel).",
+      "Schräg laufen: Beine drehen in die Laufrichtung, der Oberkörper zielt weiter; rückwärts läuft man echte Schritte rückwärts",
+      "Update-Hinweis beim Spielen: SUNNY sagt Bescheid, wenn es eine neue Version gibt, im Pausenmenü steht dann „Update jetzt laden“ (Spielstand bleibt)",
+      "Fotosafari: Das RIFT-FM-Foto macht man jetzt vom Platz aus über die Straße (nicht mehr direkt vor der Wand)"
+    ] },
   { v: '2026-12-26.2', en: [
       "Power meter (Linus's idea): sprinting and jumping cost power – at 0 % you can only walk. Refuel at Burger Bro's (counter, order terminal, drinks) or at home (fridge, bed). Can be switched off in the settings.",
       "Burger Bro's logo: cap closed all round, smoother picture, lettering follows the banner"
@@ -8816,6 +9094,26 @@ function showNews() {
     }).catch(() => { });
   }
 }
+
+// Während des Spielens: alle 10 Minuten nachsehen, ob online eine neuere Version liegt. Dann sagt SUNNY Bescheid,
+// und im Pausenmenü erscheint „Update jetzt laden“ (Spielstand bleibt; die EXE holt dabei die neuen Dateien).
+const UPD = { t: 120, known: null };
+function updateWatch(dt) {
+  if ((UPD.t -= dt) > 0 || UPD.known) return;
+  UPD.t = 600;
+  if (location.hostname !== 'cappy0815.github.io' && !LAUNCHER) return;   // nur dort, wo ein Neuladen das Update auch bringt
+  fetch('https://cappy0815.github.io/riftcity/version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.version || !verNewer(j.version, VERSION)) return;
+    UPD.known = j.version; $('bUpdate').classList.remove('hide');
+    if (sessionStorage.getItem('rcUpdTried') === j.version) { toast(L('The update arrives the next time you start Rift City.', 'Das Update kommt beim nächsten Start von Rift City.')); return; }
+    sunny.queue = { line: SUNNY_LINES.update[0], t: 0.5 };
+  }).catch(() => { });
+}
+$('bUpdate').onclick = () => {
+  saveProgress(); saveSettings(); sessionStorage.setItem('rcUpdTried', UPD.known || '');
+  const go = () => location.reload();
+  if (LAUNCHER) fetch('/__refresh', { cache: 'no-store' }).catch(() => { }).finally(go); else go();
+};
 // ===================================================================
 // Teil G: Netzwerk, Menüs, Hauptschleife
 // ===================================================================
@@ -9001,7 +9299,7 @@ function closeChat(sendIt) {
 }
 
 // ---------- Menüs ----------
-let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false;
+let mode = 'title', menuBack = 'pTitle', fallbackLook = false, started = false, pauseT = 0;
 const PANELS = ['pTitle', 'pPause', 'pKeys', 'pSet', 'pMP', 'pHelp', 'pAlbum'];
 function showPanel(id) { for (const p of PANELS) $(p).classList.toggle('hide', p !== id); $('menu').classList.remove('hide'); if (id === 'pKeys') buildBinds(); if (id === 'pHelp') buildHelp(); if (id === 'pSet') loadSetUI(); if (id === 'pAlbum') buildAlbum(); if (id === 'pMP') { mpSetupPanel(); $('mName').value = settings.name; $('mAddr').value = settings.addr || (location.protocol === 'http:' ? location.host : ''); if (!net.connected && !$('mpstatus').textContent) mpStatus(LAUNCHER ? L('Choose: are you the server, or are you joining someone?', 'Wähle: Bist du der Server, oder spielst du bei jemandem mit?') : location.protocol === 'http:' ? L('Ready. The server address is already filled in.', 'Bereit. Server-Adresse ist schon eingetragen.') : location.protocol === 'https:' ? L('Enter the address of the LAN server (e.g. 192.168.1.20:8080). Chrome then asks once whether this page may access your local network: allow it.', 'Trag die Adresse des LAN-Servers ein (z. B. 192.168.1.20:8080). Chrome fragt dann einmal, ob die Seite auf dein lokales Netzwerk zugreifen darf: Erlauben.') : L('Note: this page was not opened through the LAN server. Start the server and open its address in the browser.', 'Hinweis: Diese Seite wurde nicht über den LAN-Server geöffnet. Starte den Server und öffne dessen Adresse im Browser.')); } }
 function hideMenu() { $('menu').classList.add('hide'); }
@@ -9028,7 +9326,7 @@ function play() {
   lockPointer(); canvas.focus();
 }
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }
-function pause() { if (mode !== 'play') return; photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
+function pause() { if (mode !== 'play') return; pauseT = performance.now(); photoMode(false); mode = 'pause'; keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); showPanel('pPause'); menuBack = 'pPause'; }
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !fallbackLook && !PHONE.hand) { if (chatOpen) closeChat(false); pause(); } });
 document.addEventListener('pointerlockerror', () => enableFallback());
 
@@ -9067,7 +9365,7 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
-function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; natInfo(); }
+function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
   const de = settings.lang === 'de';
@@ -9096,6 +9394,7 @@ $('sAutoCam').onchange = e => { settings.autoCam = e.target.checked; saveSetting
 $('sVoice').onchange = e => { settings.voices = e.target.checked; saveSettings(); if (!settings.voices) stopSpeech(); };
 $('sNat').onchange = e => { settings.natVoices = e.target.checked; saveSettings(); stopSpeech(); natInfo(); };
 $('sPower').onchange = e => { settings.power = e.target.checked; saveSettings(); };
+$('sInvZoom').onchange = e => { settings.invZoom = e.target.checked; saveSettings(); };
 $('sSens').oninput = e => { settings.sens = +e.target.value; saveSettings(); };
 $('sInv').onchange = e => { settings.invertY = e.target.checked; saveSettings(); };
 $('sFov').oninput = e => { settings.fov = +e.target.value; saveSettings(); };
@@ -9119,6 +9418,14 @@ function applyQuality() {
 addEventListener('keydown', e => {
   if (bindWait) { e.preventDefault(); if (e.code === 'Escape') { bindWait = null; buildBinds(); } else assignBind(e.code); return; }
   if (chatOpen) { if (e.code === 'Enter') { e.preventDefault(); closeChat(true); } else if (e.code === 'Escape') { e.preventDefault(); closeChat(false); } return; }
+  // Esc in den Menüs: eine Ebene zurück, im Pausenmenü zurück ins Spiel
+  if (e.code === 'Escape' && (mode === 'pause' || mode === 'title') && performance.now() - pauseT > 450) {
+    e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const open = PANELS.find(p => !$(p).classList.contains('hide'));
+    if (open && open !== 'pPause' && open !== 'pTitle') { bindWait = null; showPanel(menuBack); sfx.ui('click'); }
+    else if (open === 'pPause') resume();
+    return;
+  }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
   if (mode === 'play') {
@@ -9201,7 +9508,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
   updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -9262,7 +9569,7 @@ function updateCamera(dt) {
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
     const fpView = player.dead <= 0 && !settings.third && !photo.on;
     player.hol = clamp(player.hol + (launcherAway() ? dt : -dt) * 4.5, 0, 1);
-    viewModel.visible = fpView && player.hol < 0.97 && !player.car;
+    viewModel.visible = fpView && player.hol < 0.97 && !player.car && !TOWER.scopeOn;
     // Scooter und Winken/Jubeln: automatisch Schulteransicht (wie in vielen Ich-Spielen bei Fahrzeugen und Emotes)
     autoCam(player.ride || player.car ? 'ride' : player.emote && hs < 0.5 ? 'emote' : null);
     if (player.car && !photo.on) {   // im Auto: Blick zieht langsam in Fahrtrichtung nach (wie in Fahrspielen)
@@ -9414,7 +9721,7 @@ buildFun();
 buildDistrict();
 buildDetails();
 buildSecrets();
-buildScooters(); buildGetaway(); buildBurgers();
+buildScooters(); buildGetaway(); buildBurgers(); buildTower();
 buildDuoLab(); buildPortalNet(); buildGulls();
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
@@ -9438,6 +9745,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
+  TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   THREE, scene, camera, renderer, PEOPLE, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },

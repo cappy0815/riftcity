@@ -5,10 +5,10 @@
 // Kaufen kann man nichts – die Geräte haben nur Sprüche.
 // ===================================================================
 const BRO_SITES = [
-  { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e' },        // am Park, Eingang zur Neon Street
-  { id: 'west', x0: -70, z0: 146.5, x1: -54, z1: 158.5, front: 'n' },  // Uferpromenade West
-  { id: 'harbor', x0: 27, z0: 146.5, x1: 43, z1: 158.5, front: 'n' },  // am Hafen
-  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n' }   // Strand
+  { id: 'park', x0: -47, z0: 60, x1: -35, z1: 76, front: 'e', name: "Burger Bro's Parkside", street: 'Neon Street' },        // am Park, Eingang zur Neon Street
+  { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
+  { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
+  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
 let broTex = null;
@@ -97,6 +97,7 @@ function broShop(site) {
   const fc = [cx + F[0] * D / 2, cz + F[1] * D / 2];   // Mitte der Vorderkante
   const ry = Math.atan2(-F[0], -F[1]);   // dreht lokales -z auf die Vorderseite
   const P = (u, v) => [fc[0] + R[0] * u - F[0] * v, fc[1] + R[1] * u - F[1] * v];
+  { const [ex, ez] = P(0, -3.4); site.entry = new Vector3(ex, 0.15, ez); }   // vor dem Eingang (Ziel fürs Navi)
   const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
   const geo = (mat, g, u, y, v, rot = 0, col = null, s = 1) => { const [x, z] = P(u, v); addGeo(mat, g, M4(x, y, z, ry + rot, s, s, s), col); };
   const sign = (tex, u, y, v, w, h, out = true, glow = true) => { const [x, z] = P(u, v); return addSign(tex, x, y, z, w, h, ry + (out ? Math.PI : 0), glow); };
@@ -228,5 +229,6 @@ function broVanGfx(G, count) {
 // ---------- Aufbau ----------
 function buildBurgers() {
   for (const s of BRO_SITES) broShop(s);
+  BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();
 }

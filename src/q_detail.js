@@ -17,7 +17,7 @@ function buildDetails() {
       for (let k = 0; k < n; k++) {
         const t = (b.R || 0) + 1 + Math.floor(R() * (len / 4)) * 4 + 2, fl = 1 + Math.floor(R() * Math.min(floors, 7));
         const px = ax + (bx - ax) * (t / (len + 2 * (b.R || 0) + 2)), pz = az + (bz - az) * (t / (len + 2 * (b.R || 0) + 2)), py = b.y0 + fl * 3.5 + 0.35;
-        (R() < 0.82 ? ac : dish).push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
+        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
       }
     }
   }
@@ -38,13 +38,14 @@ function buildDetails() {
   for (const b of BUILDINGS) {
     if (fe >= 16 || b.x0 > 900 || b.h < 13 || b.fac !== 'facade0' && b.fac !== 'brick' || R() < 0.55) continue;
     const side = R() < 0.5 ? 'w' : 'e', x = side === 'w' ? b.x0 - 0.75 : b.x1 + 0.75, zc = (b.z0 + b.z1) / 2, w = Math.min(6, (b.z1 - b.z0) - 2 * (b.R || 0) - 2); if (w < 4) continue;
-    fe++;
+    fe++; genMute(!!b.ghost);
     for (let y = b.y0 + 3.6; y < b.h - 1; y += 3.5) {
       addGeo('metal', new THREE.BoxGeometry(1.4, 0.08, w), M4(x, y, zc), '#2b2d33');
       addGeo('metal', new THREE.BoxGeometry(0.04, 0.9, w), M4(x + (side === 'w' ? -0.68 : 0.68), y + 0.45, zc), '#2b2d33');
       for (let k = 0; k <= w; k += 0.5) addGeo('metal', new THREE.BoxGeometry(0.03, 0.9, 0.03), M4(x + (side === 'w' ? -0.68 : 0.68), y + 0.45, zc - w / 2 + k), '#2b2d33');
       if (y + 3.5 < b.h - 1) { const st = new THREE.BoxGeometry(0.6, 0.06, 4.0); st.rotateX(-Math.atan2(3.5, 3.6)); addGeo('metal', st, M4(x, y + 1.75, zc + (Math.round(y) % 2 ? 0.6 : -0.6)), '#2b2d33'); }
     }
+    genMute(false);
   }
   // Straße: Flicken, Ölflecken, Gullydeckel am Bordstein (nur Optik)
   const stain = canvasTex(128, 128, g => { g.clearRect(0, 0, 128, 128); for (let k = 0; k < 9; k++) { const gr = g.createRadialGradient(64 + (R() - 0.5) * 40, 64 + (R() - 0.5) * 40, 2, 64, 64, 30 + R() * 24); gr.addColorStop(0, 'rgba(10,10,14,.5)'); gr.addColorStop(1, 'rgba(10,10,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } }, { repeat: false });

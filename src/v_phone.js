@@ -13,6 +13,7 @@ const PH_APPS = [
   ['navi', ['Navigation', 'Navi'], '#2f8cff', '<path d="M12 3l7 18-7-4-7 4z" fill="#fff"/>'],
   ['radio', ['Radio', 'Radio'], '#ff4f8b', '<circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="13" r="2.4" fill="#fff"/><path d="M7 5l9-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
+  ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
@@ -21,7 +22,7 @@ const PH_APPS = [
 ];
 function buildPhoneHome() {
   const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
-  $('phHome').innerHTML = PH_APPS.map(([id, nm, col, svg]) => id === 'bro' ? `<button data-app="bro" class="off"><i style="background:${col} url(${logo}) center/112% no-repeat"></i>${esc(tx(nm))}</button>` : `<button data-app="${id}"><i style="background:${col}"><svg viewBox="0 0 24 24">${svg}</svg></i>${esc(tx(nm))}</button>`).join('');
+  $('phHome').innerHTML = PH_APPS.map(([id, nm, col, svg]) => id === 'bro' ? `<button data-app="bro"><i style="background:${col} url(${logo}) center/112% no-repeat"></i>${esc(tx(nm))}</button>` : `<button data-app="${id}"><i style="background:${col}"><svg viewBox="0 0 24 24">${svg}</svg></i>${esc(tx(nm))}</button>`).join('');
 }
 // Handy in die Hand nehmen / weglegen
 function phoneHand(on) {
@@ -43,16 +44,40 @@ function phoneOpen(app) {
   if (app === 'camera') { phoneHand(false); photoMode(true); return; }
   if (app === 'off') { settings.phone = 'off'; settings.notes = false; saveSettings(); phoneHand(false); return; }
   if (app === 'home') { PHONE.view = 'home'; noteT = 0; return; }
-  if (app === 'bro') {   // nicht bedienbar – nur wackeln und ein Spruch
-    const b = $('phHome').querySelector('[data-app=bro]'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
+  if (app === 'bro' || app === 'album') { PHONE.view = app; PHONE.pic = -1; noteT = 0; phoneAppView(app); return; }
+  if (app === 'broOrder') {   // Bestellen geht nicht – nur wackeln und ein Spruch
+    const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
   if (app === 'weather' || app === 'stats' || app === 'flash') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
+// Burger Bro's: Filialfinder mit Entfernung (über die Straßen) und Route fürs Navi
+function broDist(s) { const R = navRoute(player.body.pos, s.entry); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
+function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCALE() === 'de-DE' ? ',' : '.') + ' km' : (Math.round(d / 10) * 10) + ' m'; }
+function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
+  if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
+    const A = album.list;
+    if (PHONE.pic >= 0 && A[PHONE.pic]) {
+      el.innerHTML = `<div class="phPic"><img src="${A[PHONE.pic].url}" alt=""></div><span class="phDate">${esc(new Date(A[PHONE.pic].t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`;
+      return;
+    }
+    el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
+      ? `<div class="phGrid">${A.map((p, i) => `<button data-ph="${i}"><img src="${p.url}" alt=""></button>`).join('')}</div><small class="phFoot">${esc(L('The newest 12 photos are kept.', 'Die neuesten 12 Fotos werden aufgehoben.'))}</small>`
+      : `<span style="margin-top:30px">${esc(L(`No photos yet. Open the camera app (or press ${bindLabel('photo')}) and click.`, `Noch keine Fotos. Kamera-App öffnen (oder ${bindLabel('photo')} drücken) und klicken.`))}</span>`);
+    return;
+  }
+  if (app === 'bro') {
+    const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
+    const list = BRO_SITES.map(s => [s, broDist(s)]).sort((a, b) => a[1] - b[1]);
+    el.innerHTML = `<div class="broHead"><i style="background-image:url(${logo})"></i><div><b>Burger Bro's</b><span>${esc(L('Find a branch', 'Filialfinder'))}</span></div></div>`
+      + list.map(([s, d], k) => `<button class="broRow" data-bro="${s.id}"><b>${esc(s.name)}${k ? '' : ` <small>${esc(L('nearest', 'am nächsten'))}</small>`}</b><span>${esc(s.street)} · <span class="d">${fmtDist(d)}</span></span><em>${esc(L('Route', 'Route'))} ›</em></button>`).join('')
+      + `<button class="broOrder" data-bro="order">${esc(L('Order now', 'Jetzt bestellen'))}</button><small class="broFoot">${esc(L('Open: always. Ordering: never. Free meal when you are worn out.', 'Geöffnet: immer. Bestellen: nie. Wer schlapp ist, kriegt ein Menü aufs Haus.'))}</small>`;
+    return;
+  }
   if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
   else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`;
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
@@ -60,7 +85,18 @@ function phoneAppView(app) {
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
 $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
-  const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]');
+  const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
+  const ph = e.target.closest('[data-ph]');
+  if (ph) {
+    sfx.ui('click'); const v = ph.dataset.ph;
+    if (v === 'grid') PHONE.pic = -1; else if (v === 'save') { if (album.list[PHONE.pic]) savePhoto(album.list[PHONE.pic]); return; } else PHONE.pic = +v;
+    phoneAppView('album'); return;
+  }
+  if (br) {
+    if (br.dataset.bro === 'order') { phoneOpen('broOrder'); return; }
+    const s = BRO_SITES.find(q => q.id === br.dataset.bro); if (!s) return;
+    PHONE.dest = { pos: s.entry, label: s.name }; toast(L(`Route to ${s.name}.`, `Route zu ${s.name}.`)); phoneOpen('navi'); return;
+  }
   if (a) phoneOpen(a.dataset.app);
   else if (r) { sfx.ui('click'); if (r.dataset.r === 'next') radioNext(); else radioToggle(); noteT = 0; }
   else if (e.target.closest('#phBack') || e.target.closest('#phBar')) phoneOpen('home');
@@ -100,12 +136,15 @@ function streetAt(x, z, hx, hz) {
 }
 function navGoal() {
   if (mission && mstate.goal) return { pos: mstate.goal, label: tx(mission.title) };
+  if (PHONE.dest) return PHONE.dest;   // selbst gewähltes Ziel (z. B. eine Burger-Bro's-Filiale)
   const me = player.body.pos; let best = null;
   startMarkers.forEach((g, i) => { if (!g || !g.visible || !missionAvailable(i)) return; const d = g.position.distanceTo(me); if (!best || d < best.d) best = { d, pos: g.position, label: tx(MISSIONS[i].title) }; });
   return best;
 }
 function navUpdate() {
-  const me = player.body.pos, g = navGoal();
+  const me = player.body.pos;
+  if (PHONE.dest && !(mission && mstate.goal) && Math.hypot(me.x - PHONE.dest.pos.x, me.z - PHONE.dest.pos.z) < 6) { toast(L(`Destination reached: ${PHONE.dest.label}`, `Ziel erreicht: ${PHONE.dest.label}`)); PHONE.dest = null; }
+  const g = navGoal();
   if (!g) { PHONE.route = null; PHONE.nav = null; return; }
   PHONE.route = navRoute(me, g.pos); PHONE.goal = g;
   const R = PHONE.route; let dist = 0, turn = null;

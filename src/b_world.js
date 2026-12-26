@@ -168,7 +168,10 @@ const PHOTO_TEX = ['asphalt', 'sidewalk', 'pavers', 'roof', 'concrete', 'wood', 
 // ---------- Batches & Kollision ----------
 const BATCH = {};
 const newBuf = () => ({ pos: [], nrm: [], uv: [], col: [], idx: [], n: 0 });
-const batch = k => BATCH[k] || (BATCH[k] = newBuf());
+// GEN_MUTE: Bauteile werden berechnet (gleiche Zufallsfolge, damit der Rest der Stadt gleich bleibt), aber nicht gebaut
+let GEN_MUTE = false; const GEN_SINK = newBuf();
+function genMute(on) { GEN_MUTE = on; if (!on) { for (const k of ['pos', 'nrm', 'uv', 'col', 'idx']) GEN_SINK[k].length = 0; GEN_SINK.n = 0; } }
+const batch = k => GEN_MUTE ? GEN_SINK : BATCH[k] || (BATCH[k] = newBuf());
 const colliders = [];           // statische Kollisionsboxen
 const GRID = new Map(), GCELL = 8;
 const gkey = (x, z) => x * 73856093 ^ z * 19349663;
@@ -205,7 +208,7 @@ function boxGeo(mat, mn, mx, o = {}) {
 // o: portal, shoot (Portalschüsse gehen durch), solid(false = nur Optik), visible(false), col, top, sideMat, skip, tag
 function addBox(x0, y0, z0, x1, y1, z1, mat, o = {}) {
   const b = { min: new Vector3(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)), max: new Vector3(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)), portal: !!o.portal, shoot: !!o.shoot, glass: mat === 'glass', solid: o.solid !== false, tag: o.tag || null, mat, top: o.top || null, id: colliders.length };
-  if (b.solid) { colliders.push(b); gridAdd(b); }
+  if (b.solid && !GEN_MUTE) { colliders.push(b); gridAdd(b); }
   if (mat && o.visible !== false) boxGeo(mat, b.min, b.max, o);
   return b;
 }
@@ -350,7 +353,7 @@ const NEON = [['MOTEL', '#ff4fa0'], ['PIZZA', '#ffb43a'], ['DINER', '#43e6ff'], 
 const signs = [];   // einzelne Meshes (Neon, Plakate)
 function addSign(tex, x, y, z, w, h, ry, glow = true) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
-  m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); signs.push(m); return m;
+  m.position.set(x, y, z); m.rotation.y = ry; if (!GEN_MUTE) { scene.add(m); signs.push(m); } return m;
 }
 function neonSign(x, y, z, ry, word, color) { addSign(textTex(word, { color: '#fff', glow: color, size: 84, w: 512, h: 128 }), x, y, z, 4, 1, ry); }
 
@@ -465,7 +468,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
   const fac = o.facade || pick(['facade0', 'facade0', 'facade1', 'facade1', 'facade2']);
   const col = o.col || pick(PASTEL);
   const y0 = o.y0 ?? 0.15, R = o.round || 0, trim = o.trimCol || '#f6f1ea';
-  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R });
+  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, ghost: GEN_MUTE });
   const p = o.parH || 0.8, t = 0.3, pc = o.parCol || '#e2dbd0';
   let b;
   if (R) {
@@ -524,7 +527,7 @@ const palmList = [], lampList = [], bushList = [];
 let LAMP_HEADS = null;
 const palm = (x, z, y = 0.15) => { palmList.push([x, y, z]); addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 3.5, z + 0.25, null, { visible: false }); };
 const lamp = (x, z, ry, y = 0.15) => { lampList.push([x, y, z, ry]); addBox(x - 0.12, y, z - 0.12, x + 0.12, y + 3, z + 0.12, null, { visible: false }); };
-const bush = (x, z, s = 1, y = 0.15) => bushList.push([x, y, z, s]);
+const bush = (x, z, s = 1, y = 0.15) => GEN_MUTE || bushList.push([x, y, z, s]);
 
 // ---------- Straßenmöbel ----------
 const COLLIDE = { visible: false };
@@ -614,6 +617,8 @@ function sidewalkDecor(cx, cz, skipSides = '') {
 const NPC_RINGS = [[0, 56, 3], [-56, -56, 3], [0, -112, 2], [-112, 0, 2], [112, 0, 2], [-56, 112, 2]];
 // weitere Runden (nur Fußgänger, ändern den Stadtaufbau nicht)
 const NPC_EXTRA = [[-56, -112, 2], [56, -112, 2], [-112, -56, 2], [112, -56, 2], [-112, 56, 2], [112, 56, 2], [0, 112, 3], [56, 112, 2], [-112, -112, 2], [112, 112, 2], [0, 56, 1], [-56, -56, 1], [-112, 0, 1], [112, 0, 1]];
+// freizuhaltende Grundstücke: [Blockmitte x, z, Grundstück a, b, c, d]
+const GEN_RESERVED = [[-112, -56, 1, -20, 20, -1], [112, -56, -20, -20, -1, -1]];
 const GEN_BLD = [];   // Gebäude der normalen Blöcke mit Straßenseiten (für das Portal-Netz)
 function genericBlock(i, j) {
   const cx = blockC(i), cz = blockC(j);
@@ -625,18 +630,21 @@ function genericBlock(i, j) {
     : split < 0.7 ? [[-20, -20, 20, -3], [-20, 1, -4, 20], [-2, 1, 20, 20]]
       : [[-20, -20, -6, 20], [-4, -20, 20, 2], [-4, 4, 20, 20]];
   for (const [a, b, c, d] of lots) {
+    const ghost = GEN_RESERVED.some(r => r[0] === cx && r[1] === cz && r[2] === a && r[3] === b && r[4] === c && r[5] === d);
+    if (ghost) genMute(true);   // Grundstück frei halten (z. B. für eine Burger-Bro's-Filiale)
     const sb = rnd() * 1.5;
     const x0 = cx + a + sb, z0 = cz + b + sb, x1 = cx + c - sb, z1 = cz + d - sb;
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
     building(x0, z0, x1, z1, h, { round: R });
-    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null }; GEN_BLD.push(B);
+    const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null, ghost }; GEN_BLD.push(B);
     if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');
       if (sides.length) { B.shop = pick(sides); shopFront(x0, z0, x1, z1, B.shop, Math.max(1, R)); }
     }
-    if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) continue; if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
+    if (rnd() < 0.5) { const bx = lerp(x0 + R + 1, x1 - R - 1, rnd()); if (walkers) { genMute(false); continue; } if (b === -20) bush(bx, z0 - 1.2, 0.7); if (d === 20) bush(bx, z1 + 1.2, 0.7); }
+    genMute(false);
   }
   sidewalkDecor(cx, cz);
   if (rnd() < 0.3 && !walkers) busStop(cx, cz + 21.85 - 1.45, 0);

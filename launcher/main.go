@@ -32,7 +32,7 @@ const (
 	gameBase    = "https://cappy0815.github.io/riftcity"
 	defaultPort = 47800
 	maxPlayers  = 8
-	version     = "1.1"
+	version     = "1.2"
 )
 
 var port int
@@ -148,6 +148,13 @@ func serveGame(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(map[string]any{"servers": lanSearch()})
+		return
+	case "/__refresh": // „Update jetzt laden“: Zwischenspeicher leeren, damit das Neuladen die neuen Dateien holt
+		memMu.Lock()
+		memCache = map[string]*cached{}
+		memMu.Unlock()
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(204)
 		return
 	case "/__alive": // Lebenszeichen des Spiels
 		aliveMu.Lock()

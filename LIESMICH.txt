@@ -5,6 +5,9 @@ Ein 3D-Browserspiel aus der Ich-Perspektive (oder über die Schulter): Rätsel m
 Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik an Open-World-Stadtspiele. Orte, Marken und Musik sind selbst erfunden bzw. werden live im Browser erzeugt. Die Menschen sind fertige 3D-Figuren mit Motion-Capture-Animationen aus der frei nutzbaren Microsoft-Rocketbox-Sammlung, die Oberflächen Fotomaterialien von Poly Haven (Details unter „Herkunft“).
 
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
+
+**Updates beim Spielen:** Kommt online eine neue Version, sagt SUNNY im Spiel Bescheid (das Spiel schaut alle 10 Minuten nach). Im Pausenmenü steht dann „Update jetzt laden“, dein Spielstand bleibt erhalten. Mit einer `Rift City.exe` älter als Version 1.2 kommt das Update erst beim nächsten Start.
+
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 
 **Am einfachsten (Windows):** [RiftCity-Einfach.zip](https://cappy0815.github.io/riftcity/download/RiftCity-Einfach.zip) laden, entpacken und **`Rift City.exe`** doppelklicken. Das Programm holt das Spiel immer in der neuesten Version von GitHub, startet es im Vollbild und enthält den Mehrspieler-Server: Im Spiel unter „Mehrspieler (LAN)“ klickt einer „Ich bin der Server“ (das Spiel zeigt seine Adresse an), die anderen „Ich spiele mit“ und klicken „Im Heimnetz suchen“ (oder tippen die Adresse ein). Mit „Spiel beenden“ schließt sich das Programm mit. Voraussetzung: Internet sowie Edge oder Chrome (bei neuen Installationen nimmt das Programm Edge, wegen der natürlicheren Stimmen; wer schon mit Chrome gespielt hat, bleibt bei Chrome, damit der Spielstand erhalten bleibt). Das Programm ist nicht digital signiert, deshalb kann Windows beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“) und nach dem Netzwerkzugriff fragen (für Mehrspieler „Zulassen“).
@@ -108,9 +111,9 @@ Hinweise:
 | Handy in die Hand nehmen / weglegen (Apps mit der Maus, Mausrad scrollt; Linkshänder-Belegung: `Y`) | `J` |
 | Zoomen (bis 5-fach); in der Ich-Ansicht ganz rauszoomen wechselt in die Schulteransicht, dort ganz reinzoomen zurück | Mausrad |
 | Chat (Mehrspieler) | `T` oder Enter |
-| Pause / Menü | `Esc` |
+| Pause / Menü (in den Menüs: eine Ebene zurück, im Pausenmenü zurück ins Spiel) | `Esc` |
 
-Vorlagen: **WASD**, **Linkshänder (IJKL)** und **Pfeiltasten**. Jede Aktion hat zwei Plätze, auch Maustasten (inkl. Mausrad-Klick und Seitentasten) sind belegbar. Unter „Einstellungen“: Mausempfindlichkeit, Y-Achse umkehren, Sichtfeld, Kopfwippen, Grafikqualität und Lautstärken.
+Vorlagen: **WASD**, **Linkshänder (IJKL)** und **Pfeiltasten**. Jede Aktion hat zwei Plätze, auch Maustasten (inkl. Mausrad-Klick und Seitentasten) sind belegbar. Unter „Einstellungen“: Mausempfindlichkeit, Y-Achse umkehren, Mausrad-Zoom umkehren, Sichtfeld, Kopfwippen, Grafikqualität und Lautstärken.
 
 ## Figur und Kleiderschrank
 
@@ -161,6 +164,8 @@ Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen e
 
 Auf acht Dächern in der Stadt liegt je eine goldene **Sonnenmünze**. Hinkommen kann man nur mit Portalen: Auf diesen Dächern steht ein Dachaufbau mit einer Portalplatte, die zur Straße zeigt. Am besten sieht man sie von der gegenüberliegenden Straßenseite, mit dem Mausrad-Zoom wird es leichter. Unten an der Fassade desselben Hauses ist eine zweite Platte. Alle acht Münzen bringen 5.000 $ und eine Trophäe; der Stand steht im Handy.
 
+**Tipp: der Palmera Tower.** Am Ostende des Strands steht der höchste Turm der Stadt (100 m, auf der Karte als Turm-Symbol). Der Aufzug am Eingang (`E`) bringt dich auf die Aussichtsplattform, von dort siehst du die ganze Stadt. Die beiden **Ferngläser** (`E`) zoomen heran und lassen über allen noch fehlenden Münzen 5 Minuten lang goldene Lichtsäulen leuchten. Ab dann stehen die Münzen auch dauerhaft als Symbol auf der Karte.
+
 Nach dem **Hafensprung** bringt einen kein Boot mehr zurück: Auf dem Pier liegt eine Bodenplatte, und an der Kaimauer neben dem gelben Gerüst steht eine Wandplatte, die man vom Pier aus mit Zoom gut findet. Wer nicht weiterkommt, hält `R`.
 
 ### Sunset Point (neuer Stadtteil)
@@ -206,7 +211,7 @@ Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
 
 ### Fotomodus und Album
 
-`P` blendet alles aus, mit dem Mausrad zoomst du, ein Klick macht das Foto. Die letzten 12 Fotos liegen im **Pause-Menü → Fotoalbum**, ein Klick lädt ein Foto als JPG herunter.
+`P` blendet alles aus, mit dem Mausrad zoomst du, ein Klick macht das Foto. Die letzten 12 Fotos liegen im **Pause-Menü → Fotoalbum** und in der **Fotos**-App auf dem Handy; ein Klick lädt ein Foto als JPG herunter (auf dem Handy: Foto antippen, dann „Speichern“).
 
 ### Ton
 
@@ -214,7 +219,7 @@ Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders
 
 ### Burger Bro's
 
-Die Imbisskette **Burger Bro's** hat vier Filialen: am Park (Neon Street), an der Uferpromenade West, am Hafen und am Strand. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
+Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
 
 ### Kraft-Pegel
 
@@ -263,7 +268,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 - **K2 „Kontrollraum“**: Einer geht die Treppe hoch auf die Steuer-Galerie, der andere läuft unten den Parcours über zwei Lasergruben. Auf der Galerie liegen drei Schalter weit auseinander: **Gelb** fährt die Brücken aus, **Rot** schaltet das Lasergitter ab, **Blau** öffnet das Schott vor der Portalplatte am Turm. Es geht immer nur ein Schalter gleichzeitig, also müsst ihr euch absprechen (Chat mit `T`). Wer in eine Grube fällt, fängt am letzten sicheren Absatz wieder an. Oben auf dem Turm öffnet der Läufer per Schalter das Tor zur Galerie, und beide treffen sich am Ziel.
 - **K3 „Synchron“**: Zwei Bahnen nebeneinander, getrennt durch ein Gitter. Jede Tür geht nur über einen Schalter auf der **anderen** Bahn auf (Farbe am Schalter = Farbe der Tür drüben). Auf Bahn B liegt ein Schalter auf einer Plattform, da kommt man nur mit Portalen hoch. Zum Schluss muss die Kiste von Bahn A auf Bahn B: Durchs Gitter kann man schießen, also ein Portal auf die Bodenplatte neben der Kiste und eins auf die Platte an der Rückwand von Bahn B, dann die Kiste ins Bodenportal fallen lassen. Kiste auf den mittleren grünen Schalter, beide auf ihre grünen Schalter, drei Sekunden halten.
 
-Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben zeigt die zuletzt gewählte App. Mit `J` nimmst du es in die Hand: Die Maus wird frei, du tippst Apps an, scrollst mit dem Mausrad, und `J`, `Esc` oder ein Klick ins Spiel legen es wieder weg. Apps: **Notizen** (aktuelle Aufgabe und To-do-Liste), **Navi**, **Radio**, **Kamera** (Fotomodus), **Wetter**, **Schritte** (deine Statistik), **Taschenlampe**, **Burger Bro's** (geht nicht, nur ein Spruch) und **Wegstecken**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Der Spielstand wird im Browser gespeichert.
+Außerdem liegen 12 **Geldbündel** in der Stadt verteilt. Erledigte Aufgaben verschwinden von der Karte (die gelbe Säule ist dann weg), die Bestzeiten stehen in der Tab-Übersicht. Das **Handy** rechts oben zeigt die zuletzt gewählte App. Mit `J` nimmst du es in die Hand: Die Maus wird frei, du tippst Apps an, scrollst mit dem Mausrad, und `J`, `Esc` oder ein Klick ins Spiel legen es wieder weg. Apps: **Notizen** (aktuelle Aufgabe und To-do-Liste), **Navi**, **Radio**, **Kamera** (Fotomodus), **Wetter**, **Schritte** (deine Statistik), **Taschenlampe**, **Fotos** (dein Fotoalbum), **Burger Bro's** (Filialfinder mit Route; bestellen geht weiterhin nicht) und **Wegstecken**. Das Navi zeigt die Karte in Laufrichtung, führt über die Straßen zum Ziel der aktuellen Aufgabe (ohne Aufgabe zu einer in der Burger-Bro's-App gewählten Filiale, sonst zur nächsten offenen Markierung) und sagt die nächste Abbiegung mit Straßennamen an. Unten stehen die Straße, auf der du gerade bist, und die Entfernung. Liegt das Ziel auf einem Dach, steht dort „Ziel – weiter oben“. Der Spielstand wird im Browser gespeichert.
 
 ## Selbst umbauen
 

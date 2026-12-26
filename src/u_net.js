@@ -14,6 +14,7 @@ function buildPortalNet() {
   const free = (x0, y0, z0, x1, y1, z1) => !queryBoxes(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)).some(o => o.solid && !o.off && o.max.y > y0 && o.min.y < y1 && o.max.x > Math.min(x0, x1) && o.min.x < Math.max(x0, x1) && o.max.z > Math.min(z0, z1) && o.min.z < Math.max(z0, z1));
   const beaconGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12);
   for (const { b, i, j } of cand) {
+    if (b.ghost) continue;   // freigehaltenes Grundstück (kein Haus)
     if (PNET.length >= 40 || (used.get(i + ',' + j) || 0) >= 3) continue;
     const cx = b.cx, cz = b.cz;
     const opts = b.sides.map(sd => [sd, R()]).sort((a, c) => a[1] - c[1]).map(o => o[0]);
