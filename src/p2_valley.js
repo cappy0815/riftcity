@@ -80,8 +80,40 @@ function buildValleyRoad() {
     acc += rem;
   }
   for (const r of R) r.y = valleyRoadY(r.s);
-  for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; }
-  VAL.road = R;
+  roadTangents(R);
+  VAL.road = R; VAL.roads = [R];
+  // Seeweg: Ring um den See (Radius 27 m) mit Zubringer kurz vor dem Ende der Valley Road
+  VLAKE.y = R[R.length - 1].y + 0.4;
+  const ly = VLAKE.y + 0.35, a0 = R[R.length - 11], cx = VLAKE.x, cz = VLAKE.z, rr = 27;
+  const dir = Math.atan2(a0.z - cz, a0.x - cx), ex = cx + Math.cos(dir) * rr, ez = cz + Math.sin(dir) * rr;
+  const spur = polyRoad([[a0.x, a0.z], [ex, ez]], a0.y, ly, 7);
+  const ring = []; for (let k = 0; k <= 86; k++) { const a = dir + k / 86 * Math.PI * 2; ring.push([cx + Math.cos(a) * rr, cz + Math.sin(a) * rr]); }
+  VAL.lakeLoop = polyRoad(ring, ly, ly); VAL.lakeSpur = spur;
+  VAL.roads.push(spur, VAL.lakeLoop);
+}
+function roadTangents(R) { for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; } }
+// Straße aus Eckpunkten: alle 2 m ein Stützpunkt, Höhe gleichmäßig von y0 nach y1
+function polyRoad(pts, y0, y1, flat0 = 0) {   // flat0: die ersten Meter eben (Einmündung)
+  const R = []; let total = 0; for (let k = 1; k < pts.length; k++) total += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+  let acc = 0;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L0 = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L0 / 2));
+    for (let i = k === 1 ? 0 : 1; i <= n; i++) { const t = i / n, d = acc + L0 * t; R.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, s: d, y: y0 + (y1 - y0) * (total > flat0 ? clamp((d - flat0) / (total - flat0), 0, 1) : 0) }); }
+    acc += L0;
+  }
+  roadTangents(R); return R;
+}
+// Nächster Punkt auf einer Straße (zwischen den Stützpunkten projiziert): Abstand und Höhe der Fahrbahn genau dort
+function roadProj(R, x, z) {
+  let best = 0, bd = 1e9; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } }
+  let out = { d: Math.sqrt(bd), y: R[best].y, i: best };
+  for (const k of [best - 1, best]) {
+    if (k < 0 || k + 1 >= R.length) continue;
+    const a = R[k], b = R[k + 1], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / L2, 0, 1);
+    const px = a.x + ex * t, pz = a.z + ez * t, d = Math.hypot(x - px, z - pz);
+    if (d < out.d) out = { d, y: a.y + (b.y - a.y) * t, i: k };
+  }
+  return out;
 }
 function roadNear(x, z) { let best = 0, bd = 1e9; const R = VAL.road; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } } return { i: best, d: Math.sqrt(bd), r: R[best] }; }
 // ---------- Höhenfeld ----------
@@ -92,8 +124,10 @@ function valleyBaseH(x, z) {
   let h = 1e9;
   for (let k = 0; k < R.length; k += 1) { const r = R[k], d = Math.hypot(r.x - x, r.z - z); if (d > 140) continue; const t = smooth01((d - 8) / 64); const c = r.y + Math.pow(t, 1.25) * amp; if (c < h) h = c; }
   if (h > 1e8) h = 17 + amp;
-  const rd = roadNear(x, z).d;
+  const rp = roadProj(R, x, z), rd = rp.d;
   h += (n3 * 0.9 + n2 * 0.6) * clamp((rd - 9) / 14, 0, 1);
+  // Unter der Fahrbahn genau auf Straßenhöhe (sonst lag der Boden am Hang bis zu 0,7 m tiefer und man versank darin), daneben weicher Übergang
+  if (rd < 11) h = rp.y + (h - rp.y) * smooth01((rd - 4.6) / 6.4);
   // Kämme am Rand, damit man nicht ins Leere sieht
   const e = Math.min(x - VAL.x0, VAL.x1 - x, z - VAL.z0);
   h += Math.pow(clamp(1 - e / 46, 0, 1), 2) * 30;
@@ -110,7 +144,6 @@ function valleyBaseH(x, z) {
 function buildValleyHeights() {
   const nx = VAL.nx = Math.round((VAL.x1 - VAL.x0) / VAL.cell) + 1, nz = VAL.nz = Math.round((VAL.z1 - VAL.z0) / VAL.cell) + 1;
   const H = new Float32Array(nx * nz);
-  VLAKE.y = VAL.road[VAL.road.length - 1].y + 0.4;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = valleyBaseH(VAL.x0 + i * VAL.cell, VAL.z0 + j * VAL.cell);
   VAL.h = H;
   // Bauplätze (Villen) seitlich der Straße einebnen
@@ -124,12 +157,26 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
+  VAL.drives = [];
+  for (const q of pads) {
+    const r = q.road, dx = r.x - q.x, dz = r.z - q.z, F = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], Rt = [-F[1], F[0]];
+    const ex = q.x + Rt[0] * 9.5 + F[0] * 2, ez = q.z + Rt[1] * 9.5 + F[1] * 2;
+    const sp = roadProj(VAL.road, ex, ez), a = VAL.road[Math.min(VAL.road.length - 1, sp.i + 1)];
+    const D = polyRoad([[a.x, a.z], [ex + F[0] * 6, ez + F[1] * 6], [ex, ez]], a.y, q.y, 7);
+    q.drive = D; VAL.drives.push(D); VAL.roads.push(D);
+  }
+  const side = VAL.roads.filter(R => R !== VAL.road), E = VAL.road[VAL.road.length - 1];
   const MY = valleyY(VMAST.x, VMAST.z);   // ebener Platz um den Funkmast (die Portalplatte am Sockel muss frei stehen)
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
     { const d = Math.hypot(x - VMAST.x, z - VMAST.z); if (d < 15) h = MY + (h - MY) * smooth01((d - 6) / 9); }
     for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
     { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
+    { let near = null; for (const D of side) { const rp = roadProj(D, x, z); if (rp.d < 9 && (!near || rp.d < near.d)) near = rp; }
+      if (near) { const mp = roadProj(VAL.road, x, z), k = smooth01((mp.d - 4.6) / 3);   // an der Einmündung behält die Valley Road ihre Höhe
+        h = h + (near.y + (h - near.y) * smooth01((near.d - 3) / 6) - h) * k; } }
+    { const d = Math.hypot(x - E.x, z - E.z); if (d < 19) { const mp = roadProj(VAL.road, x, z), ty = mp.d < 6 ? mp.y + (E.y - mp.y) * smooth01((mp.d - 3) / 3) : E.y; h = ty + (h - ty) * smooth01((d - 9) / 10); } }   // Wendeplatz am Ende der Valley Road (vorher stand dort eine Kante)
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
     H[j * nx + i] = h;
   }
@@ -153,8 +200,8 @@ function buildValleyMesh() {
   g.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, MATERIALS.grass); m.receiveShadow = true; m.castShadow = true; scene.add(m); VAL.mesh = m;
   // Straße als Band, mit Mittel- und Randlinien
-  const R = VAL.road, S = MATDEF.asphalt.s || [1, 1];
-  const band = (w, dy, dash, off = 0) => {
+  const S = MATDEF.asphalt.s || [1, 1];
+  const band = (w, dy, dash, off = 0, R = VAL.road) => {
     const P = [], U = [], N = [], I = [];
     for (let k = 0; k < R.length; k++) {
       const r = R[k], nx2 = -r.tz, nz2 = r.tx, y = r.y + dy;
@@ -167,14 +214,18 @@ function buildValleyMesh() {
   addGeo('asphalt', band(7.4, 0.05, false), M4(0, 0, 0), '#ffffff');
   addGeo('paint', band(0.16, 0.07, true), M4(0, 0, 0), '#f2c94c');
   for (const o of [-3.35, 3.35]) addGeo('paint', band(0.12, 0.07, false, o), M4(0, 0, 0), '#f4f4f4');
+  // Seeweg (schmaler, mit Mittellinie) und Zufahrten zu den Villen (hell gepflastert)
+  for (const R of [VAL.lakeSpur, VAL.lakeLoop]) { addGeo('asphalt', band(5.6, 0.04, false, 0, R), M4(0, 0, 0), '#ffffff'); addGeo('paint', band(0.14, 0.06, true, 0, R), M4(0, 0, 0), '#f4f4f4'); }
+  for (const D of VAL.drives) addGeo('pavers', band(4.0, 0.045, false, 0, D), M4(0, 0, 0), '#e8d8c4');
+  { const E = VAL.road[VAL.road.length - 1], disc = new THREE.CircleGeometry(8.5, 32); disc.rotateX(-Math.PI / 2); addGeo('asphalt', disc, M4(E.x, E.y + 0.048, E.z), '#ffffff'); }
   // See
-  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), new THREE.MeshStandardMaterial({ color: '#2d8fb4', transparent: true, opacity: 0.84, roughness: 0.06, metalness: 0.15 }));
+  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), waterMat);   // gleiches, bewegtes Wasser wie am Meer
   w.rotation.x = -Math.PI / 2; w.position.set(VLAKE.x, VLAKE.y - 0.12, VLAKE.z); w.renderOrder = 1; scene.add(w);
 }
 // Pinien und Zypressen (Instanzen), Reben im Weinberg
 function buildValleyPlants() {
   const rng = mulberry32(8080), T = [], C = [];
-  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
+  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.roads.some(R => R !== VAL.road && roadProj(R, x, z).d < 6) || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
     || (x > VVINE.x0 - 3 && x < VVINE.x1 + 3 && z > VVINE.z0 - 3 && z < VVINE.z1 + 3) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 4 || (x > -128 && x < -72 && z > -212 && z < -190) || Math.hypot(x + 50, z + 206) < 9;
   for (let n = 0; n < 2600 && T.length < 460; n++) {
     const x = VAL.x0 + 8 + rng() * (VAL.x1 - VAL.x0 - 16), z = VAL.z0 + 8 + rng() * (VAL.z1 - VAL.z0 - 18);
@@ -197,6 +248,24 @@ function buildValleyPlants() {
   inst(vg, new THREE.MeshStandardMaterial({ color: '#4f7d32', roughness: 0.9, flatShading: true }), V);
   const post = new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5); post.translate(0, 0.7, 0);
   inst(post, new THREE.MeshStandardMaterial({ color: '#7a6247', roughness: 1 }), V.filter((v, i) => i % 4 === 0));
+  // Felsbrocken an den Hängen, Wildblumen auf den Wiesen
+  const RK = [], FL = [[], [], []];
+  for (let n = 0; n < 3000 && RK.length < 140; n++) {
+    const x = VAL.x0 + 10 + rng() * (VAL.x1 - VAL.x0 - 20), z = VAL.z0 + 10 + rng() * (VAL.z1 - VAL.z0 - 24);
+    if (blocked(x, z)) continue; const y = valleyY(x, z), nrm = valleyNormal(x, z); if (nrm.y > 0.93 || y > 80) continue;   // nur an steileren Stellen
+    RK.push([x, y + 0.1, z, 0.6 + rng() * 1.6, rng() * 6.28]);
+  }
+  for (let n = 0; n < 9000 && FL[0].length + FL[1].length + FL[2].length < 1500; n++) {
+    const x = VAL.x0 + 10 + rng() * (VAL.x1 - VAL.x0 - 20), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 12);
+    if (blocked(x, z) && roadNear(x, z).d < 7) continue; if (Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 1) continue;
+    const y = valleyY(x, z); if (valleyNormal(x, z).y < 0.9 || y > 60) continue;
+    FL[Math.floor(rng() * 3)].push([x, y + 0.02, z, 0.6 + rng() * 0.7, rng() * 6.28]);
+  }
+  const rock = new THREE.DodecahedronGeometry(0.7, 0); rock.scale(1.25, 0.7, 1);
+  inst(rock, new THREE.MeshStandardMaterial({ color: '#a39a8c', roughness: 0.95, flatShading: true }), RK);
+  for (const [x, y, z, sc] of RK) if (sc > 1.2) addBox(x - 0.6 * sc, y - 0.4, z - 0.5 * sc, x + 0.6 * sc, y + 0.45 * sc, z + 0.5 * sc, null, { visible: false });
+  const flower = new THREE.IcosahedronGeometry(0.11, 0); flower.translate(0, 0.16, 0);
+  ['#f7d046', '#f4f1ec', '#d86ab8'].forEach((c, i) => inst(flower, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.12 }), FL[i]));
 }
 // Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
 function buildVilla(q, k) {
@@ -312,11 +381,33 @@ function buildValleyPlaces() {
   for (let s = 34; s < R.length * 2 - 6; s += 46) { const r = R[Math.round(s / 2)], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z); m.lookAt(r.x + r.tx, r.y + 2.1, r.z + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
   { const r = R[R.length - 1], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z - 1); m.lookAt(r.x + r.tx, r.y + 2.1, r.z - 1 + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
 }
+function buildValleyExtras() {
+  // Holzsteg in den See (Nordufer, vom Seeweg aus) mit zwei Ruderbooten
+  const a = Math.atan2(-1, -0.2), px = VLAKE.x + Math.cos(a) * 24, pz = VLAKE.z + Math.sin(a) * 24, ux = -Math.cos(a), uz = -Math.sin(a), y = VLAKE.y + 0.25;
+  for (let k = 0; k < 7; k++) { const cx = px + ux * k * 1.6, cz = pz + uz * k * 1.6; addGeo('wood', new THREE.BoxGeometry(1.8, 0.12, 1.55), M4(cx, y, cz, -a + Math.PI / 2), '#a8794e'); addBox(cx - 0.9, y - 0.3, cz - 0.9, cx + 0.9, y + 0.06, cz + 0.9, null, { visible: false }); }
+  for (const [sx, d] of [[-1.6, 6.5], [1.7, 8.5]]) {
+    const cx = px + ux * d - uz * sx, cz = pz + uz * d + ux * sx, hull = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hull.scale(0.65, 0.35, 1.6);
+    addGeo('wood', hull, M4(cx, VLAKE.y + 0.02, cz, -a + 0.3 * sx, 1, 1, 1, Math.PI), '#e9e2d6'); addGeo('wood', new THREE.BoxGeometry(1.1, 0.06, 0.25), M4(cx, VLAKE.y + 0.05, cz, -a + 0.3 * sx), '#7a5236');
+  }
+  // Leitplanken: dort, wo das Gelände neben der Valley Road steil abfällt
+  const R = VAL.road, post = new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6);
+  for (let k = 20; k < R.length - 12; k += 2) {
+    const r = R[k];
+    for (const sd of [-1, 1]) {
+      const ex = r.x - r.tz * 4.8 * sd, ez = r.z + r.tx * 4.8 * sd, ox = r.x - r.tz * 9 * sd, oz = r.z + r.tx * 9 * sd;
+      if (valleyY(ox, oz) > r.y - 1.6) continue;
+      addGeo('metal', post, M4(ex, r.y + 0.4, ez), '#9aa0a6');
+      const n = R[k + 2], nx2 = n.x - n.tz * 4.8 * sd, nz2 = n.z + n.tx * 4.8 * sd, L0 = Math.hypot(nx2 - ex, nz2 - ez);
+      addGeo('metal', new THREE.BoxGeometry(0.06, 0.28, L0 + 0.05), M4((ex + nx2) / 2, (r.y + n.y) / 2 + 0.68, (ez + nz2) / 2, Math.atan2(nx2 - ex, nz2 - ez)), '#c8ccd2');
+      addBox(Math.min(ex, nx2) - 0.08, r.y, Math.min(ez, nz2) - 0.08, Math.max(ex, nx2) + 0.08, r.y + 0.85, Math.max(ez, nz2) + 0.08, null, { visible: false });
+    }
+  }
+}
 function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
   VAL.pads.forEach((q, k) => buildVilla(q, k));
-  buildValleySign(); buildValleyPlaces(); buildValleyPlants();
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);
 }
@@ -351,6 +442,8 @@ function drawValleyMap(g) {
   g.fillStyle = '#2d7f99'; g.beginPath(); g.arc((VLAKE.x - MAP_X0) * MAP_S, (VLAKE.z - MAP_Z0) * MAP_S, VLAKE.r * MAP_S, 0, 7); g.fill();
   g.strokeStyle = '#3d3c46'; g.lineWidth = 7.4 * MAP_S; g.lineJoin = g.lineCap = 'round'; g.beginPath();
   VAL.road.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  for (const R of VAL.roads || []) { if (R === VAL.road) continue; g.strokeStyle = VAL.drives.includes(R) ? '#b9a58c' : '#3d3c46'; g.lineWidth = (VAL.drives.includes(R) ? 4 : 5.6) * MAP_S; g.beginPath();
+    R.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   g.fillStyle = '#4f7d32'; g.fillRect((VVINE.x0 - MAP_X0) * MAP_S, (VVINE.z0 - MAP_Z0) * MAP_S, (VVINE.x1 - VVINE.x0) * MAP_S, (VVINE.z1 - VVINE.z0) * MAP_S);
 }
 

@@ -736,11 +736,12 @@ function buildGraffiti() {
     });
   }, { repeat: false });
   const mat = new THREE.MeshStandardMaterial({ map: atlas, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const spots = [[-146.95, -120, Math.PI / 2], [-146.95, -20, Math.PI / 2], [-146.95, 30, Math.PI / 2], [-146.95, 110, Math.PI / 2], [-70, -146.95, 0], [-10, -146.95, 0], [90, -146.95, 0], [120, -146.95, 0], [146.95, -110, -Math.PI / 2], [146.95, -20, -Math.PI / 2], [146.95, 80, -Math.PI / 2]];
+  const spots = [[-146.95, -120, Math.PI / 2], [-146.95, -20, Math.PI / 2], [-146.95, 30, Math.PI / 2], [-146.95, 110, Math.PI / 2], [-70, -146.95, 0], [40, -146.95, 0], [90, -146.95, 0], [120, -146.95, 0], [146.95, -110, -Math.PI / 2], [146.95, -20, -Math.PI / 2], [146.95, 80, -Math.PI / 2]];
   spots.forEach(([x, z, ry], i) => {
     const k = i % tags.length, g = new THREE.PlaneGeometry(1, 1), uv = g.attributes.uv;
     for (let v = 0; v < uv.count; v++) uv.setXY(v, ((k % 4) + uv.getX(v)) / 4, 1 - (Math.floor(k / 4) + 1 - uv.getY(v)) / 2);
-    const m = new THREE.Mesh(g, mat); m.position.set(x, 2.1 + rnd() * 1.2, z); m.rotation.y = ry; m.scale.set(6 + rnd() * 2.5, 5.5, 1); m.renderOrder = 1; scene.add(m);
+    const low = ry === 0 && z < -146, yy = 2.1 + rnd() * 1.2, sx = 6 + rnd() * 2.5;   // Nordmauer ist jetzt niedrig: kleinere Bilder knapp über dem Boden
+    const m = new THREE.Mesh(g, mat); m.position.set(x, low ? 1.15 : yy, z); m.rotation.y = ry; m.scale.set(low ? sx * 0.42 : sx, low ? 1.9 : 5.5, 1); m.renderOrder = 1; scene.add(m);
   });
 }
 // Fassaden: Schmutzkante am Boden, leichte Regenschlieren; Gehweg: Flecken und Kaugummi, dunkler am Bordstein

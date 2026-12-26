@@ -40,7 +40,7 @@ function playerStep(dt, input) {
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
   if (_w.lengthSq() > 1) _w.normalize();
-  const sprint = input.sprint && canSprint(), speed = player.crouch ? 2.7 : sprint ? 8.4 : 5.3;
+  const sprint = input.sprint && canSprint(), speed = player.crouch ? 1.7 : sprint ? MOVE.run : MOVE.walk;   // Gehen = zügiges Gehen, Umschalt = Rennen
   if (b.onGround && _w.lengthSq() > 0.01) usePower(dt * (sprint ? 0.7 : 0.05));   // Kraft-Pegel: Sprinten kostet, Gehen kaum
   const vh = new Vector3(b.vel.x, 0, b.vel.z);
   if (b.onGround) {

@@ -7,6 +7,15 @@ const npcs = [];
 // Liegestühle am Strand (Blick aufs Meer) und Picknickbänke im Park: [x, z, Blickrichtung]
 const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3], [119.8, 156.8, Math.PI]];
 const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
+// Kinder: rennen auf dem Spielplatz und am Strand im Kreis (Fangen spielen), eins buddelt im Sand; Mama/Papa sitzt auf der Bank
+const KID_SPOTS = [
+  ['Female_Child_01', 'Mia', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 0 } }],
+  ['Male_Child_01', 'Ben', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 2.6 } }],
+  ['Male_Child_02', 'Noah', { x: -47.6, z: 47.4, yaw: 0.6, anim: 'crouch', home: 0.6 }],
+  ['Female_Child_02', 'Amira', { circle: { x: 116.5, z: 161.2, r: 2.2, w: -1.0, a: 1 } }],
+  ['Male_Child_01', 'Leo', { circle: { x: 116.5, z: 161.2, r: 2.2, w: -1.0, a: 4.1 } }],
+  ['Female_Child_01', 'Emma', { x: 121.6, z: 163.3, yaw: -2.2, anim: 'crouch', home: -2.2 }]   // an der Sandburg
+];
 const NPC_SPOTS = {
   rings: [...NPC_RINGS, ...NPC_EXTRA],   // Rundwege um Häuserblöcke, Abstand zur Blockmitte 20.4 m
   // feste Leute: [x, z, Blickrichtung, Animation, Modell?, Name?, Auftrag?]
@@ -15,13 +24,15 @@ const NPC_SPOTS = {
     // Auftraggeber für Nebenaufgaben
     // (über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel)
     [10, 161.5, 0, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],                       // Hafenpromenade
-    [-61, 40, -2.84, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                    // Park, am Spielplatz
+    [-52.5, 38.2, -2.27, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                // Park, am Spielplatz
     [113, 149, Math.PI, 'idle', 'Male_Adult_11', 'Mo', 'run'],                       // Oststrand (Strandlauf)
     [13, -44.8, Math.PI, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone'],   // vor dem Hotel Palmera
-    [-66, 66, -0.785, 'look', 'Male_Adult_07', ['Mr. Huber', 'Herr Huber'], 'gnomes'],        // Park, Gärtner
+    [-62.6, 64.2, -2.3, 'look', 'Gardener_Male_01', ['Mr. Huber', 'Herr Huber'], 'gnomes'],   // Park, Gärtner am Ententeich
     [124, 149.5, Math.PI, 'wait', 'Female_Adult_05', 'Jo', 'ice'],                   // Strand, Rettungsschwimmerin
     // Leute am Strand auf Liegestühlen und beim Picknick im Park
-    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit'])]
+    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
+    [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
+    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks']]   // Bank am Ententeich
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];
@@ -70,6 +81,17 @@ const LINES = {
   fling: [['Amazing! Do that again!', 'Wahnsinn! Mach das nochmal!'], ['What a flight!', 'Was für ein Flug!'], ['Ten out of ten!', 'Zehn von zehn Punkten!'], ['Did you film that? Please tell me somebody filmed that!', 'Hast du das gefilmt? Bitte sag, dass das wer gefilmt hat!']],
   bump: [['Hey, watch it!', 'Hey, pass doch auf!'], ["Ouch! Look where you're going!", 'Aua! Guck mal, wo du hinläufst!'], ['Excuse me?!', 'Na hör mal!'], ['Are you kidding me?', "Geht's noch?"], ['Careful!', 'Vorsicht!']],
   block: [['Can I get past?', 'Darf ich mal vorbei?'], ['Excuse me …', 'Entschuldigung …'], ['Oops, sorry.', 'Huch, Verzeihung.']],
+  // nette Flirtsprüche für die Spielerinnen (Komplimente mit Augenzwinkern, nichts Aufdringliches)
+  flirt: [['Hey, nice outfit! Coffee sometime?', "Hey, schickes Outfit! Mal 'nen Kaffee?"], ['Wow. You just made my day.', 'Wow. Du hast mir gerade den Tag gerettet.'],
+    ["Are you new in Palmera Bay? I'd remember you.", 'Bist du neu in Palmera Bay? An dich würd ich mich erinnern.'], ["Can I get your number? … No? Worth a try!", "Krieg ich deine Nummer? … Nein? Einen Versuch war's wert!"],
+    ['Is it warm here, or is that the portal?', 'Ist das hier so warm, oder liegt das am Portal?'], ['You have a great smile, you know that?', 'Du hast ein tolles Lächeln, weißt du das?'],
+    ['If you ever need a tour guide … I know every bench here.', "Falls du mal 'nen Stadtführer brauchst … ich kenn hier jede Bank."], ['Sorry, I forgot what I was going to say. You look great.', 'Sorry, hab vergessen, was ich sagen wollte. Du siehst toll aus.'],
+    ["I'd ask you out, but you'd probably portal away.", 'Ich würd dich ja einladen, aber du verschwindest bestimmt durch ein Portal.'], ['Do you believe in love at first sight, or should I walk past again?', 'Glaubst du an Liebe auf den ersten Blick, oder soll ich nochmal vorbeilaufen?']],
+  kid: [['Can you make a portal to the ice cream shop?', 'Kannst du ein Portal zur Eisdiele machen?'], ["You're it! … Oh, you're not playing?", 'Du bist dran! … Ach, du spielst gar nicht mit?'],
+    ['My mom says portals are only for grown-ups.', 'Mama sagt, Portale sind nur was für Erwachsene.'], ['Did you see the dog? He can do tricks!', 'Hast du den Hund gesehen? Der kann Kunststücke!'],
+    ["I'm building the biggest sandcastle in Palmera Bay!", 'Ich bau die größte Sandburg von ganz Palmera Bay!'], ['When I grow up I want a launcher too!', 'Wenn ich groß bin, will ich auch so einen Launcher!'],
+    ['Catch me if you can!', 'Fang mich doch!'], ["Is that a real portal gun? Cool!", 'Ist das ein echter Portal-Launcher? Krass!']],
+  flirtShoes: [['Those heels! And you can actually walk in them. Respect!', 'Diese Absätze! Und du kannst sogar darin laufen. Respekt!'], ['Nice boots! Very stylish.', 'Coole Stiefel! Echt stylisch.']],
   wave: [['Hello!', 'Hallo!'], ['Hi!', 'Hi!'], ['Hey you!', 'Na du!'], ['Hey!', 'Hey!'], ['Hiya!', 'Moin moin!'], ['Hi there!', 'Hallöchen!']],
   cheer: [['Woohoo!', 'Juhu!'], ['Yesss!', 'Jaaa!'], ['Woo!', 'Woo!'], ['Yeah!', 'Yeah!'], ['Awesome!', 'Super!']]
 };
@@ -139,6 +161,7 @@ function initNPCs() {
     spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
   }
   for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  for (const [model, name, o] of KID_SPOTS) spawnNPC(model, Object.assign({ kid: true, name, speed: 0 }, o));
   // Stadtbummler: laufen um ihren Block und gehen an den Ecken über den Zebrastreifen zum Nachbarblock (bei Fußgängergrün)
   const blocks = TOUR_BLOCKS();
   for (let i = 0; i < 24; i++) {
@@ -203,7 +226,8 @@ function npcFaceTo(n, x, z, dt, k = 4) {
   const want = Math.atan2(-(x - n.x), -(z - n.z));
   let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * k);
 }
-let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0;
+let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0, flirtT = 20;
+const flirtLine = () => { const sh = currentOutfit().shoes; return sh === 'heels' && Math.random() < 0.35 ? LINES.flirtShoes[0] : sh === 'hboots' && Math.random() < 0.35 ? LINES.flirtShoes[1] : rr(LINES.flirt); };
 const _npcFrus = new THREE.Frustum(), _npcSph = new THREE.Sphere(), _npcC = new Vector3(), _npcM = new Matrix4();
 function updateNPCs(dt) {
   const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
@@ -243,6 +267,12 @@ function updateNPCs(dt) {
       n.x = x; n.z = z;
       if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt);
       else { const want = n.dir > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2; let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6); }
+    } else if (n.circle) {   // Kinder beim Fangen: im Kreis rennen, ab und zu kurz stehen bleiben und jubeln
+      const C = n.circle;
+      if (n.pause > 0) n.pause -= dt; else if (!R) { C.a += C.w * dt; if (Math.random() < dt * 0.06) n.pause = 1.2 + Math.random() * 1.8; }
+      n.x = C.x + Math.cos(C.a) * C.r; n.z = C.z + Math.sin(C.a) * C.r;
+      if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt, 4);
+      else { const sg = Math.sign(C.w), want = Math.atan2(Math.sin(C.a) * sg, -Math.cos(C.a) * sg); let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 8); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
     if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
@@ -264,6 +294,7 @@ function updateNPCs(dt) {
     // Animation wählen
     const walking = n.ring || n.cross;
     let st = walking ? (n.pause ? (n.cross ? 'idle' : 'look') : 'stroll') : n.baseAnim, ts = walking && !n.pause ? n.speed * (n.onRoad ? 1.25 : 1) / 1.15 : 1, once = false;
+    if (n.circle) { st = n.pause > 0 ? (n.seed % 2 ? 'cheer' : 'idle') : 'run'; ts = n.pause > 0 ? 1 : clamp(Math.abs(n.circle.w) * n.circle.r / 2.4, 0.7, 1.4); }
     if (R && R.anim && n.baseAnim !== 'sit') { st = R.anim; ts = 1; once = R.anim === 'wave' || R.anim === 'cheer'; }
     else if (n.talking && n.baseAnim !== 'sit') st = 'talk';
     npcSwitch(n, st, ts, once);
@@ -311,6 +342,18 @@ function updateNPCs(dt) {
     const n = npcs.find(n => n.ready && !n.giver && n.cool <= 0 && Math.hypot(n.x - pb.x, n.z - pb.z) < 4.5);
     if (n && mode === 'play' && !mission) { npcReact(n, { anim: 'talk', line: smallTalk(n), look: _pt, t: 3, face: true }); n.cool = 20; }
   }
+  // Spielerin unterwegs: ab und zu flirtet jemand im Vorbeigehen (meist Männer, manchmal auch Frauen)
+  flirtT -= dt;
+  if (flirtT <= 0) {
+    flirtT = 5;
+    if (mode === 'play' && !mission && player.dead <= 0 && currentOutfit().body === 'f') {
+      const near = npcs.filter(n => n.ready && !n.giver && n.cool <= 0 && n.baseAnim !== 'sit' && !n.react && !n.kid && (n.gender === 'm' || n.seed % 4 === 0) && Math.hypot(n.x - pb.x, n.z - pb.z) < 5.5);
+      if (near.length && Math.random() < 0.55) {
+        const n = rr(near); flirtT = 40 + Math.random() * 40;
+        npcReact(n, { anim: Math.random() < 0.35 ? 'wave' : 'talk', line: flirtLine(), look: _pt, t: 3.8, face: true }); n.cool = 25;
+      }
+    }
+  }
 }
 // Sprechblase knapp über dem Kopf; am Bildrand wird sie ins Bild geschoben (Gesprächspartner direkt vor dir: oben im Bild)
 function placeBubble(n, dist) {
@@ -331,6 +374,8 @@ function smallTalk(n) {
   const fame = Object.keys(LINES.fame).filter(id => state.done.includes(id));
   if (r < 0.22 && LINES.look[o.look]) return resLine(LINES.look[o.look]);
   if (r < 0.42 && fame.length) return LINES.fame[rr(fame)]();
+  if (n.kid) return rr(LINES.kid);
+  if (o.body === 'f' && n.gender === 'm' && r > 0.75) return flirtLine();
   if (r < 0.55) return rr(player.holster ? (Math.random() < 0.4 ? LINES.holstered : LINES.small) : LINES.launcher);
   return rr(LINES.small);
 }

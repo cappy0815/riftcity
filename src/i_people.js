@@ -107,8 +107,9 @@ const PEOPLE = (() => {
   };
   const fpColors = (g, id, who = g) => [fpSkin(who), outfitEntry(g, id)[3]];
   const NPC = {
-    f: ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_05', 'Female_Adult_13', 'Female_Adult_04', 'Female_Adult_15', 'Female_Adult_17', 'Sports_Female_02'],
-    m: ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_11', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_04', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_13', 'Male_Adult_20', 'Business_Male_01']
+    f: ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_05', 'Female_Adult_13', 'Female_Adult_04', 'Female_Adult_15', 'Female_Adult_17', 'Sports_Female_02', 'Female_Adult_06', 'Female_Adult_09', 'Female_Adult_14'],
+    m: ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_11', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_04', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_13', 'Male_Adult_20', 'Business_Male_01', 'Male_Adult_03', 'Male_Adult_15', 'Male_Adult_19'],
+    kids: ['Female_Child_01', 'Female_Child_02', 'Male_Child_01', 'Male_Child_02']
   };
   const loader = new ADD.GLTFLoader(); loader.setMeshoptDecoder(ADD.MeshoptDecoder);
   // Auf der veröffentlichten Seite liegen die GLB-Dateien woanders (asset-urls.js), lokal in assets/people/
@@ -213,14 +214,38 @@ const PEOPLE = (() => {
   }
   const genderOf = name => /Female|Chef/.test(name) ? 'f' : 'm';
   // Neue Figur: Hülle sofort, Modell kommt nach (Promise)
+  // Animationen für Kinder: Hüfthöhe und Schrittweite (Positionsspur der Wurzel) auf die Größe des Kindes verkleinert
+  const KID_CLIPS = {};
+  function kidClips(g, clips, rootBone) {
+    const key = g + (rootBone ? '' : '_noroot');
+    if (KID_CLIPS[key]) return KID_CLIPS[key];
+    if (!rootBone) {   // manche Kinder-Modelle haben keinen Wurzelknochen: dessen Spuren weglassen
+      const out = {}; for (const [n, c] of Object.entries(clips)) { const cc = c.clone(); cc.name = c.name + '_kidnr'; cc.tracks = cc.tracks.filter(t => !t.name.startsWith('Bip01.')); out[n] = cc; }
+      return (KID_CLIPS[key] = out);
+    }
+    const ref = clips.idle?.tracks.find(t => t.name === 'Bip01.position'); if (!ref) return clips;
+    const r0 = new Vector3(ref.values[0], ref.values[1], ref.values[2]).length(), k = r0 > 1e-3 ? clamp(rootBone.position.length() / r0, 0.5, 1) : 1;
+    const out = {};
+    for (const [n, c] of Object.entries(clips)) {
+      const cc = c.clone(); cc.name = c.name + '_kid';
+      for (const t of cc.tracks) if (t.name === 'Bip01.position') { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
+      out[n] = cc;
+    }
+    return (KID_CLIPS[key] = out);
+  }
   async function instance(name, holder, gender) {
     const g = gender || genderOf(name);
     const [gltf, clips] = await Promise.all([loadModel(name), loadAnims(g)]);
     const root = ADD.SkeletonUtils.clone(gltf.scene); shareSkeletons(root); root.traverse(m => { if (m.isMesh) baseMat.set(m, m.material); });
     root.rotation.y = Math.PI;   // Modelle schauen nach +z, Spielfiguren nach -z
+    // Kinder haben ein eigenes Skelett (Bip02): umbenennen, dann passen die Animationen der Erwachsenen
+    root.traverse(o => { if (o.isBone && /^Bip02/.test(o.name)) o.name = 'Bip01' + o.name.slice(5); });
+    // Waffen der Polizei-Modelle bleiben im Schrank
+    root.traverse(m => { if (m.isMesh && /pistol|shotgun|machinegun/i.test(m.material?.name || '')) m.visible = false; });
     const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(root), actions = {};
-    for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
+    const kid = /Child/.test(name) ? kidClips(g, clips, bones.Bip01) : null;
+    for (const [k, c] of Object.entries(kid || clips)) actions[k] = mixer.clipAction(c);
     const sn = sneakClip(g, clips); if (sn) actions.sneak = mixer.clipAction(sn);
     holder.add(root); holder.updateMatrixWorld(true);
     return { root, bones, mixer, actions, gender: g, name };
@@ -380,6 +405,7 @@ const PEOPLE = (() => {
     const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
     const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4 });
     let lift = 0; const feet = [];
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, metalness: 0 });   // Oberkante steckt im Schuh: matt, damit kein heller Rand aufblitzt
     for (const sd of ['L', 'R']) {
       const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
       const A = foot.getWorldPosition(new Vector3()).applyMatrix4(inv), T = toe.getWorldPosition(new Vector3()).applyMatrix4(inv);
@@ -415,14 +441,42 @@ const PEOPLE = (() => {
       }
       if (n > 4) mat.color.setRGB(sum[0] / n * 0.9, sum[1] / n * 0.9, sum[2] / n * 0.9);
     }
+    // Der Schuh hat selbst einen kleinen Blockabsatz. Nach dem Strecken stünde er schräg nach hinten unter der Ferse heraus
+    // (zweiteiliger Absatz mit hellem Rand). Darum fliegt er raus, und der neue Absatz sitzt genau an seiner Stelle.
+    const blk = { L: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] }, R: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] } };
+    const blkSide = (RP, vf, i) => { if (vf[i] < 0.5) return null; const x = RP[i * 3], sd = x > 0 ? 'L' : 'R', bk = back[sd]; return bk && RP[i * 3 + 1] < 0.03 && RP[i * 3 + 2] < bk.z + 0.045 ? sd : null; };
+    for (const [m, RP, vf] of shoes) {
+      const g = m.geometry, ix = g.index; if (!ix) continue;
+      const out = [], seen = new Set(); let cut = 0;
+      for (let k = 0; k < ix.count; k += 3) {
+        const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2), sa = blkSide(RP, vf, a);
+        if (sa && sa === blkSide(RP, vf, b) && sa === blkSide(RP, vf, c) && Math.min(RP[a * 3 + 1], RP[b * 3 + 1], RP[c * 3 + 1]) < 0.012) {
+          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; } }
+          continue;
+        }
+        out.push(a, b, c);
+      }
+      if (!cut) continue;
+      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
+      ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
+      ng.userData.cut = true; for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex);
+      if (g.userData.cut) { for (const k in g.attributes) g.deleteAttribute(k); g.dispose(); }   // eigener Index, Eckpunkte gehören dem Modell
+      m.geometry = ng;
+    }
     for (const { foot, A } of feet) {
-      const bk = back[A.x > 0 ? 'L' : 'R'];
-      const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;
-      const H = new Vector3(hx, 0.012, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const sd = A.x > 0 ? 'L' : 'R', bk = back[sd], K = blk[sd];
+      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028, hy = 0.012, rTop = st.r[0];
+      if (K.n >= 3 && K.tn >= 3) {   // Absatz an die Stelle des alten: Mitte der alten Lauffläche, Oberkante dort, wo der alte Absatz an der Sohle saß
+        hx = K.x / K.n; hz = K.z / K.n; hy = K.ty / K.tn;
+        let md = 0; for (let q = 0; q < K.pts.length; q += 2) md = Math.max(md, Math.hypot(K.pts[q] - hx, K.pts[q + 1] - hz));
+        rTop = clamp(md * 0.92, st.r[0], 0.0185);
+      }
+      const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      H.y += rTop * 0.3;   // gekippte Öffnung der Sohle ganz abdecken (Oberkante steckt im Schuh)
       const len = H.y + lift; if (len < 0.02) continue;
-      const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
+      const geo = new THREE.CylinderGeometry(rTop, st.r[1], len, 16); geo.translate(0, -len / 2, 0);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
-      const heel = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
+      const heel = new THREE.Mesh(geo, [mat, capMat, mat]), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
       // Lage im gestreckten Fuß: M_fuß' = T(A)·R·T(-A)·M_fuß; Absatz im Modellraum senkrecht an H
       const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
       const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);

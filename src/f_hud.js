@@ -216,22 +216,30 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (R) st = 'idle';
   else if (crouch) st = 'crouch';
   else if (opt.air) { st = 'run'; ts = 0.35; }
-  else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
-  else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
-  else if (speed > 0.35) { st = 'walk'; ts = Math.max(0.6, speed / 1.6); }
+  // Tempo der Clips (am Fuß gemessen): Gehen ~1,25 m/s, Joggen ~2,9 m/s, Rennen ~5,5 m/s; Schrittfrequenz nur maßvoll hochdrehen
+  else if (speed > 5.2) { st = 'sprint'; ts = clamp(speed / 5.6, 0.9, 1.4); }
+  else if (speed > 3.1) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
+  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.5, 0.6, 1.7); }
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
-  const fp = opt.fp || !!opt.fpL;
-  let legT = 0;
-  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8) {
+  // Ohne Zielen dreht sich in der Außenansicht die ganze Figur in die Laufrichtung (kein Verdrehen in der Hüfte, kein Rückwärtsrennen).
+  // Beim Zielen (gerade geschossen, Zoom, Kiste in der Hand) bleibt der Oberkörper beim Blick und nur die Beine drehen mit.
+  const fp = opt.fp || !!opt.fpL, moving = !fp && !R && !opt.anim && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8;
+  const free = !fp && !opt.aiming && U.aim <= 0 && !R && !opt.anim;
+  let legT = 0, turnT = free ? (U.turn || 0) : 0;
+  if (moving) {
     let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
-    if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
-    if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
-    legT = clamp(rel, -0.95, 0.95);
+    if (free) { turnT = rel; U.back = false; }
+    else if (!opt.air) {
+      // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
+      if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
+      if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+      legT = clamp(rel, -0.95, 0.95);
+    }
   } else U.back = false;
+  { let d = turnT - (U.turn || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); U.turn = (U.turn || 0) + d * Math.min(1, dt * (free ? 7 : 12)); if (Math.abs(U.turn) < 0.002 && !free) U.turn = 0; }
   U.leg += (legT - U.leg) * Math.min(1, dt * 6);
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
-  av.rotation.y = yaw + U.leg;
+  av.rotation.y = yaw + U.turn + U.leg;
   playState(U, st, ts);
   // geduckt gehen: Schrittbewegung der Beine dazumischen (rückwärts: Schritte rückwärts)
   const SN = U.actions.sneak;
@@ -438,8 +446,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, northwest', 'Park, Nordwestecke'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'] };
-const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo' };
+const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
+const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -534,6 +542,14 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'gnome') {   // Gartenzwerg: rote Zipfelmütze
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6 * s, 2 * s); g.lineTo(-6 * s, 2 * s); g.fill();
     g.fillStyle = b.col; g.beginPath(); g.arc(0, 5 * s, 4 * s, 0, 7); g.fill();
+  }
+  else if (b.kind === 'ball') {   // Ball: rot-weiß
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 7 * s, 0, 7); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 7 * s, -0.6, 0.9); g.fill(); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 7 * s, 2.5, 4.0); g.fill();
+  }
+  else if (b.kind === 'duck') {   // Ente
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.ellipse(1 * s, 3 * s, 7 * s, 4 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.arc(-4 * s, -3 * s, 3.5 * s, 0, 7); g.fill(); g.fillStyle = '#e8902e'; g.beginPath(); g.moveTo(-7 * s, -3 * s); g.lineTo(-11 * s, -2 * s); g.lineTo(-7 * s, -1 * s); g.fill();
   }
   else if (b.kind === 'ice') {   // Eistüte
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d9a35b'; g.beginPath(); g.moveTo(-5 * s, -1 * s); g.lineTo(5 * s, -1 * s); g.lineTo(0, 9 * s); g.fill();
@@ -773,6 +789,18 @@ function ambGain(name, target, dt) {
   if (!A[name]) { if (!audio.buf[name]) return; A[name] = playSnd(name, { loop: true, vol: 0, dest: audio.ambBus, vary: 0, offset: Math.random() * 20 }); A[name].cur = 0; }
   const a = A[name]; a.cur += (target - a.cur) * Math.min(1, dt * 1.5); a.out.gain.value = a.cur;
 }
+// Selbst erzeugte Klangflächen: Brandung am Strand, Wind auf Höhen und im Tal, Grillen in warmen Nächten (Park, Tal)
+function procAmb() {
+  const c = audio.ctx; if (audio.proc || !c || !audio.noise) return audio.proc;
+  const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = audio.noise; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(audio.ambBus); s.start(0, Math.random() * 1.5); return { s, fl, g, cur: 0 }; };
+  const surf = mk('lowpass', 700, 0.4), wind = mk('bandpass', 420, 0.6);
+  // Grillen: hoher Ton, rhythmisch ein- und ausgeblendet
+  const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 4400; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4400; bp.Q.value = 8;
+  const chirp = c.createGain(); chirp.gain.value = 0; const cg = c.createGain(); cg.gain.value = 0; o.connect(bp); bp.connect(chirp); chirp.connect(cg); cg.connect(audio.ambBus); o.start();
+  audio.proc = { surf, wind, crick: { o, chirp, g: cg, cur: 0 }, t: 0 };
+  return audio.proc;
+}
+function procGain(n, target, dt, k = 1.2) { n.cur += (target - n.cur) * Math.min(1, dt * k); n.g.gain.value = n.cur; }
 function updateAudio(dt) {
   const c = audio.ctx; if (!c || c.state !== 'running') return;
   // Zuhörer = Kamera
@@ -788,6 +816,20 @@ function updateAudio(dt) {
   ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6, valleyF) * (1 - roofF * 0.5), dt);
   ambGain('amb_harbor', 0.75 * harborF, dt);
   ambGain('amb_roof', 0.8 * roofF, dt);
+  { const P = procAmb(); if (P) {
+    P.t += dt;
+    // Brandung: Nähe zur Wasserlinie (Oststrand, Sunset Point), Wellen kommen in langen Zügen
+    const beachF = Math.max(clamp(1 - Math.abs(p.z - 167) / 22, 0, 1) * clamp((p.x - 40) / 20, 0, 1), clamp((p.z - 150) / 30, 0, 1) * clamp((p.x - 150) / 30, 0, 1));
+    const wave = 0.55 + 0.45 * Math.sin(P.t * 0.9) * Math.sin(P.t * 0.37 + 1.1);
+    procGain(P.surf, 0.32 * beachF * wave * (1 - roofF * 0.6), dt, 3); P.surf.fl.frequency.value = 500 + 500 * wave;
+    // Wind: auf Dächern und im höheren Tal, in Böen
+    const hi = clamp((p.y - 20) / 40, 0, 1), gust = 0.6 + 0.4 * Math.sin(P.t * 0.23) * Math.sin(P.t * 0.61 + 2.0);
+    procGain(P.wind, 0.16 * Math.max(roofF * 0.7, valleyF * (0.35 + 0.65 * hi)) * gust, dt, 2); P.wind.fl.frequency.value = 300 + 260 * gust;
+    // Grillen nachts in Park und Tal
+    const night = TOD && (TOD.min > 21 * 60 || TOD.min < 5 * 60) ? 1 : 0;
+    procGain(P.crick, 0.05 * night * Math.max(parkF, valleyF) * (1 - roofF), dt, 0.8);
+    P.crick.chirp.gain.value = (Math.sin(P.t * 50) > 0.2 && Math.sin(P.t * 2.3) > -0.2) ? 1 : 0;
+  } }
   // Möwen: am Hafen oft, über der Stadt selten
   audio.gullT -= dt;
   if (audio.gullT <= 0) {

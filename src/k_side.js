@@ -20,7 +20,7 @@ const RUN_GOLD = 22, RUN_SILVER = 28;
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
-const GNOMES = [new Vector3(-73, 0.15, 71), new Vector3(-67, 0.25, 47), new Vector3(-50.5, 0.3, 66), new Vector3(-38, 0.15, 36), null];
+const GNOMES = [new Vector3(-73, 0.15, 74.5), new Vector3(-48.2, 0.42, 46.27), new Vector3(-63.9, 0.3, 69.8), new Vector3(-38, 0.15, 36), null];
 // ---------- Eis für den Strand: Ausgabe an der Strandbar ----------
 const ICE_SHOP = new Vector3(72.6, 0.15, 151.2);
 // ---------- Drohne: auf dem Hoteldach gelandet ----------
@@ -92,12 +92,28 @@ function buildSideProps() {
   };
   SIDE.gnomes = GNOMES.map((p, i) => { const g = gz(['#2f80ff', '#3dbb5a', '#8f5bd6', '#ff9a3d', '#2fd6f0'][i]); if (p) g.position.copy(p); return g; });
   // kleiner Stein im Teich (für einen der Zwerge)
-  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-50.5, 0.15, 66), '#9a958c'); addBox(-51, 0.15, 65.5, -50, 0.3, 66.5, null, { visible: false });
+  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-63.9, 0.15, 69.8), '#9a958c'); addBox(-64.4, 0.15, 69.3, -63.4, 0.3, 70.3, null, { visible: false });
   // Eis-Ausgabe an der Strandbar und das Eis in der Hand
   const ice = new THREE.Group(); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 12), new THREE.MeshStandardMaterial({ color: '#d9a35b', roughness: 0.8 })); c.rotation.x = Math.PI; ice.add(c);
     for (const [y, col] of [[0.1, '#ffb3c6'], [0.17, '#fff2c9']]) { const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); s2.position.y = y; ice.add(s2); } }
   ice.visible = false; scene.add(ice); SIDE.ice = ice;
   SIDE.iceMarker = makeMarker('#ff8fc8', 'EIS'); SIDE.iceMarker.position.copy(ICE_SHOP); SIDE.iceMarker.visible = false;
+  // Mias Ball (rot-weiß) und die Tüte Entenfutter
+  { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d'); for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#ffffff' : '#e8373c'; g.fillRect(k * 16, 0, 16, 64); }
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    SIDE.ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshPhysicalMaterial({ map: tx, roughness: 0.4, clearcoat: 0.5 })); SIDE.ball.castShadow = true; SIDE.ball.visible = false; scene.add(SIDE.ball); }
+  { const bag = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: '#d8b46a', roughness: 0.95 });
+    const b1 = new THREE.Mesh(roundedBoxGeo(0.16, 0.22, 0.08, 0.02, 2), pm); bag.add(b1);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshBasicMaterial({ map: textTex('🦆', { w: 128, h: 96, size: 70 }), transparent: true })); lab.position.z = 0.041; bag.add(lab);
+    bag.visible = false; scene.add(bag); SIDE.bag = bag; }
+  SIDE.kioskMarker = makeMarker('#43e6ff', 'FIZZ'); SIDE.kioskMarker.position.copy(KIOSK_SPOT); SIDE.kioskMarker.visible = false;
+  bench(-69, 74.4, 0);   // Bank am Ententeich (Oma Gerda)
+}
+const KIOSK_SPOT = new Vector3(16.5, 0.15, 20.6), DUCK_LURE = { p: null };
+// Himmelsrichtung wie auf der Minikarte (Norden = -z, Osten = +x) als Text
+function compassName(dx, dz) {
+  const k = ((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8;
+  return [['north', 'nördlich'], ['northeast', 'nordöstlich'], ['east', 'östlich'], ['southeast', 'südöstlich'], ['south', 'südlich'], ['southwest', 'südwestlich'], ['west', 'westlich'], ['northwest', 'nordwestlich']][k];
 }
 let _glow = null;
 function glowTex() {
@@ -221,13 +237,77 @@ const SIDE_MISSIONS = [
         return { text: L('All five gnomes! Back to <em>Mr. Huber</em> in the park.', 'Alle fünf Zwerge! Zurück zu <em>Herrn Huber</em> in den Park.'), goal: h };
       }
       const b = player.body.pos, left = GNOMES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
-      const names = [L('in the <em>bushes</em> (northwest corner of the park)', 'in den <em>Büschen</em> (Nordwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
+      const names = [L('in the <em>bushes</em> (southwest corner of the park)', 'in den <em>Büschen</em> (Südwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
       const k = left[0][1];
       if (k === 4 && mstate.gRelay) { const R = mstate.gRelay; rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); } else { rallyFrame(0, null); rallyFrame(1, null); }
       return { text: L(`Gnomes ${mstate.got.length}/5. The nearest one is ${names[k]}.`, `Zwerge ${mstate.got.length}/5. Der nächste ist ${names[k]}.`), goal: k === 4 && mstate.gRelay && b.y < mstate.gRelay.h - 1 ? mstate.gRelay.street.clone() : left[0][0] };
     },
     pins() { return GNOMES.filter((p, i) => p && !mstate.got.includes(i)).map(p => ({ p, kind: 'gnome', col: '#ffd23f' })); },
     cleanup() { SIDE.gnomes.forEach(g => g.visible = false); rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ball', side: true, giver: 'ball', title: ['Ball on the Roof', 'Ball auf dem Dach'], sub: ['Mia\'s ball is up on a roof', 'Mias Ball liegt auf einem Dach'], reward: 1600, replay: true,
+    intro: ['Oh dear – Mia kicked her ball so hard it landed on a roof. The one with the turquoise relay, not far from here. You and your portals could get it down, couldn\'t you?', 'Ach je – Mia hat ihren Ball so fest geschossen, dass er auf einem Dach gelandet ist. Auf dem mit dem türkisen Relais, gar nicht weit von hier. Du mit deinen Portalen kommst da doch hoch, oder?'],
+    hint: ['Use the relay portals to get onto the roof, walk over the ball, then bring it back to Sabine on the bench by the playground.', 'Mit den Relais-Portalen aufs Dach, über den Ball laufen, dann zurück zu Sabine auf der Bank am Spielplatz.'],
+    thanks: ['Mia, look – your ball! Thank you so much. Here, buy yourself something nice.', 'Mia, guck mal – dein Ball! Vielen, vielen Dank. Hier, gönn dir was Schönes.'],
+    setup() {
+      mstate.has = false;
+      const ctr = new Vector3(PLAYGROUND.x, 0, PLAYGROUND.z), r = PNET.slice().sort((a, b) => a.land.distanceTo(ctr) - b.land.distanceTo(ctr))[0];
+      mstate.bRelay = r || null;
+      mstate.ballAt = r ? r.land.clone().add(new Vector3(r.n.z, 0, -r.n.x).multiplyScalar(1.3)).setY(r.h + 0.17) : new Vector3(PLAYGROUND.x + 2, 0.32, PLAYGROUND.z);   // neben dem Ausgang, nicht am Zwerg
+      SIDE.ball.position.copy(mstate.ballAt); SIDE.ball.visible = true;
+    },
+    update(dt) {
+      const b = player.body.pos, h = giverPos('ball');
+      if (!mstate.has) {
+        SIDE.ball.rotation.y += dt * 0.8;
+        if (b.distanceTo(_sd.copy(mstate.ballAt).setY(b.y)) < 1.4 && Math.abs(b.y - 0.9 - mstate.ballAt.y) < 1.2) { mstate.has = true; sfx.pick(); burst(mstate.ballAt, '#ff6b6b', 12, 2, 0.5); toast(L('Got the ball! Back to Sabine.', 'Ball geschnappt! Zurück zu Sabine.')); }
+        const R = mstate.bRelay; if (R) { rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); }
+        const dn = compassName(mstate.ballAt.x - PLAYGROUND.x, mstate.ballAt.z - PLAYGROUND.z);
+        return { text: L(`Mia's ball is on the <em>roof with the relay</em> ${dn[0]} of the playground – use the relay portals (glowing frames).`, `Mias Ball liegt auf dem <em>Dach mit dem Relais</em> ${dn[1]} vom Spielplatz – nimm die Relais-Portale (leuchtende Rahmen).`), goal: R && b.y < R.h - 1 ? R.street.clone() : mstate.ballAt.clone() };
+      }
+      rallyFrame(0, null); rallyFrame(1, null);
+      // Ball unterm Arm (vor der Kamera rechts unten)
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.ball.position.copy(e).addScaledVector(f, 0.6).add(new Vector3(Math.cos(player.yaw) * 0.25, -0.32, -Math.sin(player.yaw) * 0.25));
+      if (b.distanceTo(h.clone().setY(b.y)) < 2.6) {
+        for (const n of npcs) if (n.kid && n.circle && Math.hypot(n.x - PLAYGROUND.x, n.z - PLAYGROUND.z) < 6) npcReact(n, { anim: 'cheer', line: n.name === 'Mia' ? L('My ball! Thank you!', 'Mein Ball! Danke!') : null, t: 2.5, face: true });
+        return { done: true };
+      }
+      return { text: L('Bring the ball back to <em>Sabine</em> on the bench by the playground.', 'Bring den Ball zurück zu <em>Sabine</em> auf der Bank am Spielplatz.'), goal: h };
+    },
+    pins() { return mstate.has ? [] : [{ p: mstate.ballAt, kind: 'ball', col: '#ff6b6b' }]; },
+    cleanup() { SIDE.ball.visible = false; rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ducks', side: true, giver: 'ducks', title: ['Feeding the Ducks', 'Enten füttern'], sub: ['Duck food from the kiosk', 'Entenfutter vom Kiosk'], reward: 900, replay: true,
+    intro: ['Hello, dear. My legs won\'t carry me to the kiosk today, and the ducks are waiting. Would you fetch a bag of duck food at the FIZZ! kiosk on the square? Not bread, mind – bread is bad for ducks!', 'Hallo, Kindchen. Meine Beine wollen heute nicht bis zum Kiosk, und die Enten warten schon. Holst du mir eine Tüte Entenfutter am Kiosk FIZZ! am Platz? Aber kein Brot – Brot ist schlecht für Enten!'],
+    hint: ['Duck food at the FIZZ! kiosk on the central square (blue marker, $5), then stand at the pond and let the ducks come to you.', 'Entenfutter am Kiosk FIZZ! am Platz (blaue Markierung, 5 $), dann ans Ufer vom Ententeich stellen und die Enten kommen lassen.'],
+    thanks: ['Look how happy they are! The little ones especially. Thank you, dear.', 'Schau, wie die sich freuen! Vor allem die Kleinen. Danke dir, Kindchen.'],
+    setup() { mstate.has = false; mstate.feed = 0; SIDE.kioskMarker.visible = true; },
+    update(dt) {
+      const b = player.body.pos;
+      if (!mstate.has) {
+        SIDE.kioskMarker.visible = true; SIDE.bag.visible = false;
+        if (b.distanceTo(_sd.copy(KIOSK_SPOT).setY(b.y)) < 1.8) {
+          if (state.money < 5) return { text: L('You need $5 for the duck food.', 'Du brauchst 5 $ für das Entenfutter.'), goal: KIOSK_SPOT.clone() };
+          addMoney(-5); mstate.has = true; sfx.cash(); toast(L('Duck food bought ($5).', 'Entenfutter gekauft (5 $).'));
+        }
+        return { text: L('Get duck food at the <em>FIZZ! kiosk</em> on the square (blue marker).', 'Hol Entenfutter am <em>Kiosk FIZZ!</em> am Platz (blaue Markierung).'), goal: KIOSK_SPOT.clone() };
+      }
+      SIDE.kioskMarker.visible = false; SIDE.bag.visible = true;
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.bag.position.copy(e).addScaledVector(f, 0.55).add(new Vector3(Math.cos(player.yaw) * 0.22, -0.3, -Math.sin(player.yaw) * 0.22)); SIDE.bag.rotation.set(0, player.yaw, 0);
+      const pd = Math.hypot(b.x - POND.x, b.z - POND.z), shore = pd < POND.r + 2.2;
+      DUCK_LURE.p = shore ? new Vector3(b.x, 0.17, b.z) : null;
+      if (shore) {
+        mstate.feed += dt;
+        if (Math.random() < dt * 3) burst(new Vector3(POND.x + (b.x - POND.x) * 0.82, 0.2, POND.z + (b.z - POND.z) * 0.82), '#e8d08a', 4, 1.2, 0.3);
+        if (mstate.feed > 6) { DUCK_LURE.p = null; return { done: true }; }
+        return { text: L(`Feeding the ducks … ${Math.ceil(6 - mstate.feed)} s`, `Enten füttern … ${Math.ceil(6 - mstate.feed)} s`), goal: new Vector3(POND.x, 0.17, POND.z) };
+      }
+      return { text: L('Off to the <em>duck pond</em> in the park (west part, by the gardener).', 'Ab zum <em>Ententeich</em> im Park (Westteil, beim Gärtner).'), goal: new Vector3(POND.x + POND.r + 1, 0.15, POND.z) };
+    },
+    pins() { return mstate.has ? [{ p: new Vector3(POND.x, 0.17, POND.z), kind: 'duck', col: '#e8d08a' }] : [{ p: KIOSK_SPOT, kind: 'duck', col: '#43e6ff' }]; },
+    cleanup() { SIDE.kioskMarker.visible = false; SIDE.bag.visible = false; DUCK_LURE.p = null; }
   },
   {
     id: 'ice', side: true, giver: 'ice', title: ['Ice Cream Run', 'Eis-Lieferung'], sub: ['Three ice creams for the beach', 'Drei Eis für den Strand'], reward: 1800, time: 90, replay: true,

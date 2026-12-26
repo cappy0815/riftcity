@@ -145,7 +145,9 @@ function buildCity() {
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
-  addBox(-150, 0, -150, -37, 7, -147, 'concrete', { col: '#c9b8a6' }); addBox(-19, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });   // Tor zum Palmera Valley (Neon Street)
+  // Nordseite zum Palmera Valley: nur eine niedrige Natursteinmauer mit Abdeckung, breite Öffnung am Taleingang (Neon Street),
+  // damit man die Hügel schon aus der Stadt sieht und ohne harte Kante ins Tal kommt
+  for (const [a0, a1] of [[-150, -66], [10, 150]]) { addBox(a0, 0, -150, a1, 2.2, -147, 'concrete', { col: '#c9b8a6' }); addBox(a0, 2.2, -150.15, a1, 2.42, -146.85, 'plain', { col: '#e2d6c6', solid: false }); }
   roadMarkings();
 
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
@@ -389,13 +391,68 @@ function harbor() {
   for (let k = 0; k < 6; k++) parkedCar(-120 + k * 6.5, 148.5, Math.PI / 2, null, null, 0.15);
 }
 
+// Spielplatz im Park: Sandfläche, Schaukel, Rutsche, Sandkasten, Wippe und eine Bank für die Eltern
+const PLAYGROUND = { x: -45, z: 44.5 }, POND = { x: -69, z: 67.5, r: 4.6 };
+function buildPlayground() {
+  const X = PLAYGROUND.x, Z = PLAYGROUND.z, s = 0.158;
+  topQuad('sand', X - 6.5, Z - 6, X + 6.5, Z + 6, s, '#f2dfb8');
+  for (const [x0, z0, x1, z1] of [[X - 6.7, Z - 6.2, X + 6.7, Z - 6], [X - 6.7, Z + 6, X + 6.7, Z + 6.2], [X - 6.7, Z - 6, X - 6.5, Z + 6], [X + 6.5, Z - 6, X + 6.7, Z + 6]])
+    addBox(x0, 0.15, z0, x1, 0.3, z1, 'wood', { col: '#a8794e', solid: false });
+  // Schaukel (Nordrand): zwei A-Böcke, Querholm, zwei Sitze an Ketten
+  const sz = Z - 4.6, sx0 = X - 3.4, sx1 = X + 0.6, top = 2.45;
+  for (const x of [sx0, sx1]) {
+    for (const t of [-1, 1]) addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 2.55, 8), M4(x, 1.38, sz + t * 0.42, 0, 1, 1, 1, t * 0.34), '#2e6fb5');
+    addBox(x - 0.08, 0.15, sz - 0.08, x + 0.08, top, sz + 0.08, null, { visible: false });
+  }
+  addGeo('metal', new THREE.CylinderGeometry(0.06, 0.06, sx1 - sx0 + 0.2, 10), M4((sx0 + sx1) / 2, top, sz, 0, 1, 1, 1, 0, Math.PI / 2), '#2e6fb5');
+  for (const [x, c] of [[sx0 + 1.2, '#e8473c'], [sx0 + 2.8, '#f2b632']]) {
+    for (const t of [-1, 1]) addGeo('metal', new THREE.BoxGeometry(0.02, top - 0.58, 0.02), M4(x + t * 0.22, (top + 0.58) / 2, sz), '#9aa0a6');
+    addGeo('plain', roundedBoxGeo(0.5, 0.05, 0.22, 0.02, 2), M4(x, 0.56, sz), c);
+  }
+  // Rutsche (Ostseite): Podest mit Geländer, Leiter, Rutschbahn nach Süden
+  const rx = X + 4.3, rz = Z - 2.2, ph = 1.55;
+  addBox(rx - 0.6, ph - 0.08, rz - 0.6, rx + 0.6, ph, rz + 0.6, 'wood', { col: '#c98d58' });
+  for (const [dx, dz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) addBox(rx + dx - 0.05, 0.15, rz + dz - 0.05, rx + dx + 0.05, ph + 0.9, rz + dz + 0.05, 'wood', { col: '#8a5a36' });
+  addBox(rx - 0.6, ph + 0.75, rz - 0.62, rx + 0.6, ph + 0.82, rz - 0.56, 'wood', { col: '#e8473c', solid: false });
+  for (const dx of [-0.62, 0.56]) addBox(rx + dx, ph + 0.75, rz - 0.6, rx + dx + 0.06, ph + 0.82, rz + 0.6, 'wood', { col: '#e8473c', solid: false });
+  for (let k = 0; k < 5; k++) addBox(rx - 0.4, 0.4 + k * 0.3, rz - 1.25 + k * 0.1, rx + 0.4, 0.45 + k * 0.3, rz - 1.12 + k * 0.1, 'wood', { col: '#c98d58', solid: false });
+  for (const dx of [-0.42, 0.38]) addGeo('wood', new THREE.BoxGeometry(0.05, 1.9, 0.06), M4(rx + dx + 0.02, 0.95, rz - 1.0, 0, 1, 1, 1, 0.33), '#8a5a36');
+  { const L = 2.9, a = Math.atan2(ph - 0.3, 2.6);
+    addGeo('plain', new THREE.BoxGeometry(0.62, 0.05, L), M4(rx, (ph + 0.3) / 2 + 0.02, rz + 0.6 + 1.3, 0, 1, 1, 1, a), '#f2b632');
+    for (const dx of [-0.31, 0.31]) addGeo('plain', new THREE.BoxGeometry(0.04, 0.16, L), M4(rx + dx, (ph + 0.3) / 2 + 0.09, rz + 0.6 + 1.3, 0, 1, 1, 1, a), '#f2b632'); }
+  // Sandkasten (Südwesten) mit Eimer, Schaufel und kleiner Burg
+  const bx = X - 3.2, bz = Z + 3.3;
+  for (const [x0, z0, x1, z1] of [[bx - 1.6, bz - 1.6, bx + 1.6, bz - 1.45], [bx - 1.6, bz + 1.45, bx + 1.6, bz + 1.6], [bx - 1.6, bz - 1.45, bx - 1.45, bz + 1.45], [bx + 1.45, bz - 1.45, bx + 1.6, bz + 1.45]])
+    addBox(x0, 0.15, z0, x1, 0.42, z1, 'wood', { col: '#b07a4a', solid: false });
+  topQuad('sand', bx - 1.45, bz - 1.45, bx + 1.45, bz + 1.45, 0.3, '#f6e6c6');
+  addGeo('plain', new THREE.CylinderGeometry(0.11, 0.08, 0.16, 12), M4(bx + 0.6, 0.38, bz - 0.5), '#2fa8e0');
+  addGeo('plain', new THREE.BoxGeometry(0.07, 0.02, 0.34), M4(bx + 0.85, 0.32, bz - 0.25, 0.6), '#e8473c');
+  for (const [dx, dz, h] of [[-0.5, 0.3, 0.32], [-0.2, 0.3, 0.24], [-0.5, 0.6, 0.24], [-0.2, 0.6, 0.2]]) addGeo('sand', new THREE.CylinderGeometry(0.11, 0.13, h, 10), M4(bx + dx, 0.3 + h / 2, bz + dz), '#e9cf9c');
+  // Wippe (Südosten)
+  const wx = X + 3.4, wz = Z + 3.4;
+  addGeo('metal', new THREE.CylinderGeometry(0.12, 0.16, 0.45, 10), M4(wx, 0.37, wz), '#2e6fb5');
+  addGeo('wood', roundedBoxGeo(3.2, 0.08, 0.28, 0.03, 2), M4(wx, 0.62, wz, 0, 1, 1, 1, 0, 0.16), '#e8473c');
+  for (const t of [-1, 1]) addGeo('metal', new THREE.TorusGeometry(0.12, 0.018, 4, 10, Math.PI), M4(wx + t * 1.25, 0.62 - t * 0.2 + 0.12, wz, 0, 1, 1, 1, 0, 0), '#2a2c30');
+  addBox(wx - 1.6, 0.15, wz - 0.16, wx + 1.6, 0.6, wz + 0.16, null, { visible: false });
+  // Bank für die Eltern am Rand
+  bench(X + 7.6, Z + 0.4, Math.PI / 2);
+}
 function park() {
   const cx = -56, cz = 56;
   addBox(cx - 23, -1, cz - 23, cx + 23, 0.15, cz + 23, 'sidewalk', { top: 'grass', topCol: '#ffffff' });
   topQuad('pavers', cx - 20, cz - 1.5, cx + 20, cz + 1.5, 0.155, '#e8d4c0'); topQuad('pavers', cx - 1.5, cz - 20, cx + 1.5, cz + 20, 0.156, '#e8d4c0');
-  for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3) palm(x, z); }
-  for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) bush(x, z, 0.7 + rnd() * 0.8); }
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(6, 32), waterMat); pond.rotation.x = -Math.PI / 2; pond.position.set(cx + 10, 0.17, cz + 10); scene.add(pond);
+  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2;   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
+  for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3 && freePG(x, z)) palm(x, z); }
+  for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) { const sc = 0.7 + rnd() * 0.8; if (freePG(x, z)) bush(x, z, sc); } }
+  buildPlayground();
+  bush(-74.4, 75.4, 1.15); bush(-71.6, 75.9, 0.95); bush(-73.2, 73.3, 0.8);   // Büsche in der Südwestecke (dort versteckt sich ein Gartenzwerg)
+  // Ententeich (stand früher unter dem Burger Bro's): Wasser, Ufersteine, Schilf
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), waterMat); pond.rotation.x = -Math.PI / 2; pond.position.set(POND.x, 0.17, POND.z); scene.add(pond);
+  topQuad('sand', POND.x - POND.r - 0.6, POND.z - POND.r - 0.6, POND.x + POND.r + 0.6, POND.z + POND.r + 0.6, 0.152, '#cdbb92');
+  for (let k = 0; k < 34; k++) { const a = k / 34 * Math.PI * 2, r = POND.r + 0.15 + (k % 3) * 0.08, sz = 0.18 + ((k * 7) % 5) * 0.05; addGeo('concrete', new THREE.SphereGeometry(1, 8, 6), M4(POND.x + Math.cos(a) * r, 0.17, POND.z + Math.sin(a) * r, a, sz * 1.3, sz * 0.7, sz), '#8f8a80'); }
+  for (let k = 0; k < 22; k++) { const a = 2.2 + k / 22 * 1.9, r = POND.r - 0.35 + (k % 2) * 0.2; for (let q = 0; q < 3; q++) addGeo('grass', new THREE.CylinderGeometry(0.008, 0.015, 0.9 + ((k + q) % 4) * 0.15, 4), M4(POND.x + Math.cos(a) * r + q * 0.06, 0.6, POND.z + Math.sin(a) * r, 0, 1, 1, 1, (q - 1) * 0.12, 0), '#5f7a32'); }
+  for (let k = 0; k < 5; k++) { const a = k * 1.3 + 0.4, r = 1.5 + (k % 3) * 0.9; addGeo('grass', new THREE.CircleGeometry(0.28, 12), M4(POND.x + Math.cos(a) * r, 0.178, POND.z + Math.sin(a) * r, 0, 1, 1, 1, -Math.PI / 2), '#4e7a3a'); }   // Seerosenblätter
+  addBox(POND.x - POND.r, -0.5, POND.z - POND.r * 0.7, POND.x + POND.r, 0.17, POND.z + POND.r * 0.7, null, { visible: false, tag: 'water' });
   addBox(cx - 15, 0.15, cz - 15, cx - 7, 0.25, cz - 7, 'plain', { col: '#c0563a' });
   for (const [x, z] of [[cx - 15, cz - 11], [cx - 7, cz - 11]]) { addBox(x - 0.1, 0.15, z - 0.1, x + 0.1, 3.4, z + 0.1, 'metal', {}); addBox(x - 0.1, 2.8, z - 0.7, x + 0.1, 3.8, z + 0.7, 'plain', { col: '#fff' }); }
   sidewalkDecor(cx, cz, '');

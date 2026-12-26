@@ -530,7 +530,8 @@ let Q = QUALITY[settings.quality] || QUALITY.mittel;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 // Skelette nur einmal pro Bild rechnen: three.js rechnet sie sonst bei jedem renderer.render() neu (Portal-Ansichten,
 // Spiegel, Hauptbild) und lädt jedes Mal die Knochentextur hoch – mit vielen Leuten im Bild und zwei Portalen kostet das spürbar
-let RENDER_TICK = 0, IN_RENDER = false;   // nur innerhalb von render() (ein Bild) gilt die Sperre
+let RENDER_TICK = 0, IN_RENDER = false;
+const MOVE = { walk: 2.5, run: 7.4 };   // m/s: zügig gehen, rennen (Tests können das alte Tempo setzen)   // nur innerhalb von render() (ein Bild) gilt die Sperre
 { const up = THREE.Skeleton.prototype.update; THREE.Skeleton.prototype.update = function () { if (IN_RENDER) { if (this._tick === RENDER_TICK) return; this._tick = RENDER_TICK; } up.call(this); }; }
 
 // Unbewegliche Kinder einer Gruppe mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
@@ -1495,11 +1496,12 @@ function buildGraffiti() {
     });
   }, { repeat: false });
   const mat = new THREE.MeshStandardMaterial({ map: atlas, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const spots = [[-146.95, -120, Math.PI / 2], [-146.95, -20, Math.PI / 2], [-146.95, 30, Math.PI / 2], [-146.95, 110, Math.PI / 2], [-70, -146.95, 0], [-10, -146.95, 0], [90, -146.95, 0], [120, -146.95, 0], [146.95, -110, -Math.PI / 2], [146.95, -20, -Math.PI / 2], [146.95, 80, -Math.PI / 2]];
+  const spots = [[-146.95, -120, Math.PI / 2], [-146.95, -20, Math.PI / 2], [-146.95, 30, Math.PI / 2], [-146.95, 110, Math.PI / 2], [-70, -146.95, 0], [40, -146.95, 0], [90, -146.95, 0], [120, -146.95, 0], [146.95, -110, -Math.PI / 2], [146.95, -20, -Math.PI / 2], [146.95, 80, -Math.PI / 2]];
   spots.forEach(([x, z, ry], i) => {
     const k = i % tags.length, g = new THREE.PlaneGeometry(1, 1), uv = g.attributes.uv;
     for (let v = 0; v < uv.count; v++) uv.setXY(v, ((k % 4) + uv.getX(v)) / 4, 1 - (Math.floor(k / 4) + 1 - uv.getY(v)) / 2);
-    const m = new THREE.Mesh(g, mat); m.position.set(x, 2.1 + rnd() * 1.2, z); m.rotation.y = ry; m.scale.set(6 + rnd() * 2.5, 5.5, 1); m.renderOrder = 1; scene.add(m);
+    const low = ry === 0 && z < -146, yy = 2.1 + rnd() * 1.2, sx = 6 + rnd() * 2.5;   // Nordmauer ist jetzt niedrig: kleinere Bilder knapp über dem Boden
+    const m = new THREE.Mesh(g, mat); m.position.set(x, low ? 1.15 : yy, z); m.rotation.y = ry; m.scale.set(low ? sx * 0.42 : sx, low ? 1.9 : 5.5, 1); m.renderOrder = 1; scene.add(m);
   });
 }
 // Fassaden: Schmutzkante am Boden, leichte Regenschlieren; Gehweg: Flecken und Kaugummi, dunkler am Bordstein
@@ -2446,7 +2448,9 @@ function buildCity() {
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
-  addBox(-150, 0, -150, -37, 7, -147, 'concrete', { col: '#c9b8a6' }); addBox(-19, 0, -150, 150, 7, -147, 'concrete', { col: '#c9b8a6' });   // Tor zum Palmera Valley (Neon Street)
+  // Nordseite zum Palmera Valley: nur eine niedrige Natursteinmauer mit Abdeckung, breite Öffnung am Taleingang (Neon Street),
+  // damit man die Hügel schon aus der Stadt sieht und ohne harte Kante ins Tal kommt
+  for (const [a0, a1] of [[-150, -66], [10, 150]]) { addBox(a0, 0, -150, a1, 2.2, -147, 'concrete', { col: '#c9b8a6' }); addBox(a0, 2.2, -150.15, a1, 2.42, -146.85, 'plain', { col: '#e2d6c6', solid: false }); }
   roadMarkings();
 
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
@@ -2690,13 +2694,68 @@ function harbor() {
   for (let k = 0; k < 6; k++) parkedCar(-120 + k * 6.5, 148.5, Math.PI / 2, null, null, 0.15);
 }
 
+// Spielplatz im Park: Sandfläche, Schaukel, Rutsche, Sandkasten, Wippe und eine Bank für die Eltern
+const PLAYGROUND = { x: -45, z: 44.5 }, POND = { x: -69, z: 67.5, r: 4.6 };
+function buildPlayground() {
+  const X = PLAYGROUND.x, Z = PLAYGROUND.z, s = 0.158;
+  topQuad('sand', X - 6.5, Z - 6, X + 6.5, Z + 6, s, '#f2dfb8');
+  for (const [x0, z0, x1, z1] of [[X - 6.7, Z - 6.2, X + 6.7, Z - 6], [X - 6.7, Z + 6, X + 6.7, Z + 6.2], [X - 6.7, Z - 6, X - 6.5, Z + 6], [X + 6.5, Z - 6, X + 6.7, Z + 6]])
+    addBox(x0, 0.15, z0, x1, 0.3, z1, 'wood', { col: '#a8794e', solid: false });
+  // Schaukel (Nordrand): zwei A-Böcke, Querholm, zwei Sitze an Ketten
+  const sz = Z - 4.6, sx0 = X - 3.4, sx1 = X + 0.6, top = 2.45;
+  for (const x of [sx0, sx1]) {
+    for (const t of [-1, 1]) addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 2.55, 8), M4(x, 1.38, sz + t * 0.42, 0, 1, 1, 1, t * 0.34), '#2e6fb5');
+    addBox(x - 0.08, 0.15, sz - 0.08, x + 0.08, top, sz + 0.08, null, { visible: false });
+  }
+  addGeo('metal', new THREE.CylinderGeometry(0.06, 0.06, sx1 - sx0 + 0.2, 10), M4((sx0 + sx1) / 2, top, sz, 0, 1, 1, 1, 0, Math.PI / 2), '#2e6fb5');
+  for (const [x, c] of [[sx0 + 1.2, '#e8473c'], [sx0 + 2.8, '#f2b632']]) {
+    for (const t of [-1, 1]) addGeo('metal', new THREE.BoxGeometry(0.02, top - 0.58, 0.02), M4(x + t * 0.22, (top + 0.58) / 2, sz), '#9aa0a6');
+    addGeo('plain', roundedBoxGeo(0.5, 0.05, 0.22, 0.02, 2), M4(x, 0.56, sz), c);
+  }
+  // Rutsche (Ostseite): Podest mit Geländer, Leiter, Rutschbahn nach Süden
+  const rx = X + 4.3, rz = Z - 2.2, ph = 1.55;
+  addBox(rx - 0.6, ph - 0.08, rz - 0.6, rx + 0.6, ph, rz + 0.6, 'wood', { col: '#c98d58' });
+  for (const [dx, dz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) addBox(rx + dx - 0.05, 0.15, rz + dz - 0.05, rx + dx + 0.05, ph + 0.9, rz + dz + 0.05, 'wood', { col: '#8a5a36' });
+  addBox(rx - 0.6, ph + 0.75, rz - 0.62, rx + 0.6, ph + 0.82, rz - 0.56, 'wood', { col: '#e8473c', solid: false });
+  for (const dx of [-0.62, 0.56]) addBox(rx + dx, ph + 0.75, rz - 0.6, rx + dx + 0.06, ph + 0.82, rz + 0.6, 'wood', { col: '#e8473c', solid: false });
+  for (let k = 0; k < 5; k++) addBox(rx - 0.4, 0.4 + k * 0.3, rz - 1.25 + k * 0.1, rx + 0.4, 0.45 + k * 0.3, rz - 1.12 + k * 0.1, 'wood', { col: '#c98d58', solid: false });
+  for (const dx of [-0.42, 0.38]) addGeo('wood', new THREE.BoxGeometry(0.05, 1.9, 0.06), M4(rx + dx + 0.02, 0.95, rz - 1.0, 0, 1, 1, 1, 0.33), '#8a5a36');
+  { const L = 2.9, a = Math.atan2(ph - 0.3, 2.6);
+    addGeo('plain', new THREE.BoxGeometry(0.62, 0.05, L), M4(rx, (ph + 0.3) / 2 + 0.02, rz + 0.6 + 1.3, 0, 1, 1, 1, a), '#f2b632');
+    for (const dx of [-0.31, 0.31]) addGeo('plain', new THREE.BoxGeometry(0.04, 0.16, L), M4(rx + dx, (ph + 0.3) / 2 + 0.09, rz + 0.6 + 1.3, 0, 1, 1, 1, a), '#f2b632'); }
+  // Sandkasten (Südwesten) mit Eimer, Schaufel und kleiner Burg
+  const bx = X - 3.2, bz = Z + 3.3;
+  for (const [x0, z0, x1, z1] of [[bx - 1.6, bz - 1.6, bx + 1.6, bz - 1.45], [bx - 1.6, bz + 1.45, bx + 1.6, bz + 1.6], [bx - 1.6, bz - 1.45, bx - 1.45, bz + 1.45], [bx + 1.45, bz - 1.45, bx + 1.6, bz + 1.45]])
+    addBox(x0, 0.15, z0, x1, 0.42, z1, 'wood', { col: '#b07a4a', solid: false });
+  topQuad('sand', bx - 1.45, bz - 1.45, bx + 1.45, bz + 1.45, 0.3, '#f6e6c6');
+  addGeo('plain', new THREE.CylinderGeometry(0.11, 0.08, 0.16, 12), M4(bx + 0.6, 0.38, bz - 0.5), '#2fa8e0');
+  addGeo('plain', new THREE.BoxGeometry(0.07, 0.02, 0.34), M4(bx + 0.85, 0.32, bz - 0.25, 0.6), '#e8473c');
+  for (const [dx, dz, h] of [[-0.5, 0.3, 0.32], [-0.2, 0.3, 0.24], [-0.5, 0.6, 0.24], [-0.2, 0.6, 0.2]]) addGeo('sand', new THREE.CylinderGeometry(0.11, 0.13, h, 10), M4(bx + dx, 0.3 + h / 2, bz + dz), '#e9cf9c');
+  // Wippe (Südosten)
+  const wx = X + 3.4, wz = Z + 3.4;
+  addGeo('metal', new THREE.CylinderGeometry(0.12, 0.16, 0.45, 10), M4(wx, 0.37, wz), '#2e6fb5');
+  addGeo('wood', roundedBoxGeo(3.2, 0.08, 0.28, 0.03, 2), M4(wx, 0.62, wz, 0, 1, 1, 1, 0, 0.16), '#e8473c');
+  for (const t of [-1, 1]) addGeo('metal', new THREE.TorusGeometry(0.12, 0.018, 4, 10, Math.PI), M4(wx + t * 1.25, 0.62 - t * 0.2 + 0.12, wz, 0, 1, 1, 1, 0, 0), '#2a2c30');
+  addBox(wx - 1.6, 0.15, wz - 0.16, wx + 1.6, 0.6, wz + 0.16, null, { visible: false });
+  // Bank für die Eltern am Rand
+  bench(X + 7.6, Z + 0.4, Math.PI / 2);
+}
 function park() {
   const cx = -56, cz = 56;
   addBox(cx - 23, -1, cz - 23, cx + 23, 0.15, cz + 23, 'sidewalk', { top: 'grass', topCol: '#ffffff' });
   topQuad('pavers', cx - 20, cz - 1.5, cx + 20, cz + 1.5, 0.155, '#e8d4c0'); topQuad('pavers', cx - 1.5, cz - 20, cx + 1.5, cz + 20, 0.156, '#e8d4c0');
-  for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3) palm(x, z); }
-  for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) bush(x, z, 0.7 + rnd() * 0.8); }
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(6, 32), waterMat); pond.rotation.x = -Math.PI / 2; pond.position.set(cx + 10, 0.17, cz + 10); scene.add(pond);
+  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2;   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
+  for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3 && freePG(x, z)) palm(x, z); }
+  for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) { const sc = 0.7 + rnd() * 0.8; if (freePG(x, z)) bush(x, z, sc); } }
+  buildPlayground();
+  bush(-74.4, 75.4, 1.15); bush(-71.6, 75.9, 0.95); bush(-73.2, 73.3, 0.8);   // Büsche in der Südwestecke (dort versteckt sich ein Gartenzwerg)
+  // Ententeich (stand früher unter dem Burger Bro's): Wasser, Ufersteine, Schilf
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), waterMat); pond.rotation.x = -Math.PI / 2; pond.position.set(POND.x, 0.17, POND.z); scene.add(pond);
+  topQuad('sand', POND.x - POND.r - 0.6, POND.z - POND.r - 0.6, POND.x + POND.r + 0.6, POND.z + POND.r + 0.6, 0.152, '#cdbb92');
+  for (let k = 0; k < 34; k++) { const a = k / 34 * Math.PI * 2, r = POND.r + 0.15 + (k % 3) * 0.08, sz = 0.18 + ((k * 7) % 5) * 0.05; addGeo('concrete', new THREE.SphereGeometry(1, 8, 6), M4(POND.x + Math.cos(a) * r, 0.17, POND.z + Math.sin(a) * r, a, sz * 1.3, sz * 0.7, sz), '#8f8a80'); }
+  for (let k = 0; k < 22; k++) { const a = 2.2 + k / 22 * 1.9, r = POND.r - 0.35 + (k % 2) * 0.2; for (let q = 0; q < 3; q++) addGeo('grass', new THREE.CylinderGeometry(0.008, 0.015, 0.9 + ((k + q) % 4) * 0.15, 4), M4(POND.x + Math.cos(a) * r + q * 0.06, 0.6, POND.z + Math.sin(a) * r, 0, 1, 1, 1, (q - 1) * 0.12, 0), '#5f7a32'); }
+  for (let k = 0; k < 5; k++) { const a = k * 1.3 + 0.4, r = 1.5 + (k % 3) * 0.9; addGeo('grass', new THREE.CircleGeometry(0.28, 12), M4(POND.x + Math.cos(a) * r, 0.178, POND.z + Math.sin(a) * r, 0, 1, 1, 1, -Math.PI / 2), '#4e7a3a'); }   // Seerosenblätter
+  addBox(POND.x - POND.r, -0.5, POND.z - POND.r * 0.7, POND.x + POND.r, 0.17, POND.z + POND.r * 0.7, null, { visible: false, tag: 'water' });
   addBox(cx - 15, 0.15, cz - 15, cx - 7, 0.25, cz - 7, 'plain', { col: '#c0563a' });
   for (const [x, z] of [[cx - 15, cz - 11], [cx - 7, cz - 11]]) { addBox(x - 0.1, 0.15, z - 0.1, x + 0.1, 3.4, z + 0.1, 'metal', {}); addBox(x - 0.1, 2.8, z - 0.7, x + 0.1, 3.8, z + 0.7, 'plain', { col: '#fff' }); }
   sidewalkDecor(cx, cz, '');
@@ -3227,7 +3286,7 @@ function playerStep(dt, input) {
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
   if (_w.lengthSq() > 1) _w.normalize();
-  const sprint = input.sprint && canSprint(), speed = player.crouch ? 2.7 : sprint ? 8.4 : 5.3;
+  const sprint = input.sprint && canSprint(), speed = player.crouch ? 1.7 : sprint ? MOVE.run : MOVE.walk;   // Gehen = zügiges Gehen, Umschalt = Rennen
   if (b.onGround && _w.lengthSq() > 0.01) usePower(dt * (sprint ? 0.7 : 0.05));   // Kraft-Pegel: Sprinten kostet, Gehen kaum
   const vh = new Vector3(b.vel.x, 0, b.vel.z);
   if (b.onGround) {
@@ -4022,8 +4081,9 @@ const PEOPLE = (() => {
   };
   const fpColors = (g, id, who = g) => [fpSkin(who), outfitEntry(g, id)[3]];
   const NPC = {
-    f: ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_05', 'Female_Adult_13', 'Female_Adult_04', 'Female_Adult_15', 'Female_Adult_17', 'Sports_Female_02'],
-    m: ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_11', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_04', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_13', 'Male_Adult_20', 'Business_Male_01']
+    f: ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_05', 'Female_Adult_13', 'Female_Adult_04', 'Female_Adult_15', 'Female_Adult_17', 'Sports_Female_02', 'Female_Adult_06', 'Female_Adult_09', 'Female_Adult_14'],
+    m: ['Male_Adult_01', 'Male_Adult_02', 'Male_Adult_05', 'Male_Adult_08', 'Male_Adult_11', 'Male_Adult_14', 'Male_Adult_16', 'Male_Adult_04', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_13', 'Male_Adult_20', 'Business_Male_01', 'Male_Adult_03', 'Male_Adult_15', 'Male_Adult_19'],
+    kids: ['Female_Child_01', 'Female_Child_02', 'Male_Child_01', 'Male_Child_02']
   };
   const loader = new ADD.GLTFLoader(); loader.setMeshoptDecoder(ADD.MeshoptDecoder);
   // Auf der veröffentlichten Seite liegen die GLB-Dateien woanders (asset-urls.js), lokal in assets/people/
@@ -4128,14 +4188,38 @@ const PEOPLE = (() => {
   }
   const genderOf = name => /Female|Chef/.test(name) ? 'f' : 'm';
   // Neue Figur: Hülle sofort, Modell kommt nach (Promise)
+  // Animationen für Kinder: Hüfthöhe und Schrittweite (Positionsspur der Wurzel) auf die Größe des Kindes verkleinert
+  const KID_CLIPS = {};
+  function kidClips(g, clips, rootBone) {
+    const key = g + (rootBone ? '' : '_noroot');
+    if (KID_CLIPS[key]) return KID_CLIPS[key];
+    if (!rootBone) {   // manche Kinder-Modelle haben keinen Wurzelknochen: dessen Spuren weglassen
+      const out = {}; for (const [n, c] of Object.entries(clips)) { const cc = c.clone(); cc.name = c.name + '_kidnr'; cc.tracks = cc.tracks.filter(t => !t.name.startsWith('Bip01.')); out[n] = cc; }
+      return (KID_CLIPS[key] = out);
+    }
+    const ref = clips.idle?.tracks.find(t => t.name === 'Bip01.position'); if (!ref) return clips;
+    const r0 = new Vector3(ref.values[0], ref.values[1], ref.values[2]).length(), k = r0 > 1e-3 ? clamp(rootBone.position.length() / r0, 0.5, 1) : 1;
+    const out = {};
+    for (const [n, c] of Object.entries(clips)) {
+      const cc = c.clone(); cc.name = c.name + '_kid';
+      for (const t of cc.tracks) if (t.name === 'Bip01.position') { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
+      out[n] = cc;
+    }
+    return (KID_CLIPS[key] = out);
+  }
   async function instance(name, holder, gender) {
     const g = gender || genderOf(name);
     const [gltf, clips] = await Promise.all([loadModel(name), loadAnims(g)]);
     const root = ADD.SkeletonUtils.clone(gltf.scene); shareSkeletons(root); root.traverse(m => { if (m.isMesh) baseMat.set(m, m.material); });
     root.rotation.y = Math.PI;   // Modelle schauen nach +z, Spielfiguren nach -z
+    // Kinder haben ein eigenes Skelett (Bip02): umbenennen, dann passen die Animationen der Erwachsenen
+    root.traverse(o => { if (o.isBone && /^Bip02/.test(o.name)) o.name = 'Bip01' + o.name.slice(5); });
+    // Waffen der Polizei-Modelle bleiben im Schrank
+    root.traverse(m => { if (m.isMesh && /pistol|shotgun|machinegun/i.test(m.material?.name || '')) m.visible = false; });
     const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
     const mixer = new THREE.AnimationMixer(root), actions = {};
-    for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
+    const kid = /Child/.test(name) ? kidClips(g, clips, bones.Bip01) : null;
+    for (const [k, c] of Object.entries(kid || clips)) actions[k] = mixer.clipAction(c);
     const sn = sneakClip(g, clips); if (sn) actions.sneak = mixer.clipAction(sn);
     holder.add(root); holder.updateMatrixWorld(true);
     return { root, bones, mixer, actions, gender: g, name };
@@ -4295,6 +4379,7 @@ const PEOPLE = (() => {
     const inv = new Matrix4().copy(P.root.matrixWorld).invert(), R = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), st.ang);
     const mat = new THREE.MeshPhysicalMaterial({ color: st.col, roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4 });
     let lift = 0; const feet = [];
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, metalness: 0 });   // Oberkante steckt im Schuh: matt, damit kein heller Rand aufblitzt
     for (const sd of ['L', 'R']) {
       const foot = B[`Bip01_${sd}_Foot`], toe = B[`Bip01_${sd}_Toe0`]; if (!foot || !toe) return null;
       const A = foot.getWorldPosition(new Vector3()).applyMatrix4(inv), T = toe.getWorldPosition(new Vector3()).applyMatrix4(inv);
@@ -4330,14 +4415,42 @@ const PEOPLE = (() => {
       }
       if (n > 4) mat.color.setRGB(sum[0] / n * 0.9, sum[1] / n * 0.9, sum[2] / n * 0.9);
     }
+    // Der Schuh hat selbst einen kleinen Blockabsatz. Nach dem Strecken stünde er schräg nach hinten unter der Ferse heraus
+    // (zweiteiliger Absatz mit hellem Rand). Darum fliegt er raus, und der neue Absatz sitzt genau an seiner Stelle.
+    const blk = { L: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] }, R: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] } };
+    const blkSide = (RP, vf, i) => { if (vf[i] < 0.5) return null; const x = RP[i * 3], sd = x > 0 ? 'L' : 'R', bk = back[sd]; return bk && RP[i * 3 + 1] < 0.03 && RP[i * 3 + 2] < bk.z + 0.045 ? sd : null; };
+    for (const [m, RP, vf] of shoes) {
+      const g = m.geometry, ix = g.index; if (!ix) continue;
+      const out = [], seen = new Set(); let cut = 0;
+      for (let k = 0; k < ix.count; k += 3) {
+        const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2), sa = blkSide(RP, vf, a);
+        if (sa && sa === blkSide(RP, vf, b) && sa === blkSide(RP, vf, c) && Math.min(RP[a * 3 + 1], RP[b * 3 + 1], RP[c * 3 + 1]) < 0.012) {
+          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; } }
+          continue;
+        }
+        out.push(a, b, c);
+      }
+      if (!cut) continue;
+      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
+      ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
+      ng.userData.cut = true; for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex);
+      if (g.userData.cut) { for (const k in g.attributes) g.deleteAttribute(k); g.dispose(); }   // eigener Index, Eckpunkte gehören dem Modell
+      m.geometry = ng;
+    }
     for (const { foot, A } of feet) {
-      const bk = back[A.x > 0 ? 'L' : 'R'];
-      const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;
-      const H = new Vector3(hx, 0.012, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const sd = A.x > 0 ? 'L' : 'R', bk = back[sd], K = blk[sd];
+      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028, hy = 0.012, rTop = st.r[0];
+      if (K.n >= 3 && K.tn >= 3) {   // Absatz an die Stelle des alten: Mitte der alten Lauffläche, Oberkante dort, wo der alte Absatz an der Sohle saß
+        hx = K.x / K.n; hz = K.z / K.n; hy = K.ty / K.tn;
+        let md = 0; for (let q = 0; q < K.pts.length; q += 2) md = Math.max(md, Math.hypot(K.pts[q] - hx, K.pts[q + 1] - hz));
+        rTop = clamp(md * 0.92, st.r[0], 0.0185);
+      }
+      const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      H.y += rTop * 0.3;   // gekippte Öffnung der Sohle ganz abdecken (Oberkante steckt im Schuh)
       const len = H.y + lift; if (len < 0.02) continue;
-      const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
+      const geo = new THREE.CylinderGeometry(rTop, st.r[1], len, 16); geo.translate(0, -len / 2, 0);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
-      const heel = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
+      const heel = new THREE.Mesh(geo, [mat, capMat, mat]), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
       // Lage im gestreckten Fuß: M_fuß' = T(A)·R·T(-A)·M_fuß; Absatz im Modellraum senkrecht an H
       const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
       const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);
@@ -5060,22 +5173,30 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (R) st = 'idle';
   else if (crouch) st = 'crouch';
   else if (opt.air) { st = 'run'; ts = 0.35; }
-  else if (speed > 6.8) { st = 'sprint'; ts = speed / 8.4; }
-  else if (speed > 2.8) { st = 'run'; ts = speed / 5.6; }
-  else if (speed > 0.35) { st = 'walk'; ts = Math.max(0.6, speed / 1.6); }
+  // Tempo der Clips (am Fuß gemessen): Gehen ~1,25 m/s, Joggen ~2,9 m/s, Rennen ~5,5 m/s; Schrittfrequenz nur maßvoll hochdrehen
+  else if (speed > 5.2) { st = 'sprint'; ts = clamp(speed / 5.6, 0.9, 1.4); }
+  else if (speed > 3.1) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
+  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.5, 0.6, 1.7); }
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
-  const fp = opt.fp || !!opt.fpL;
-  let legT = 0;
-  if (!fp && !R && !opt.anim && !opt.air && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8) {
+  // Ohne Zielen dreht sich in der Außenansicht die ganze Figur in die Laufrichtung (kein Verdrehen in der Hüfte, kein Rückwärtsrennen).
+  // Beim Zielen (gerade geschossen, Zoom, Kiste in der Hand) bleibt der Oberkörper beim Blick und nur die Beine drehen mit.
+  const fp = opt.fp || !!opt.fpL, moving = !fp && !R && !opt.anim && (st === 'walk' || st === 'run' || st === 'sprint' || (st === 'crouch' && speed > 0.4)) && U.vx * U.vx + U.vz * U.vz > 0.8;
+  const free = !fp && !opt.aiming && U.aim <= 0 && !R && !opt.anim;
+  let legT = 0, turnT = free ? (U.turn || 0) : 0;
+  if (moving) {
     let rel = Math.atan2(-U.vx, -U.vz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-    // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
-    if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
-    if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
-    legT = clamp(rel, -0.95, 0.95);
+    if (free) { turnT = rel; U.back = false; }
+    else if (!opt.air) {
+      // rückwärts mit Hysterese, damit es an der Grenze nicht hin- und herspringt
+      if (!U.back && Math.abs(rel) > 2.1) U.back = true; else if (U.back && Math.abs(rel) < 1.7) U.back = false;
+      if (U.back) { rel = Math.atan2(Math.sin(rel - Math.PI), Math.cos(rel - Math.PI)); if (st === 'sprint') st = 'run'; ts = -ts; }
+      legT = clamp(rel, -0.95, 0.95);
+    }
   } else U.back = false;
+  { let d = turnT - (U.turn || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); U.turn = (U.turn || 0) + d * Math.min(1, dt * (free ? 7 : 12)); if (Math.abs(U.turn) < 0.002 && !free) U.turn = 0; }
   U.leg += (legT - U.leg) * Math.min(1, dt * 6);
   if (Math.abs(U.leg) < 0.002) U.leg = 0;
-  av.rotation.y = yaw + U.leg;
+  av.rotation.y = yaw + U.turn + U.leg;
   playState(U, st, ts);
   // geduckt gehen: Schrittbewegung der Beine dazumischen (rückwärts: Schritte rückwärts)
   const SN = U.actions.sneak;
@@ -5282,8 +5403,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, northwest', 'Park, Nordwestecke'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'] };
-const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo' };
+const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
+const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -5378,6 +5499,14 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'gnome') {   // Gartenzwerg: rote Zipfelmütze
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6 * s, 2 * s); g.lineTo(-6 * s, 2 * s); g.fill();
     g.fillStyle = b.col; g.beginPath(); g.arc(0, 5 * s, 4 * s, 0, 7); g.fill();
+  }
+  else if (b.kind === 'ball') {   // Ball: rot-weiß
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 7 * s, 0, 7); g.fill();
+    g.fillStyle = b.col; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 7 * s, -0.6, 0.9); g.fill(); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 7 * s, 2.5, 4.0); g.fill();
+  }
+  else if (b.kind === 'duck') {   // Ente
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.ellipse(1 * s, 3 * s, 7 * s, 4 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.arc(-4 * s, -3 * s, 3.5 * s, 0, 7); g.fill(); g.fillStyle = '#e8902e'; g.beginPath(); g.moveTo(-7 * s, -3 * s); g.lineTo(-11 * s, -2 * s); g.lineTo(-7 * s, -1 * s); g.fill();
   }
   else if (b.kind === 'ice') {   // Eistüte
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = '#d9a35b'; g.beginPath(); g.moveTo(-5 * s, -1 * s); g.lineTo(5 * s, -1 * s); g.lineTo(0, 9 * s); g.fill();
@@ -5617,6 +5746,18 @@ function ambGain(name, target, dt) {
   if (!A[name]) { if (!audio.buf[name]) return; A[name] = playSnd(name, { loop: true, vol: 0, dest: audio.ambBus, vary: 0, offset: Math.random() * 20 }); A[name].cur = 0; }
   const a = A[name]; a.cur += (target - a.cur) * Math.min(1, dt * 1.5); a.out.gain.value = a.cur;
 }
+// Selbst erzeugte Klangflächen: Brandung am Strand, Wind auf Höhen und im Tal, Grillen in warmen Nächten (Park, Tal)
+function procAmb() {
+  const c = audio.ctx; if (audio.proc || !c || !audio.noise) return audio.proc;
+  const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = audio.noise; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(audio.ambBus); s.start(0, Math.random() * 1.5); return { s, fl, g, cur: 0 }; };
+  const surf = mk('lowpass', 700, 0.4), wind = mk('bandpass', 420, 0.6);
+  // Grillen: hoher Ton, rhythmisch ein- und ausgeblendet
+  const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 4400; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4400; bp.Q.value = 8;
+  const chirp = c.createGain(); chirp.gain.value = 0; const cg = c.createGain(); cg.gain.value = 0; o.connect(bp); bp.connect(chirp); chirp.connect(cg); cg.connect(audio.ambBus); o.start();
+  audio.proc = { surf, wind, crick: { o, chirp, g: cg, cur: 0 }, t: 0 };
+  return audio.proc;
+}
+function procGain(n, target, dt, k = 1.2) { n.cur += (target - n.cur) * Math.min(1, dt * k); n.g.gain.value = n.cur; }
 function updateAudio(dt) {
   const c = audio.ctx; if (!c || c.state !== 'running') return;
   // Zuhörer = Kamera
@@ -5632,6 +5773,20 @@ function updateAudio(dt) {
   ambGain('amb_birds', 0.55 * Math.max(parkF, plazaF * 0.6, valleyF) * (1 - roofF * 0.5), dt);
   ambGain('amb_harbor', 0.75 * harborF, dt);
   ambGain('amb_roof', 0.8 * roofF, dt);
+  { const P = procAmb(); if (P) {
+    P.t += dt;
+    // Brandung: Nähe zur Wasserlinie (Oststrand, Sunset Point), Wellen kommen in langen Zügen
+    const beachF = Math.max(clamp(1 - Math.abs(p.z - 167) / 22, 0, 1) * clamp((p.x - 40) / 20, 0, 1), clamp((p.z - 150) / 30, 0, 1) * clamp((p.x - 150) / 30, 0, 1));
+    const wave = 0.55 + 0.45 * Math.sin(P.t * 0.9) * Math.sin(P.t * 0.37 + 1.1);
+    procGain(P.surf, 0.32 * beachF * wave * (1 - roofF * 0.6), dt, 3); P.surf.fl.frequency.value = 500 + 500 * wave;
+    // Wind: auf Dächern und im höheren Tal, in Böen
+    const hi = clamp((p.y - 20) / 40, 0, 1), gust = 0.6 + 0.4 * Math.sin(P.t * 0.23) * Math.sin(P.t * 0.61 + 2.0);
+    procGain(P.wind, 0.16 * Math.max(roofF * 0.7, valleyF * (0.35 + 0.65 * hi)) * gust, dt, 2); P.wind.fl.frequency.value = 300 + 260 * gust;
+    // Grillen nachts in Park und Tal
+    const night = TOD && (TOD.min > 21 * 60 || TOD.min < 5 * 60) ? 1 : 0;
+    procGain(P.crick, 0.05 * night * Math.max(parkF, valleyF) * (1 - roofF), dt, 0.8);
+    P.crick.chirp.gain.value = (Math.sin(P.t * 50) > 0.2 && Math.sin(P.t * 2.3) > -0.2) ? 1 : 0;
+  } }
   // Möwen: am Hafen oft, über der Stadt selten
   audio.gullT -= dt;
   if (audio.gullT <= 0) {
@@ -5899,6 +6054,15 @@ const npcs = [];
 // Liegestühle am Strand (Blick aufs Meer) und Picknickbänke im Park: [x, z, Blickrichtung]
 const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3], [119.8, 156.8, Math.PI]];
 const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
+// Kinder: rennen auf dem Spielplatz und am Strand im Kreis (Fangen spielen), eins buddelt im Sand; Mama/Papa sitzt auf der Bank
+const KID_SPOTS = [
+  ['Female_Child_01', 'Mia', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 0 } }],
+  ['Male_Child_01', 'Ben', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 2.6 } }],
+  ['Male_Child_02', 'Noah', { x: -47.6, z: 47.4, yaw: 0.6, anim: 'crouch', home: 0.6 }],
+  ['Female_Child_02', 'Amira', { circle: { x: 116.5, z: 161.2, r: 2.2, w: -1.0, a: 1 } }],
+  ['Male_Child_01', 'Leo', { circle: { x: 116.5, z: 161.2, r: 2.2, w: -1.0, a: 4.1 } }],
+  ['Female_Child_01', 'Emma', { x: 121.6, z: 163.3, yaw: -2.2, anim: 'crouch', home: -2.2 }]   // an der Sandburg
+];
 const NPC_SPOTS = {
   rings: [...NPC_RINGS, ...NPC_EXTRA],   // Rundwege um Häuserblöcke, Abstand zur Blockmitte 20.4 m
   // feste Leute: [x, z, Blickrichtung, Animation, Modell?, Name?, Auftrag?]
@@ -5907,13 +6071,15 @@ const NPC_SPOTS = {
     // Auftraggeber für Nebenaufgaben
     // (über die Stadt verteilt: Hafen, Park, Strand, vor dem Hotel)
     [10, 161.5, 0, 'phone', 'Male_Adult_08', 'Kenji', 'foto'],                       // Hafenpromenade
-    [-61, 40, -2.84, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                    // Park, am Spielplatz
+    [-52.5, 38.2, -2.27, 'wait', 'Male_Adult_14', 'DJ Ray', 'tapes'],                // Park, am Spielplatz
     [113, 149, Math.PI, 'idle', 'Male_Adult_11', 'Mo', 'run'],                       // Oststrand (Strandlauf)
     [13, -44.8, Math.PI, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone'],   // vor dem Hotel Palmera
-    [-66, 66, -0.785, 'look', 'Male_Adult_07', ['Mr. Huber', 'Herr Huber'], 'gnomes'],        // Park, Gärtner
+    [-62.6, 64.2, -2.3, 'look', 'Gardener_Male_01', ['Mr. Huber', 'Herr Huber'], 'gnomes'],   // Park, Gärtner am Ententeich
     [124, 149.5, Math.PI, 'wait', 'Female_Adult_05', 'Jo', 'ice'],                   // Strand, Rettungsschwimmerin
     // Leute am Strand auf Liegestühlen und beim Picknick im Park
-    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit'])]
+    ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
+    [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
+    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks']]   // Bank am Ententeich
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];
@@ -5962,6 +6128,17 @@ const LINES = {
   fling: [['Amazing! Do that again!', 'Wahnsinn! Mach das nochmal!'], ['What a flight!', 'Was für ein Flug!'], ['Ten out of ten!', 'Zehn von zehn Punkten!'], ['Did you film that? Please tell me somebody filmed that!', 'Hast du das gefilmt? Bitte sag, dass das wer gefilmt hat!']],
   bump: [['Hey, watch it!', 'Hey, pass doch auf!'], ["Ouch! Look where you're going!", 'Aua! Guck mal, wo du hinläufst!'], ['Excuse me?!', 'Na hör mal!'], ['Are you kidding me?', "Geht's noch?"], ['Careful!', 'Vorsicht!']],
   block: [['Can I get past?', 'Darf ich mal vorbei?'], ['Excuse me …', 'Entschuldigung …'], ['Oops, sorry.', 'Huch, Verzeihung.']],
+  // nette Flirtsprüche für die Spielerinnen (Komplimente mit Augenzwinkern, nichts Aufdringliches)
+  flirt: [['Hey, nice outfit! Coffee sometime?', "Hey, schickes Outfit! Mal 'nen Kaffee?"], ['Wow. You just made my day.', 'Wow. Du hast mir gerade den Tag gerettet.'],
+    ["Are you new in Palmera Bay? I'd remember you.", 'Bist du neu in Palmera Bay? An dich würd ich mich erinnern.'], ["Can I get your number? … No? Worth a try!", "Krieg ich deine Nummer? … Nein? Einen Versuch war's wert!"],
+    ['Is it warm here, or is that the portal?', 'Ist das hier so warm, oder liegt das am Portal?'], ['You have a great smile, you know that?', 'Du hast ein tolles Lächeln, weißt du das?'],
+    ['If you ever need a tour guide … I know every bench here.', "Falls du mal 'nen Stadtführer brauchst … ich kenn hier jede Bank."], ['Sorry, I forgot what I was going to say. You look great.', 'Sorry, hab vergessen, was ich sagen wollte. Du siehst toll aus.'],
+    ["I'd ask you out, but you'd probably portal away.", 'Ich würd dich ja einladen, aber du verschwindest bestimmt durch ein Portal.'], ['Do you believe in love at first sight, or should I walk past again?', 'Glaubst du an Liebe auf den ersten Blick, oder soll ich nochmal vorbeilaufen?']],
+  kid: [['Can you make a portal to the ice cream shop?', 'Kannst du ein Portal zur Eisdiele machen?'], ["You're it! … Oh, you're not playing?", 'Du bist dran! … Ach, du spielst gar nicht mit?'],
+    ['My mom says portals are only for grown-ups.', 'Mama sagt, Portale sind nur was für Erwachsene.'], ['Did you see the dog? He can do tricks!', 'Hast du den Hund gesehen? Der kann Kunststücke!'],
+    ["I'm building the biggest sandcastle in Palmera Bay!", 'Ich bau die größte Sandburg von ganz Palmera Bay!'], ['When I grow up I want a launcher too!', 'Wenn ich groß bin, will ich auch so einen Launcher!'],
+    ['Catch me if you can!', 'Fang mich doch!'], ["Is that a real portal gun? Cool!", 'Ist das ein echter Portal-Launcher? Krass!']],
+  flirtShoes: [['Those heels! And you can actually walk in them. Respect!', 'Diese Absätze! Und du kannst sogar darin laufen. Respekt!'], ['Nice boots! Very stylish.', 'Coole Stiefel! Echt stylisch.']],
   wave: [['Hello!', 'Hallo!'], ['Hi!', 'Hi!'], ['Hey you!', 'Na du!'], ['Hey!', 'Hey!'], ['Hiya!', 'Moin moin!'], ['Hi there!', 'Hallöchen!']],
   cheer: [['Woohoo!', 'Juhu!'], ['Yesss!', 'Jaaa!'], ['Woo!', 'Woo!'], ['Yeah!', 'Yeah!'], ['Awesome!', 'Super!']]
 };
@@ -6031,6 +6208,7 @@ function initNPCs() {
     spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
   }
   for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  for (const [model, name, o] of KID_SPOTS) spawnNPC(model, Object.assign({ kid: true, name, speed: 0 }, o));
   // Stadtbummler: laufen um ihren Block und gehen an den Ecken über den Zebrastreifen zum Nachbarblock (bei Fußgängergrün)
   const blocks = TOUR_BLOCKS();
   for (let i = 0; i < 24; i++) {
@@ -6095,7 +6273,8 @@ function npcFaceTo(n, x, z, dt, k = 4) {
   const want = Math.atan2(-(x - n.x), -(z - n.z));
   let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * k);
 }
-let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0;
+let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0, flirtT = 20;
+const flirtLine = () => { const sh = currentOutfit().shoes; return sh === 'heels' && Math.random() < 0.35 ? LINES.flirtShoes[0] : sh === 'hboots' && Math.random() < 0.35 ? LINES.flirtShoes[1] : rr(LINES.flirt); };
 const _npcFrus = new THREE.Frustum(), _npcSph = new THREE.Sphere(), _npcC = new Vector3(), _npcM = new Matrix4();
 function updateNPCs(dt) {
   const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
@@ -6135,6 +6314,12 @@ function updateNPCs(dt) {
       n.x = x; n.z = z;
       if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt);
       else { const want = n.dir > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2; let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 6); }
+    } else if (n.circle) {   // Kinder beim Fangen: im Kreis rennen, ab und zu kurz stehen bleiben und jubeln
+      const C = n.circle;
+      if (n.pause > 0) n.pause -= dt; else if (!R) { C.a += C.w * dt; if (Math.random() < dt * 0.06) n.pause = 1.2 + Math.random() * 1.8; }
+      n.x = C.x + Math.cos(C.a) * C.r; n.z = C.z + Math.sin(C.a) * C.r;
+      if (R && R.face) npcFaceTo(n, pb.x, pb.z, dt, 4);
+      else { const sg = Math.sign(C.w), want = Math.atan2(Math.sin(C.a) * sg, -Math.cos(C.a) * sg); let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 8); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
     if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
@@ -6156,6 +6341,7 @@ function updateNPCs(dt) {
     // Animation wählen
     const walking = n.ring || n.cross;
     let st = walking ? (n.pause ? (n.cross ? 'idle' : 'look') : 'stroll') : n.baseAnim, ts = walking && !n.pause ? n.speed * (n.onRoad ? 1.25 : 1) / 1.15 : 1, once = false;
+    if (n.circle) { st = n.pause > 0 ? (n.seed % 2 ? 'cheer' : 'idle') : 'run'; ts = n.pause > 0 ? 1 : clamp(Math.abs(n.circle.w) * n.circle.r / 2.4, 0.7, 1.4); }
     if (R && R.anim && n.baseAnim !== 'sit') { st = R.anim; ts = 1; once = R.anim === 'wave' || R.anim === 'cheer'; }
     else if (n.talking && n.baseAnim !== 'sit') st = 'talk';
     npcSwitch(n, st, ts, once);
@@ -6203,6 +6389,18 @@ function updateNPCs(dt) {
     const n = npcs.find(n => n.ready && !n.giver && n.cool <= 0 && Math.hypot(n.x - pb.x, n.z - pb.z) < 4.5);
     if (n && mode === 'play' && !mission) { npcReact(n, { anim: 'talk', line: smallTalk(n), look: _pt, t: 3, face: true }); n.cool = 20; }
   }
+  // Spielerin unterwegs: ab und zu flirtet jemand im Vorbeigehen (meist Männer, manchmal auch Frauen)
+  flirtT -= dt;
+  if (flirtT <= 0) {
+    flirtT = 5;
+    if (mode === 'play' && !mission && player.dead <= 0 && currentOutfit().body === 'f') {
+      const near = npcs.filter(n => n.ready && !n.giver && n.cool <= 0 && n.baseAnim !== 'sit' && !n.react && !n.kid && (n.gender === 'm' || n.seed % 4 === 0) && Math.hypot(n.x - pb.x, n.z - pb.z) < 5.5);
+      if (near.length && Math.random() < 0.55) {
+        const n = rr(near); flirtT = 40 + Math.random() * 40;
+        npcReact(n, { anim: Math.random() < 0.35 ? 'wave' : 'talk', line: flirtLine(), look: _pt, t: 3.8, face: true }); n.cool = 25;
+      }
+    }
+  }
 }
 // Sprechblase knapp über dem Kopf; am Bildrand wird sie ins Bild geschoben (Gesprächspartner direkt vor dir: oben im Bild)
 function placeBubble(n, dist) {
@@ -6223,6 +6421,8 @@ function smallTalk(n) {
   const fame = Object.keys(LINES.fame).filter(id => state.done.includes(id));
   if (r < 0.22 && LINES.look[o.look]) return resLine(LINES.look[o.look]);
   if (r < 0.42 && fame.length) return LINES.fame[rr(fame)]();
+  if (n.kid) return rr(LINES.kid);
+  if (o.body === 'f' && n.gender === 'm' && r > 0.75) return flirtLine();
   if (r < 0.55) return rr(player.holster ? (Math.random() < 0.4 ? LINES.holstered : LINES.small) : LINES.launcher);
   return rr(LINES.small);
 }
@@ -6315,7 +6515,7 @@ const RUN_GOLD = 22, RUN_SILVER = 28;
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
-const GNOMES = [new Vector3(-73, 0.15, 71), new Vector3(-67, 0.25, 47), new Vector3(-50.5, 0.3, 66), new Vector3(-38, 0.15, 36), null];
+const GNOMES = [new Vector3(-73, 0.15, 74.5), new Vector3(-48.2, 0.42, 46.27), new Vector3(-63.9, 0.3, 69.8), new Vector3(-38, 0.15, 36), null];
 // ---------- Eis für den Strand: Ausgabe an der Strandbar ----------
 const ICE_SHOP = new Vector3(72.6, 0.15, 151.2);
 // ---------- Drohne: auf dem Hoteldach gelandet ----------
@@ -6387,12 +6587,28 @@ function buildSideProps() {
   };
   SIDE.gnomes = GNOMES.map((p, i) => { const g = gz(['#2f80ff', '#3dbb5a', '#8f5bd6', '#ff9a3d', '#2fd6f0'][i]); if (p) g.position.copy(p); return g; });
   // kleiner Stein im Teich (für einen der Zwerge)
-  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-50.5, 0.15, 66), '#9a958c'); addBox(-51, 0.15, 65.5, -50, 0.3, 66.5, null, { visible: false });
+  addGeo('concrete', new THREE.CylinderGeometry(0.55, 0.7, 0.3, 10), M4(-63.9, 0.15, 69.8), '#9a958c'); addBox(-64.4, 0.15, 69.3, -63.4, 0.3, 70.3, null, { visible: false });
   // Eis-Ausgabe an der Strandbar und das Eis in der Hand
   const ice = new THREE.Group(); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 12), new THREE.MeshStandardMaterial({ color: '#d9a35b', roughness: 0.8 })); c.rotation.x = Math.PI; ice.add(c);
     for (const [y, col] of [[0.1, '#ffb3c6'], [0.17, '#fff2c9']]) { const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); s2.position.y = y; ice.add(s2); } }
   ice.visible = false; scene.add(ice); SIDE.ice = ice;
   SIDE.iceMarker = makeMarker('#ff8fc8', 'EIS'); SIDE.iceMarker.position.copy(ICE_SHOP); SIDE.iceMarker.visible = false;
+  // Mias Ball (rot-weiß) und die Tüte Entenfutter
+  { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d'); for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#ffffff' : '#e8373c'; g.fillRect(k * 16, 0, 16, 64); }
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    SIDE.ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshPhysicalMaterial({ map: tx, roughness: 0.4, clearcoat: 0.5 })); SIDE.ball.castShadow = true; SIDE.ball.visible = false; scene.add(SIDE.ball); }
+  { const bag = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: '#d8b46a', roughness: 0.95 });
+    const b1 = new THREE.Mesh(roundedBoxGeo(0.16, 0.22, 0.08, 0.02, 2), pm); bag.add(b1);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshBasicMaterial({ map: textTex('🦆', { w: 128, h: 96, size: 70 }), transparent: true })); lab.position.z = 0.041; bag.add(lab);
+    bag.visible = false; scene.add(bag); SIDE.bag = bag; }
+  SIDE.kioskMarker = makeMarker('#43e6ff', 'FIZZ'); SIDE.kioskMarker.position.copy(KIOSK_SPOT); SIDE.kioskMarker.visible = false;
+  bench(-69, 74.4, 0);   // Bank am Ententeich (Oma Gerda)
+}
+const KIOSK_SPOT = new Vector3(16.5, 0.15, 20.6), DUCK_LURE = { p: null };
+// Himmelsrichtung wie auf der Minikarte (Norden = -z, Osten = +x) als Text
+function compassName(dx, dz) {
+  const k = ((Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) % 8) + 8) % 8;
+  return [['north', 'nördlich'], ['northeast', 'nordöstlich'], ['east', 'östlich'], ['southeast', 'südöstlich'], ['south', 'südlich'], ['southwest', 'südwestlich'], ['west', 'westlich'], ['northwest', 'nordwestlich']][k];
 }
 let _glow = null;
 function glowTex() {
@@ -6516,13 +6732,77 @@ const SIDE_MISSIONS = [
         return { text: L('All five gnomes! Back to <em>Mr. Huber</em> in the park.', 'Alle fünf Zwerge! Zurück zu <em>Herrn Huber</em> in den Park.'), goal: h };
       }
       const b = player.body.pos, left = GNOMES.map((p, i) => [p, i]).filter(([, i]) => !mstate.got.includes(i)).sort((a, c) => a[0].distanceTo(b) - c[0].distanceTo(b));
-      const names = [L('in the <em>bushes</em> (northwest corner of the park)', 'in den <em>Büschen</em> (Nordwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
+      const names = [L('in the <em>bushes</em> (southwest corner of the park)', 'in den <em>Büschen</em> (Südwestecke vom Park)'), L('on the <em>playground</em>', 'auf dem <em>Spielplatz</em>'), L('on the stone in the <em>pond</em>', 'auf dem Stein im <em>Teich</em>'), L('at the <em>park entrance</em> (northeast)', 'am <em>Parkeingang</em> (Nordosten)'), L('up on a <em>roof with a relay</em> – facade panel and raised panel, like in the rooftop rally', 'oben auf einem <em>Dach mit Relais</em> – Fassadenplatte und erhöhte Platte, wie bei der Dach-Rallye')];
       const k = left[0][1];
       if (k === 4 && mstate.gRelay) { const R = mstate.gRelay; rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); } else { rallyFrame(0, null); rallyFrame(1, null); }
       return { text: L(`Gnomes ${mstate.got.length}/5. The nearest one is ${names[k]}.`, `Zwerge ${mstate.got.length}/5. Der nächste ist ${names[k]}.`), goal: k === 4 && mstate.gRelay && b.y < mstate.gRelay.h - 1 ? mstate.gRelay.street.clone() : left[0][0] };
     },
     pins() { return GNOMES.filter((p, i) => p && !mstate.got.includes(i)).map(p => ({ p, kind: 'gnome', col: '#ffd23f' })); },
     cleanup() { SIDE.gnomes.forEach(g => g.visible = false); rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ball', side: true, giver: 'ball', title: ['Ball on the Roof', 'Ball auf dem Dach'], sub: ['Mia\'s ball is up on a roof', 'Mias Ball liegt auf einem Dach'], reward: 1600, replay: true,
+    intro: ['Oh dear – Mia kicked her ball so hard it landed on a roof. The one with the turquoise relay, not far from here. You and your portals could get it down, couldn\'t you?', 'Ach je – Mia hat ihren Ball so fest geschossen, dass er auf einem Dach gelandet ist. Auf dem mit dem türkisen Relais, gar nicht weit von hier. Du mit deinen Portalen kommst da doch hoch, oder?'],
+    hint: ['Use the relay portals to get onto the roof, walk over the ball, then bring it back to Sabine on the bench by the playground.', 'Mit den Relais-Portalen aufs Dach, über den Ball laufen, dann zurück zu Sabine auf der Bank am Spielplatz.'],
+    thanks: ['Mia, look – your ball! Thank you so much. Here, buy yourself something nice.', 'Mia, guck mal – dein Ball! Vielen, vielen Dank. Hier, gönn dir was Schönes.'],
+    setup() {
+      mstate.has = false;
+      const ctr = new Vector3(PLAYGROUND.x, 0, PLAYGROUND.z), r = PNET.slice().sort((a, b) => a.land.distanceTo(ctr) - b.land.distanceTo(ctr))[0];
+      mstate.bRelay = r || null;
+      mstate.ballAt = r ? r.land.clone().add(new Vector3(r.n.z, 0, -r.n.x).multiplyScalar(1.3)).setY(r.h + 0.17) : new Vector3(PLAYGROUND.x + 2, 0.32, PLAYGROUND.z);   // neben dem Ausgang, nicht am Zwerg
+      SIDE.ball.position.copy(mstate.ballAt); SIDE.ball.visible = true;
+    },
+    update(dt) {
+      const b = player.body.pos, h = giverPos('ball');
+      if (!mstate.has) {
+        SIDE.ball.rotation.y += dt * 0.8;
+        if (b.distanceTo(_sd.copy(mstate.ballAt).setY(b.y)) < 1.4 && Math.abs(b.y - 0.9 - mstate.ballAt.y) < 1.2) { mstate.has = true; sfx.pick(); burst(mstate.ballAt, '#ff6b6b', 12, 2, 0.5); toast(L('Got the ball! Back to Sabine.', 'Ball geschnappt! Zurück zu Sabine.')); }
+        const R = mstate.bRelay; if (R) { rallyFrame(0, onPanel(R.P2) ? null : R.P2); rallyFrame(1, onPanel(R.P1) ? null : R.P1); }
+        const dn = compassName(mstate.ballAt.x - PLAYGROUND.x, mstate.ballAt.z - PLAYGROUND.z);
+        return { text: L(`Mia's ball is on the <em>roof with the relay</em> ${dn[0]} of the playground – use the relay portals (glowing frames).`, `Mias Ball liegt auf dem <em>Dach mit dem Relais</em> ${dn[1]} vom Spielplatz – nimm die Relais-Portale (leuchtende Rahmen).`), goal: R && b.y < R.h - 1 ? R.street.clone() : mstate.ballAt.clone() };
+      }
+      rallyFrame(0, null); rallyFrame(1, null);
+      // Ball unterm Arm (vor der Kamera rechts unten)
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.ball.position.copy(e).addScaledVector(f, 0.6).add(new Vector3(Math.cos(player.yaw) * 0.25, -0.32, -Math.sin(player.yaw) * 0.25));
+      if (b.distanceTo(h.clone().setY(b.y)) < 2.6) {
+        for (const n of npcs) if (n.kid && n.circle && Math.hypot(n.x - PLAYGROUND.x, n.z - PLAYGROUND.z) < 6) npcReact(n, { anim: 'cheer', line: n.name === 'Mia' ? L('My ball! Thank you!', 'Mein Ball! Danke!') : null, t: 2.5, face: true });
+        return { done: true };
+      }
+      return { text: L('Bring the ball back to <em>Sabine</em> on the bench by the playground.', 'Bring den Ball zurück zu <em>Sabine</em> auf der Bank am Spielplatz.'), goal: h };
+    },
+    pins() { return mstate.has ? [] : [{ p: mstate.ballAt, kind: 'ball', col: '#ff6b6b' }]; },
+    cleanup() { SIDE.ball.visible = false; rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'ducks', side: true, giver: 'ducks', title: ['Feeding the Ducks', 'Enten füttern'], sub: ['Duck food from the kiosk', 'Entenfutter vom Kiosk'], reward: 900, replay: true,
+    intro: ['Hello, dear. My legs won\'t carry me to the kiosk today, and the ducks are waiting. Would you fetch a bag of duck food at the FIZZ! kiosk on the square? Not bread, mind – bread is bad for ducks!', 'Hallo, Kindchen. Meine Beine wollen heute nicht bis zum Kiosk, und die Enten warten schon. Holst du mir eine Tüte Entenfutter am Kiosk FIZZ! am Platz? Aber kein Brot – Brot ist schlecht für Enten!'],
+    hint: ['Duck food at the FIZZ! kiosk on the central square (blue marker, $5), then stand at the pond and let the ducks come to you.', 'Entenfutter am Kiosk FIZZ! am Platz (blaue Markierung, 5 $), dann ans Ufer vom Ententeich stellen und die Enten kommen lassen.'],
+    thanks: ['Look how happy they are! The little ones especially. Thank you, dear.', 'Schau, wie die sich freuen! Vor allem die Kleinen. Danke dir, Kindchen.'],
+    setup() { mstate.has = false; mstate.feed = 0; SIDE.kioskMarker.visible = true; },
+    update(dt) {
+      const b = player.body.pos;
+      if (!mstate.has) {
+        SIDE.kioskMarker.visible = true; SIDE.bag.visible = false;
+        if (b.distanceTo(_sd.copy(KIOSK_SPOT).setY(b.y)) < 1.8) {
+          if (state.money < 5) return { text: L('You need $5 for the duck food.', 'Du brauchst 5 $ für das Entenfutter.'), goal: KIOSK_SPOT.clone() };
+          addMoney(-5); mstate.has = true; sfx.cash(); toast(L('Duck food bought ($5).', 'Entenfutter gekauft (5 $).'));
+        }
+        return { text: L('Get duck food at the <em>FIZZ! kiosk</em> on the square (blue marker).', 'Hol Entenfutter am <em>Kiosk FIZZ!</em> am Platz (blaue Markierung).'), goal: KIOSK_SPOT.clone() };
+      }
+      SIDE.kioskMarker.visible = false; SIDE.bag.visible = true;
+      const e = eyePos(_sd), f = fwdVec(player.yaw, player.pitch, _sd2); SIDE.bag.position.copy(e).addScaledVector(f, 0.55).add(new Vector3(Math.cos(player.yaw) * 0.22, -0.3, -Math.sin(player.yaw) * 0.22)); SIDE.bag.rotation.set(0, player.yaw, 0);
+      const pd = Math.hypot(b.x - POND.x, b.z - POND.z), shore = pd < POND.r + 2.2;
+      DUCK_LURE.p = shore ? new Vector3(b.x, 0.17, b.z) : null;
+      if (shore) {
+        mstate.feed += dt;
+        if (Math.random() < dt * 3) burst(new Vector3(POND.x + (b.x - POND.x) * 0.82, 0.2, POND.z + (b.z - POND.z) * 0.82), '#e8d08a', 4, 1.2, 0.3);
+        if (mstate.feed > 6) { DUCK_LURE.p = null; return { done: true }; }
+        return { text: L(`Feeding the ducks … ${Math.ceil(6 - mstate.feed)} s`, `Enten füttern … ${Math.ceil(6 - mstate.feed)} s`), goal: new Vector3(POND.x, 0.17, POND.z) };
+      }
+      return { text: L('Off to the <em>duck pond</em> in the park (west part, by the gardener).', 'Ab zum <em>Ententeich</em> im Park (Westteil, beim Gärtner).'), goal: new Vector3(POND.x + POND.r + 1, 0.15, POND.z) };
+    },
+    pins() { return mstate.has ? [{ p: new Vector3(POND.x, 0.17, POND.z), kind: 'duck', col: '#e8d08a' }] : [{ p: KIOSK_SPOT, kind: 'duck', col: '#43e6ff' }]; },
+    cleanup() { SIDE.kioskMarker.visible = false; SIDE.bag.visible = false; DUCK_LURE.p = null; }
   },
   {
     id: 'ice', side: true, giver: 'ice', title: ['Ice Cream Run', 'Eis-Lieferung'], sub: ['Three ice creams for the beach', 'Drei Eis für den Strand'], reward: 1800, time: 90, replay: true,
@@ -7852,6 +8132,7 @@ function buildFun() {
   addGeo('wood', new THREE.CylinderGeometry(0.015, 0.025, 2.6, 6), M4(fx, 1.4, fz + 0.4, 0, 1, 1, 1, 0.75), '#8a6544');
   addSign(textTex(L('FISHING', 'ANGELN'), { w: 512, h: 128, size: 80, color: '#fff', glow: '#2fd6f0' }), fx - 1.5, 1.6, fz - 0.85, 1.6, 0.4, Math.PI);
   hotspot(new Vector3(fx, 1.1, fz + 0.3), () => FUN.fish.on ? L('Reel in', 'Einholen') : L('Go fishing', 'Angeln'), () => fishUse());
+  buildBeachLife();
 }
 
 // ---------- SUN BREAKER (Retro-Automat) ----------
@@ -7988,6 +8269,48 @@ function updateFun(dt) {
     }
   }
   if (FUN.bb.on) { FUN.bb.t -= dt; funBox(`🏀 <b>${FUN.bb.pts}</b> ${L('points', 'Punkte')} · ${fmtTime(FUN.bb.t)}`); if (FUN.bb.t <= 0) endHoops(); }
+}
+
+// Strandleben: Rettungsturm bei Jo, Surfbretter an der Strandbar, Sandburg, Strandtücher mit Ball, Dusche, Muscheln und Seesterne
+function buildBeachLife() {
+  // Rettungsturm
+  { const x = 127, z = 153.2, h = 2.2;
+    for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { addGeo('wood', new THREE.BoxGeometry(0.14, h, 0.14), M4(x + dx, 0.15 + h / 2, z + dz, 0, 1, 1, 1, dz * 0.06, -dx * 0.06), '#e9e4da'); addBox(x + dx - 0.08, 0.15, z + dz - 0.08, x + dx + 0.08, 0.15 + h, z + dz + 0.08, null, { visible: false }); }
+    addBox(x - 1, h + 0.1, z - 1, x + 1, h + 0.25, z + 1, 'wood', { col: '#c9a072' });
+    addGeo('plain', roundedBoxGeo(1.6, 1.3, 1.4, 0.06, 2), M4(x, h + 0.92, z + 0.15), '#e8373c'); addBox(x - 0.8, h + 0.25, z - 0.55, x + 0.8, h + 1.57, z + 0.85, null, { visible: false });
+    for (let k = 0; k < 3; k++) addGeo('plain', new THREE.BoxGeometry(1.62, 0.12, 1.42), M4(x, h + 0.55 + k * 0.35, z + 0.15), '#f6f4ef');
+    addGeo('plain', new THREE.BoxGeometry(1.0, 0.7, 0.02), M4(x, h + 1.0, z - 0.56), '#1a2b3a');
+    addGeo('wood', new THREE.ConeGeometry(1.35, 0.55, 4), M4(x, h + 1.85, z + 0.15, Math.PI / 4), '#c9a072');
+    addGeo('metal', new THREE.CylinderGeometry(0.025, 0.025, 1.6, 6), M4(x + 0.7, h + 2.4, z + 0.7), '#c8ccd2');
+    addGeo('cloth', new THREE.PlaneGeometry(0.6, 0.38), M4(x + 1.0, h + 2.95, z + 0.7), '#e8373c'); addGeo('cloth', new THREE.PlaneGeometry(0.6, 0.12), M4(x + 1.0, h + 2.95, z + 0.701), '#f2b632');
+    for (let k = 0; k < 6; k++) addGeo('wood', new THREE.BoxGeometry(0.7, 0.05, 0.12), M4(x, 0.4 + k * 0.33, z - 1.25 - k * 0.12, 0, 1, 1, 1, -0.35), '#c9a072');   // Leiter
+    addGeo('plain', new THREE.TorusGeometry(0.22, 0.06, 8, 18), M4(x - 0.9, h - 0.2, z + 0.2, Math.PI / 2), '#ff7a3d'); }
+  // Surfbretter im Sand an der Strandbar
+  for (let k = 0; k < 4; k++) { const x = 60.8 + k * 0.75, z = 152.2 + (k % 2) * 0.25; addGeo('plain', new THREE.SphereGeometry(1, 16, 10), M4(x, 1.05, z, 0.2 * (k - 1.5), 0.26, 1.0, 0.05, 0, 0.1 * (k % 2 ? 1 : -1)), ['#2fd6f0', '#ff7a3d', '#f2f2f2', '#ff4fa0'][k]);
+    addGeo('plain', new THREE.BoxGeometry(0.03, 1.6, 0.06), M4(x, 1.05, z + 0.045, 0.2 * (k - 1.5), 1, 1, 1, 0, 0.1 * (k % 2 ? 1 : -1)), '#1d2b3a'); }
+  addBox(60.3, 0.15, 151.9, 63.4, 2.1, 152.8, null, { visible: false });
+  // Sandburg (bei Emma)
+  { const x = 122.4, z = 164.1;
+    addGeo('sand', new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M4(x, 0.15, z, 0, 0.75, 0.22, 0.75), '#e2c48e');
+    for (const [dx, dz, hh] of [[-0.42, -0.42, 0.5], [0.42, -0.42, 0.45], [-0.42, 0.42, 0.42], [0.42, 0.42, 0.5], [0, 0, 0.72]]) {
+      addGeo('sand', new THREE.CylinderGeometry(0.12, 0.15, hh, 10), M4(x + dx, 0.15 + hh / 2 + 0.1, z + dz), '#dcbd86');
+      for (let q = 0; q < 4; q++) addGeo('sand', new THREE.BoxGeometry(0.05, 0.06, 0.05), M4(x + dx + Math.cos(q * 1.57) * 0.1, 0.15 + hh + 0.13, z + dz + Math.sin(q * 1.57) * 0.1), '#dcbd86'); }
+    addGeo('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), M4(x, 1.12, z), '#8a8a8a'); addGeo('cloth', new THREE.PlaneGeometry(0.16, 0.1), M4(x + 0.08, 1.22, z), '#e8373c');
+    addGeo('plain', new THREE.CylinderGeometry(0.1, 0.075, 0.15, 12), M4(x + 0.9, 0.23, z - 0.5), '#2fa8e0'); addGeo('plain', new THREE.BoxGeometry(0.06, 0.02, 0.3), M4(x + 1.05, 0.17, z - 0.2, 0.7), '#f2b632'); }
+  // Strandtücher und ein Wasserball bei den Kindern
+  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [93.5, 161.8, 0.1, '#7ad151', '#ffffff']]) {
+    for (let k = 0; k < 5; k++) addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.36), M4(x + Math.cos(ry) * 0, 0.162, z - 0.72 + k * 0.36, ry, 1, 1, 1, -Math.PI / 2), k % 2 ? c2 : c1); }
+  { const tx = canvasTex(128, 64, g => { const cs = ['#e8373c', '#ffffff', '#2f7fd6', '#ffffff', '#f2b632', '#ffffff']; for (let k = 0; k < 6; k++) { g.fillStyle = cs[k]; g.fillRect(k * 128 / 6, 0, 128 / 6 + 1, 64); } });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5 })); b.position.set(114.4, 0.37, 159.3); b.castShadow = true; scene.add(b); }
+  // Strandusche an der Promenade
+  { const x = 90.6, z = 150.4; addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 2.3, 8), M4(x, 1.3, z), '#c8ccd2'); addGeo('metal', new THREE.BoxGeometry(0.45, 0.04, 0.04), M4(x + 0.2, 2.4, z), '#c8ccd2');
+    addGeo('metal', new THREE.CylinderGeometry(0.1, 0.06, 0.08, 10), M4(x + 0.4, 2.34, z), '#c8ccd2'); addGeo('wood', new THREE.BoxGeometry(1.0, 0.05, 1.0), M4(x + 0.4, 0.17, z), '#a8794e');
+    addBox(x - 0.07, 0.15, z - 0.07, x + 0.07, 2.4, z + 0.07, null, { visible: false }); }
+  // Muscheln und Seesterne am Wassersaum
+  const R = mulberry32(77);
+  for (let k = 0; k < 28; k++) { const x = 66 + R() * 78, z = 165.4 + R() * 1.6; if (Math.hypot(x - 130, z - 160) < 3.5) continue;
+    if (k % 4 === 0) { for (let a = 0; a < 5; a++) addGeo('plain', new THREE.ConeGeometry(0.025, 0.09, 4), M4(x + Math.cos(a * 1.257) * 0.04, 0.162, z + Math.sin(a * 1.257) * 0.04, -a * 1.257 + Math.PI / 2, 1, 1, 0.4, Math.PI / 2), '#ff8a5c'); }
+    else addGeo('plain', new THREE.SphereGeometry(0.035, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M4(x, 0.155, z, R() * 6, 1, 0.5, 1.3), ['#f6efe2', '#f2d7c9', '#e9e3d6'][k % 3]); }
 }
 
 // ===================================================================
@@ -8232,8 +8555,40 @@ function buildValleyRoad() {
     acc += rem;
   }
   for (const r of R) r.y = valleyRoadY(r.s);
-  for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; }
-  VAL.road = R;
+  roadTangents(R);
+  VAL.road = R; VAL.roads = [R];
+  // Seeweg: Ring um den See (Radius 27 m) mit Zubringer kurz vor dem Ende der Valley Road
+  VLAKE.y = R[R.length - 1].y + 0.4;
+  const ly = VLAKE.y + 0.35, a0 = R[R.length - 11], cx = VLAKE.x, cz = VLAKE.z, rr = 27;
+  const dir = Math.atan2(a0.z - cz, a0.x - cx), ex = cx + Math.cos(dir) * rr, ez = cz + Math.sin(dir) * rr;
+  const spur = polyRoad([[a0.x, a0.z], [ex, ez]], a0.y, ly, 7);
+  const ring = []; for (let k = 0; k <= 86; k++) { const a = dir + k / 86 * Math.PI * 2; ring.push([cx + Math.cos(a) * rr, cz + Math.sin(a) * rr]); }
+  VAL.lakeLoop = polyRoad(ring, ly, ly); VAL.lakeSpur = spur;
+  VAL.roads.push(spur, VAL.lakeLoop);
+}
+function roadTangents(R) { for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; R[k].tx = (b.x - a.x) / l; R[k].tz = (b.z - a.z) / l; } }
+// Straße aus Eckpunkten: alle 2 m ein Stützpunkt, Höhe gleichmäßig von y0 nach y1
+function polyRoad(pts, y0, y1, flat0 = 0) {   // flat0: die ersten Meter eben (Einmündung)
+  const R = []; let total = 0; for (let k = 1; k < pts.length; k++) total += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+  let acc = 0;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L0 = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L0 / 2));
+    for (let i = k === 1 ? 0 : 1; i <= n; i++) { const t = i / n, d = acc + L0 * t; R.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, s: d, y: y0 + (y1 - y0) * (total > flat0 ? clamp((d - flat0) / (total - flat0), 0, 1) : 0) }); }
+    acc += L0;
+  }
+  roadTangents(R); return R;
+}
+// Nächster Punkt auf einer Straße (zwischen den Stützpunkten projiziert): Abstand und Höhe der Fahrbahn genau dort
+function roadProj(R, x, z) {
+  let best = 0, bd = 1e9; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } }
+  let out = { d: Math.sqrt(bd), y: R[best].y, i: best };
+  for (const k of [best - 1, best]) {
+    if (k < 0 || k + 1 >= R.length) continue;
+    const a = R[k], b = R[k + 1], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / L2, 0, 1);
+    const px = a.x + ex * t, pz = a.z + ez * t, d = Math.hypot(x - px, z - pz);
+    if (d < out.d) out = { d, y: a.y + (b.y - a.y) * t, i: k };
+  }
+  return out;
 }
 function roadNear(x, z) { let best = 0, bd = 1e9; const R = VAL.road; for (let k = 0; k < R.length; k++) { const d = (R[k].x - x) ** 2 + (R[k].z - z) ** 2; if (d < bd) { bd = d; best = k; } } return { i: best, d: Math.sqrt(bd), r: R[best] }; }
 // ---------- Höhenfeld ----------
@@ -8244,8 +8599,10 @@ function valleyBaseH(x, z) {
   let h = 1e9;
   for (let k = 0; k < R.length; k += 1) { const r = R[k], d = Math.hypot(r.x - x, r.z - z); if (d > 140) continue; const t = smooth01((d - 8) / 64); const c = r.y + Math.pow(t, 1.25) * amp; if (c < h) h = c; }
   if (h > 1e8) h = 17 + amp;
-  const rd = roadNear(x, z).d;
+  const rp = roadProj(R, x, z), rd = rp.d;
   h += (n3 * 0.9 + n2 * 0.6) * clamp((rd - 9) / 14, 0, 1);
+  // Unter der Fahrbahn genau auf Straßenhöhe (sonst lag der Boden am Hang bis zu 0,7 m tiefer und man versank darin), daneben weicher Übergang
+  if (rd < 11) h = rp.y + (h - rp.y) * smooth01((rd - 4.6) / 6.4);
   // Kämme am Rand, damit man nicht ins Leere sieht
   const e = Math.min(x - VAL.x0, VAL.x1 - x, z - VAL.z0);
   h += Math.pow(clamp(1 - e / 46, 0, 1), 2) * 30;
@@ -8262,7 +8619,6 @@ function valleyBaseH(x, z) {
 function buildValleyHeights() {
   const nx = VAL.nx = Math.round((VAL.x1 - VAL.x0) / VAL.cell) + 1, nz = VAL.nz = Math.round((VAL.z1 - VAL.z0) / VAL.cell) + 1;
   const H = new Float32Array(nx * nz);
-  VLAKE.y = VAL.road[VAL.road.length - 1].y + 0.4;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = valleyBaseH(VAL.x0 + i * VAL.cell, VAL.z0 + j * VAL.cell);
   VAL.h = H;
   // Bauplätze (Villen) seitlich der Straße einebnen
@@ -8276,12 +8632,26 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
+  VAL.drives = [];
+  for (const q of pads) {
+    const r = q.road, dx = r.x - q.x, dz = r.z - q.z, F = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], Rt = [-F[1], F[0]];
+    const ex = q.x + Rt[0] * 9.5 + F[0] * 2, ez = q.z + Rt[1] * 9.5 + F[1] * 2;
+    const sp = roadProj(VAL.road, ex, ez), a = VAL.road[Math.min(VAL.road.length - 1, sp.i + 1)];
+    const D = polyRoad([[a.x, a.z], [ex + F[0] * 6, ez + F[1] * 6], [ex, ez]], a.y, q.y, 7);
+    q.drive = D; VAL.drives.push(D); VAL.roads.push(D);
+  }
+  const side = VAL.roads.filter(R => R !== VAL.road), E = VAL.road[VAL.road.length - 1];
   const MY = valleyY(VMAST.x, VMAST.z);   // ebener Platz um den Funkmast (die Portalplatte am Sockel muss frei stehen)
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
     { const d = Math.hypot(x - VMAST.x, z - VMAST.z); if (d < 15) h = MY + (h - MY) * smooth01((d - 6) / 9); }
     for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
     { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
+    { let near = null; for (const D of side) { const rp = roadProj(D, x, z); if (rp.d < 9 && (!near || rp.d < near.d)) near = rp; }
+      if (near) { const mp = roadProj(VAL.road, x, z), k = smooth01((mp.d - 4.6) / 3);   // an der Einmündung behält die Valley Road ihre Höhe
+        h = h + (near.y + (h - near.y) * smooth01((near.d - 3) / 6) - h) * k; } }
+    { const d = Math.hypot(x - E.x, z - E.z); if (d < 19) { const mp = roadProj(VAL.road, x, z), ty = mp.d < 6 ? mp.y + (E.y - mp.y) * smooth01((mp.d - 3) / 3) : E.y; h = ty + (h - ty) * smooth01((d - 9) / 10); } }   // Wendeplatz am Ende der Valley Road (vorher stand dort eine Kante)
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
     H[j * nx + i] = h;
   }
@@ -8305,8 +8675,8 @@ function buildValleyMesh() {
   g.setIndex(new THREE.Uint32BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, MATERIALS.grass); m.receiveShadow = true; m.castShadow = true; scene.add(m); VAL.mesh = m;
   // Straße als Band, mit Mittel- und Randlinien
-  const R = VAL.road, S = MATDEF.asphalt.s || [1, 1];
-  const band = (w, dy, dash, off = 0) => {
+  const S = MATDEF.asphalt.s || [1, 1];
+  const band = (w, dy, dash, off = 0, R = VAL.road) => {
     const P = [], U = [], N = [], I = [];
     for (let k = 0; k < R.length; k++) {
       const r = R[k], nx2 = -r.tz, nz2 = r.tx, y = r.y + dy;
@@ -8319,14 +8689,18 @@ function buildValleyMesh() {
   addGeo('asphalt', band(7.4, 0.05, false), M4(0, 0, 0), '#ffffff');
   addGeo('paint', band(0.16, 0.07, true), M4(0, 0, 0), '#f2c94c');
   for (const o of [-3.35, 3.35]) addGeo('paint', band(0.12, 0.07, false, o), M4(0, 0, 0), '#f4f4f4');
+  // Seeweg (schmaler, mit Mittellinie) und Zufahrten zu den Villen (hell gepflastert)
+  for (const R of [VAL.lakeSpur, VAL.lakeLoop]) { addGeo('asphalt', band(5.6, 0.04, false, 0, R), M4(0, 0, 0), '#ffffff'); addGeo('paint', band(0.14, 0.06, true, 0, R), M4(0, 0, 0), '#f4f4f4'); }
+  for (const D of VAL.drives) addGeo('pavers', band(4.0, 0.045, false, 0, D), M4(0, 0, 0), '#e8d8c4');
+  { const E = VAL.road[VAL.road.length - 1], disc = new THREE.CircleGeometry(8.5, 32); disc.rotateX(-Math.PI / 2); addGeo('asphalt', disc, M4(E.x, E.y + 0.048, E.z), '#ffffff'); }
   // See
-  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), new THREE.MeshStandardMaterial({ color: '#2d8fb4', transparent: true, opacity: 0.84, roughness: 0.06, metalness: 0.15 }));
+  const w = new THREE.Mesh(new THREE.CircleGeometry(VLAKE.r + 1.5, 48), waterMat);   // gleiches, bewegtes Wasser wie am Meer
   w.rotation.x = -Math.PI / 2; w.position.set(VLAKE.x, VLAKE.y - 0.12, VLAKE.z); w.renderOrder = 1; scene.add(w);
 }
 // Pinien und Zypressen (Instanzen), Reben im Weinberg
 function buildValleyPlants() {
   const rng = mulberry32(8080), T = [], C = [];
-  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
+  const blocked = (x, z) => roadNear(x, z).d < 11 || VAL.roads.some(R => R !== VAL.road && roadProj(R, x, z).d < 6) || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 3) || (x > VSQ.x0 - 4 && x < VSQ.x1 + 4 && z > VSQ.z0 - 4)
     || (x > VVINE.x0 - 3 && x < VVINE.x1 + 3 && z > VVINE.z0 - 3 && z < VVINE.z1 + 3) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 4 || (x > -128 && x < -72 && z > -212 && z < -190) || Math.hypot(x + 50, z + 206) < 9;
   for (let n = 0; n < 2600 && T.length < 460; n++) {
     const x = VAL.x0 + 8 + rng() * (VAL.x1 - VAL.x0 - 16), z = VAL.z0 + 8 + rng() * (VAL.z1 - VAL.z0 - 18);
@@ -8349,6 +8723,24 @@ function buildValleyPlants() {
   inst(vg, new THREE.MeshStandardMaterial({ color: '#4f7d32', roughness: 0.9, flatShading: true }), V);
   const post = new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5); post.translate(0, 0.7, 0);
   inst(post, new THREE.MeshStandardMaterial({ color: '#7a6247', roughness: 1 }), V.filter((v, i) => i % 4 === 0));
+  // Felsbrocken an den Hängen, Wildblumen auf den Wiesen
+  const RK = [], FL = [[], [], []];
+  for (let n = 0; n < 3000 && RK.length < 140; n++) {
+    const x = VAL.x0 + 10 + rng() * (VAL.x1 - VAL.x0 - 20), z = VAL.z0 + 10 + rng() * (VAL.z1 - VAL.z0 - 24);
+    if (blocked(x, z)) continue; const y = valleyY(x, z), nrm = valleyNormal(x, z); if (nrm.y > 0.93 || y > 80) continue;   // nur an steileren Stellen
+    RK.push([x, y + 0.1, z, 0.6 + rng() * 1.6, rng() * 6.28]);
+  }
+  for (let n = 0; n < 9000 && FL[0].length + FL[1].length + FL[2].length < 1500; n++) {
+    const x = VAL.x0 + 10 + rng() * (VAL.x1 - VAL.x0 - 20), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 12);
+    if (blocked(x, z) && roadNear(x, z).d < 7) continue; if (Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 1) continue;
+    const y = valleyY(x, z); if (valleyNormal(x, z).y < 0.9 || y > 60) continue;
+    FL[Math.floor(rng() * 3)].push([x, y + 0.02, z, 0.6 + rng() * 0.7, rng() * 6.28]);
+  }
+  const rock = new THREE.DodecahedronGeometry(0.7, 0); rock.scale(1.25, 0.7, 1);
+  inst(rock, new THREE.MeshStandardMaterial({ color: '#a39a8c', roughness: 0.95, flatShading: true }), RK);
+  for (const [x, y, z, sc] of RK) if (sc > 1.2) addBox(x - 0.6 * sc, y - 0.4, z - 0.5 * sc, x + 0.6 * sc, y + 0.45 * sc, z + 0.5 * sc, null, { visible: false });
+  const flower = new THREE.IcosahedronGeometry(0.11, 0); flower.translate(0, 0.16, 0);
+  ['#f7d046', '#f4f1ec', '#d86ab8'].forEach((c, i) => inst(flower, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.12 }), FL[i]));
 }
 // Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
 function buildVilla(q, k) {
@@ -8464,11 +8856,33 @@ function buildValleyPlaces() {
   for (let s = 34; s < R.length * 2 - 6; s += 46) { const r = R[Math.round(s / 2)], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z); m.lookAt(r.x + r.tx, r.y + 2.1, r.z + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
   { const r = R[R.length - 1], m = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.11, 10, 48), SIDE.ringMat); m.position.set(r.x, r.y + 2.1, r.z - 1); m.lookAt(r.x + r.tx, r.y + 2.1, r.z - 1 + r.tz); m.visible = false; scene.add(m); VAL.rings.push(m); }
 }
+function buildValleyExtras() {
+  // Holzsteg in den See (Nordufer, vom Seeweg aus) mit zwei Ruderbooten
+  const a = Math.atan2(-1, -0.2), px = VLAKE.x + Math.cos(a) * 24, pz = VLAKE.z + Math.sin(a) * 24, ux = -Math.cos(a), uz = -Math.sin(a), y = VLAKE.y + 0.25;
+  for (let k = 0; k < 7; k++) { const cx = px + ux * k * 1.6, cz = pz + uz * k * 1.6; addGeo('wood', new THREE.BoxGeometry(1.8, 0.12, 1.55), M4(cx, y, cz, -a + Math.PI / 2), '#a8794e'); addBox(cx - 0.9, y - 0.3, cz - 0.9, cx + 0.9, y + 0.06, cz + 0.9, null, { visible: false }); }
+  for (const [sx, d] of [[-1.6, 6.5], [1.7, 8.5]]) {
+    const cx = px + ux * d - uz * sx, cz = pz + uz * d + ux * sx, hull = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hull.scale(0.65, 0.35, 1.6);
+    addGeo('wood', hull, M4(cx, VLAKE.y + 0.02, cz, -a + 0.3 * sx, 1, 1, 1, Math.PI), '#e9e2d6'); addGeo('wood', new THREE.BoxGeometry(1.1, 0.06, 0.25), M4(cx, VLAKE.y + 0.05, cz, -a + 0.3 * sx), '#7a5236');
+  }
+  // Leitplanken: dort, wo das Gelände neben der Valley Road steil abfällt
+  const R = VAL.road, post = new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6);
+  for (let k = 20; k < R.length - 12; k += 2) {
+    const r = R[k];
+    for (const sd of [-1, 1]) {
+      const ex = r.x - r.tz * 4.8 * sd, ez = r.z + r.tx * 4.8 * sd, ox = r.x - r.tz * 9 * sd, oz = r.z + r.tx * 9 * sd;
+      if (valleyY(ox, oz) > r.y - 1.6) continue;
+      addGeo('metal', post, M4(ex, r.y + 0.4, ez), '#9aa0a6');
+      const n = R[k + 2], nx2 = n.x - n.tz * 4.8 * sd, nz2 = n.z + n.tx * 4.8 * sd, L0 = Math.hypot(nx2 - ex, nz2 - ez);
+      addGeo('metal', new THREE.BoxGeometry(0.06, 0.28, L0 + 0.05), M4((ex + nx2) / 2, (r.y + n.y) / 2 + 0.68, (ez + nz2) / 2, Math.atan2(nx2 - ex, nz2 - ez)), '#c8ccd2');
+      addBox(Math.min(ex, nx2) - 0.08, r.y, Math.min(ez, nz2) - 0.08, Math.max(ex, nx2) + 0.08, r.y + 0.85, Math.max(ez, nz2) + 0.08, null, { visible: false });
+    }
+  }
+}
 function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
   VAL.pads.forEach((q, k) => buildVilla(q, k));
-  buildValleySign(); buildValleyPlaces(); buildValleyPlants();
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);
 }
@@ -8503,6 +8917,8 @@ function drawValleyMap(g) {
   g.fillStyle = '#2d7f99'; g.beginPath(); g.arc((VLAKE.x - MAP_X0) * MAP_S, (VLAKE.z - MAP_Z0) * MAP_S, VLAKE.r * MAP_S, 0, 7); g.fill();
   g.strokeStyle = '#3d3c46'; g.lineWidth = 7.4 * MAP_S; g.lineJoin = g.lineCap = 'round'; g.beginPath();
   VAL.road.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  for (const R of VAL.roads || []) { if (R === VAL.road) continue; g.strokeStyle = VAL.drives.includes(R) ? '#b9a58c' : '#3d3c46'; g.lineWidth = (VAL.drives.includes(R) ? 4 : 5.6) * MAP_S; g.beginPath();
+    R.forEach((r, k) => { const x = (r.x - MAP_X0) * MAP_S, y = (r.z - MAP_Z0) * MAP_S; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   g.fillStyle = '#4f7d32'; g.fillRect((VVINE.x0 - MAP_X0) * MAP_S, (VVINE.z0 - MAP_Z0) * MAP_S, (VVINE.x1 - VVINE.x0) * MAP_S, (VVINE.z1 - VVINE.z0) * MAP_S);
 }
 
@@ -10867,10 +11283,10 @@ const DOGS = [];
 let dogTarget = null;
 const DOG_DEF = [
   // Name, Fell, Ohren, Größe, Verhalten, Wegpunkte oder Mitte/Radius
-  { name: 'Bello', fur: '#c8913f', ear: '#a8742c', s: 1.0, mode: 'path', pts: [[-74, 56], [-38, 56], [-56, 56], [-56, 76], [-56, 38], [-56, 56]] },
-  { name: 'Luna', fur: '#1f1b19', ear: '#1f1b19', s: 0.85, mode: 'play', c: [-44, 46], r: 7 },
-  { name: 'Rocky', fur: '#6b4528', ear: '#4a2f1a', s: 1.1, mode: 'path', pts: [[112, 163.5], [145, 164], [143, 166], [112, 166]] },   // am Wasser, am Leuchtturm vorbei
-  { name: 'Kalle', fur: '#e9e2d6', ear: '#8a5a32', s: 0.8, mode: 'sleep', at: [-6.6, 14.6], yaw: 2.2 }
+  { name: 'Bello', breed: 'golden', fur: '#c8913f', belly: '#e6c48a', collar: '#2f7fd6', s: 1.0, mode: 'path', pts: [[-74, 56], [-38, 56], [-56, 56], [-56, 76], [-56, 38], [-56, 56]] },
+  { name: 'Luna', breed: 'lab', fur: '#1c1917', belly: '#2a2522', collar: '#e8473c', s: 0.85, mode: 'play', c: [-45, 44.3], r: 3.2 },   // tobt mit den Kindern auf dem Spielplatz
+  { name: 'Rocky', breed: 'shepherd', fur: '#a8743e', belly: '#d2a76c', saddle: '#1e1610', collar: '#2fae5a', s: 1.1, mode: 'path', pts: [[112, 163.5], [145, 164], [143, 166], [112, 166]] },   // am Wasser, am Leuchtturm vorbei
+  { name: 'Kalle', breed: 'terrier', fur: '#efe9de', belly: '#f6f2ea', spot: '#8a5a32', spots: [[0, 0.62, -0.18, 0.09, 'body'], [0.06, 0.05, 0.0, 0.07, 'head'], [0.075, 0.03, -0.01, 0.2, 'ear']], collar: '#f2b632', s: 0.8, mode: 'sleep', at: [-6.6, 14.6], yaw: 2.2 }
 ];
 // Teile mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
 function dogMerge(parts) {
@@ -10881,27 +11297,94 @@ function dogMerge(parts) {
   g.computeBoundingSphere(); return g;
 }
 const _dm = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new Vector3(sx, sy, sz));
+// Fellfarbe je Eckpunkt: Bauch heller, Rücken/Sattel dunkler, Flecken, leichtes Rauschen (sieht nach Fell aus statt nach Plastik)
+const _dc = new Color(), _dc2 = new Color();
+function dogPaint(geo, d, part, M) {
+  const P = geo.attributes.position, n = P.count, C = new Float32Array(n * 3), v = new Vector3();
+  const base = new Color(d.fur), belly = new Color(d.belly || d.fur), dark = new Color(d.saddle || d.fur), spot = new Color(d.spot || d.fur);
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(P, i); if (M) v.applyMatrix4(M);   // in Körperkoordinaten
+    _dc.copy(base);
+    if (part !== 'head' && part !== 'ear') { const b = clamp((0.47 - v.y) / 0.08, 0, 1); _dc.lerp(belly, b * 0.85); }
+    if (d.saddle && part === 'body' && v.y > 0.55 && v.z < 0.2) _dc.lerp(dark, clamp((v.y - 0.55) / 0.08, 0, 1) * 0.9);
+    if (d.saddle && part === 'head' && v.z > 0.07) _dc.lerp(dark, clamp((v.z - 0.07) / 0.06, 0, 1) * 0.8);   // dunkle Schnauze
+    if (d.saddle && part === 'tail') _dc.lerp(dark, 0.55);
+    if (d.spot) for (const [sx, sy, sz, r, pp] of d.spots) if (pp === part && (v.x - sx) ** 2 + (v.y - sy) ** 2 + (v.z - sz) ** 2 < r * r) _dc.copy(spot);
+    if (part === 'paw' && d.socks) _dc.lerp(belly, 0.8);
+    const nz = (Math.sin(v.x * 91 + v.y * 37) * Math.sin(v.z * 73 - v.y * 53)) * 0.07 + (Math.sin(v.y * 230 + v.z * 170) * 0.03);
+    C[i * 3] = clamp(_dc.r * (1 + nz), 0, 1); C[i * 3 + 1] = clamp(_dc.g * (1 + nz), 0, 1); C[i * 3 + 2] = clamp(_dc.b * (1 + nz), 0, 1);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); return geo;
+}
+// Teile zusammenfassen und dabei gleich einfärben (part bestimmt die Farbregeln, base = Lage des Teils im Körper)
+function dogPart(parts, d, part, base) {
+  const g = dogMerge(parts); return dogPaint(g, d, part, base);
+}
 function makeDog(d) {
-  const fur = new THREE.MeshStandardMaterial({ color: d.fur, roughness: 0.92 }), ear = new THREE.MeshStandardMaterial({ color: d.ear, roughness: 0.92 });
-  const blk = new THREE.MeshStandardMaterial({ color: '#0d0d0f', roughness: 0.35 });
+  const fur = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95 });
+  const blk = new THREE.MeshPhysicalMaterial({ color: '#0b0b0c', roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const eyeM = new THREE.MeshPhysicalMaterial({ color: '#2a170c', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const pink = new THREE.MeshStandardMaterial({ color: '#d9647a', roughness: 0.45 });
+  const coll = new THREE.MeshStandardMaterial({ color: d.collar || '#d23b3b', roughness: 0.6 }), gold = new THREE.MeshStandardMaterial({ color: '#e8c15a', roughness: 0.3, metalness: 0.9 });
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.scale.setScalar(d.s);
   const mesh = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
-  // Rumpf, Brust, Hals
-  mesh(dogMerge([[new THREE.CapsuleGeometry(0.15, 0.42, 6, 14), _dm(0, 0.5, -0.02, Math.PI / 2)], [new THREE.SphereGeometry(0.17, 14, 10), _dm(0, 0.52, 0.17, 0, 0, 0, 1, 1.05, 1)],
-    [new THREE.CapsuleGeometry(0.075, 0.16, 4, 10), _dm(0, 0.66, 0.28, -0.75)]]), fur, body);
-  // Kopf (dreht sich zum Spieler), Ohren hängen
-  const head = new THREE.Group(); head.position.set(0, 0.74, 0.36); body.add(head);
-  mesh(dogMerge([[new THREE.SphereGeometry(0.115, 14, 10), _dm(0, 0, 0, 0, 0, 0, 1, 0.95, 1.08)], [new THREE.CapsuleGeometry(0.06, 0.09, 4, 10), _dm(0, -0.035, 0.12, Math.PI / 2 - 0.12, 0, 0, 1.15, 1, 0.9)]]), fur, head);
-  mesh(dogMerge([[new THREE.SphereGeometry(0.05, 10, 8), _dm(0.1, -0.02, -0.01, 0, 0, 0.35, 0.5, 1.3, 0.28)], [new THREE.SphereGeometry(0.05, 10, 8), _dm(-0.1, -0.02, -0.01, 0, 0, -0.35, 0.5, 1.3, 0.28)]]), ear, head);
-  mesh(dogMerge([[new THREE.SphereGeometry(0.026, 8, 6), _dm(0, -0.02, 0.215)], [new THREE.SphereGeometry(0.017, 8, 6), _dm(0.05, 0.035, 0.085)], [new THREE.SphereGeometry(0.017, 8, 6), _dm(-0.05, 0.035, 0.085)]]), blk, head);
-  // Beine: Drehpunkt an Schulter/Hüfte
-  const legGeo = dogMerge([[new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), _dm(0, -0.13, 0)], [new THREE.CapsuleGeometry(0.035, 0.16, 4, 8), _dm(0, -0.32, 0.01)], [new THREE.SphereGeometry(0.045, 8, 6), _dm(0, -0.43, 0.025, 0, 0, 0, 1, 0.7, 1.25)]]);
-  const legs = [[0.085, 0.2, 0], [-0.085, 0.2, Math.PI], [0.085, -0.2, Math.PI], [-0.085, -0.2, 0]].map(([x, z, ph]) => { const g = new THREE.Group(); g.position.set(x, 0.46, z); body.add(g); mesh(legGeo, fur, g); g.userData.ph = ph; return g; });
-  // Schwanz
-  const tail = new THREE.Group(); tail.position.set(0, 0.56, -0.3); body.add(tail);
-  mesh(new THREE.CapsuleGeometry(0.025, 0.24, 4, 8).translate(0, 0.14, 0), fur, tail); tail.rotation.x = -0.75;
+  const S = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h), Cap = (r, l, rs = 10) => new THREE.CapsuleGeometry(r, l, 4, rs);
+  const fluffy = d.breed === 'golden', bushy = d.breed === 'shepherd' || fluffy, slim = d.breed === 'terrier';
+  // Rumpf: tiefe Brust, schmalere Taille, Hüfte; Hals schräg nach oben
+  const tw = slim ? 0.85 : 1;
+  const torso = [[S(1, 18, 12), _dm(0, 0.53, 0.02, 0, 0, 0, 0.145 * tw, 0.15, 0.3)], [S(1, 16, 12), _dm(0, 0.5, 0.17, 0, 0, 0, 0.165 * tw, 0.185, 0.17)], [S(1, 14, 10), _dm(0, 0.54, -0.2, 0, 0, 0, 0.14 * tw, 0.15, 0.15)],
+    [Cap(0.08, 0.17), _dm(0, 0.66, 0.29, -0.8)]];
+  if (fluffy) for (let k = 0; k < 7; k++) torso.push([S(0.06, 8, 6), _dm(Math.sin(k * 2.1) * 0.08, 0.42 + (k % 3) * 0.03, 0.2 + Math.cos(k * 1.7) * 0.06)]);   // Brustfell
+  if (bushy) torso.push([S(1, 10, 8), _dm(0, 0.66, 0.24, -0.6, 0, 0, 0.1, 0.12, 0.09)]);   // Halskrause
+  mesh(dogPart(torso, d, 'body'), fur, body);
+  // Halsband mit Marke
+  mesh(new THREE.TorusGeometry(0.085, 0.014, 6, 18).applyMatrix4(_dm(0, 0.69, 0.31, -0.8 + Math.PI / 2)), coll, body);
+  mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.005, 12).applyMatrix4(_dm(0, 0.6, 0.38, Math.PI / 2 - 0.3)), gold, body);
+  // Kopf (dreht sich zum Spieler)
+  const head = new THREE.Group(); head.position.set(0, 0.76, 0.37); body.add(head);
+  const ml = d.breed === 'shepherd' ? 0.17 : slim ? 0.11 : 0.14, mr = d.breed === 'shepherd' ? 0.05 : 0.058;
+  const hp = [[S(1, 16, 12), _dm(0, 0, 0, 0, 0, 0, 0.105, 0.098, 0.115)], [S(1, 10, 8), _dm(0, 0.045, 0.06, 0, 0, 0, 0.09, 0.04, 0.05)],
+    [new THREE.CylinderGeometry(mr * 0.78, mr, ml, 14), _dm(0, -0.04, 0.07 + ml / 2, Math.PI / 2 - 0.12)], [S(mr * 0.8, 12, 8), _dm(0, -0.035, 0.07 + ml, 0, 0, 0, 1, 0.9, 0.8)]];
+  if (!slim && d.breed !== 'shepherd') for (const t of [-1, 1]) hp.push([S(0.035, 8, 6), _dm(t * 0.035, -0.07, 0.11 + ml * 0.4, 0, 0, 0, 1, 1, 1.6)]);   // Lefzen
+  mesh(dogPart(hp, d, 'head'), fur, head);
+  mesh(S(0.028, 12, 8).applyMatrix4(_dm(0, -0.022, 0.085 + ml, 0, 0, 0, 1.2, 0.85, 0.9)), blk, head);   // Nase
+  for (const t of [-1, 1]) { mesh(S(0.019, 12, 10).applyMatrix4(_dm(t * 0.05, 0.03, 0.088)), eyeM, head); }
+  const tongue = mesh(new THREE.CapsuleGeometry(0.022, 0.05, 3, 8).applyMatrix4(_dm(0, -0.1, 0.09 + ml * 0.8, 0.25, 0, 0, 1, 0.35, 1)), pink, head); tongue.visible = false;
+  // Ohren: Schlappohren (Golden, Labrador, Terrier halb) oder Stehohren (Schäferhund), je eigene Gruppe zum Schwingen
+  const ears = [];
+  for (const t of [-1, 1]) {
+    const eg = new THREE.Group(); eg.position.set(t * 0.075, 0.075, -0.01); head.add(eg); ears.push(eg);
+    if (d.breed === 'shepherd') mesh(dogPaint(new THREE.ConeGeometry(0.045, 0.12, 10).applyMatrix4(_dm(t * 0.01, 0.06, 0, 0, 0, -t * 0.25, 1, 1, 0.45)), d, 'ear'), fur, eg);
+    else mesh(dogPaint(S(1, 12, 10).applyMatrix4(_dm(t * 0.025, slim ? -0.015 : -0.055, 0.005, 0, 0, t * (slim ? 1.1 : 0.25), 0.028, slim ? 0.05 : 0.075, 0.05)), d, 'ear'), fur, eg);
+    eg.userData.t = t;
+  }
+  // Beine: Oberschenkel/Oberarm am Schulter-/Hüftgelenk, darunter ein Kniegelenk mit Unterbein und Pfote
+  const legs = [];
+  for (const [x, z, ph, front] of [[0.085, 0.19, 0, true], [-0.085, 0.19, Math.PI, true], [0.08, -0.21, Math.PI, false], [-0.08, -0.21, 0, false]]) {
+    const g = new THREE.Group(); g.position.set(x * tw, 0.47, z); body.add(g);
+    const up = front ? [[Cap(0.048, 0.16), _dm(0, -0.1, 0)]] : [[Cap(0.06, 0.13), _dm(0, -0.08, -0.03, 0.35)]];
+    if (fluffy) up.push([S(0.04, 8, 6), _dm(0, -0.13, front ? -0.04 : -0.07)]);
+    mesh(dogPart(up, d, 'leg', new Matrix4().makeTranslation(x, 0.47, z)), fur, g);
+    const knee = new THREE.Group(); knee.position.set(0, -0.2, front ? 0 : -0.06); g.add(knee);
+    mesh(dogPart([[Cap(0.034, 0.15), _dm(0, -0.1, front ? 0.005 : 0.03, front ? 0 : -0.25)]], d, 'leg', new Matrix4().makeTranslation(x, 0.27, z)), fur, knee);
+    const paw = [[S(1, 10, 8), _dm(0, -0.215, front ? 0.03 : 0.065, 0, 0, 0, 0.043, 0.028, 0.06)]];
+    for (const tx of [-0.022, 0, 0.022]) paw.push([S(0.016, 6, 5), _dm(tx, -0.22, (front ? 0.03 : 0.065) + 0.05)]);
+    mesh(dogPart(paw, d, 'paw', new Matrix4().makeTranslation(x, 0.25, z)), fur, knee);
+    g.userData = { ph, knee, front }; legs.push(g);
+  }
+  // Schwanz aus drei Gliedern (biegt sich beim Wedeln)
+  const tail = new THREE.Group(); tail.position.set(0, 0.58, -0.32); body.add(tail);
+  const tr = d.breed === 'lab' ? 0.032 : slim ? 0.022 : 0.026, tl = slim ? 0.05 : 0.09, segs = [];
+  let par = tail;
+  for (let k = 0; k < 3; k++) {
+    const sg = new THREE.Group(); if (k) sg.position.y = tl + tr; par.add(sg);
+    const r = tr * (1 - k * 0.22), tp = [[Cap(r, tl), _dm(0, (tl + r) / 2, 0)]];
+    if (bushy) tp.push([S(1, 10, 8), _dm(0, (tl + r) / 2, -0.01, 0, 0, 0, r * (fluffy ? 2.2 : 1.8), tl * 0.7, r * (fluffy ? 2.6 : 1.9))]);
+    mesh(dogPart(tp, d, 'tail'), fur, sg); segs.push(sg); par = sg;
+  }
+  tail.userData.segs = segs; tail.rotation.x = -0.75;
   scene.add(root);
-  return { d, root, body, head, legs, tail, x: 0, z: 0, yaw: 0, speed: 0, ph: 0, wag: 0.5, happy: 0, state: d.mode === 'sleep' ? 'lie' : 'walk', wp: 0, pause: 0, barkT: 8 + Math.random() * 20, tgt: null, look: 0 };
+  return { d, root, body, head, legs, tail, ears, tongue, x: 0, z: 0, yaw: 0, speed: 0, ph: 0, wag: 0.5, happy: 0, state: d.mode === 'sleep' ? 'lie' : 'walk', wp: 0, pause: 0, barkT: 8 + Math.random() * 20, tgt: null, look: 0 };
 }
 function buildDogs() {
   for (const d of DOG_DEF) {
@@ -10961,6 +11444,7 @@ function updateDogs(dt) {
       if (g.state === 'sit' && d.mode === 'sleep' && dp < 4) g.pause = Math.max(g.pause, 0.5);
     } else {
       if (d.mode === 'path') { const p = d.pts[g.wp]; tx = p[0]; tz = p[1]; if (Math.hypot(tx - g.x, tz - g.z) < 0.6) { g.wp = (g.wp + 1) % d.pts.length; if (Math.random() < 0.35) { g.state = 'sniff'; g.pause = 1.5 + Math.random() * 2; } } want = 1.25; }
+      else if (d.mode === 'play' && dp < 2.4) { g.state = 'sit'; g.pause = 2.5; }   // kommt man näher, setzt sie sich hin und wartet aufs Streicheln
       else if (d.mode === 'play') {
         if (!g.tgt || Math.hypot(g.tgt[0] - g.x, g.tgt[1] - g.z) < 0.6) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * d.r; g.tgt = [d.c[0] + Math.cos(a) * r, d.c[1] + Math.sin(a) * r]; g.run = Math.random() < 0.45; if (Math.random() < 0.25) { g.state = 'sit'; g.pause = 1 + Math.random() * 1.5; } }
         tx = g.tgt[0]; tz = g.tgt[1]; want = g.run ? 3.6 : 1.4;
@@ -10984,12 +11468,24 @@ function updateDogs(dt) {
     g.root.rotation.y = g.yaw;
     g.body.rotation.x = sit ? -0.42 : lie ? 0 : 0;
     g.legs.forEach((l, k) => {
-      if (lie) l.rotation.x = k < 2 ? 1.35 : -1.35;
-      else if (sit) l.rotation.x = k < 2 ? 0.42 : -1.15;
-      else l.rotation.x = Math.sin(g.ph + l.userData.ph + (k >= 2 ? 0.4 : 0)) * amp;
+      const kn = l.userData.knee, fr = l.userData.front;
+      if (lie) { l.rotation.x = fr ? 1.35 : -1.25; kn.rotation.x = fr ? -0.2 : 1.9; }
+      else if (sit) { l.rotation.x = fr ? 0.3 : -1.1; kn.rotation.x = fr ? -0.1 : 1.75; }
+      else {
+        const p = g.ph + l.userData.ph + (fr ? 0 : 0.4); l.rotation.x = Math.sin(p) * amp;
+        // Knie: vorn knickt das Unterbein beim Vorschwingen nach hinten, hinten das Sprunggelenk nach vorn
+        kn.rotation.x = (fr ? -1 : 1) * Math.max(0, Math.sin(p + (fr ? 1.4 : -1.4))) * amp * 1.3 + (fr ? 0 : 0.12);
+      }
     });
+    // Atmen, Hecheln (Zunge raus beim Rennen oder wenn er sich freut), Ohren schwingen beim Laufen
+    const pant = g.speed > 2 || g.happy > 0 || (sit && dp < 4);
+    g.body.scale.y = 1 + Math.sin(T * (pant ? 9 : 2.2)) * (pant ? 0.012 : 0.008);
+    g.tongue.visible = pant && !lie; if (g.tongue.visible) g.tongue.scale.y = 1 + Math.sin(T * 9) * 0.15;
+    for (const e of g.ears) { const t = e.userData.t; e.rotation.x = (d.breed === 'shepherd' ? 0 : Math.sin(g.ph * 2) * 0.18 * Math.min(1, g.speed / 2) + (g.speed > 2.5 ? -0.35 : 0)); e.rotation.z = d.breed === 'shepherd' ? Math.sin(T * 0.7 + t) * 0.04 : t * (g.look > 0 ? -0.15 : 0); }
     g.wag += ((g.happy > 0 || (dp < 5 && !lie) ? 1 : 0.35) - g.wag) * Math.min(1, dt * 3);
-    g.tail.rotation.y = Math.sin(T * (8 + g.wag * 8)) * (0.25 + g.wag * 0.5); g.tail.rotation.x = lie ? -0.2 : -0.75 - g.wag * 0.25;
+    { const wa = Math.sin(T * (8 + g.wag * 8)) * (0.18 + g.wag * 0.32), sg = g.tail.userData.segs;
+      g.tail.rotation.y = wa; for (let k = 1; k < sg.length; k++) { sg[k].rotation.z = Math.sin(T * (8 + g.wag * 8) - k * 0.9) * (0.2 + g.wag * 0.25); sg[k].rotation.x = d.breed === 'shepherd' ? 0.25 : d.breed === 'terrier' ? -0.1 : 0.12; }
+      g.tail.rotation.x = lie ? -1.4 : (d.breed === 'terrier' ? -0.35 : d.breed === 'shepherd' ? -2.2 : -0.95) - g.wag * 0.25; }
     // Kopf: zum Spieler oder zu einem frischen Portal schauen, beim Schnüffeln zum Boden
     let hy = 0, hx = sniff ? 0.7 : lie ? 0.25 : 0;
     const lt = g.look > 0 && g.lookAt ? g.lookAt : dp < 7 ? me : null;
@@ -10998,6 +11494,310 @@ function updateDogs(dt) {
     g.head.rotation.y += (hy - g.head.rotation.y) * Math.min(1, dt * 5); g.head.rotation.x += (hx - g.head.rotation.x) * Math.min(1, dt * 4);
     // Streichel-Ziel: nah dran und ungefähr davor
     if (dp < best && !player.held && !player.car && !player.ride && (dxp * -fx + dzp * -fz) / Math.max(dp, 0.01) > 0.35) { best = dp; dogTarget = g; }
+  }
+}
+// ===================================================================
+// Teil Y2: Vögel – Enten auf dem Parkteich (mit Küken), Tauben auf dem
+// Platz und Möwen am Strand. Selbst gebaut aus einfachen Formen (Fellfarben
+// als Eckpunktfarben), mit Flügelschlag, Picken, Auffliegen, wenn man zu
+// nah kommt oder rennt, und selbst erzeugten Lauten.
+// ===================================================================
+const BIRDS = [];
+const BIRD_KIND = {
+  pigeon: { s: 1.0, body: '#8e95a3', head: '#5d6474', neck: '#4f7d70', wing: '#a3aab5', bar: '#3e4350', tip: '#3a3f4a', beak: '#2b2b2b', leg: '#c4566a', tail: '#5d6474' },
+  gull: { s: 1.65, body: '#f5f5f2', head: '#f7f7f4', neck: '#f5f5f2', wing: '#b8c0c9', bar: '#b8c0c9', tip: '#18191c', beak: '#e8c23a', leg: '#e2b250', tail: '#f5f5f2' },
+  drake: { s: 1.5, body: '#b9b4ab', head: '#1d5a33', neck: '#f4f4ee', chest: '#6b3b24', wing: '#9c968c', bar: '#2f56b5', tip: '#5b544c', beak: '#d8c13a', leg: '#e8902e', tail: '#1c1c1f' },
+  duck: { s: 1.45, body: '#8a6a48', head: '#7a5c3e', neck: '#8a6a48', chest: '#94744f', wing: '#7a5c40', bar: '#2f56b5', tip: '#5e4630', beak: '#c98a3a', leg: '#e8902e', tail: '#6e5236' },
+  chick: { s: 0.62, body: '#dcc25a', head: '#cfae46', neck: '#dcc25a', chest: '#e6d27a', wing: '#c9a843', bar: '#c9a843', tip: '#b8963a', beak: '#3a3428', leg: '#e8902e', tail: '#c9a843' }
+};
+// Gruppen: [Art, Anzahl, Verhalten, Mitte/Daten]
+const BIRD_GROUPS = [
+  { kind: 'pigeon', n: 9, mode: 'ground', home: [7.5, -8.5], r: 3.6, scare: 3.2 },
+  { kind: 'pigeon', n: 6, mode: 'ground', home: [-8.8, 7.2], r: 3.0, scare: 3.2 },
+  { kind: 'gull', n: 5, mode: 'ground', home: [104, 165.2], r: 6.5, scare: 4.5, y: 0.15 },
+  { kind: 'gull', n: 3, mode: 'soar', home: [112, 190], r: 22, h: 13 },
+  { kind: 'gull', n: 3, mode: 'soar', home: [20, 178], r: 16, h: 10 },
+  { kind: 'gull', n: 3, mode: 'soar', home: [62, 142], r: 18, h: 16 },
+  { kind: 'gull', n: 3, mode: 'soar', home: [36, 182], r: 26, h: 19 },
+  { kind: 'gull', n: 4, mode: 'ground', home: [28, 158.5], r: 5, scare: 4.5, y: 0.15 },   // Hafenpromenade
+  { kind: 'drake', n: 2, mode: 'swim', home: [-69, 67.5], r: 3.6 },
+  { kind: 'duck', n: 1, mode: 'swim', home: [-69, 67.5], r: 3.6, mom: true },
+  { kind: 'chick', n: 4, mode: 'follow' }
+];
+const _bm = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new Vector3(sx, sy, sz));
+// Teile zusammenfassen, jedes mit eigener Farbe (Eckpunktfarben), plus feines Rauschen fürs Gefieder
+function birdMerge(parts) {
+  const arrs = parts.map(([g, m, col]) => { const q = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m); return [q.attributes.position.array, q.attributes.normal.array, new Color(col)]; });
+  const n = arrs.reduce((a, [p]) => a + p.length, 0), P = new Float32Array(n), N = new Float32Array(n), C = new Float32Array(n);
+  let o = 0;
+  for (const [p, nn, c] of arrs) {
+    P.set(p, o); N.set(nn, o);
+    for (let i = 0; i < p.length; i += 3) { const nz = 1 + Math.sin(p[i] * 310 + p[i + 2] * 170) * Math.sin(p[i + 1] * 260) * 0.06; C[o + i] = clamp(c.r * nz, 0, 1); C[o + i + 1] = clamp(c.g * nz, 0, 1); C[o + i + 2] = clamp(c.b * nz, 0, 1); }
+    o += p.length;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.computeBoundingSphere(); return g;
+}
+const BIRD_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85 });
+const BIRD_EYE = new THREE.MeshPhysicalMaterial({ color: '#0c0c0d', roughness: 0.15, clearcoat: 1 });
+const BIRD_GEO = {};
+function birdGeos(kind) {
+  if (BIRD_GEO[kind]) return BIRD_GEO[kind];
+  const K = BIRD_KIND[kind], S = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), water = kind === 'drake' || kind === 'duck' || kind === 'chick';
+  const chick = kind === 'chick';
+  const body = [
+    [S(1, 14, 10), _bm(0, 0.12, 0, 0, 0, 0, 0.068, 0.062, 0.125), K.body],
+    [S(1, 12, 9), _bm(0, 0.125, 0.07, 0, 0, 0, 0.062, 0.064, 0.07), K.chest || K.neck],
+    [S(1, 10, 8), _bm(0, 0.175, 0.085, -0.4, 0, 0, 0.038, 0.05, 0.04), K.neck],
+    [S(chick ? 0.05 : 0.04, 12, 9), _bm(0, chick ? 0.2 : 0.205, chick ? 0.08 : 0.105), K.head],
+    [new THREE.BoxGeometry(0.07, 0.012, 0.09), _bm(0, 0.13, -0.14, 0.22), K.tail],
+    [new THREE.ConeGeometry(water ? 0.016 : 0.011, water ? 0.045 : 0.036, 8), _bm(0, chick ? 0.193 : 0.197, chick ? 0.13 : 0.15, Math.PI / 2, 0, 0, water ? 1.4 : 1, 1, water ? 0.45 : 1), K.beak]
+  ];
+  if (kind === 'gull') body.push([S(1, 8, 6), _bm(0, 0.188, 0.15, 0, 0, 0, 0.006, 0.006, 0.006), '#d0402a']);   // roter Fleck am Schnabel
+  if (!water) for (const t of [-1, 1]) body.push([new THREE.CylinderGeometry(0.006, 0.006, 0.075, 5), _bm(t * 0.025, 0.04, 0.01), K.leg], [new THREE.BoxGeometry(0.03, 0.006, 0.04), _bm(t * 0.025, 0.004, 0.025), K.leg]);
+  const eyes = new THREE.BufferGeometry().copy(birdMerge([[S(0.008, 8, 6), _bm(0.03, chick ? 0.21 : 0.215, chick ? 0.1 : 0.12), '#000'], [S(0.008, 8, 6), _bm(-0.03, chick ? 0.21 : 0.215, chick ? 0.1 : 0.12), '#000']]));
+  // Flügel: Drehpunkt an der Schulter, Flügel liegt nach außen; Spitze dunkel, Spiegel/Binden farbig
+  const wing = t => birdMerge([[S(1, 12, 8), _bm(t * 0.075, 0, -0.02, 0, 0, 0, 0.08, 0.012, 0.075), K.wing], [S(1, 10, 6), _bm(t * 0.06, 0.004, -0.035, 0, 0, 0, 0.05, 0.01, 0.025), K.bar], [S(1, 10, 6), _bm(t * 0.15, -0.002, -0.06, 0, t * 0.5, 0, 0.05, 0.008, 0.035), K.tip]]);
+  return (BIRD_GEO[kind] = { body: birdMerge(body), eyes, wL: wing(1), wR: wing(-1), s: K.s, water });
+}
+function makeBird(kind) {
+  const G = birdGeos(kind), root = new THREE.Group(), b = new THREE.Group(); root.add(b); root.scale.setScalar(G.s);
+  const m = new THREE.Mesh(G.body, BIRD_MAT); m.castShadow = true; b.add(m); b.add(new THREE.Mesh(G.eyes, BIRD_EYE));
+  const wl = new THREE.Group(), wr = new THREE.Group(); wl.position.set(0.045, 0.155, 0.02); wr.position.set(-0.045, 0.155, 0.02); b.add(wl, wr);
+  const ml = new THREE.Mesh(G.wL, BIRD_MAT), mr = new THREE.Mesh(G.wR, BIRD_MAT); ml.castShadow = mr.castShadow = true; wl.add(ml); wr.add(mr);
+  scene.add(root);
+  return { kind, root, b, wl, wr, water: G.water, x: 0, y: 0, z: 0, yaw: Math.random() * 6.28, st: 'walk', t: Math.random() * 3, tgt: null, ph: Math.random() * 6, fly: null, callT: 4 + Math.random() * 20 };
+}
+function buildBirds() {
+  buildFarm();
+  let mom = null;
+  for (const grp of BIRD_GROUPS) {
+    for (let i = 0; i < grp.n; i++) {
+      const B = makeBird(grp.kind); B.g = grp; B.mode = grp.mode;
+      if (grp.mode === 'follow') { B.lead = i ? BIRDS[BIRDS.length - 1] : mom; const L = B.lead || { x: -69, z: 67.5 }; B.x = L.x - 0.4; B.z = L.z; B.y = 0.17; }
+      else {
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (grp.mode === 'soar' ? 1 : grp.r);
+        B.x = grp.home[0] + Math.cos(a) * r * (grp.mode === 'soar' ? grp.r : 1); B.z = grp.home[1] + Math.sin(a) * r * (grp.mode === 'soar' ? grp.r : 1);
+        B.y = grp.mode === 'soar' ? grp.h + Math.random() * 3 : grp.mode === 'swim' ? 0.17 : (grp.y ?? 0.15);
+        if (grp.mode === 'soar') { B.st = 'soar'; B.a = a; B.w = (0.12 + Math.random() * 0.05) * (i % 2 ? 1 : -1); }
+        if (grp.mode === 'swim') B.st = 'swim';
+      }
+      if (grp.mom) mom = B;
+      BIRDS.push(B);
+    }
+  }
+}
+// Laute: Quaken (nasal, zwei Stöße), Gurren (tiefer Ton mit Vibrato), Möwenruf (gleitender Pfeifton), Flattern (Rauschstöße)
+function birdSound(B, what) {
+  const c = audio.ctx; if (!c || !audio.noise) return;
+  const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = what === 'gull' ? 6 : 2.5; pn.rolloffFactor = 1.3; pn.maxDistance = 160;
+  setPos3(pn, _bv.set(B.x, B.y + 0.2, B.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.2; pn.connect(sg); sg.connect(audio.rev); }
+  const t0 = c.currentTime + 0.02;
+  if (what === 'flap') {
+    for (let k = 0; k < 6; k++) { const t = t0 + k * 0.07, ns = c.createBufferSource(); ns.buffer = audio.noise; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 500; f.Q.value = 0.8;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); ns.connect(f); f.connect(g); g.connect(pn); ns.start(t, Math.random()); ns.stop(t + 0.07); }
+    return;
+  }
+  const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 3;
+  for (let k = 0; k < N; k++) {
+    const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.22 : 0);
+    const o = c.createOscillator(), g = c.createGain(); o.start(t);
+    if (what === 'quack') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(310, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.12);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 3; o.connect(f); f.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13); o.stop(t + 0.15);
+    } else if (what === 'coo') {
+      o.type = 'sine'; o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(380, t + 0.25); o.frequency.linearRampToValueAtTime(300, t + 0.7);
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 18; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 0.75);
+      o.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72); o.stop(t + 0.75);
+    } else {
+      const f0 = 1500 + Math.random() * 300; o.type = 'triangle'; o.frequency.setValueAtTime(f0 * 0.8, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.05); o.frequency.exponentialRampToValueAtTime(f0 * 0.6, t + 0.2);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 1.2; o.connect(f); f.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.stop(t + 0.22);
+    }
+    g.connect(pn);
+  }
+}
+const _bv = new Vector3();
+function birdTakeOff(B, me) {
+  if (B.st === 'fly') return;
+  const G = B.g, a = Math.atan2(B.z - me.z, B.x - me.x) + (Math.random() - 0.5) * 0.8;
+  B.st = 'fly'; B.fly = { t: 0, dur: 5 + Math.random() * 4, cx: G.home[0], cz: G.home[1], R: G.r + 3 + Math.random() * 4, ang: Math.atan2(B.z - G.home[1], B.x - G.home[0]), dir: Math.random() < 0.5 ? 1 : -1, h: 3.5 + Math.random() * 3, x0: B.x, z0: B.z, y0: B.y, kick: a };
+  if (Math.random() < 0.5) birdSound(B, 'flap');
+}
+function updateBirds(dt) {
+  updateFarm(dt);
+  if (!BIRDS.length) return;
+  const me = player.body.pos, cam = camera.position, T = performance.now() / 1000, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
+  let flapped = 0;
+  for (const B of BIRDS) {
+    const dc = Math.hypot(B.x - cam.x, B.z - cam.z);
+    const vis = dc < 95 && !HOME.in; B.root.visible = vis; if (!vis && B.st !== 'fly') continue;
+    const dp = Math.hypot(B.x - me.x, B.z - me.z), G = B.g;
+    B.ph += dt;
+    let flap = 0, bob = 0, pitch = 0, headDown = 0;
+    if (B.st === 'soar') {   // Möwen über dem Wasser: weite Kreise, meist gleiten, ab und zu ein paar Schläge
+      B.a += B.w * dt; const R = G.r * (0.85 + Math.sin(B.ph * 0.13) * 0.15);
+      const nx = G.home[0] + Math.cos(B.a) * R, nz = G.home[1] + Math.sin(B.a) * R;
+      B.yaw = Math.atan2(nx - B.x, nz - B.z); B.x = nx; B.z = nz; B.y = G.h + Math.sin(B.ph * 0.4) * 1.5;
+      flap = Math.sin(B.ph * 0.5) > 0.75 ? Math.sin(B.ph * 16) * 0.9 : 0.12; B.root.rotation.z = -Math.sign(B.w) * 0.35;
+      B.callT -= dt; if (B.callT <= 0) { B.callT = 8 + Math.random() * 18; if (dc < 60) birdSound(B, 'gull'); }
+    } else if (B.st === 'fly') {   // aufgeschreckt: hoch, eine Runde drehen, woanders landen
+      const F = B.fly; F.t += dt; const u = F.t / F.dur;
+      F.ang += F.dir * dt * 0.9;
+      const tx = F.cx + Math.cos(F.ang) * F.R, tz = F.cz + Math.sin(F.ang) * F.R;
+      const up = u < 0.15 ? u / 0.15 : u > 0.8 ? Math.max(0, (1 - u) / 0.2) : 1, k = Math.min(1, F.t / 1.2);
+      const nx = (F.x0 + Math.cos(F.kick) * 2.5 * k) * (1 - k) + tx * k, nz = (F.z0 + Math.sin(F.kick) * 2.5 * k) * (1 - k) + tz * k;
+      if (Math.hypot(nx - B.x, nz - B.z) > 1e-3) B.yaw = Math.atan2(nx - B.x, nz - B.z);
+      B.x = nx; B.z = nz; B.y = (G.y ?? (B.water ? 0.17 : 0.15)) + F.h * Math.sin(up * Math.PI / 2);
+      flap = Math.sin(B.ph * (u < 0.2 ? 30 : 20)) * (u > 0.85 ? 0.6 : 1); pitch = u < 0.15 ? -0.5 : u > 0.85 ? 0.3 : 0;
+      if (F.t >= F.dur) { B.st = 'walk'; B.tgt = null; B.y = G.y ?? 0.15; B.t = 1 + Math.random() * 2; }
+      flapped++;
+    } else if (B.mode === 'swim' || B.mode === 'follow') {   // Enten: gemächlich paddeln, vor dem Spieler ausweichen, Küken folgen der Mutter
+      let tx, tz, sp = 0.32;
+      if (B.mode === 'follow') { const L = B.lead; tx = L.x - Math.sin(L.yaw) * 0.32; tz = L.z - Math.cos(L.yaw) * 0.32; sp = Math.min(0.9, Math.hypot(tx - B.x, tz - B.z) * 1.6); }
+      else {
+        if (!B.tgt || Math.hypot(B.tgt[0] - B.x, B.tgt[1] - B.z) < 0.4 || (B.t -= dt) < -12) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * G.r; B.tgt = [G.home[0] + Math.cos(a) * r, G.home[1] + Math.sin(a) * r]; B.t = 0; }
+        if (DUCK_LURE.p) { B.tgt = [DUCK_LURE.p.x, DUCK_LURE.p.z]; sp = 0.75; if (Math.random() < dt * 0.4) birdSound(B, 'quack'); }   // Futter: alle kommen ans Ufer
+        else if (dp < 3.2) { const ax = B.x - me.x, az = B.z - me.z, l = Math.hypot(ax, az) || 1; B.tgt = [B.x + ax / l * 2, B.z + az / l * 2]; sp = 0.8; }
+        [tx, tz] = B.tgt;
+        B.callT -= dt; if (B.callT <= 0) { B.callT = 10 + Math.random() * 25; if (dc < 30) birdSound(B, 'quack'); }
+      }
+      // im Teich bleiben
+      const hx = tx - G0x(B), hz = tz - G0z(B), hl = Math.hypot(hx, hz); if (hl > 3.9) { tx = G0x(B) + hx / hl * 3.9; tz = G0z(B) + hz / hl * 3.9; }
+      const d = Math.hypot(tx - B.x, tz - B.z);
+      if (d > 0.05) { const want = Math.atan2(tx - B.x, tz - B.z); let dy = want - B.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); B.yaw += clamp(dy, -2.5 * dt, 2.5 * dt); const v = Math.min(sp, d * 2) * dt; B.x += Math.sin(B.yaw) * v; B.z += Math.cos(B.yaw) * v; }
+      B.y = 0.17 - 0.075 * BIRD_KIND[B.kind].s; bob = Math.sin(B.ph * 2.2) * 0.006; headDown = Math.sin(B.ph * 0.7) > 0.93 ? 0.5 : 0;
+    } else {   // Tauben/Möwen am Boden: trippeln, picken, stehen; auffliegen bei Annäherung oder Rennen
+      if (dp < G.scare || (phs > 3.6 && dp < G.scare * 2)) { for (const o of BIRDS) if (o.g === G && o.st !== 'fly' && Math.hypot(o.x - B.x, o.z - B.z) < 6) birdTakeOff(o, me); continue; }
+      B.t -= dt;
+      if (B.t <= 0) { const r = Math.random(); B.st = r < 0.45 ? 'walk' : r < 0.8 ? 'peck' : 'idle'; B.t = 1 + Math.random() * 2.5; if (B.st === 'walk') { const a = Math.random() * 6.283, rr2 = Math.sqrt(Math.random()) * G.r; B.tgt = [G.home[0] + Math.cos(a) * rr2, G.home[1] + Math.sin(a) * rr2]; } }
+      if (B.st === 'walk' && B.tgt) {
+        const d = Math.hypot(B.tgt[0] - B.x, B.tgt[1] - B.z);
+        if (d > 0.1) { const want = Math.atan2(B.tgt[0] - B.x, B.tgt[1] - B.z); let dy = want - B.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); B.yaw += clamp(dy, -5 * dt, 5 * dt); const v = (B.kind === 'gull' ? 0.55 : 0.4) * dt; B.x += Math.sin(B.yaw) * v; B.z += Math.cos(B.yaw) * v; bob = Math.abs(Math.sin(B.ph * 9)) * 0.008; headDown = Math.max(0, Math.sin(B.ph * 9)) * 0.15; }
+        else B.st = 'peck';
+      } else if (B.st === 'peck') headDown = Math.max(0, Math.sin(B.ph * 7)) * 0.9;
+      B.y = G.y ?? 0.15;
+      B.callT -= dt; if (B.callT <= 0) { B.callT = 9 + Math.random() * 20; if (dc < 25) birdSound(B, B.kind === 'gull' ? 'gull' : 'coo'); }
+    }
+    B.root.position.set(B.x, B.y + bob, B.z); B.root.rotation.y = B.yaw; B.b.rotation.x = pitch + headDown * 0.35;
+    if (B.st !== 'soar') B.root.rotation.z *= Math.max(0, 1 - dt * 4);
+    const open = B.st === 'fly' || B.st === 'soar';
+    B.wl.rotation.z = open ? -0.15 + flap * 0.9 : -0.05; B.wr.rotation.z = -B.wl.rotation.z;
+    B.wl.rotation.y = open ? 0 : 0.95; B.wr.rotation.y = open ? 0 : -0.95;   // am Boden angelegt, im Flug ausgebreitet
+  }
+  if (flapped && Math.random() < dt * 0.6) { const B = BIRDS.find(b => b.st === 'fly'); if (B) birdSound(B, 'flap'); }
+}
+const G0x = B => (B.g.home ? B.g.home[0] : -69), G0z = B => (B.g.home ? B.g.home[1] : 67.5);
+
+// ===================================================================
+// Weide am Taleingang (Palmera Valley): Schafe und Kühe hinter einem
+// Holzzaun, mit Unterstand, Tränke und Heuballen. Grasen, langsam
+// umherziehen, mit dem Schwanz schlagen, ab und zu „Mäh“ und „Muh“.
+// ===================================================================
+const FARM = { x0: -11, x1: 5, z0: -179, z1: -161, herd: [] };
+const _fm = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => _bm(x, y, z, rx, ry, rz, sx, sy, sz);
+function farmGeo(kind) {
+  const S = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), Cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
+  if (kind === 'sheep') {
+    const wool = [];
+    for (let k = 0; k < 16; k++) { const a = k * 2.39, y = 0.62 + Math.sin(k * 1.7) * 0.08, z = -0.28 + (k / 15) * 0.56; wool.push([S(0.17, 10, 8), _fm(Math.cos(a) * 0.1, y, z), k % 3 ? '#efece4' : '#e3dfd4']); }
+    wool.push([S(1, 14, 10), _fm(0, 0.6, 0, 0, 0, 0, 0.24, 0.22, 0.38), '#ebe7de']);
+    const head = [[S(1, 12, 9), _fm(0, 0, 0.07, 0, 0, 0, 0.085, 0.09, 0.12), '#2a2522'], [S(1, 10, 8), _fm(0, 0.07, 0.0, 0, 0, 0, 0.1, 0.06, 0.08), '#ebe7de'],
+      [S(1, 8, 6), _fm(0.09, 0.02, 0.0, 0, 0, 0.6, 0.06, 0.025, 0.035), '#2a2522'], [S(1, 8, 6), _fm(-0.09, 0.02, 0.0, 0, 0, -0.6, 0.06, 0.025, 0.035), '#2a2522']];
+    const leg = [[Cap(0.03, 0.34), _fm(0, -0.2, 0), '#2a2522']];
+    return { body: birdMerge(wool), head: birdMerge(head), leg: birdMerge(leg), tail: birdMerge([[S(1, 8, 6), _fm(0, -0.05, 0, 0, 0, 0, 0.06, 0.09, 0.05), '#e3dfd4']]), hy: 0.72, hz: 0.42, legY: 0.42, lx: 0.1, lz: 0.22, tz: -0.4, ty: 0.66 };
+  }
+  // Kuh: schwarz-weiß gefleckt (Flecken über Eckpunktfarben)
+  const cow = birdMerge([[S(1, 18, 12), _fm(0, 1.0, 0, 0, 0, 0, 0.36, 0.38, 0.75), '#f2efe8'], [S(1, 12, 9), _fm(0, 0.98, 0.55, 0, 0, 0, 0.3, 0.34, 0.3), '#f2efe8'], [S(1, 10, 8), _fm(0, 0.72, -0.2, 0, 0, 0, 0.12, 0.08, 0.12), '#e9b9a8']]);
+  { const P = cow.attributes.position, C = cow.attributes.color; const spots = [[0.25, 1.15, 0.2, 0.28], [-0.3, 1.05, -0.3, 0.3], [0.1, 1.3, -0.45, 0.25], [-0.2, 0.9, 0.45, 0.22], [0.32, 0.85, -0.5, 0.2]];
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (const [sx, sy, sz, r] of spots) if ((x - sx) ** 2 + (y - sy) ** 2 + (z - sz) ** 2 < r * r) { C.setXYZ(i, 0.07, 0.065, 0.06); break; } } }
+  const head = birdMerge([[S(1, 14, 10), _fm(0, 0, 0.12, 0, 0, 0, 0.17, 0.2, 0.26), '#f2efe8'], [S(1, 12, 9), _fm(0, -0.08, 0.32, 0, 0, 0, 0.13, 0.11, 0.1), '#e9b9a8'],
+    [S(1, 10, 8), _fm(0, 0.08, 0.02, 0, 0, 0, 0.16, 0.12, 0.14), '#141312'], [S(1, 8, 6), _fm(0.2, 0.08, 0.02, 0, 0, 0.3, 0.1, 0.04, 0.06), '#141312'], [S(1, 8, 6), _fm(-0.2, 0.08, 0.02, 0, 0, -0.3, 0.1, 0.04, 0.06), '#141312'],
+    [new THREE.ConeGeometry(0.025, 0.12, 8), _fm(0.11, 0.2, 0.0, 0, 0, -0.5), '#efe6cf'], [new THREE.ConeGeometry(0.025, 0.12, 8), _fm(-0.11, 0.2, 0.0, 0, 0, 0.5), '#efe6cf']]);
+  return { body: cow, head, leg: birdMerge([[Cap(0.065, 0.55), _fm(0, -0.33, 0), '#f2efe8'], [new THREE.CylinderGeometry(0.07, 0.075, 0.1, 10), _fm(0, -0.66, 0), '#1c1a18']]), tail: birdMerge([[Cap(0.02, 0.6), _fm(0, -0.32, 0), '#f2efe8'], [S(0.05, 8, 6), _fm(0, -0.68, 0), '#141312']]), hy: 1.12, hz: 0.82, legY: 0.72, lx: 0.2, lz: 0.48, tz: -0.74, ty: 1.2 };
+}
+const FARM_GEO = {};
+function makeFarmAnimal(kind) {
+  const G = FARM_GEO[kind] || (FARM_GEO[kind] = farmGeo(kind)), root = new THREE.Group();
+  const mk = (g, parent) => { const m = new THREE.Mesh(g, BIRD_MAT); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  mk(G.body, root);
+  const head = new THREE.Group(); head.position.set(0, G.hy, G.hz); root.add(head); mk(G.head, head);
+  for (const t of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(kind === 'cow' ? 0.022 : 0.014, 8, 6), BIRD_EYE); e.position.set(t * (kind === 'cow' ? 0.14 : 0.07), kind === 'cow' ? 0.04 : 0.02, kind === 'cow' ? 0.27 : 0.15); head.add(e); }
+  const legs = [];
+  for (const [x, z, ph] of [[G.lx, G.lz, 0], [-G.lx, G.lz, Math.PI], [G.lx, -G.lz, Math.PI], [-G.lx, -G.lz, 0]]) { const l = new THREE.Group(); l.position.set(x, G.legY, z); root.add(l); mk(G.leg, l); l.userData.ph = ph; legs.push(l); }
+  const tail = new THREE.Group(); tail.position.set(0, G.ty, G.tz); root.add(tail); mk(G.tail, tail);
+  scene.add(root);
+  return { kind, root, head, legs, tail, x: 0, z: 0, y: 0, yaw: Math.random() * 6.28, st: 'graze', t: Math.random() * 4, tgt: null, ph: Math.random() * 6, callT: 6 + Math.random() * 30 };
+}
+function buildFarm() {
+  if (typeof valleyY !== 'function' || valleyY(FARM.x0, FARM.z0) == null) return;
+  const F = FARM, gy = (x, z) => valleyY(x, z) ?? 0;
+  // Zaun: Pfosten alle 2 m, zwei Latten; Tor an der Straßenseite (Osten) offen
+  const post = (x, z) => { const y = gy(x, z); addGeo('wood', new THREE.BoxGeometry(0.12, 1.2, 0.12), M4(x, y + 0.6, z), '#7a5636'); addBox(x - 0.08, y, z - 0.08, x + 0.08, y + 1.15, z + 0.08, null, { visible: false }); };
+  const rail = (x0, z0, x1, z1) => { const y = (gy(x0, z0) + gy(x1, z1)) / 2, L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0);
+    for (const h of [0.45, 0.9]) addGeo('wood', new THREE.BoxGeometry(0.05, 0.1, L), M4((x0 + x1) / 2, y + h, (z0 + z1) / 2, a), '#9a7048');
+    addBox(Math.min(x0, x1) - 0.05, y, Math.min(z0, z1) - 0.05, Math.max(x0, x1) + 0.05, y + 1.0, Math.max(z0, z1) + 0.05, null, { visible: false }); };
+  const side = (ax, az, bx, bz, gapAt) => { const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 2);
+    for (let k = 0; k <= n; k++) post(ax + (bx - ax) * k / n, az + (bz - az) * k / n);
+    for (let k = 0; k < n; k++) { if (gapAt != null && k === gapAt) continue; rail(ax + (bx - ax) * k / n, az + (bz - az) * k / n, ax + (bx - ax) * (k + 1) / n, az + (bz - az) * (k + 1) / n); } };
+  side(F.x0, F.z0, F.x1, F.z0); side(F.x0, F.z1, F.x1, F.z1); side(F.x0, F.z0, F.x0, F.z1); side(F.x1, F.z0, F.x1, F.z1, 4);
+  // Unterstand mit Pultdach, Tränke, Heuballen
+  { const x = F.x0 + 2.6, z = F.z0 + 2.4, y = gy(x, z);
+    for (const [dx, dz, h] of [[-2, -1.6, 2.6], [2, -1.6, 2.6], [-2, 1.6, 2.1], [2, 1.6, 2.1]]) { addGeo('wood', new THREE.BoxGeometry(0.16, h, 0.16), M4(x + dx, y + h / 2, z + dz), '#6a4a2e'); addBox(x + dx - 0.1, y, z + dz - 0.1, x + dx + 0.1, y + h, z + dz + 0.1, null, { visible: false }); }
+    addGeo('roof', new THREE.BoxGeometry(4.6, 0.1, 3.8), M4(x, y + 2.42, z, 0, 1, 1, 1, -0.13), '#8a3b2c');
+    addGeo('wood', new THREE.BoxGeometry(4.1, 1.6, 0.08), M4(x, y + 1.3, z - 1.62), '#8a6240'); }
+  { const x = F.x1 - 3, z = F.z0 + 3, y = gy(x, z); addGeo('metal', roundedBoxGeo(2.2, 0.5, 0.7, 0.08, 2), M4(x, y + 0.25, z), '#8b939c'); addBox(x - 1.1, y, z - 0.35, x + 1.1, y + 0.5, z + 0.35, null, { visible: false });
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), waterMat); w.rotation.x = -Math.PI / 2; w.position.set(x, y + 0.45, z); scene.add(w); }
+  for (const [x, z] of [[F.x0 + 5.8, F.z0 + 1.8], [F.x0 + 7.2, F.z0 + 1.6], [F.x1 - 2.2, F.z1 - 2.4]]) { const y = gy(x, z); addGeo('cloth', new THREE.CylinderGeometry(0.7, 0.7, 1.1, 16), M4(x, y + 0.7, z, 0, 1, 1, 1, Math.PI / 2), '#d9b45a'); addBox(x - 0.55, y, z - 0.7, x + 0.55, y + 1.4, z + 0.7, null, { visible: false }); }
+  // Tiere
+  const kinds = ['sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'cow', 'cow', 'cow'];
+  kinds.forEach((k, i) => { const A = makeFarmAnimal(k); A.x = F.x0 + 3 + ((i * 5.3) % (F.x1 - F.x0 - 6)); A.z = F.z0 + 6 + ((i * 7.1) % (F.z1 - F.z0 - 9)); F.herd.push(A); });
+}
+function farmSound(A) {
+  const c = audio.ctx; if (!c) return;
+  const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = A.kind === 'cow' ? 6 : 3; pn.rolloffFactor = 1.1; pn.maxDistance = 200;
+  setPos3(pn, _bv.set(A.x, A.y + 1, A.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.25; pn.connect(sg); sg.connect(audio.rev); }
+  const t = c.currentTime + 0.02, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.start(t);
+  if (A.kind === 'cow') {   // Muh: tiefer Ton, der langsam ansteigt und abfällt, durch ein Formantfilter
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(105, t); o.frequency.linearRampToValueAtTime(140, t + 0.5); o.frequency.linearRampToValueAtTime(95, t + 1.3);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(380, t); f.frequency.linearRampToValueAtTime(900, t + 0.5); f.frequency.linearRampToValueAtTime(300, t + 1.3);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.15); g.gain.setValueAtTime(0.4, t + 1.0); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35); o.stop(t + 1.4);
+  } else {   // Mäh: zittriger mittlerer Ton
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(380, t + 0.6);
+    const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 9; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 0.7);
+    f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65); o.stop(t + 0.7);
+  }
+  o.connect(f); f.connect(g); g.connect(pn);
+}
+function updateFarm(dt) {
+  const F = FARM; if (!F.herd.length) return;
+  const me = player.body.pos, cam = camera.position, T = performance.now() / 1000, far = Math.hypot((F.x0 + F.x1) / 2 - cam.x, (F.z0 + F.z1) / 2 - cam.z) > 110;
+  for (const A of F.herd) {
+    A.root.visible = !far && !HOME.in; if (far) continue;
+    A.t -= dt; A.ph += dt;
+    const dp = Math.hypot(A.x - me.x, A.z - me.z), cow = A.kind === 'cow';
+    if (A.t <= 0) { A.st = Math.random() < 0.6 ? 'graze' : 'walk'; A.t = 3 + Math.random() * 6; if (A.st === 'walk') A.tgt = [F.x0 + 1.5 + Math.random() * (F.x1 - F.x0 - 3), F.z0 + 1.5 + Math.random() * (F.z1 - F.z0 - 3)]; }
+    let v = 0;
+    if (dp < (cow ? 2.2 : 1.8)) { A.st = 'walk'; const ax = A.x - me.x, az = A.z - me.z, l = Math.hypot(ax, az) || 1; A.tgt = [clamp(A.x + ax / l * 3, F.x0 + 1, F.x1 - 1), clamp(A.z + az / l * 3, F.z0 + 1, F.z1 - 1)]; A.t = Math.max(A.t, 1.5); }
+    if (A.st === 'walk' && A.tgt) {
+      const d = Math.hypot(A.tgt[0] - A.x, A.tgt[1] - A.z);
+      if (d > 0.3) { const want = Math.atan2(A.tgt[0] - A.x, A.tgt[1] - A.z); let dy = want - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += clamp(dy, -1.2 * dt, 1.2 * dt); v = (cow ? 0.7 : 0.6) * (Math.abs(dy) > 1 ? 0.3 : 1); A.x += Math.sin(A.yaw) * v * dt; A.z += Math.cos(A.yaw) * v * dt; }
+      else A.st = 'graze';
+    }
+    // nicht ineinander laufen
+    for (const B of F.herd) if (B !== A) { const dx = A.x - B.x, dz = A.z - B.z, dd = Math.hypot(dx, dz), mn = (A.kind === 'cow' || B.kind === 'cow') ? 1.6 : 0.9; if (dd < mn && dd > 1e-3) { A.x += dx / dd * (mn - dd) * 0.5; A.z += dz / dd * (mn - dd) * 0.5; } }
+    A.x = clamp(A.x, F.x0 + 0.8, F.x1 - 0.8); A.z = clamp(A.z, F.z0 + 0.8, F.z1 - 0.8);
+    A.y = valleyY(A.x, A.z) ?? 0;
+    A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw;
+    const graze = A.st === 'graze', amp = v > 0.05 ? 0.35 : 0;
+    A.legs.forEach(l => { l.rotation.x = Math.sin(A.ph * (cow ? 4 : 6) + l.userData.ph) * amp; });
+    const hd = graze ? 0.85 + Math.sin(A.ph * 3) * 0.08 : dp < 8 ? -0.1 : 0.1;
+    A.head.rotation.x += (hd - A.head.rotation.x) * Math.min(1, dt * 2.5);
+    if (!graze && dp < 8) { const a = Math.atan2(me.x - A.x, me.z - A.z) - A.yaw; A.head.rotation.y += (clamp(Math.atan2(Math.sin(a), Math.cos(a)), -0.8, 0.8) - A.head.rotation.y) * Math.min(1, dt * 3); } else A.head.rotation.y *= 1 - Math.min(1, dt * 2);
+    A.tail.rotation.z = Math.sin(T * (cow ? 2.2 : 5) + A.ph) * (cow ? 0.35 : 0.2); A.tail.rotation.x = cow ? 0.12 : -0.4;
+    A.callT -= dt; if (A.callT <= 0) { A.callT = (cow ? 18 : 12) + Math.random() * 30; if (dp < 45) farmSound(A); }
   }
 }
 // ===================================================================
@@ -11038,8 +11838,31 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.12';
+const VERSION = '2026-12-26.13';
 const CHANGES = [
+  { v: '2026-12-26.13', en: [
+      "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",
+      "Shoulder view: hold Ctrl and move the mouse to look at your character from all sides",
+      "High heels fixed (wardrobe and everywhere): the shoe's own small heel is gone, the new heel is one clean piece",
+      "Passers-by now and then flirt with the female characters (nice compliments, nothing pushy)",
+      "Children: four Rocketbox kids play tag at the new playground (swings, slide, sandbox, seesaw) and on the beach; six new passer-by models, Mr. Huber is now a real gardener",
+      "Dogs redone: breeds (golden retriever, labrador, shepherd, terrier), fur shading, knees, floppy ears, panting tongue, bending tail",
+      "Birds: ducks with four ducklings on the new duck pond in the park, pigeons on the square that fly up when you come close, gulls on the beach and at the harbour",
+      "Palmera Valley: pasture at the entrance with sheep and cows, fence, shelter, trough and hay bales; roads lie flat on the ground, lake loop, driveways, turnaround with pier, rails, rocks and wildflowers",
+      "Beach: lifeguard tower, surfboards, sandcastle, towels with a beach ball, shower, shells and starfish; ambient sounds (surf, wind, crickets at night)",
+      "New side jobs: 'Ball on the Roof' (Sabine at the playground) and 'Feeding the Ducks' (Granny Gerda at the duck pond)"
+    ], de: [
+      "Gehen ist jetzt zügiges Gehen, Umschalt rennt (schnelles Laufen statt Joggen); in der Schulteransicht dreht sich die ganze Figur in die Laufrichtung – keine verdrehten Beine mehr",
+      "Schulteransicht: Strg halten und Maus bewegen, dann siehst du deine Figur von allen Seiten",
+      "High Heels repariert (Kleiderschrank und überall): der kleine eigene Absatz des Schuhs ist weg, der neue Absatz ist ein sauberes Stück",
+      "Passanten flirten ab und zu mit den Spielerinnen (nette Komplimente, nichts Aufdringliches)",
+      "Kinder: vier Rocketbox-Kinder spielen Fangen auf dem neuen Spielplatz (Schaukel, Rutsche, Sandkasten, Wippe) und am Strand; sechs neue Passanten-Modelle, Herr Huber ist jetzt ein echter Gärtner",
+      "Hunde neu gebaut: Rassen (Golden Retriever, Labrador, Schäferhund, Terrier), Fellschattierung, Kniegelenke, Schlappohren, hechelnde Zunge, biegsamer Schwanz",
+      "Vögel: Enten mit vier Küken auf dem neuen Ententeich im Park, Tauben auf dem Platz, die auffliegen, wenn man näher kommt, Möwen am Strand und am Hafen",
+      "Palmera Valley: Weide am Taleingang mit Schafen und Kühen, Zaun, Unterstand, Tränke und Heuballen; Straßen liegen eben auf, Seerunde, Einfahrten, Wendeplatz mit Steg, Leitplanken, Felsen und Wildblumen",
+      "Strand: Rettungsturm, Surfbretter, Sandburg, Strandtücher mit Wasserball, Dusche, Muscheln und Seesterne; Umgebungsgeräusche (Brandung, Wind, nachts Grillen)",
+      "Neue Nebenaufgaben: „Ball auf dem Dach“ (Sabine am Spielplatz) und „Enten füttern“ (Oma Gerda am Ententeich)"
+    ] },
   { v: '2026-12-26.12', en: [
       "Penthouse: exit no longer behind the kitchen (kitchen moved to the east wall), new bathroom with shower, stairs up to a real roof terrace on the 40 m tower",
       "Roof terrace with loungers, hot tub, string lights and a 22 m portal pillar with panels on all four sides; panels at the foot of the tower too",
@@ -11513,7 +12336,7 @@ function assignBind(code) {
 }
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { settings.binds = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset])); saveSettings(); buildBinds(); $('bindmsg').textContent = L('Preset applied.', 'Vorlage übernommen.'); });
 function buildHelp() {
-  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Sprint', 'Sprinten')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view', 'Ich-Ansicht / Schulteransicht')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
+  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Run (normal speed is a brisk walk)', 'Rennen (normal geht die Figur zügig)')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view (hold Ctrl and move the mouse to look at your character from all sides)', 'Ich-Ansicht / Schulteransicht (Strg halten und Maus bewegen: Figur von allen Seiten ansehen)')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
   $('helpkeys').innerHTML = `<b>${esc(bindLabel('forward'))} ${esc(bindLabel('left'))} ${esc(bindLabel('back'))} ${esc(bindLabel('right'))}</b><span>${L('Walk, mouse = look around', 'Laufen, Maus = Umsehen')}</span>` + rows.map(([a, t]) => `<b>${esc(bindLabel(a))}</b><span>${t}</span>`).join('');
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
@@ -11651,7 +12474,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, fal
 const STEP = 1 / 120;
 let acc = 0, T = 0, last = performance.now(), stepSound = 0, moneyAnim = state.money;
 function gatherInput() {
-  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch'), sprint: isDown('sprint') };
+  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch') && !CAM.freeUsed, sprint: isDown('sprint') };
 }
 // Untergrund für Schrittgeräusche
 function surfaceOf(g) { if (!g) return 'stone'; const m = g.top || g.mat; if (m === 'grass') return 'grass'; if (m === 'metal' || m === 'container' || m === 'fence') return 'metal'; if (m === 'wood') return 'wood'; return 'stone'; }
@@ -11659,7 +12482,16 @@ function tick(dt) {
   T += dt;
   if (mode === 'play' && !chatOpen) {
     const s = 0.0022 * settings.sens * (photo.on ? photo.fov / settings.fov : 1 / ZOOM.level);
-    player.yaw -= mouseDX * s; player.pitch -= mouseDY * s * (settings.invertY ? -1 : 1);
+    // Außenansicht + Strg gedrückt: Maus dreht die Kamera um die Figur (von allen Seiten ansehen), die Figur selbst bleibt stehen
+    const orbit = settings.third && !player.car && !photo.on && (keys.has('ControlLeft') || keys.has('ControlRight'));
+    if (orbit) {
+      CAM.fy = (CAM.fy || 0) - mouseDX * s; CAM.fp = clamp((CAM.fp || 0) - mouseDY * s * (settings.invertY ? -1 : 1), -1.1 - player.pitch, 1.2 - player.pitch);
+      if (Math.abs(mouseDX) + Math.abs(mouseDY) > 3) CAM.freeUsed = true;   // erst bei echter Mausbewegung: dann nicht mehr ducken
+    } else {
+      player.yaw -= mouseDX * s; player.pitch -= mouseDY * s * (settings.invertY ? -1 : 1);
+      CAM.freeUsed = false;
+      if (CAM.fy || CAM.fp) { CAM.fy = Math.atan2(Math.sin(CAM.fy || 0), Math.cos(CAM.fy || 0)); const k = Math.min(1, dt * 5); CAM.fy -= CAM.fy * k; CAM.fp = (CAM.fp || 0) * (1 - k); if (Math.abs(CAM.fy) < 0.003 && Math.abs(CAM.fp) < 0.003) CAM.fy = CAM.fp = 0; }
+    }
     const ks = 2.2 * dt; player.yaw += ((isDown('lookLeft') ? 1 : 0) - (isDown('lookRight') ? 1 : 0)) * ks; player.pitch += ((isDown('lookUp') ? 1 : 0) - (isDown('lookDown') ? 1 : 0)) * ks;
     player.pitch = clamp(player.pitch, -1.55, 1.55);
   }
@@ -11695,13 +12527,13 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
-  updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.1 ? 1.2 : 0.9; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
@@ -11778,14 +12610,15 @@ function updateCamera(dt) {
       const emo = !!player.emote && hs < 0.5, orb = emo ? 2.5 : 0;
       CAM.orb = lerp(CAM.orb || 0, orb, Math.min(1, dt * 3));
       const D = player.car ? 6.4 : settings.camDist * (emo ? 0.85 : 1) * (player.ride ? 1.15 : 1), sh = player.car ? 0 : clamp((D - 1) / 2.2, 0.25, 1);
-      const f = fwdVec(player.yaw + CAM.orb, emo ? -0.15 : player.pitch, _cd);
-      const want = camera.position.clone().addScaledVector(f, -D).add(new Vector3(Math.cos(player.yaw + CAM.orb) * 0.55 * sh, 0.3 * sh, -Math.sin(player.yaw + CAM.orb) * 0.55 * sh));
+      const cy = player.yaw + CAM.orb + (CAM.fy || 0), free = Math.abs(CAM.fy || 0) > 0.02 || Math.abs(CAM.fp || 0) > 0.02;
+      const f = fwdVec(cy, emo ? -0.15 : clamp(player.pitch + (CAM.fp || 0), -1.2, 1.2), _cd);
+      const want = camera.position.clone().addScaledVector(f, -D).add(new Vector3(Math.cos(cy) * 0.55 * sh, 0.3 * sh, -Math.sin(cy) * 0.55 * sh));
       const dir = want.sub(camera.position), len = dir.length(); dir.normalize();
       const h = raycast(camera.position, dir, len, { skip: bb => bb.crate || bb.tag === 'switch' || bb.tag === 'car' });
       const tgt = CAM.toFP ? 0 : h ? Math.max(0.35, h.t - 0.3) : len;
       camDist = tgt < camDist ? (CAM.toFP ? lerp(camDist, 0, Math.min(1, dt * 7)) : tgt) : lerp(camDist, tgt, Math.min(1, dt * 4));
       camera.position.addScaledVector(dir, camDist);
-      if (CAM.orb > 0.02) camera.lookAt(b.pos.x, b.pos.y + player.eye - 0.15, b.pos.z);
+      if (CAM.orb > 0.02 || free) camera.lookAt(b.pos.x, b.pos.y + player.eye - 0.15, b.pos.z);
       myAvatar.visible = camDist > 0.8 && !player.car;
       if (CAM.toFP && camDist < 0.3) { CAM.toFP = false; settings.third = false; CAM.orb = 0; }
     } else myAvatar.visible = true;
@@ -11796,7 +12629,7 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
     if (fpBody) fpBody.visible = !!fpOn;
@@ -11925,11 +12758,11 @@ buildValley();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
-buildDuoLab(); buildPortalNet(); buildGulls();
+buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelschlag, Rufen, am Strand stehend)
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -11950,9 +12783,9 @@ requestAnimationFrame(frame);
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, PEOPLE, DOGS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
-  play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
+  play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },
   setPos(x, y, z, yaw = player.yaw) { player.body.pos.set(x, y + 0.9, z); player.body.vel.set(0, 0, 0); player.yaw = yaw; },

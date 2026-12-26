@@ -92,18 +92,19 @@ Hinweise:
 
 | Aktion | Taste |
 |---|---|
-| Laufen | `W` `A` `S` `D` |
+| Gehen (zügig) | `W` `A` `S` `D` |
 | Umsehen | Maus (oder Pfeiltasten) |
 | Portal Cyan / Kiste werfen | Linksklick |
 | Portal Pink | Rechtsklick |
 | Springen | Leertaste |
 | Ducken | Strg links oder `C` |
-| Sprinten | Shift links |
+| Rennen | Shift links |
 | Kiste aufheben/ablegen, Schalter, Leute ansprechen | `E` oder `F` |
 | Eigene Portale schließen | `Q` |
 | Launcher wegstecken / ziehen (Klicken zieht ihn automatisch) | `X` |
 | Zurück zum Kontrollpunkt | `R` gedrückt halten |
 | Ich-Ansicht / Schulteransicht | `V` |
+| Figur von allen Seiten ansehen (Schulteransicht) | Strg halten + Maus |
 | Karte & Spielerliste | `Tab` gedrückt halten |
 | Radio RIFT FM an/aus | `M` |
 | Radio: nächster Song | `N` |
@@ -137,7 +138,9 @@ Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (S
 - **Sie schauen dich an,** wenn du in der Nähe bist, und weichen aus oder drehen um, wenn du im Weg stehst. Rempeln mögen sie nicht.
 - **Portale und Stunts:** Wer in der Nähe steht, staunt über neue Portale, Handyleute machen Fotos, und nach einem weiten Flug aus einem Portal jubeln alle.
 - **Winken und Jubeln** (`G`, `H`): Die Leute winken zurück oder jubeln mit.
-- **Mehr Leben:** Rund um viele Häuserblocks sind jetzt über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern.
+- **Mehr Leben:** Rund um viele Häuserblocks sind über 50 Passanten unterwegs, mit mehr verschiedenen Gesichtern und Kleidern (sechs weitere Rocketbox-Modelle).
+- **Kinder:** Auf dem neuen **Spielplatz** im Park (Schaukel, Rutsche, Sandkasten, Wippe, Bank für die Eltern) spielen Mia und Ben Fangen, Noah buddelt im Sandkasten, Luna tobt mit; am Strand rennen Amira und Leo, Emma baut eine Sandburg. Sprich sie an, sie haben eigene Sprüche.
+- **Flirten:** Spielst du eine der Frauen, sagt dir ab und zu jemand im Vorbeigehen ein nettes Kompliment.
 
 ### Portal-Netz
 
@@ -180,8 +183,9 @@ Hinter dem Strand geht es jetzt weiter: Die alte Ostmauer ist im Süden offen, u
 
 - **Sunset Shack:** Strandbar am Anfang des Strands (östlich vom Hafen). Am **Retro-Automaten** läuft **SUN BREAKER** (Steine abräumen, Maus oder ←/→, Klick oder Leertaste zum Aufschlag, Esc oder `E` beendet). Der Rekord wird gespeichert.
 - **Portal-Korb:** Korb am Strand, Start auf dem gelben Kreis davor (`E`). 60 Sekunden, Ball aufheben, ungefähr auf den Korb schauen und mit Linksklick werfen: Vor dem Korb (bis 14 m) zielt der Wurf von selbst, eine gepunktete Bahn zeigt, wohin er fliegt – je genauer du hinschaust, desto sicherer der Treffer. Nach jedem Wurf kommt der Ball von allein zu dir zurück. Ein Korb zählt 2 Punkte, ein Wurf durch ein Portal 3.
-- **Hunde:** Vier Hunde sind unterwegs: **Bello** läuft die Parkwege ab, **Luna** tobt auf der Wiese im Park, **Rocky** läuft am Wasser entlang, und **Kalle** döst am Platz neben der Bank. Sie schauen dich an, wedeln, wenn du näher kommst, und bellen, wenn neben ihnen ein Portal aufgeht. Mit `E` streicheln; wer alle vier gestreichelt hat, ist **Hundefreund** (400 $).
-- **Strandleben:** Liegestühle unter den Sonnenschirmen mit Leuten drauf, Handtücher im Sand, im Park ein Picknicktisch.
+- **Hunde:** Vier Hunde sind unterwegs: **Bello** (Golden Retriever) läuft die Parkwege ab, **Luna** (Labrador) tobt mit den Kindern auf dem Spielplatz, **Rocky** (Schäferhund) läuft am Wasser entlang, und **Kalle** (Terrier) döst am Platz neben der Bank. Sie schauen dich an, wedeln, wenn du näher kommst, und bellen, wenn neben ihnen ein Portal aufgeht. Mit `E` streicheln; wer alle vier gestreichelt hat, ist **Hundefreund** (400 $).
+- **Strandleben:** Liegestühle unter den Sonnenschirmen mit Leuten drauf, Handtücher im Sand, Rettungsturm bei Jo, Surfbretter an der Strandbar, Sandburg, Wasserball, Strandusche, Muscheln und Seesterne am Wassersaum; im Park ein Picknicktisch.
+- **Vögel:** Auf dem **Ententeich** im Park (Westteil) schwimmen Enten mit vier Küken, auf dem Platz picken **Tauben** (komm zu nah oder renn vorbei, dann fliegen sie auf und landen woanders), am Strand und an der Hafenpromenade stehen **Möwen**, weitere kreisen über dem Wasser und rufen.
 - **Angeln:** an der Kaimauer an der Promenade (Schild „Angeln“). `E` wirft die Angel aus, beim Biss schnell nochmal `E`. Acht Fänge fürs Fangbuch, darunter ein paar Überraschungen; jeder neue Fang bringt 100 $.
 
 ### Sungate-Testzentrum
@@ -216,8 +220,10 @@ Leute in der ganzen Stadt haben ein gelbes **!** über dem Kopf (auch auf der Ka
 | **DJ Ray** (Park, am Spielplatz) | **Mixtape:** drei Kassetten auf der Baustelle, auf dem Hafengerüst und im Park finden | Launcher in Neon, danach läuft das Radio |
 | **Mo** (Oststrand) | **Strandlauf:** elf Ringe am Strand entlang, am Leuchtturm vorbei und zurück zur Strandbar, Medaillen nach Zeit, beliebig oft wiederholbar | Launcher in Chrom, unter 22 s Gold |
 | **Frau Weber** / Mrs. Weber (vor dem Hotel Palmera) | **Bruchlandung:** ihre Drohne vom Hoteldach holen | Fischerhut |
-| **Herr Huber** / Mr. Huber (Park, Nordwestecke) | **Zwergenjagd:** fünf Gartenzwerge finden – in den Büschen, auf dem Spielplatz, auf dem Stein im Teich, am Parkeingang und einer oben auf einem Relais-Dach | 2.200 $ |
+| **Herr Huber** / Mr. Huber (Park, am Ententeich) | **Zwergenjagd:** fünf Gartenzwerge finden – in den Büschen (Südwestecke), auf dem Spielplatz (Sandkasten), auf dem Stein am Ententeich, am Parkeingang und einer oben auf einem Relais-Dach | 2.200 $ |
 | **Jo** (Oststrand, Rettungsschwimmerin) | **Eis-Lieferung:** drei Eis von der Strandbar zu den Leuten auf den Liegestühlen bringen, jedes Eis schmilzt nach 25 Sekunden, beliebig oft wiederholbar | 1.800 $ |
+| **Sabine** (Park, Bank am Spielplatz) | **Ball auf dem Dach:** Mias Ball liegt auf dem Dach mit dem Relais; mit den Relais-Portalen hoch, Ball holen, zurückbringen, beliebig oft wiederholbar | 1.600 $ |
+| **Oma Gerda** / Granny Gerda (Park, Bank am Ententeich) | **Enten füttern:** eine Tüte Entenfutter am Kiosk FIZZ! am Platz holen (5 $) und am Ufer die Enten füttern, beliebig oft wiederholbar | 900 $ |
 
 Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
 
@@ -227,7 +233,7 @@ Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
 
 ### Ton
 
-Alle Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders (Stein, Gras, Metall, Holz), die Stadt rauscht, am Platz hört man Leute und Vögel, am Hafen Wellen und Möwen, oben auf den Dächern den Wind. Autos kommen mit 3D-Ton und Dopplereffekt vorbei, und überall liegt ein leichter Stadthall. Das Radio RIFT FM spielt vier echte Songs (`N` springt weiter), der DJ sagt zwischendurch etwas an, ab und zu läuft Werbung von Sungate Labs.
+Die meisten Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund anders (Stein, Gras, Metall, Holz), die Stadt rauscht, am Platz hört man Leute und Vögel, am Hafen Wellen und Möwen, oben auf den Dächern den Wind. Autos kommen mit 3D-Ton und Dopplereffekt vorbei, und überall liegt ein leichter Stadthall. Das Radio RIFT FM spielt vier echte Songs (`N` springt weiter), der DJ sagt zwischendurch etwas an, ab und zu läuft Werbung von Sungate Labs. Selbst erzeugt (synthetisch, keine Aufnahmen) sind das Bellen der Hunde, die Laute von Enten, Tauben, Möwen, Schafen und Kühen sowie Brandung am Strand, Wind auf Dächern und im Tal und nachts das Grillenzirpen im Park und im Valley.
 
 ### Burger Bro's
 
@@ -236,6 +242,8 @@ Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am
 ### Palmera Valley
 
 Durch das Tor in der Nordmauer (am Ende der Neon Street) geht es ins **Palmera Valley**, ein Tal mit echten Hügeln. Die **Valley Road** schlängelt sich vom Platz am Taleingang (Burger Bro's, Scooter-Station) hinauf bis zum See mit Aussichtspunkt und Fernglas. Am Hang stehen Villen mit Pool, ein Weinberg, ein Funkmast und der große **PALMERA-VALLEY**-Schriftzug, den man auch aus der Stadt sieht. Zu steile Hänge kommt man nicht hoch.
+
+Am Taleingang, östlich der Straße gegenüber vom Burger Bro's, liegt eine **Weide** mit Schafen und Kühen: Holzzaun mit offenem Tor, Unterstand, Tränke und Heuballen. Die Tiere grasen, ziehen langsam umher, gehen dir aus dem Weg und rufen ab und zu „Mäh“ und „Muh“. Die Valley Road liegt jetzt überall eben auf dem Gelände; dazu kamen die **Seerunde** um den See, Einfahrten zu den Villen, ein **Wendeplatz** am Straßenende mit Bootssteg und Ruderbooten, Leitplanken an steilen Kanten, Felsen und Wildblumen.
 
 Vier Nebenaufgaben gibt es dort (Auftraggeber am Platz, auf der Karte mit „!“):
 - **Bergrennen** (Tina, bei den Scootern): durch alle Ringe die Valley Road hinauf, Gold unter 56 Sekunden (einmalig 3.000 $ Bonus), beliebig oft wiederholbar.

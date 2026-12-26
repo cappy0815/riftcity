@@ -254,7 +254,7 @@ function assignBind(code) {
 }
 document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { settings.binds = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset])); saveSettings(); buildBinds(); $('bindmsg').textContent = L('Preset applied.', 'Vorlage übernommen.'); });
 function buildHelp() {
-  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Sprint', 'Sprinten')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view', 'Ich-Ansicht / Schulteransicht')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
+  const rows = [['portalA', L('Portal 1 (cyan); holding a crate: throw', 'Portal 1 (Cyan); mit Kiste in der Hand: werfen')], ['portalB', L('Portal 2 (pink)', 'Portal 2 (Pink)')], ['use', L('Pick up/put down crates, press switches, talk to people', 'Kiste aufheben/ablegen, Schalter drücken, Leute ansprechen')], ['jump', L('Jump', 'Springen')], ['crouch', L('Crouch', 'Ducken')], ['sprint', L('Run (normal speed is a brisk walk)', 'Rennen (normal geht die Figur zügig)')], ['closePortals', L('Close your portals', 'Eigene Portale schließen')], ['holster', L('Put the launcher away / take it out (clicking takes it out automatically)', 'Launcher wegstecken / ziehen (beim Klicken kommt er von selbst wieder)')], ['restart', L('Hold: back to the checkpoint', 'Gedrückt halten: zurück zum Kontrollpunkt')], ['view', L('First person / over-the-shoulder view (hold Ctrl and move the mouse to look at your character from all sides)', 'Ich-Ansicht / Schulteransicht (Strg halten und Maus bewegen: Figur von allen Seiten ansehen)')], ['map', L('Map & player list', 'Karte & Spielerliste')], ['radio', 'Radio RIFT FM'], ['radioNext', L('Radio: next song', 'Radio: nächster Song')], ['wave', L('Wave (people wave back)', 'Winken (Leute winken zurück)')], ['cheer', L('Cheer', 'Jubeln')], ['photo', L('Photo mode: click = photo, mouse wheel = zoom', 'Fotomodus: Klick = Foto, Mausrad = Zoom')], ['notes', L('Phone in your hand: tap apps (notes, navigation, radio, camera), scroll with the mouse wheel; press again to put it away', 'Handy in die Hand: Apps antippen (Notizen, Navi, Radio, Kamera), mit dem Mausrad scrollen; nochmal drücken legt es weg')], ['chat', L('Chat (multiplayer)', 'Chat (Mehrspieler)')]];
   $('helpkeys').innerHTML = `<b>${esc(bindLabel('forward'))} ${esc(bindLabel('left'))} ${esc(bindLabel('back'))} ${esc(bindLabel('right'))}</b><span>${L('Walk, mouse = look around', 'Laufen, Maus = Umsehen')}</span>` + rows.map(([a, t]) => `<b>${esc(bindLabel(a))}</b><span>${t}</span>`).join('');
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
@@ -392,7 +392,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, fal
 const STEP = 1 / 120;
 let acc = 0, T = 0, last = performance.now(), stepSound = 0, moneyAnim = state.money;
 function gatherInput() {
-  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch'), sprint: isDown('sprint') };
+  return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch') && !CAM.freeUsed, sprint: isDown('sprint') };
 }
 // Untergrund für Schrittgeräusche
 function surfaceOf(g) { if (!g) return 'stone'; const m = g.top || g.mat; if (m === 'grass') return 'grass'; if (m === 'metal' || m === 'container' || m === 'fence') return 'metal'; if (m === 'wood') return 'wood'; return 'stone'; }
@@ -400,7 +400,16 @@ function tick(dt) {
   T += dt;
   if (mode === 'play' && !chatOpen) {
     const s = 0.0022 * settings.sens * (photo.on ? photo.fov / settings.fov : 1 / ZOOM.level);
-    player.yaw -= mouseDX * s; player.pitch -= mouseDY * s * (settings.invertY ? -1 : 1);
+    // Außenansicht + Strg gedrückt: Maus dreht die Kamera um die Figur (von allen Seiten ansehen), die Figur selbst bleibt stehen
+    const orbit = settings.third && !player.car && !photo.on && (keys.has('ControlLeft') || keys.has('ControlRight'));
+    if (orbit) {
+      CAM.fy = (CAM.fy || 0) - mouseDX * s; CAM.fp = clamp((CAM.fp || 0) - mouseDY * s * (settings.invertY ? -1 : 1), -1.1 - player.pitch, 1.2 - player.pitch);
+      if (Math.abs(mouseDX) + Math.abs(mouseDY) > 3) CAM.freeUsed = true;   // erst bei echter Mausbewegung: dann nicht mehr ducken
+    } else {
+      player.yaw -= mouseDX * s; player.pitch -= mouseDY * s * (settings.invertY ? -1 : 1);
+      CAM.freeUsed = false;
+      if (CAM.fy || CAM.fp) { CAM.fy = Math.atan2(Math.sin(CAM.fy || 0), Math.cos(CAM.fy || 0)); const k = Math.min(1, dt * 5); CAM.fy -= CAM.fy * k; CAM.fp = (CAM.fp || 0) * (1 - k); if (Math.abs(CAM.fy) < 0.003 && Math.abs(CAM.fp) < 0.003) CAM.fy = CAM.fp = 0; }
+    }
     const ks = 2.2 * dt; player.yaw += ((isDown('lookLeft') ? 1 : 0) - (isDown('lookRight') ? 1 : 0)) * ks; player.pitch += ((isDown('lookUp') ? 1 : 0) - (isDown('lookDown') ? 1 : 0)) * ks;
     player.pitch = clamp(player.pitch, -1.55, 1.55);
   }
@@ -436,13 +445,13 @@ function tick(dt) {
       if (player.dead < 0.55 && !player.respawned) { player.respawned = true; respawn(); }
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
-  updateGulls(dt);
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 1.4 : 2.1; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.1 ? 1.2 : 0.9; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
@@ -519,14 +528,15 @@ function updateCamera(dt) {
       const emo = !!player.emote && hs < 0.5, orb = emo ? 2.5 : 0;
       CAM.orb = lerp(CAM.orb || 0, orb, Math.min(1, dt * 3));
       const D = player.car ? 6.4 : settings.camDist * (emo ? 0.85 : 1) * (player.ride ? 1.15 : 1), sh = player.car ? 0 : clamp((D - 1) / 2.2, 0.25, 1);
-      const f = fwdVec(player.yaw + CAM.orb, emo ? -0.15 : player.pitch, _cd);
-      const want = camera.position.clone().addScaledVector(f, -D).add(new Vector3(Math.cos(player.yaw + CAM.orb) * 0.55 * sh, 0.3 * sh, -Math.sin(player.yaw + CAM.orb) * 0.55 * sh));
+      const cy = player.yaw + CAM.orb + (CAM.fy || 0), free = Math.abs(CAM.fy || 0) > 0.02 || Math.abs(CAM.fp || 0) > 0.02;
+      const f = fwdVec(cy, emo ? -0.15 : clamp(player.pitch + (CAM.fp || 0), -1.2, 1.2), _cd);
+      const want = camera.position.clone().addScaledVector(f, -D).add(new Vector3(Math.cos(cy) * 0.55 * sh, 0.3 * sh, -Math.sin(cy) * 0.55 * sh));
       const dir = want.sub(camera.position), len = dir.length(); dir.normalize();
       const h = raycast(camera.position, dir, len, { skip: bb => bb.crate || bb.tag === 'switch' || bb.tag === 'car' });
       const tgt = CAM.toFP ? 0 : h ? Math.max(0.35, h.t - 0.3) : len;
       camDist = tgt < camDist ? (CAM.toFP ? lerp(camDist, 0, Math.min(1, dt * 7)) : tgt) : lerp(camDist, tgt, Math.min(1, dt * 4));
       camera.position.addScaledVector(dir, camDist);
-      if (CAM.orb > 0.02) camera.lookAt(b.pos.x, b.pos.y + player.eye - 0.15, b.pos.z);
+      if (CAM.orb > 0.02 || free) camera.lookAt(b.pos.x, b.pos.y + player.eye - 0.15, b.pos.z);
       myAvatar.visible = camDist > 0.8 && !player.car;
       if (CAM.toFP && camDist < 0.3) { CAM.toFP = false; settings.third = false; CAM.orb = 0; }
     } else myAvatar.visible = true;
@@ -537,7 +547,7 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
     if (fpBody) fpBody.visible = !!fpOn;
@@ -666,11 +676,11 @@ buildValley();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
-buildDuoLab(); buildPortalNet(); buildGulls();
+buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelschlag, Rufen, am Strand stehend)
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -691,9 +701,9 @@ requestAnimationFrame(frame);
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, PEOPLE, DOGS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
-  play() { play(); }, pause() { pause(); }, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
+  play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
   aimAt(x, y, z) { const e = eyePos(), d = new Vector3(x, y, z).sub(e).normalize(); player.yaw = Math.atan2(-d.x, -d.z); player.pitch = Math.asin(d.y); },
   setPos(x, y, z, yaw = player.yaw) { player.body.pos.set(x, y + 0.9, z); player.body.vel.set(0, 0, 0); player.yaw = yaw; },

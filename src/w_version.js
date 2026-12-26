@@ -1,6 +1,29 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.12';
+const VERSION = '2026-12-26.13';
 const CHANGES = [
+  { v: '2026-12-26.13', en: [
+      "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",
+      "Shoulder view: hold Ctrl and move the mouse to look at your character from all sides",
+      "High heels fixed (wardrobe and everywhere): the shoe's own small heel is gone, the new heel is one clean piece",
+      "Passers-by now and then flirt with the female characters (nice compliments, nothing pushy)",
+      "Children: four Rocketbox kids play tag at the new playground (swings, slide, sandbox, seesaw) and on the beach; six new passer-by models, Mr. Huber is now a real gardener",
+      "Dogs redone: breeds (golden retriever, labrador, shepherd, terrier), fur shading, knees, floppy ears, panting tongue, bending tail",
+      "Birds: ducks with four ducklings on the new duck pond in the park, pigeons on the square that fly up when you come close, gulls on the beach and at the harbour",
+      "Palmera Valley: pasture at the entrance with sheep and cows, fence, shelter, trough and hay bales; roads lie flat on the ground, lake loop, driveways, turnaround with pier, rails, rocks and wildflowers",
+      "Beach: lifeguard tower, surfboards, sandcastle, towels with a beach ball, shower, shells and starfish; ambient sounds (surf, wind, crickets at night)",
+      "New side jobs: 'Ball on the Roof' (Sabine at the playground) and 'Feeding the Ducks' (Granny Gerda at the duck pond)"
+    ], de: [
+      "Gehen ist jetzt zügiges Gehen, Umschalt rennt (schnelles Laufen statt Joggen); in der Schulteransicht dreht sich die ganze Figur in die Laufrichtung – keine verdrehten Beine mehr",
+      "Schulteransicht: Strg halten und Maus bewegen, dann siehst du deine Figur von allen Seiten",
+      "High Heels repariert (Kleiderschrank und überall): der kleine eigene Absatz des Schuhs ist weg, der neue Absatz ist ein sauberes Stück",
+      "Passanten flirten ab und zu mit den Spielerinnen (nette Komplimente, nichts Aufdringliches)",
+      "Kinder: vier Rocketbox-Kinder spielen Fangen auf dem neuen Spielplatz (Schaukel, Rutsche, Sandkasten, Wippe) und am Strand; sechs neue Passanten-Modelle, Herr Huber ist jetzt ein echter Gärtner",
+      "Hunde neu gebaut: Rassen (Golden Retriever, Labrador, Schäferhund, Terrier), Fellschattierung, Kniegelenke, Schlappohren, hechelnde Zunge, biegsamer Schwanz",
+      "Vögel: Enten mit vier Küken auf dem neuen Ententeich im Park, Tauben auf dem Platz, die auffliegen, wenn man näher kommt, Möwen am Strand und am Hafen",
+      "Palmera Valley: Weide am Taleingang mit Schafen und Kühen, Zaun, Unterstand, Tränke und Heuballen; Straßen liegen eben auf, Seerunde, Einfahrten, Wendeplatz mit Steg, Leitplanken, Felsen und Wildblumen",
+      "Strand: Rettungsturm, Surfbretter, Sandburg, Strandtücher mit Wasserball, Dusche, Muscheln und Seesterne; Umgebungsgeräusche (Brandung, Wind, nachts Grillen)",
+      "Neue Nebenaufgaben: „Ball auf dem Dach“ (Sabine am Spielplatz) und „Enten füttern“ (Oma Gerda am Ententeich)"
+    ] },
   { v: '2026-12-26.12', en: [
       "Penthouse: exit no longer behind the kitchen (kitchen moved to the east wall), new bathroom with shower, stairs up to a real roof terrace on the 40 m tower",
       "Roof terrace with loungers, hot tub, string lights and a 22 m portal pillar with panels on all four sides; panels at the foot of the tower too",

@@ -45,6 +45,7 @@ function buildFun() {
   addGeo('wood', new THREE.CylinderGeometry(0.015, 0.025, 2.6, 6), M4(fx, 1.4, fz + 0.4, 0, 1, 1, 1, 0.75), '#8a6544');
   addSign(textTex(L('FISHING', 'ANGELN'), { w: 512, h: 128, size: 80, color: '#fff', glow: '#2fd6f0' }), fx - 1.5, 1.6, fz - 0.85, 1.6, 0.4, Math.PI);
   hotspot(new Vector3(fx, 1.1, fz + 0.3), () => FUN.fish.on ? L('Reel in', 'Einholen') : L('Go fishing', 'Angeln'), () => fishUse());
+  buildBeachLife();
 }
 
 // ---------- SUN BREAKER (Retro-Automat) ----------
@@ -181,4 +182,46 @@ function updateFun(dt) {
     }
   }
   if (FUN.bb.on) { FUN.bb.t -= dt; funBox(`🏀 <b>${FUN.bb.pts}</b> ${L('points', 'Punkte')} · ${fmtTime(FUN.bb.t)}`); if (FUN.bb.t <= 0) endHoops(); }
+}
+
+// Strandleben: Rettungsturm bei Jo, Surfbretter an der Strandbar, Sandburg, Strandtücher mit Ball, Dusche, Muscheln und Seesterne
+function buildBeachLife() {
+  // Rettungsturm
+  { const x = 127, z = 153.2, h = 2.2;
+    for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { addGeo('wood', new THREE.BoxGeometry(0.14, h, 0.14), M4(x + dx, 0.15 + h / 2, z + dz, 0, 1, 1, 1, dz * 0.06, -dx * 0.06), '#e9e4da'); addBox(x + dx - 0.08, 0.15, z + dz - 0.08, x + dx + 0.08, 0.15 + h, z + dz + 0.08, null, { visible: false }); }
+    addBox(x - 1, h + 0.1, z - 1, x + 1, h + 0.25, z + 1, 'wood', { col: '#c9a072' });
+    addGeo('plain', roundedBoxGeo(1.6, 1.3, 1.4, 0.06, 2), M4(x, h + 0.92, z + 0.15), '#e8373c'); addBox(x - 0.8, h + 0.25, z - 0.55, x + 0.8, h + 1.57, z + 0.85, null, { visible: false });
+    for (let k = 0; k < 3; k++) addGeo('plain', new THREE.BoxGeometry(1.62, 0.12, 1.42), M4(x, h + 0.55 + k * 0.35, z + 0.15), '#f6f4ef');
+    addGeo('plain', new THREE.BoxGeometry(1.0, 0.7, 0.02), M4(x, h + 1.0, z - 0.56), '#1a2b3a');
+    addGeo('wood', new THREE.ConeGeometry(1.35, 0.55, 4), M4(x, h + 1.85, z + 0.15, Math.PI / 4), '#c9a072');
+    addGeo('metal', new THREE.CylinderGeometry(0.025, 0.025, 1.6, 6), M4(x + 0.7, h + 2.4, z + 0.7), '#c8ccd2');
+    addGeo('cloth', new THREE.PlaneGeometry(0.6, 0.38), M4(x + 1.0, h + 2.95, z + 0.7), '#e8373c'); addGeo('cloth', new THREE.PlaneGeometry(0.6, 0.12), M4(x + 1.0, h + 2.95, z + 0.701), '#f2b632');
+    for (let k = 0; k < 6; k++) addGeo('wood', new THREE.BoxGeometry(0.7, 0.05, 0.12), M4(x, 0.4 + k * 0.33, z - 1.25 - k * 0.12, 0, 1, 1, 1, -0.35), '#c9a072');   // Leiter
+    addGeo('plain', new THREE.TorusGeometry(0.22, 0.06, 8, 18), M4(x - 0.9, h - 0.2, z + 0.2, Math.PI / 2), '#ff7a3d'); }
+  // Surfbretter im Sand an der Strandbar
+  for (let k = 0; k < 4; k++) { const x = 60.8 + k * 0.75, z = 152.2 + (k % 2) * 0.25; addGeo('plain', new THREE.SphereGeometry(1, 16, 10), M4(x, 1.05, z, 0.2 * (k - 1.5), 0.26, 1.0, 0.05, 0, 0.1 * (k % 2 ? 1 : -1)), ['#2fd6f0', '#ff7a3d', '#f2f2f2', '#ff4fa0'][k]);
+    addGeo('plain', new THREE.BoxGeometry(0.03, 1.6, 0.06), M4(x, 1.05, z + 0.045, 0.2 * (k - 1.5), 1, 1, 1, 0, 0.1 * (k % 2 ? 1 : -1)), '#1d2b3a'); }
+  addBox(60.3, 0.15, 151.9, 63.4, 2.1, 152.8, null, { visible: false });
+  // Sandburg (bei Emma)
+  { const x = 122.4, z = 164.1;
+    addGeo('sand', new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M4(x, 0.15, z, 0, 0.75, 0.22, 0.75), '#e2c48e');
+    for (const [dx, dz, hh] of [[-0.42, -0.42, 0.5], [0.42, -0.42, 0.45], [-0.42, 0.42, 0.42], [0.42, 0.42, 0.5], [0, 0, 0.72]]) {
+      addGeo('sand', new THREE.CylinderGeometry(0.12, 0.15, hh, 10), M4(x + dx, 0.15 + hh / 2 + 0.1, z + dz), '#dcbd86');
+      for (let q = 0; q < 4; q++) addGeo('sand', new THREE.BoxGeometry(0.05, 0.06, 0.05), M4(x + dx + Math.cos(q * 1.57) * 0.1, 0.15 + hh + 0.13, z + dz + Math.sin(q * 1.57) * 0.1), '#dcbd86'); }
+    addGeo('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), M4(x, 1.12, z), '#8a8a8a'); addGeo('cloth', new THREE.PlaneGeometry(0.16, 0.1), M4(x + 0.08, 1.22, z), '#e8373c');
+    addGeo('plain', new THREE.CylinderGeometry(0.1, 0.075, 0.15, 12), M4(x + 0.9, 0.23, z - 0.5), '#2fa8e0'); addGeo('plain', new THREE.BoxGeometry(0.06, 0.02, 0.3), M4(x + 1.05, 0.17, z - 0.2, 0.7), '#f2b632'); }
+  // Strandtücher und ein Wasserball bei den Kindern
+  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [93.5, 161.8, 0.1, '#7ad151', '#ffffff']]) {
+    for (let k = 0; k < 5; k++) addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.36), M4(x + Math.cos(ry) * 0, 0.162, z - 0.72 + k * 0.36, ry, 1, 1, 1, -Math.PI / 2), k % 2 ? c2 : c1); }
+  { const tx = canvasTex(128, 64, g => { const cs = ['#e8373c', '#ffffff', '#2f7fd6', '#ffffff', '#f2b632', '#ffffff']; for (let k = 0; k < 6; k++) { g.fillStyle = cs[k]; g.fillRect(k * 128 / 6, 0, 128 / 6 + 1, 64); } });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5 })); b.position.set(114.4, 0.37, 159.3); b.castShadow = true; scene.add(b); }
+  // Strandusche an der Promenade
+  { const x = 90.6, z = 150.4; addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 2.3, 8), M4(x, 1.3, z), '#c8ccd2'); addGeo('metal', new THREE.BoxGeometry(0.45, 0.04, 0.04), M4(x + 0.2, 2.4, z), '#c8ccd2');
+    addGeo('metal', new THREE.CylinderGeometry(0.1, 0.06, 0.08, 10), M4(x + 0.4, 2.34, z), '#c8ccd2'); addGeo('wood', new THREE.BoxGeometry(1.0, 0.05, 1.0), M4(x + 0.4, 0.17, z), '#a8794e');
+    addBox(x - 0.07, 0.15, z - 0.07, x + 0.07, 2.4, z + 0.07, null, { visible: false }); }
+  // Muscheln und Seesterne am Wassersaum
+  const R = mulberry32(77);
+  for (let k = 0; k < 28; k++) { const x = 66 + R() * 78, z = 165.4 + R() * 1.6; if (Math.hypot(x - 130, z - 160) < 3.5) continue;
+    if (k % 4 === 0) { for (let a = 0; a < 5; a++) addGeo('plain', new THREE.ConeGeometry(0.025, 0.09, 4), M4(x + Math.cos(a * 1.257) * 0.04, 0.162, z + Math.sin(a * 1.257) * 0.04, -a * 1.257 + Math.PI / 2, 1, 1, 0.4, Math.PI / 2), '#ff8a5c'); }
+    else addGeo('plain', new THREE.SphereGeometry(0.035, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M4(x, 0.155, z, R() * 6, 1, 0.5, 1.3), ['#f6efe2', '#f2d7c9', '#e9e3d6'][k % 3]); }
 }
