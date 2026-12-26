@@ -6,7 +6,7 @@ Ein eigenständiges Fan-Spiel: Mechanik angelehnt an Portal-Rätselspiele, Optik
 
 **Online spielen (immer die neueste Version):** https://cappy0815.github.io/riftcity/
 
-**Updates beim Spielen:** Kommt online eine neue Version, sagt SUNNY im Spiel Bescheid (das Spiel schaut alle 10 Minuten nach). Im Pausenmenü steht dann „Update jetzt laden“, dein Spielstand bleibt erhalten. Mit einer `Rift City.exe` älter als Version 1.2 kommt das Update erst beim nächsten Start. Ab Version 1.3 holt die EXE das Spielfenster nach dem Start automatisch in den Vordergrund.
+**Updates beim Spielen:** Kommt online eine neue Version, sagt SUNNY im Spiel Bescheid (das Spiel schaut alle 10 Minuten nach). Im Pausenmenü steht dann „Update jetzt laden“, dein Spielstand bleibt erhalten. Mit einer `Rift City.exe` älter als Version 1.2 kommt das Update erst beim nächsten Start. Ab Version 1.3 holt die EXE das Spielfenster nach dem Start automatisch in den Vordergrund. Ab Version 1.4 bringt auch ein einfaches Neuladen (F5) das Update, und eine neue EXE beendet beim Start eine noch laufende ältere.
 
 **Projektseite:** https://github.com/cappy0815/riftcity · **Weitere Projekte:** https://cappy0815.github.io/
 

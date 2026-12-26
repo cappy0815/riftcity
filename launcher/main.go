@@ -32,7 +32,7 @@ const (
 	gameBase    = "https://cappy0815.github.io/riftcity"
 	defaultPort = 47800
 	maxPlayers  = 8
-	version     = "1.3"
+	version     = "1.4"
 )
 
 var port int
@@ -94,10 +94,14 @@ func fetch(path string) (*cached, int, error) {
 	memMu.Lock()
 	c := memCache[path]
 	memMu.Unlock()
-	if c != nil {
+	// Spieldatei und Versionsnummer jedes Mal kurz bei GitHub prüfen (304, wenn unverändert), damit Neuladen das Update bringt
+	if c != nil && path != "/index.html" && path != "/version.json" {
 		return c, 200, nil
 	}
 	old := readDisk(path)
+	if c != nil {
+		old = c
+	}
 	req, _ := http.NewRequest("GET", base()+path, nil)
 	if old != nil && old.etag != "" {
 		req.Header.Set("If-None-Match", old.etag)
@@ -757,9 +761,15 @@ func main() {
 		var info map[string]any
 		ok := json.NewDecoder(resp.Body).Decode(&info) == nil && info["app"] == "riftcity"
 		resp.Body.Close()
-		if ok {
+		if ok && info["version"] == version {
 			openGame(gameURL(defaultPort))
 			return
+		}
+		if ok { // ein älterer Starter läuft noch: beenden, damit dieser hier mit frischen Dateien übernimmt
+			if r, err := (&http.Client{Timeout: 2 * time.Second}).Get(fmt.Sprintf("http://127.0.0.1:%d/__quit", defaultPort)); err == nil {
+				r.Body.Close()
+			}
+			time.Sleep(1500 * time.Millisecond)
 		}
 	}
 	var ln net.Listener
