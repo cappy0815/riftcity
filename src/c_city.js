@@ -244,7 +244,9 @@ function site() {
   addBox(-56, 0.15, 10, -52.5, 5, 10.4, 'metal', G); addBox(-47.5, 0.15, 10, -44, 5, 10.4, 'metal', G); addBox(-52.5, 4.1, 10, -47.5, 5, 10.4, 'metal', G);
   addBox(-56.3, 5, 9.7, -43.7, 5.35, 19.3, 'metal', { col: '#5d6b75', skip: '' });
   AREA.siteButton = addButton('siteButton', -50, 0.15, 6.2);
-  AREA.siteDoor = addDoor('siteDoor', -52.5, 0.15, 10, -47.5, 4.1, 10.4, { col: '#c9d2da', stripe: true, cond: () => AREA.siteButton.pressed });
+  // Rolltor: geht über den Schalter draußen auf – und von innen immer (Sensor), damit niemand in der Garage eingesperrt wird
+  const inGarage = () => { const p = player.body.pos; return p.x > -55.6 && p.x < -44.4 && p.z > 10.3 && p.z < 18.6 && p.y < 5; };
+  AREA.siteDoor = addDoor('siteDoor', -52.5, 0.15, 10, -47.5, 4.1, 10.4, { col: '#c9d2da', stripe: true, cond: () => AREA.siteButton.pressed || inGarage() });
   addSwitch('siteGateSw', -38.5, 0.15, 5, -Math.PI / 2, ['Open gate', 'Tor öffnen'], () => { AREA.siteGate.timer = 12; sfx.button(); });
   // Deko
   addBox(-62, 0.15, 12, -58, 1.5, 17, 'plain', { col: '#f4c430' }); addBox(-61.5, 1.5, 13, -59, 2.8, 15.5, 'glass', { solid: false });

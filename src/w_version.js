@@ -1,14 +1,18 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.15';
+const VERSION = '2026-12-26.16';
 const CHANGES = [
-  { v: '2026-12-26.15', en: [
+  { v: '2026-12-26.16', en: [
+      "Walking gets a little brisker the longer you walk (still a walk, no jogging)",
+      "Construction site garage: the roller door now always opens from the inside – nobody gets locked in any more",
       "Duo-Lab 'Control Room' (C2) can now be played solo: SUNNY steers on her own timer – bridges, laser grid and shutter switch on and off in turn, a countdown shows when to go",
       "Look around your character in the shoulder view: now hold the mouse wheel button or B (Ctrl stays crouch); new key in the key bindings",
       "If you own the penthouse, 'Continue' starts there"
     ], de: [
       "Duo-Labor „Kontrollraum“ (K2) jetzt auch allein spielbar: SUNNY steuert nach ihrem eigenen Takt – Brücken, Lasergitter und Schott gehen im Wechsel an und aus, ein Countdown zeigt, wann es losgeht",
       "Figur umkreisen in der Schulteransicht: jetzt Mausrad-Taste oder B halten (Strg bleibt Ducken); eigene Taste in der Tastenbelegung",
-      "Mit gekauftem Penthouse beginnt „Fortsetzen“ im Penthouse"
+      "Mit gekauftem Penthouse beginnt „Fortsetzen“ im Penthouse",
+      "Wer länger geht, wird allmählich etwas flotter (bleibt aber Gehen, kein Joggen)",
+      "Garage auf der Baustelle: Das Rolltor geht von innen jetzt immer auf – niemand wird mehr eingesperrt"
     ] },
   { v: '2026-12-26.13', en: [
       "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",

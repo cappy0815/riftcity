@@ -531,7 +531,7 @@ const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 // Skelette nur einmal pro Bild rechnen: three.js rechnet sie sonst bei jedem renderer.render() neu (Portal-Ansichten,
 // Spiegel, Hauptbild) und lädt jedes Mal die Knochentextur hoch – mit vielen Leuten im Bild und zwei Portalen kostet das spürbar
 let RENDER_TICK = 0, IN_RENDER = false;
-const MOVE = { walk: 2.5, run: 7.4 };   // m/s: zügig gehen, rennen (Tests können das alte Tempo setzen)   // nur innerhalb von render() (ein Bild) gilt die Sperre
+const MOVE = { walk: 2.5, walkMax: 3.2, run: 7.4 };   // m/s: zügig gehen, rennen (Tests können das alte Tempo setzen)   // nur innerhalb von render() (ein Bild) gilt die Sperre
 { const up = THREE.Skeleton.prototype.update; THREE.Skeleton.prototype.update = function () { if (IN_RENDER) { if (this._tick === RENDER_TICK) return; this._tick = RENDER_TICK; } up.call(this); }; }
 
 // Unbewegliche Kinder einer Gruppe mit gleichem Material zu einem Netz zusammenfassen (weniger Zeichenaufrufe)
@@ -2547,7 +2547,9 @@ function site() {
   addBox(-56, 0.15, 10, -52.5, 5, 10.4, 'metal', G); addBox(-47.5, 0.15, 10, -44, 5, 10.4, 'metal', G); addBox(-52.5, 4.1, 10, -47.5, 5, 10.4, 'metal', G);
   addBox(-56.3, 5, 9.7, -43.7, 5.35, 19.3, 'metal', { col: '#5d6b75', skip: '' });
   AREA.siteButton = addButton('siteButton', -50, 0.15, 6.2);
-  AREA.siteDoor = addDoor('siteDoor', -52.5, 0.15, 10, -47.5, 4.1, 10.4, { col: '#c9d2da', stripe: true, cond: () => AREA.siteButton.pressed });
+  // Rolltor: geht über den Schalter draußen auf – und von innen immer (Sensor), damit niemand in der Garage eingesperrt wird
+  const inGarage = () => { const p = player.body.pos; return p.x > -55.6 && p.x < -44.4 && p.z > 10.3 && p.z < 18.6 && p.y < 5; };
+  AREA.siteDoor = addDoor('siteDoor', -52.5, 0.15, 10, -47.5, 4.1, 10.4, { col: '#c9d2da', stripe: true, cond: () => AREA.siteButton.pressed || inGarage() });
   addSwitch('siteGateSw', -38.5, 0.15, 5, -Math.PI / 2, ['Open gate', 'Tor öffnen'], () => { AREA.siteGate.timer = 12; sfx.button(); });
   // Deko
   addBox(-62, 0.15, 12, -58, 1.5, 17, 'plain', { col: '#f4c430' }); addBox(-61.5, 1.5, 13, -59, 2.8, 15.5, 'glass', { solid: false });
@@ -3286,7 +3288,10 @@ function playerStep(dt, input) {
   _f.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); _r.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
   _w.set(0, 0, 0).addScaledVector(_f, input.fwd).addScaledVector(_r, input.side);
   if (_w.lengthSq() > 1) _w.normalize();
-  const sprint = input.sprint && canSprint(), speed = player.crouch ? 1.7 : sprint ? MOVE.run : MOVE.walk;   // Gehen = zügiges Gehen, Umschalt = Rennen
+  const sprint = input.sprint && canSprint();
+  // Gehen = zügiges Gehen, wer länger geht, wird allmählich flotter (bleibt aber Gehen); Umschalt = Rennen
+  player.walkT = (input.fwd || input.side) && !sprint && !player.crouch ? Math.min(4, (player.walkT || 0) + dt) : 0;
+  const speed = player.crouch ? 1.7 : sprint ? MOVE.run : MOVE.walk + (MOVE.walkMax - MOVE.walk) * clamp((player.walkT - 1.2) / 2.5, 0, 1);
   if (b.onGround && _w.lengthSq() > 0.01) usePower(dt * (sprint ? 0.7 : 0.05));   // Kraft-Pegel: Sprinten kostet, Gehen kaum
   const vh = new Vector3(b.vel.x, 0, b.vel.z);
   if (b.onGround) {
@@ -5175,8 +5180,8 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (opt.air) { st = 'run'; ts = 0.35; }
   // Tempo der Clips (am Fuß gemessen): Gehen ~1,25 m/s, Joggen ~2,9 m/s, Rennen ~5,5 m/s; Schrittfrequenz nur maßvoll hochdrehen
   else if (speed > 5.2) { st = 'sprint'; ts = clamp(speed / 5.6, 0.9, 1.4); }
-  else if (speed > 3.1) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
-  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.5, 0.6, 1.7); }
+  else if (speed > 3.5) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
+  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.55, 0.6, 2.0); }   // flottes Gehen bis ~3,2 m/s, noch kein Joggen
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
   // Ohne Zielen dreht sich in der Außenansicht die ganze Figur in die Laufrichtung (kein Verdrehen in der Hüfte, kein Rückwärtsrennen).
   // Beim Zielen (gerade geschossen, Zoom, Kiste in der Hand) bleibt der Oberkörper beim Blick und nur die Beine drehen mit.
@@ -11868,16 +11873,20 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.15';
+const VERSION = '2026-12-26.16';
 const CHANGES = [
-  { v: '2026-12-26.15', en: [
+  { v: '2026-12-26.16', en: [
+      "Walking gets a little brisker the longer you walk (still a walk, no jogging)",
+      "Construction site garage: the roller door now always opens from the inside – nobody gets locked in any more",
       "Duo-Lab 'Control Room' (C2) can now be played solo: SUNNY steers on her own timer – bridges, laser grid and shutter switch on and off in turn, a countdown shows when to go",
       "Look around your character in the shoulder view: now hold the mouse wheel button or B (Ctrl stays crouch); new key in the key bindings",
       "If you own the penthouse, 'Continue' starts there"
     ], de: [
       "Duo-Labor „Kontrollraum“ (K2) jetzt auch allein spielbar: SUNNY steuert nach ihrem eigenen Takt – Brücken, Lasergitter und Schott gehen im Wechsel an und aus, ein Countdown zeigt, wann es losgeht",
       "Figur umkreisen in der Schulteransicht: jetzt Mausrad-Taste oder B halten (Strg bleibt Ducken); eigene Taste in der Tastenbelegung",
-      "Mit gekauftem Penthouse beginnt „Fortsetzen“ im Penthouse"
+      "Mit gekauftem Penthouse beginnt „Fortsetzen“ im Penthouse",
+      "Wer länger geht, wird allmählich etwas flotter (bleibt aber Gehen, kein Joggen)",
+      "Garage auf der Baustelle: Das Rolltor geht von innen jetzt immer auf – niemand wird mehr eingesperrt"
     ] },
   { v: '2026-12-26.13', en: [
       "Walking is now a brisk walk, Shift runs (fast run instead of a jog); in the shoulder view the whole body turns into the running direction – no more twisted legs",
@@ -12570,7 +12579,7 @@ function tick(dt) {
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.1 ? 1.2 : 0.9; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.5 ? 1.2 : 0.95; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);

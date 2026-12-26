@@ -218,8 +218,8 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   else if (opt.air) { st = 'run'; ts = 0.35; }
   // Tempo der Clips (am Fuß gemessen): Gehen ~1,25 m/s, Joggen ~2,9 m/s, Rennen ~5,5 m/s; Schrittfrequenz nur maßvoll hochdrehen
   else if (speed > 5.2) { st = 'sprint'; ts = clamp(speed / 5.6, 0.9, 1.4); }
-  else if (speed > 3.1) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
-  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.5, 0.6, 1.7); }
+  else if (speed > 3.5) { st = 'run'; ts = clamp(speed / 3.0, 0.9, 1.5); }
+  else if (speed > 0.35) { st = 'walk'; ts = clamp(speed / 1.55, 0.6, 2.0); }   // flottes Gehen bis ~3,2 m/s, noch kein Joggen
   // Schräg/seitlich laufen: Beine drehen in die Laufrichtung (rückwärts: Schritte rückwärts), der Oberkörper bleibt beim Blick
   // Ohne Zielen dreht sich in der Außenansicht die ganze Figur in die Laufrichtung (kein Verdrehen in der Hüfte, kein Rückwärtsrennen).
   // Beim Zielen (gerade geschossen, Zoom, Kiste in der Hand) bleibt der Oberkörper beim Blick und nur die Beine drehen mit.
