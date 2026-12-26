@@ -88,7 +88,7 @@ function updateWatch(dt) {
     if (!j || !j.version || !verNewer(j.version, VERSION)) return;
     UPD.known = j.version; $('bUpdate').classList.remove('hide');
     if (sessionStorage.getItem('rcUpdTried') === j.version) { toast(L('The update arrives the next time you start Rift City.', 'Das Update kommt beim nächsten Start von Rift City.')); return; }
-    sunny.queue = { line: SUNNY_LINES.update[0], t: 0.5 };
+    sunny.queue = { line: SUNNY_LINES.update[0], t: 0.5, force: true };
   }).catch(() => { });
 }
 $('bUpdate').onclick = () => {
