@@ -12,7 +12,8 @@ VAL.box = { min: new Vector3(VAL.x0, -10, VAL.z0), max: new Vector3(VAL.x1, 120,
 const VSQ = { x0: -66, x1: 10, z0: -192, z1: -147 };   // flacher Platz am Taleingang
 const VLAKE = { x: 80, z: -430, r: 19, y: 0 };
 const VVINE = { x0: 6, x1: 46, z0: -236, z1: -196 };
-const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };   // Terrasse für den Schriftzug
+const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };
+const VMAST = { x: -50, z: -206 };   // Funkmast   // Terrasse für den Schriftzug
 const inValley = p => p.x > VAL.x0 && p.x < VAL.x1 && p.z > VAL.z0 && p.z < VAL.z1 - 0.5;
 function valleyY(x, z) {
   const H = VAL.h; if (!H) return null;
@@ -123,8 +124,10 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  const MY = valleyY(VMAST.x, VMAST.z);   // ebener Platz um den Funkmast (die Portalplatte am Sockel muss frei stehen)
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
+    { const d = Math.hypot(x - VMAST.x, z - VMAST.z); if (d < 15) h = MY + (h - MY) * smooth01((d - 6) / 9); }
     for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
     { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
@@ -234,7 +237,7 @@ function buildValleySign() {
   // zwei Sicherungskästen an den äußeren Pfosten
   for (const x of [x0, x1 + 0.1]) { const gy = valleyY(x + 0.9, z + 1.2); fuseBox(x + 0.9, gy, z + 1.2, Math.PI); }
   // Funkmast: Sockel mit Portalplatte (Süden), Plattform in 11 m Höhe mit Hütte und Portalplatte
-  const mx = -50, mz = -206, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
+  const mx = VMAST.x, mz = VMAST.z, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
   addBox(mx - 2, gy - 1, mz - 2, mx + 2, gy + 3.1, mz + 2, 'concrete', { col: '#b9b2a8' });
   VAL.mastPanel = panel(mx - 1.3, gy + 0.35, mz + 2, mx + 1.3, gy + 2.9, mz + 2.3);
   for (const [sx, sz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) addBox(mx + sx - 0.12, gy + 3.1, mz + sz - 0.12, mx + sx + 0.12, py, mz + sz + 0.12, 'metal', { col: '#c8ccd2' });

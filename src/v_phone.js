@@ -65,9 +65,13 @@ function phoneAppView(app) {
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
       const P = A[PHONE.pic], W = state.wall || [];
-      const slots = [...Array(8).keys()].map(k => `<button data-wall="${k}" class="${W[k] === P.t ? 'on' : ''}">${k + 1}</button>`).join('');
+      // so viele Plätze, wie Rahmen an der Wand hängen (Wohnung 6, Penthouse 8); belegte Plätze zeigen ihr Foto
+      const nS = state.pent ? 8 : 6, byT = t => album.list.find(q => q.t === t);
+      const slots = [...Array(nS).keys()].map(k => { const o = W[k] && byT(W[k]), mine = W[k] === P.t;
+        return `<button data-wall="${k}" class="${mine ? 'on' : o ? 'busy' : ''}"${o && !mine ? ` style="background-image:url(${o.url})"` : ''} title="${o ? (mine ? L('this photo', 'dieses Foto') : L('taken', 'belegt')) : L('free', 'frei')}"><span>${k + 1}</span></button>`; }).join('');
       el.innerHTML = `<div class="phPic"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`
-        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place):', 'An die Fotowand zu Hause hängen (Platz):'))}</small><div class="phWall">${slots}</div>`;
+        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place). Places with a picture are taken:', 'An die Fotowand zu Hause hängen (Platz). Plätze mit Bild sind belegt:'))}</small><div class="phWall" style="grid-template-columns:repeat(${nS},1fr)">${slots}</div>`
+        + (state.pent ? `<small class="phWallT">${esc(L('Places 7 and 8 only hang in the penthouse.', 'Platz 7 und 8 hängen nur im Penthouse.'))}</small>` : '');
       return;
     }
     el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
@@ -96,6 +100,7 @@ $('note').addEventListener('click', e => {
   if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
     const P = album.list[PHONE.pic]; if (!P) return;
     const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
+    if (W[k] && W[k] !== P.t && album.list.some(q => q.t === W[k])) toast(L(`Place ${k + 1} was taken – the other photo was replaced.`, `Platz ${k + 1} war belegt – das andere Foto wurde ersetzt.`));
     for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
     W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
     if (HOME.in) fillFrames(HOME.in);

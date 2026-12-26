@@ -113,7 +113,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
 #phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
 #phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
-#phApp .phWallT{display:block;margin:8px 0 4px;font-size:11px;color:#666}.phWall{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}#phApp .phWall button{border:1px solid #ccc;border-radius:6px;background:#fff;font:700 12px var(--ui);padding:4px 0;color:#333}#phApp .phWall button.on{background:#ffb020;border-color:#ffb020;color:#fff}
+#phApp .phWallT{display:block;margin:8px 0 4px;font-size:11px;color:#666}.phWall{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}#phApp .phWall button{border:1px solid #ccc;border-radius:6px;background:#fff;font:700 12px var(--ui);padding:4px 0;color:#333}#phApp .phWall button.on{background:#ffb020;border-color:#ffb020;color:#fff}#phApp .phWall button{height:30px;background-size:cover;background-position:center}#phApp .phWall button.busy span{background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:0 4px}
 .phBtns{display:flex;gap:8px;width:100%}#phApp .phBtns button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:18px;background:rgba(255,255,255,.14);font:700 13px system-ui,Arial}#phApp .phBtns button+button{background:#2f8cff}#note.dark[data-v=bro] .scr{background:linear-gradient(180deg,#c8102e,#8e0b1f)}
 #phApp .broHead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:2px}#phApp .broHead i{width:54px;height:54px;flex:none;border-radius:14px;background:#ffc72c center/112% no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}#phApp .broHead b{display:block;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.5px;color:#ffc72c}#phApp .broHead span{font-size:13px;opacity:.85}
 #phApp .broRow{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:1px 8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.13);cursor:pointer;text-align:left}#phApp .broRow:hover{background:rgba(255,255,255,.24)}
@@ -222,6 +222,13 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 <div id="fade"></div>
 
 <style>
+#boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#3a1d4a,#0b0a14 70%);color:#fff;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+#boot .bt{font:400 84px Anton,Impact,sans-serif;letter-spacing:6px;text-shadow:0 0 18px #ff4fd8,0 0 40px #26e6ff}
+#boot .bs{font:600 18px system-ui,Arial,sans-serif;color:#ffe7c2;letter-spacing:2px}
+#boot .bb{width:min(360px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+#boot .bb i{display:block;height:100%;width:35%;border-radius:3px;background:linear-gradient(90deg,#ff4fd8,#26e6ff);animation:bootbar 1.2s ease-in-out infinite}
+@keyframes bootbar{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+#boot.gone{opacity:0;pointer-events:none;transition:opacity .5s}
 #pose{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
 #pose .pp{pointer-events:auto;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(640px,calc(100vw - 30px));background:var(--panel);border-radius:8px;padding:10px 14px;border-top:4px solid #ff4fd8;box-shadow:0 14px 40px rgba(0,0,0,.4)}
 #pose .pp>b{font:400 22px var(--title);color:#ff7ae6;letter-spacing:1px;display:block;margin-bottom:6px}
@@ -314,7 +321,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .ctrl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:6px 0 4px}
 .ctrl b{font-family:var(--ui);color:var(--gold)}
 </style>
-<div id="menu">
+<div id="boot"><div class="bt">RIFT CITY</div><div class="bs"><span class="l-en">Loading Palmera Bay …</span><span class="l-de">Palmera Bay wird geladen …</span></div><div class="bb"><i></i></div></div>
+<div id="menu" class="hide">
   <div class="panel" id="pTitle">
     <h1 class="logo"><span>RIFT CITY</span></h1>
     <div class="tag">PALMERA BAY</div>

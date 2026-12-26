@@ -113,7 +113,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
 #phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
 #phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
-#phApp .phWallT{display:block;margin:8px 0 4px;font-size:11px;color:#666}.phWall{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}#phApp .phWall button{border:1px solid #ccc;border-radius:6px;background:#fff;font:700 12px var(--ui);padding:4px 0;color:#333}#phApp .phWall button.on{background:#ffb020;border-color:#ffb020;color:#fff}
+#phApp .phWallT{display:block;margin:8px 0 4px;font-size:11px;color:#666}.phWall{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}#phApp .phWall button{border:1px solid #ccc;border-radius:6px;background:#fff;font:700 12px var(--ui);padding:4px 0;color:#333}#phApp .phWall button.on{background:#ffb020;border-color:#ffb020;color:#fff}#phApp .phWall button{height:30px;background-size:cover;background-position:center}#phApp .phWall button.busy span{background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:0 4px}
 .phBtns{display:flex;gap:8px;width:100%}#phApp .phBtns button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 6px;border-radius:18px;background:rgba(255,255,255,.14);font:700 13px system-ui,Arial}#phApp .phBtns button+button{background:#2f8cff}#note.dark[data-v=bro] .scr{background:linear-gradient(180deg,#c8102e,#8e0b1f)}
 #phApp .broHead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:2px}#phApp .broHead i{width:54px;height:54px;flex:none;border-radius:14px;background:#ffc72c center/112% no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.3)}#phApp .broHead b{display:block;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.5px;color:#ffc72c}#phApp .broHead span{font-size:13px;opacity:.85}
 #phApp .broRow{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:1px 8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.13);cursor:pointer;text-align:left}#phApp .broRow:hover{background:rgba(255,255,255,.24)}
@@ -222,6 +222,13 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 <div id="fade"></div>
 
 <style>
+#boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#3a1d4a,#0b0a14 70%);color:#fff;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+#boot .bt{font:400 84px Anton,Impact,sans-serif;letter-spacing:6px;text-shadow:0 0 18px #ff4fd8,0 0 40px #26e6ff}
+#boot .bs{font:600 18px system-ui,Arial,sans-serif;color:#ffe7c2;letter-spacing:2px}
+#boot .bb{width:min(360px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+#boot .bb i{display:block;height:100%;width:35%;border-radius:3px;background:linear-gradient(90deg,#ff4fd8,#26e6ff);animation:bootbar 1.2s ease-in-out infinite}
+@keyframes bootbar{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+#boot.gone{opacity:0;pointer-events:none;transition:opacity .5s}
 #pose{position:fixed;inset:0;pointer-events:none;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
 #pose .pp{pointer-events:auto;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(640px,calc(100vw - 30px));background:var(--panel);border-radius:8px;padding:10px 14px;border-top:4px solid #ff4fd8;box-shadow:0 14px 40px rgba(0,0,0,.4)}
 #pose .pp>b{font:400 22px var(--title);color:#ff7ae6;letter-spacing:1px;display:block;margin-bottom:6px}
@@ -314,7 +321,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .ctrl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:6px 0 4px}
 .ctrl b{font-family:var(--ui);color:var(--gold)}
 </style>
-<div id="menu">
+<div id="boot"><div class="bt">RIFT CITY</div><div class="bs"><span class="l-en">Loading Palmera Bay …</span><span class="l-de">Palmera Bay wird geladen …</span></div><div class="bb"><i></i></div></div>
+<div id="menu" class="hide">
   <div class="panel" id="pTitle">
     <h1 class="logo"><span>RIFT CITY</span></h1>
     <div class="tag">PALMERA BAY</div>
@@ -1407,6 +1415,33 @@ function genericBlock(i, j) {
   }
   sidewalkDecor(cx, cz);
   if (rnd() < 0.3 && !walkers) busStop(cx, cz + 21.85 - 1.45, 0);
+  alleyPanels(cx, cz);
+}
+// Portalplatten in den Gassen zwischen den Häusern eines Blocks: an Wänden, denen ein Nachbarhaus 1,5 bis 8 m gegenübersteht.
+// Eigener Zufall je Block, damit die übrige Stadt gleich bleibt. Meist auf Bodenhöhe, manchmal weiter oben (Ausblick).
+const ALLEY_PANELS = [];
+function alleyPanels(cx, cz) {
+  const Bs = GEN_BLD.filter(b => b.cx === cx && b.cz === cz && !b.ghost);
+  let seed = (Math.round(cx * 73856 + cz * 19349) >>> 0) || 1;
+  const pr = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+  for (const B of Bs) for (const side of ['n', 's', 'w', 'e']) {
+    if (B.sides.includes(side)) continue;   // Straßenseite
+    const ns = side === 'n' || side === 's', len = ns ? B.x1 - B.x0 : B.z1 - B.z0, w = Math.min(3, len - 2 * B.R - 1.5);
+    if (w < 2.2) continue;
+    const across = Bs.find(o => o !== B && (side === 'e' ? o.x0 - B.x1 : side === 'w' ? B.x0 - o.x1 : side === 's' ? o.z0 - B.z1 : B.z0 - o.z1) > 1.4
+      && (side === 'e' ? o.x0 - B.x1 : side === 'w' ? B.x0 - o.x1 : side === 's' ? o.z0 - B.z1 : B.z0 - o.z1) < 8
+      && (ns ? ov(B.x0, B.x1, o.x0, o.x1) : ov(B.z0, B.z1, o.z0, o.z1)) > 3.5);
+    if (!across || pr() > 0.5) continue;
+    const high = B.h > 12 && pr() < 0.3, y0 = high ? 5.2 : 0.2, y1 = y0 + 3.0, t = 0.25;
+    const c = ns ? (B.x0 + B.x1) / 2 + (pr() - 0.5) * Math.max(0, len - 2 * B.R - w - 2) : (B.z0 + B.z1) / 2 + (pr() - 0.5) * Math.max(0, len - 2 * B.R - w - 2);
+    let box;
+    if (side === 'e') box = [B.x1, y0, c - w / 2, B.x1 + t, y1, c + w / 2];
+    else if (side === 'w') box = [B.x0 - t, y0, c - w / 2, B.x0, y1, c + w / 2];
+    else if (side === 's') box = [c - w / 2, y0, B.z1, c + w / 2, y1, B.z1 + t];
+    else box = [c - w / 2, y0, B.z0 - t, c + w / 2, y1, B.z0];
+    ALLEY_PANELS.push(panel(...box));
+  }
 }
 
 // Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)
@@ -3916,8 +3951,8 @@ const PEOPLE = (() => {
   // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'smart', ang: 0.62, r: [0.011, 0.0042], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
-      hboots: { from: 'kleid', ang: 0.55, r: [0.013, 0.0055], col: '#2a1a12', boots: true, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
+      heels: { from: 'smart', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      hboots: { from: 'kleid', ang: 0.46, r: [0.019, 0.0095], col: '#2a1a12', boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
     }, m: {}
   };
   const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
@@ -4061,23 +4096,76 @@ const PEOPLE = (() => {
   // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
   // (bei Stiefeln gehören die Unterschenkel zu den Schuhen)
   const PART_B = /^Bip01_(Pelvis|[LR]_Thigh)/, PART_C = /^Bip01_[LR]_Calf/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
-  function partShares(m, boots) {
+  function partShares(m) {   // je Eckpunkt: Anteil Becken/Oberschenkel, Unterschenkel, Fuß
     const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
-    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? (boots ? 2 : 1) : PART_S.test(b.name) ? 2 : 0), vb = new Float32Array(n), vs = new Float32Array(n);
-    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vs[i] += w; }
-    return [vb, vs];
+    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? 2 : PART_S.test(b.name) ? 3 : 0), vb = new Float32Array(n), vc = new Float32Array(n), vf = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vc[i] += w; else if (k === 3) vf[i] += w; }
+    return [vb, vc, vf];
   }
   // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
-  function cutGeometry(m, keep, boots, noBlue) {
+  // keep(T) mit T = { b: Becken+Oberschenkel, c: Unterschenkel, f: Fuß, y0, y1: tiefster/höchster Punkt in der Ruhepose }
+  const _T = { b: 0, c: 0, f: 0, y0: 0, y1: 0, ym: 0, skin: () => false };
+  // Hautfarbe an der Dreiecksmitte (Lab): hell, rötlich-gelb. Stiefel, Jeans und Stoffe fallen raus.
+  function triLab(map, uv, a, b, c) {
+    if (!map || !uv) return null;
+    const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true);
+    return col ? rgbToLab(col) : null;
+  }
+  const labSkin = L => !!L && L[0] > 35 && L[1] > 8 && L[2] > 8 && L[2] < 42;
+  // Ruhepose-Position der Eckpunkte im Modellraum. Die Netze sind quantisiert, die Rückrechnung steckt in den
+  // Bind-Matrizen der Knochen (glTF ignoriert die Knotentransformation bei Skin-Netzen), also wie beim Skinning
+  // rechnen: Knochen(Welt, Ruhepose) * Inverse * bindMatrix * v, mit dem stärksten Knochen je Eckpunkt.
+  function restPos(m, rootInv) {
+    const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = pos.count;
+    const bones = m.skeleton.bones, inv = m.skeleton.boneInverses, mats = bones.map((b, k) => new Matrix4().multiplyMatrices(rootInv, b.matrixWorld).multiply(inv[k]).multiply(m.bindMatrix));
+    const out = new Float32Array(n * 3), v = new Vector3();
+    for (let i = 0; i < n; i++) {
+      let bk = 0, bw = -1;
+      for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bk = si.getComponent(i, q); } }
+      v.fromBufferAttribute(pos, i).applyMatrix4(mats[bk]); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z;
+    }
+    return out;
+  }
+  // Alle Dreiecke eines Netzes durchgehen: fn(T, a, b, c, RP) mit Knochenanteilen, Höhen in der Ruhepose und Hauttest
+  function scanTris(m, mm, fn) {
     const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
-    const [vb, vs] = partShares(m, boots), out = [], uv = g.attributes.uv, map = m.material.map;
+    const [vb, vc, vf] = partShares(m), uv = g.attributes.uv, map = m.material.map, RP = restPos(m, mm);
+    for (let t = 0; t + 2 < tri; t += 3) {
+      const a = at(t), b = at(t + 1), c = at(t + 2), ya = RP[a * 3 + 1], yb = RP[b * 3 + 1], yc = RP[c * 3 + 1];
+      _T.b = (vb[a] + vb[b] + vb[c]) / 3; _T.c = (vc[a] + vc[b] + vc[c]) / 3; _T.f = (vf[a] + vf[b] + vf[c]) / 3; _T.y0 = Math.min(ya, yb, yc); _T.y1 = Math.max(ya, yb, yc); _T.ym = (ya + yb + yc) / 3;
+      let lab; _T.lab = () => lab === undefined ? (lab = triLab(map, uv, a, b, c)) : lab; _T.skin = () => labSkin(_T.lab());
+      fn(_T, a, b, c, RP);
+    }
+  }
+  function cutGeometry(m, keep, noBlue, mm) {
+    const g = m.geometry, out = [], uv = g.attributes.uv, map = m.material.map;
     // Farbfilter: blaue Flächen (Jeanssaum über dem Schuh) weglassen
     const blue = (a, b, c) => { if (!noBlue || !uv || !map) return false; const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true); return !!col && col[2] > col[0] * 1.2 && col[2] > 0.03; };
-    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3) && !blue(a, b, c)) out.push(a, b, c); }
+    scanTris(m, mm, (T, a, b, c) => { if (keep(T) && !blue(a, b, c)) out.push(a, b, c); });
     const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
     ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
     ng.userData.cut = true; return ng;
   }
+  // Beine eines Outfits vermessen: Hautanteil am Unterschenkel und am Knie, Schaftkante (unterste Haut am Unterschenkel)
+  // und Beinbreite in Wadenhöhe. Ergebnis: nackte Beine, Rock mit Stiefeln (boots) oder lange Hose (covered).
+  const PROF = new Map();
+  function legProfile(list, key) {
+    if (key && PROF.has(key)) return PROF.get(key);
+    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1;
+    const bins = Array.from({ length: 60 }, () => [0, 0, 0, 0]);   // Hautfarbe (Lab) je Zentimeter Höhe 0,15 bis 0,75 m
+    for (const [m, mm] of list) scanTris(m, mm, (T, a, b, c, RP) => {
+      if (T.b + T.c >= 0.5 && T.ym > 0.15 && T.ym < 0.75 && T.skin()) { const q = bins[Math.floor((T.ym - 0.15) * 100)], L = T.lab(); q[0] += L[0]; q[1] += L[1]; q[2] += L[2]; q[3]++; }
+      if (T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.36) { lowN++; if (T.skin()) lowS++; }
+      if (T.b + T.c >= 0.5 && T.ym > 0.47 && T.ym < 0.58) { kneeN++; if (T.skin()) kneeS++; }
+      if (T.c + T.f >= 0.5 && T.ym > 0.15 && T.ym < 0.6 && T.ym < top && T.skin()) top = T.ym;
+      if (T.c + T.f >= 0.5 && T.ym > 0.27 && T.ym < 0.31) { const x = (RP[a * 3] + RP[b * 3] + RP[c * 3]) / 3; if (x > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    });
+    const low = lowN ? lowS / lowN : 1, knee = kneeN ? kneeS / kneeN : 1;
+    const labAt = (y0, y1) => { const t = [0, 0, 0, 0]; for (let i = Math.max(0, Math.floor((y0 - 0.15) * 100)); i < Math.min(60, Math.ceil((y1 - 0.15) * 100)); i++) for (let k = 0; k < 4; k++) t[k] += bins[i][k]; return t[3] > 3 ? [t[0] / t[3], t[1] / t[3], t[2] / t[3]] : null; };
+    const r = { labAt, low, knee, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
+    if (key) PROF.set(key, r); return r;
+  }
+  const LEG_DONOR = { f: 'party', m: 'strand' };   // Outfit mit nackten Unterschenkeln (Haut unter abgenommenen Stiefeln)
   // Teile aus anderen Outfits ansetzen. Übergangszonen (Taille, Knöchel) gehören beiden Teilen, damit keine Ritze bleibt;
   // die angesetzten Teile liegen in der Tiefe minimal dahinter, damit das Oberteil über dem Hosenbund bleibt.
   async function mixParts(P, o, parts) {
@@ -4086,24 +4174,66 @@ const PEOPLE = (() => {
     const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
     let parent = null; const base = [];
     P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
-    const bt = parts.boots;
-    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6), bt);
+    P.root.updateMatrixWorld(true); const rootInv = new Matrix4().copy(P.root.matrixWorld).invert();
+    const modelList = async lk => {
+      const G = await loadModel(outfitModel(o.body, lk)); G.scene.updateMatrixWorld(true);
+      const sInv = new Matrix4().copy(G.scene.matrixWorld).invert(), list = [];
+      G.scene.traverse(m => { if (m.isSkinnedMesh && /_body$/.test(m.material.name)) list.push([m, sInv]); });
+      return list;
+    };
+    const profile = async lk => legProfile(lk === parts.look ? base.map(m => [m, rootInv]) : await modelList(lk), o.body + ':' + lk);
+    // Wer liefert die Beine über den Schuhen, und wie sehen sie aus?
+    const lower = takeB ? parts.bottom : parts.look, PL = takeS ? await profile(lower) : null;
+    let mode = takeS ? (parts.boots ? 'tuck' : 'low') : 'none', BT = 0;
+    if (parts.boots && takeS) {
+      // Stiefel: Schaftkante dort, wo am Unterschenkel des Stiefelmodells die Haut beginnt. Weite Hose: Stiefel darunter.
+      const PS = await profile(parts.shoes); BT = Math.min(0.5, Math.max(0.3, PS.top || parts.heel.top));
+      if (PL.covered && PL.width > PS.width + 0.012) mode = 'over';
+    }
+    // Trägt das Unterteil selbst Stiefel (Rock und Stiefel), kommt der Unterschenkel darunter als Haut vom Spender-Outfit
+    let fillTop = 0, donor = null;
+    // (ragt der eigene Strumpf nur ein Stück über die neuen Stiefel, bleibt er stehen: das sieht aus wie Socken im Schaft)
+    if (takeS && PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) {
+      const d = LEG_DONOR[o.body || 'f'];
+      const PD = d && d !== lower ? await profile(d) : null;
+      if (PD && PD.bare) {
+        donor = d; fillTop = PL.top + 0.02;
+        // Hautton der angesetzten Waden an den Oberschenkel direkt über der Naht angleichen
+        const src = PD.labAt(fillTop - 0.12, fillTop), tgt = PL.labAt(fillTop + 0.005, fillTop + 0.08);
+        if (src && tgt) P.skinMatch = { lk: d, src, tgt, base: parts.look === lower ? null : lower };
+      }
+    }
+    // Stiefelschaft: alles Nicht-Haut am Unterschenkel bis etwas über der tiefsten Stelle der (schrägen) Schaftkante
+    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30)) : T => T.f >= 0.3 && T.y0 < 0.09;
+    // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
+    const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
+    const legs = T => T.b + T.c + T.f >= 0.6;
+    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop);
+    const baseKeep = takeB ? (takeS ? T => !legs(T) : T => !legs(T) || (T.f >= 0.5 && T.y1 < 0.11)) : T => !gone(T);
+    for (const m of base) m.geometry = cutGeometry(m, baseKeep, false, rootInv);
     const jobs = [];
-    if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3, parts.heel && parts.heel.noBlue]);
+    if (takeB) {
+      if (parts.shoes === parts.bottom) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3]);
+      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015)]);
+      else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
+    }
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.heel && parts.heel.noBlue]);
+    if (donor) {
+      const lo = mode === 'tuck' ? BT - 0.015 : -1;
+      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09)]);
+    }
     const used = [];
     for (const [lk, keep, nb] of jobs) {
-      const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
-      G.scene.traverse(m => {
-        if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
-        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, bt, nb), m.material.clone());
+      const name = outfitModel(o.body, lk); used.push(name);
+      for (const [m, sInv] of await modelList(lk)) {
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, nb, sInv), m.material.clone());
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
         c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
         c.bind(new THREE.Skeleton(m.skeleton.bones.map(b => P.bones[b.name] || b), m.skeleton.boneInverses), m.bindMatrix);
         c.castShadow = c.receiveShadow = true; c.frustumCulled = false;
         (parent || P.root).add(c);
-      });
+      }
     }
     return used;
   }
@@ -4120,8 +4250,25 @@ const PEOPLE = (() => {
       const T2 = T.clone().sub(A).applyQuaternion(R).add(A); lift = Math.max(lift, T.y - T2.y);
       feet.push({ foot, A });
     }
+    // Ferse aus dem Schuhnetz: hinterster Punkt der Sohle je Seite (Ruhepose, Modellraum), Absatz knapp davor
+    const back = { L: null, R: null };
+    const v = new Vector3();
+    P.root.traverse(m => {
+      if (!m.isSkinnedMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
+      const g = m.geometry, pos = g.attributes.position, [, , vf] = partShares(m), used = new Uint8Array(pos.count);
+      const RP = restPos(m, inv);   // Netz -> Modellraum (Ruhepose)
+      const ix = g.index; if (ix) for (let k = 0; k < ix.count; k++) used[ix.getX(k)] = 1; else used.fill(1);
+      for (let i = 0; i < pos.count; i++) {
+        if (!used[i] || vf[i] < 0.6) continue;
+        v.set(RP[i * 3], RP[i * 3 + 1], RP[i * 3 + 2]); if (v.y > 0.05) continue;
+        const sd = v.x > 0 ? 'L' : 'R';
+        if (!back[sd] || v.z < back[sd].z) back[sd] = { x: v.x, z: v.z };
+      }
+    });
     for (const { foot, A } of feet) {
-      const H = new Vector3(A.x, 0.012, A.z - 0.028).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const bk = back[A.x > 0 ? 'L' : 'R'];
+      const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;
+      const H = new Vector3(hx, 0.012, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
       const len = H.y + lift; if (len < 0.02) continue;
       const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
@@ -4486,17 +4633,27 @@ const PEOPLE = (() => {
     const uniformsFor = lk => {
       if (cache.has(lk)) return cache.get(lk);
       const rec = SKIN.outfits[o.body + ':' + lk], tint = key !== hero.g && rec && rec[7] && me;
-      if (!tint && !tone) { cache.set(lk, null); return null; }
+      // angesetzte Teile mit Haut (z. B. Beine unter abgenommenen Stiefeln) an die Haut des Oberteils angleichen
+      const bl = partsOf(o).look, brec = SKIN.outfits[o.body + ':' + bl];
+      const tgt = tint ? me : (lk !== bl && rec && rec[7] && brec && brec[7]) ? { mu: brec.slice(1, 4), sd: brec.slice(4, 7) } : null;
+      const sm = P.skinMatch && P.skinMatch.lk === lk && rec && rec[7] ? P.skinMatch : null;
+      if (!tgt && !tone && !sm) { cache.set(lk, null); return null; }
       const cell = rec ? rec[0] : 0, cw = 1 / SKIN.cols, ch = 1 / SKIN.rows;
       const U = {
         rcMask: { value: skinMask() }, rcRect: { value: new THREE.Vector4((cell % SKIN.cols) * cw, Math.floor(cell / SKIN.cols) * ch, cw, ch) },
         rcSkin: { value: rec && rec[7] ? 1 : 0 }, rcHue: { value: tone * Math.PI / 180 }, rcSat: { value: tone ? 1.12 : 1 },
         rcSrc: { value: new Vector3() }, rcTgt: { value: new Vector3() }, rcScale: { value: new Vector3(1, 1, 1) }
       };
-      if (tint) {
-        U.rcSrc.value.set(rec[1], rec[2], rec[3]); U.rcTgt.value.fromArray(me.mu);
-        const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
-        U.rcScale.value.set(...[0, 1, 2].map(i => clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
+      const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
+      if (sm) {
+        // Spender-Haut: Wadenfarbe des Spenders -> Oberschenkelfarbe des Unterteils, so wie dessen Haut selbst umgefärbt wird
+        const bk = sm.base || bl, r2 = SKIN.outfits[o.body + ':' + bk], t2 = tint ? me : (bk !== bl && r2 && r2[7] && brec && brec[7]) ? { mu: brec.slice(1, 4), sd: brec.slice(4, 7) } : null;
+        const sc = t2 && r2 ? [0, 1, 2].map(i => clamp(t2.sd[i] / r2[4 + i], lim[i][0], lim[i][1])) : [1, 1, 1];
+        const out = t2 && r2 ? sm.tgt.map((v, i) => (v - r2[1 + i]) * sc[i] + t2.mu[i]) : sm.tgt;
+        U.rcSrc.value.fromArray(sm.src); U.rcTgt.value.fromArray(out); U.rcScale.value.set(...sc); U.rcSkin.value = 1;
+      } else if (tgt) {
+        U.rcSrc.value.set(rec[1], rec[2], rec[3]); U.rcTgt.value.fromArray(tgt.mu);
+        U.rcScale.value.set(...[0, 1, 2].map(i => clamp(tgt.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
       }
       cache.set(lk, U); return U;
     };
@@ -7678,7 +7835,8 @@ VAL.box = { min: new Vector3(VAL.x0, -10, VAL.z0), max: new Vector3(VAL.x1, 120,
 const VSQ = { x0: -66, x1: 10, z0: -192, z1: -147 };   // flacher Platz am Taleingang
 const VLAKE = { x: 80, z: -430, r: 19, y: 0 };
 const VVINE = { x0: 6, x1: 46, z0: -236, z1: -196 };
-const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };   // Terrasse für den Schriftzug
+const VTERR = { x0: -127, x1: -73, z0: -206, z1: -195, y: 27 };
+const VMAST = { x: -50, z: -206 };   // Funkmast   // Terrasse für den Schriftzug
 const inValley = p => p.x > VAL.x0 && p.x < VAL.x1 && p.z > VAL.z0 && p.z < VAL.z1 - 0.5;
 function valleyY(x, z) {
   const H = VAL.h; if (!H) return null;
@@ -7789,8 +7947,10 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  const MY = valleyY(VMAST.x, VMAST.z);   // ebener Platz um den Funkmast (die Portalplatte am Sockel muss frei stehen)
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell; let h = H[j * nx + i];
+    { const d = Math.hypot(x - VMAST.x, z - VMAST.z); if (d < 15) h = MY + (h - MY) * smooth01((d - 6) / 9); }
     for (const q of pads) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r + 10) h = q.y + (h - q.y) * smooth01((d - q.r) / 10); }
     { const dx = Math.max(VTERR.x0 - x, 0, x - VTERR.x1), dz = Math.max(VTERR.z0 - z, 0, z - VTERR.z1), d = Math.hypot(dx, dz); if (d < 12) h = VTERR.y + (h - VTERR.y) * smooth01(d / 12); }
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
@@ -7900,7 +8060,7 @@ function buildValleySign() {
   // zwei Sicherungskästen an den äußeren Pfosten
   for (const x of [x0, x1 + 0.1]) { const gy = valleyY(x + 0.9, z + 1.2); fuseBox(x + 0.9, gy, z + 1.2, Math.PI); }
   // Funkmast: Sockel mit Portalplatte (Süden), Plattform in 11 m Höhe mit Hütte und Portalplatte
-  const mx = -50, mz = -206, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
+  const mx = VMAST.x, mz = VMAST.z, gy = valleyY(mx, mz) - 0.3, py = gy + 11;
   addBox(mx - 2, gy - 1, mz - 2, mx + 2, gy + 3.1, mz + 2, 'concrete', { col: '#b9b2a8' });
   VAL.mastPanel = panel(mx - 1.3, gy + 0.35, mz + 2, mx + 1.3, gy + 2.9, mz + 2.3);
   for (const [sx, sz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) addBox(mx + sx - 0.12, gy + 3.1, mz + sz - 0.12, mx + sx + 0.12, py, mz + sz + 0.12, 'metal', { col: '#c8ccd2' });
@@ -8895,10 +9055,35 @@ function buildPortalNet() {
   rallyMarker.position.copy(RALLY_MISSION.start);
 }
 // ---------- Aufgabe „Dach-Rallye“ (allein, beliebig oft) ----------
+// Leuchtrahmen um die Platten, auf die im aktuellen Schritt die Portale gehören (in den Farben der eigenen Portale)
+const RALLY_FRAMES = [0, 1].map(() => {
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+  for (let k = 0; k < 12; k++) g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  g.userData.mat = mat; g.visible = false; scene.add(g); return g;
+});
+function rallyFrame(i, box) {
+  const F = RALLY_FRAMES[i];
+  if (!box) { F.visible = false; return; }
+  const p = 0.12, t = 0.09, mn = box.min.clone().subScalar(p), mx = box.max.clone().addScalar(p), c = mn.clone().add(mx).multiplyScalar(0.5), d = mx.clone().sub(mn);
+  let k = 0;
+  for (const ax of [0, 1, 2]) for (const u of [-1, 1]) for (const v of [-1, 1]) {   // 12 Kanten der Box als dünne Balken
+    const m = F.children[k++], o = [0, 1, 2].filter(q => q !== ax), pos = c.clone(), sc = new Vector3(t, t, t);
+    pos.setComponent(o[0], c.getComponent(o[0]) + u * d.getComponent(o[0]) / 2); pos.setComponent(o[1], c.getComponent(o[1]) + v * d.getComponent(o[1]) / 2);
+    sc.setComponent(ax, d.getComponent(ax) + t); m.position.copy(pos); m.scale.copy(sc);
+  }
+  F.userData.mat.color.copy(myPortals[i].color); F.userData.mat.opacity = 0.55 + 0.4 * Math.sin(performance.now() / 180) ** 2;
+  F.visible = true;
+}
+const boxCtr = B => B.min.clone().add(B.max).multiplyScalar(0.5);
 const RALLY_MISSION = {
   id: 'rally', repeat: true, label: 'R', color: '#20c9c0', title: ['Rooftop Rally', 'Dach-Rallye'], sub: ['Portal from roof to roof', 'Mit Portalen von Dach zu Dach'], reward: 6000,
   start: new Vector3(0, 0.15, 30), cp: { pos: new Vector3(0, 0.15, 30), yaw: 0 },
-  setup() { mstate.k = 0; showHelp(L('Reach the turquoise relays on the roofs in order, as fast as you can. Every relay has a raised panel facing the street, a floor panel on the roof and one down on the facade. Shoot one portal at the next relay and the other at a panel you can walk into.', 'Erreiche die türkisen Relais auf den Dächern der Reihe nach, so schnell du kannst. Jedes Relais hat eine erhöhte Platte zur Straße, eine Bodenplatte auf dem Dach und eine unten an der Fassade. Ein Portal auf das nächste Relais, das andere auf eine Platte, in die du hineinlaufen kannst.'), 12); },
+  setup() {
+    mstate.k = 0;
+    showHelp(L(`Rooftop rally: jump with portals from roof to roof, relay by relay (turquoise light on the roof). <em>Glowing frames</em> always show where your two portals go: frame colour = portal colour (${K('portalA')} / ${K('portalB')}). The text at the top tells you the next step.`,
+      `Dach-Rallye: Mit Portalen von Dach zu Dach, Relais für Relais (türkises Licht auf dem Dach). <em>Leuchtende Rahmen</em> zeigen dir immer, wohin deine zwei Portale gehören: Rahmenfarbe = Portalfarbe (${K('portalA')} / ${K('portalB')}). Oben steht jeweils der nächste Schritt.`), 14);
+  },
+  cleanup() { rallyFrame(0, null); rallyFrame(1, null); },
   update() {
     const r = PNET.route, me = player.body.pos;
     if (!r || !r.length) return { fail: L('No relays found.', 'Keine Relais gefunden.') };
@@ -8908,8 +9093,24 @@ const RALLY_MISSION = {
       if (mstate.k >= r.length) return { done: true };
       toast(L(`Relay ${mstate.k} of ${r.length}!`, `Relais ${mstate.k} von ${r.length}!`));
     }
-    const t = r[mstate.k], secs = (performance.now() - mstate.t0) / 1000;
-    return { text: L(`Relay <em>${mstate.k + 1}</em> of ${r.length} (the turquoise light on the roof) · ${fmtTime(secs)}`, `Relais <em>${mstate.k + 1}</em> von ${r.length} (das türkise Licht auf dem Dach) · ${fmtTime(secs)}`), goal: t.land.clone().setY(t.h + 0.2) };
+    const t = r[mstate.k], prev = mstate.k > 0 ? r[mstate.k - 1] : null, secs = (performance.now() - mstate.t0) / 1000;
+    const head = L(`Relay <em>${mstate.k + 1}</em>/${r.length} · ${fmtTime(secs)} · `, `Relais <em>${mstate.k + 1}</em>/${r.length} · ${fmtTime(secs)} · `);
+    // Steht man auf dem Dach des letzten Relais? Dann geht es von dort weiter, sonst von der Straße aus.
+    const onRoof = prev && me.y > prev.h - 0.6 && Math.hypot(me.x - prev.land.x, me.z - prev.land.z) < 14;
+    let A, B, text, goal;
+    if (onRoof) {
+      A = prev.P3; B = t.P1;
+      if (!onPanel(A)) { text = L(`Shoot a portal (${K('portalA')}) onto the <em>floor panel</em> here on the roof, behind the relay box.`, `Ein Portal (${K('portalA')}) auf die <em>Bodenplatte</em> hier auf dem Dach, hinter dem Relais-Kasten.`); goal = boxCtr(A); }
+      else if (!onPanel(B)) { text = L(`Now the other portal (${K('portalB')}) onto the <em>raised panel of the next relay</em> (glowing frame, turquoise light). Stand at the edge of the floor panel, from there you can see it.`, `Jetzt das andere Portal (${K('portalB')}) auf die <em>erhöhte Platte am nächsten Relais</em> (Leuchtrahmen, türkises Licht). Stell dich an den Rand der Bodenplatte, von dort siehst du sie.`); goal = boxCtr(B); }
+      else { text = L('Both portals are set: <em>jump into the floor portal</em>. You come out on the next roof.', 'Beide Portale stehen: <em>Spring ins Bodenportal</em>. Du kommst auf dem nächsten Dach raus.'); goal = boxCtr(A); }
+    } else {
+      A = t.P2; B = t.P1;
+      if (!onPanel(A)) { text = L(`Go to the house under the relay (arrow). Shoot a portal (${K('portalA')}) onto the <em>bright panel down on the facade</em>.`, `Geh zum Haus unter dem Relais (Pfeil). Ein Portal (${K('portalA')}) auf die <em>helle Platte unten an der Fassade</em>.`); goal = t.street.clone(); }
+      else if (!onPanel(B)) { text = L(`Now step back across the street and shoot the other portal (${K('portalB')}) <em>up onto the raised panel</em> next to the turquoise light on the roof.`, `Jetzt ein paar Schritte zurück auf die andere Straßenseite und das andere Portal (${K('portalB')}) <em>hoch auf die erhöhte Platte</em> neben dem türkisen Licht auf dem Dach.`); goal = boxCtr(B); }
+      else { text = L('Both portals are set: <em>walk into the portal on the facade</em>. You come out up on the roof.', 'Beide Portale stehen: <em>Lauf ins Portal an der Fassade</em>. Du kommst oben auf dem Dach raus.'); goal = t.street.clone(); }
+    }
+    rallyFrame(0, A); rallyFrame(1, B);
+    return { text: head + text, goal };
   }
 };
 MISSIONS.push(RALLY_MISSION);
@@ -9020,9 +9221,13 @@ function phoneAppView(app) {
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
       const P = A[PHONE.pic], W = state.wall || [];
-      const slots = [...Array(8).keys()].map(k => `<button data-wall="${k}" class="${W[k] === P.t ? 'on' : ''}">${k + 1}</button>`).join('');
+      // so viele Plätze, wie Rahmen an der Wand hängen (Wohnung 6, Penthouse 8); belegte Plätze zeigen ihr Foto
+      const nS = state.pent ? 8 : 6, byT = t => album.list.find(q => q.t === t);
+      const slots = [...Array(nS).keys()].map(k => { const o = W[k] && byT(W[k]), mine = W[k] === P.t;
+        return `<button data-wall="${k}" class="${mine ? 'on' : o ? 'busy' : ''}"${o && !mine ? ` style="background-image:url(${o.url})"` : ''} title="${o ? (mine ? L('this photo', 'dieses Foto') : L('taken', 'belegt')) : L('free', 'frei')}"><span>${k + 1}</span></button>`; }).join('');
       el.innerHTML = `<div class="phPic"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`
-        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place):', 'An die Fotowand zu Hause hängen (Platz):'))}</small><div class="phWall">${slots}</div>`;
+        + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place). Places with a picture are taken:', 'An die Fotowand zu Hause hängen (Platz). Plätze mit Bild sind belegt:'))}</small><div class="phWall" style="grid-template-columns:repeat(${nS},1fr)">${slots}</div>`
+        + (state.pent ? `<small class="phWallT">${esc(L('Places 7 and 8 only hang in the penthouse.', 'Platz 7 und 8 hängen nur im Penthouse.'))}</small>` : '');
       return;
     }
     el.innerHTML = `<b class="phTitle">${esc(L('Photos', 'Fotos'))} <small>${A.length}</small></b>` + (A.length
@@ -9051,6 +9256,7 @@ $('note').addEventListener('click', e => {
   if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
     const P = album.list[PHONE.pic]; if (!P) return;
     const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
+    if (W[k] && W[k] !== P.t && album.list.some(q => q.t === W[k])) toast(L(`Place ${k + 1} was taken – the other photo was replaced.`, `Platz ${k + 1} war belegt – das andere Foto wurde ersetzt.`));
     for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
     W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
     if (HOME.in) fillFrames(HOME.in);
@@ -9222,8 +9428,11 @@ function buildGetaway() {
   switches.push(car.spot);
   HEIST.car = car; placeCar();
   // Versteck: Markierung auf dem Boden (nur während der Flucht sichtbar)
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 40), new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.0, 48), new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   ring.rotation.x = -Math.PI / 2; ring.position.copy(HIDEOUT).setY(HIDEOUT.y + 0.02); ring.visible = false; scene.add(ring); HEIST.ring = ring;
+  { // Lichtsäule über dem Versteck: von weitem sichtbar (Farbe wie der Ring)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 14, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    beam.rotation.x = Math.PI / 2; beam.position.z = 7; ring.add(beam); HEIST.beam = beam; }
 }
 function placeCar() {
   const c = HEIST.car; c.mesh.position.set(c.pos.x, c.pos.y, c.pos.z); c.mesh.rotation.set(0, c.yaw, 0);
@@ -9321,10 +9530,10 @@ function makeSiren() {
 }
 function spawnCops() {
   clearCops();
-  // drei Streifenwagen kommen aus verschiedenen Richtungen über die Straßen
-  const c = HEIST.car.pos, nodes = NAV.P.map(p => [p, Math.hypot(p.x - c.x, p.z - c.z)]).filter(([, d]) => d > 75 && d < 150).sort((a, b) => a[1] - b[1]);
+  // zwei Streifenwagen kommen aus verschiedenen Richtungen über die Straßen (weit weg, damit man Zeit zum Einsteigen hat)
+  const c = HEIST.car.pos, nodes = NAV.P.map(p => [p, Math.hypot(p.x - c.x, p.z - c.z)]).filter(([, d]) => d > 120 && d < 210).sort((a, b) => a[1] - b[1]);
   const picked = [];
-  for (const [p] of nodes) { if (picked.every(q => q.distanceTo(p) > 60)) picked.push(p); if (picked.length >= 3) break; }
+  for (const [p] of nodes) { if (picked.every(q => q.distanceTo(p) > 60)) picked.push(p); if (picked.length >= 2) break; }
   picked.forEach((p, i) => {
     const mesh = copMesh();
     HEIST.cops.push({ mesh, pos: new Vector3(p.x + 1.75, 0, p.z + 1.75), yaw: 0, v: 0, path: null, pathT: i * 0.3, mode: 'wait', lostT: 0, siren: makeSiren(), spin: 0, steer: 0, idx: i });
@@ -9356,9 +9565,10 @@ function updateCops(dt) {
     const P = k.path; while (k.pi < P.length - 1 && Math.hypot(P[k.pi].x - k.pos.x, P[k.pi].z - k.pos.z) < 3.5) k.pi++;
     const tp = P[Math.min(k.pi, P.length - 1)];
     let want = Math.atan2(-(tp.z - k.pos.z), tp.x - k.pos.x), d = want - k.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    let vmax = k.mode === 'gone' ? 8 : 14.5 - Math.min(7, Math.abs(d) * 6);
-    if (k.mode === 'wait' && dP < 28) vmax = 0;
-    if (k.mode === 'chase' && dP < 7) vmax = Math.min(vmax, Math.max(0, (dP - 4.5) * 2) + Math.abs(player.car ? player.car.speed : 0));
+    // Streifen fahren etwas langsamer als der Fluchtwagen (17 m/s) und halten Abstand: verfolgen statt rammen
+    let vmax = k.mode === 'gone' ? 8 : k.mode === 'wait' ? 7 : 12.5 - Math.min(6, Math.abs(d) * 6);
+    if (k.mode === 'wait' && dP < 45) vmax = 0;
+    if (k.mode === 'chase' && dP < 12) vmax = Math.min(vmax, Math.max(0, (dP - 7) * 1.5) + Math.abs(player.car ? player.car.speed : 0) * 0.9);
     k.v = k.v < vmax ? Math.min(vmax, k.v + 6 * dt) : Math.max(vmax, k.v - 14 * dt);
     k.yaw += clamp(d, -1, 1) * Math.min(1, dt * 3.2) * clamp(k.v / 4, 0.3, 1);
     k.pos.x += Math.cos(k.yaw) * k.v * dt; k.pos.z -= Math.sin(k.yaw) * k.v * dt;
@@ -9370,17 +9580,17 @@ function updateCops(dt) {
     if (k.siren) { setPos3(k.siren.p, _hx.set(k.pos.x, 1.4, k.pos.z)); k.siren.g.gain.setTargetAtTime(on ? 0.05 : 0, audio.ctx.currentTime, 0.3); }
     // abgehängt? Weit weg (oder lange außer Sicht): Streife gibt auf
     if (k.mode === 'chase') {
-      k.lostT = dP > 70 ? k.lostT + dt : Math.max(0, k.lostT - dt * 2);
-      if (k.lostT > 5 || dP > 120) { k.mode = 'gone'; k.home = NAV.P.slice().sort((a, b) => b.distanceTo(car) - a.distanceTo(car))[0].clone(); toast(L('One patrol car lost you!', 'Eine Streife hat dich verloren!')); }
+      k.lostT = dP > 55 ? k.lostT + dt : Math.max(0, k.lostT - dt * 2);
+      if (k.lostT > 3 || dP > 95) { k.mode = 'gone'; k.home = NAV.P.slice().sort((a, b) => b.distanceTo(car) - a.distanceTo(car))[0].clone(); toast(L('One patrol car lost you!', 'Eine Streife hat dich verloren!')); }
       else { chasing++; nearest = Math.min(nearest, dP); }
     }
   }
   // gestellt: Streife dicht dran, Fluchtwagen steht
-  if (player.car && nearest < 6 && Math.abs(player.car.speed) < 2.5) HEIST.caughtT += dt; else HEIST.caughtT = Math.max(0, HEIST.caughtT - dt);
+  if (player.car && nearest < 9 && Math.abs(player.car.speed) < 2) HEIST.caughtT += dt; else HEIST.caughtT = Math.max(0, HEIST.caughtT - dt * 2);
   // Fluchtwagen gegen Streifenwagen: nicht durcheinander durchfahren
   if (player.car) for (const k of HEIST.cops) {
     const b = player.body, dx = b.pos.x - k.pos.x, dz = b.pos.z - k.pos.z, d = Math.hypot(dx, dz);
-    if (d < 3.4 && d > 0.01) { b.pos.x += dx / d * (3.4 - d) * 0.6; b.pos.z += dz / d * (3.4 - d) * 0.6; k.pos.x -= dx / d * (3.4 - d) * 0.4; k.pos.z -= dz / d * (3.4 - d) * 0.4; if (Math.hypot(b.vel.x, b.vel.z) > 5) { sfx.thud(b.pos, 0.7); b.vel.multiplyScalar(0.5); } }
+    if (d < 3.4 && d > 0.01) { k.pos.x -= dx / d * (3.4 - d); k.pos.z -= dz / d * (3.4 - d); k.v *= 0.5; if (Math.hypot(b.vel.x, b.vel.z) > 6) { sfx.thud(b.pos, 0.5); b.vel.multiplyScalar(0.85); } }
   }
   return { chasing, nearest };
 }
@@ -9395,13 +9605,13 @@ function heistUpdate(dt) {
   }
   const { chasing, nearest } = updateCops(dt);
   HEIST.ring.visible = HEIST.state === 'chase';
-  HEIST.ring.material.color.set(chasing ? '#ff5a4a' : '#5aff7a');
-  if (HEIST.caughtT > 2.2) return { fail: L('The police caught you.', 'Die Polizei hat dich gestellt.') };
+  HEIST.ring.material.color.set(chasing ? '#ff5a4a' : '#5aff7a'); if (HEIST.beam) HEIST.beam.material.color.copy(HEIST.ring.material.color);
+  if (HEIST.caughtT > 3.5) return { fail: L('The police caught you.', 'Die Polizei hat dich gestellt.') };
   if (HEIST.state !== 'chase') return null;
-  const atHide = Math.hypot(b.pos.x - HIDEOUT.x, b.pos.z - HIDEOUT.z) < 2.6;
+  const atHide = Math.hypot(b.pos.x - HIDEOUT.x, b.pos.z - HIDEOUT.z) < 4;
   if (atHide && !chasing && player.car && Math.abs(player.car.speed) < 1.5) return { done: true };
-  if (chasing) return { text: L(`Lose the <em>police</em>! Still on your tail: <em>${chasing}</em>${nearest < 25 ? ' – right behind you!' : ''}`, `Häng die <em>Polizei</em> ab! Noch hinter dir: <em>${chasing}</em>${nearest < 25 ? ' – dicht dran!' : ''}`), goal: HIDEOUT };
-  return { text: atHide ? L('Stop here to hide the car.', 'Halt an, um den Wagen zu verstecken.') : L('Police lost! Park the car in the <em>hideout</em> at the parking lot.', 'Polizei abgehängt! Stell den Wagen im <em>Versteck</em> auf dem Parkplatz ab.'), goal: HIDEOUT };
+  if (chasing) return { text: L(`Lose the <em>police</em>: drive fast and take many turns until the patrol cars give up (still behind you: <em>${chasing}</em>${nearest < 25 ? ' – right behind you!' : ''}). Then park in the <em>green circle</em> on the parking lot.`, `Häng die <em>Polizei</em> ab: schnell fahren und oft abbiegen, bis die Streifen aufgeben (noch hinter dir: <em>${chasing}</em>${nearest < 25 ? ' – dicht dran!' : ''}). Danach im <em>grünen Kreis</em> auf dem Parkplatz parken.`), goal: HIDEOUT };
+  return { text: atHide ? L(`In the hideout! Brake to a stop with ${K('back')} – that's it.`, `Im Versteck! Mit ${K('back')} bis zum Stillstand bremsen – fertig.`) : L('Police lost! Drive to the <em>green circle</em> on the parking lot (marker) and stop there.', 'Polizei abgehängt! Fahr zum <em>grünen Kreis</em> auf dem Parkplatz (Markierung) und halte dort an.'), goal: HIDEOUT };
 }
 function heistReset(success) {
   if (player.car) {
@@ -10309,8 +10519,26 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.10';
+const VERSION = '2026-12-26.11';
 const CHANGES = [
+  { v: '2026-12-26.11', en: [
+      "Wardrobe: mixed clothes fit much better – tight trousers and bare legs go into the boots, wide trousers fall over them, skirt-and-boots outfits get bare calves with heels, no more torn seams",
+      "High heels and high-heel boots: less pointed feet, sturdier heels sitting right under the heel",
+      "Rooftop rally: step-by-step instructions and glowing frames on the two panels for each step",
+      "Bank job: two police cars instead of three, they come from further away, are a bit slower and no longer ram you; the hideout has a green ring with a light beam",
+      "“Lights on!”: the panel at the mast base now takes portals",
+      "More portal panels in the narrow alleys of the city",
+      "Phone: the photo wall shows as many places as frames hang at home (6, penthouse 8) and which ones are taken",
+      "Loading screen: the menu only appears when the game is ready"],
+    de: [
+      "Kleiderschrank: Kombinierte Kleidung sitzt viel besser – enge Hosen und nackte Beine stecken im Stiefel, weite Hosen fallen darüber, Rock-mit-Stiefel-Outfits bekommen mit Heels nackte Waden, keine zerrissenen Nähte mehr",
+      "High Heels und Stiefel mit Absatz: weniger überstreckte Füße, kräftigere Absätze genau unter der Ferse",
+      "Dach-Rallye: Schritt-für-Schritt-Anleitung und Leuchtrahmen auf den zwei Platten für jeden Schritt",
+      "Bankraub: zwei statt drei Streifenwagen, sie kommen von weiter weg, sind etwas langsamer und rammen dich nicht mehr; das Versteck hat einen grünen Ring mit Lichtsäule",
+      "„Licht an!“: Die Platte am Mastsockel nimmt jetzt Portale an",
+      "Mehr Portalplatten in den schmalen Gassen der Stadt",
+      "Handy: Die Fotowand zeigt so viele Plätze, wie Rahmen hängen (Wohnung 6, Penthouse 8), und welche belegt sind",
+      "Ladebildschirm: Das Menü erscheint erst, wenn das Spiel bereit ist"] },
   { v: '2026-12-26.10', en: [
       "Mirror: model poses – hand on hip, hands on hips, over the shoulder, arms crossed, fixing the glasses",
       "Fireworks: bigger, closer and more colourful"],
@@ -11167,6 +11395,7 @@ const boutiqueMarker = makeMarker('#ff4fd8', ''); boutiqueMarker.position.copy(A
 applyQuality(); setMyPalette(0);
 camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 showPanel('pTitle'); showNews();
+{ const bt = $('boot'); if (bt) { bt.classList.add('gone'); setTimeout(() => bt.remove(), 600); } }   // Ladebild weg, Menü erst jetzt sichtbar
 requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)

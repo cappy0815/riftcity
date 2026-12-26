@@ -660,6 +660,33 @@ function genericBlock(i, j) {
   }
   sidewalkDecor(cx, cz);
   if (rnd() < 0.3 && !walkers) busStop(cx, cz + 21.85 - 1.45, 0);
+  alleyPanels(cx, cz);
+}
+// Portalplatten in den Gassen zwischen den Häusern eines Blocks: an Wänden, denen ein Nachbarhaus 1,5 bis 8 m gegenübersteht.
+// Eigener Zufall je Block, damit die übrige Stadt gleich bleibt. Meist auf Bodenhöhe, manchmal weiter oben (Ausblick).
+const ALLEY_PANELS = [];
+function alleyPanels(cx, cz) {
+  const Bs = GEN_BLD.filter(b => b.cx === cx && b.cz === cz && !b.ghost);
+  let seed = (Math.round(cx * 73856 + cz * 19349) >>> 0) || 1;
+  const pr = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+  for (const B of Bs) for (const side of ['n', 's', 'w', 'e']) {
+    if (B.sides.includes(side)) continue;   // Straßenseite
+    const ns = side === 'n' || side === 's', len = ns ? B.x1 - B.x0 : B.z1 - B.z0, w = Math.min(3, len - 2 * B.R - 1.5);
+    if (w < 2.2) continue;
+    const across = Bs.find(o => o !== B && (side === 'e' ? o.x0 - B.x1 : side === 'w' ? B.x0 - o.x1 : side === 's' ? o.z0 - B.z1 : B.z0 - o.z1) > 1.4
+      && (side === 'e' ? o.x0 - B.x1 : side === 'w' ? B.x0 - o.x1 : side === 's' ? o.z0 - B.z1 : B.z0 - o.z1) < 8
+      && (ns ? ov(B.x0, B.x1, o.x0, o.x1) : ov(B.z0, B.z1, o.z0, o.z1)) > 3.5);
+    if (!across || pr() > 0.5) continue;
+    const high = B.h > 12 && pr() < 0.3, y0 = high ? 5.2 : 0.2, y1 = y0 + 3.0, t = 0.25;
+    const c = ns ? (B.x0 + B.x1) / 2 + (pr() - 0.5) * Math.max(0, len - 2 * B.R - w - 2) : (B.z0 + B.z1) / 2 + (pr() - 0.5) * Math.max(0, len - 2 * B.R - w - 2);
+    let box;
+    if (side === 'e') box = [B.x1, y0, c - w / 2, B.x1 + t, y1, c + w / 2];
+    else if (side === 'w') box = [B.x0 - t, y0, c - w / 2, B.x0, y1, c + w / 2];
+    else if (side === 's') box = [c - w / 2, y0, B.z1, c + w / 2, y1, B.z1 + t];
+    else box = [c - w / 2, y0, B.z0 - t, c + w / 2, y1, B.z0];
+    ALLEY_PANELS.push(panel(...box));
+  }
 }
 
 // Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)

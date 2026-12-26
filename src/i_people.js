@@ -84,8 +84,8 @@ const PEOPLE = (() => {
   // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'smart', ang: 0.62, r: [0.011, 0.0042], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
-      hboots: { from: 'kleid', ang: 0.55, r: [0.013, 0.0055], col: '#2a1a12', boots: true, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
+      heels: { from: 'smart', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
+      hboots: { from: 'kleid', ang: 0.46, r: [0.019, 0.0095], col: '#2a1a12', boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
     }, m: {}
   };
   const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
@@ -229,23 +229,76 @@ const PEOPLE = (() => {
   // Anteil jedes Eckpunkts an Unterteil (Becken, Ober-/Unterschenkel) und Schuhen (Fuß, Zehen) aus den Hautgewichten
   // (bei Stiefeln gehören die Unterschenkel zu den Schuhen)
   const PART_B = /^Bip01_(Pelvis|[LR]_Thigh)/, PART_C = /^Bip01_[LR]_Calf/, PART_S = /^Bip01_[LR]_(Foot|Toe)/;
-  function partShares(m, boots) {
+  function partShares(m) {   // je Eckpunkt: Anteil Becken/Oberschenkel, Unterschenkel, Fuß
     const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.skeleton.bones, n = g.attributes.position.count;
-    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? (boots ? 2 : 1) : PART_S.test(b.name) ? 2 : 0), vb = new Float32Array(n), vs = new Float32Array(n);
-    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vs[i] += w; }
-    return [vb, vs];
+    const cls = bones.map(b => PART_B.test(b.name) ? 1 : PART_C.test(b.name) ? 2 : PART_S.test(b.name) ? 3 : 0), vb = new Float32Array(n), vc = new Float32Array(n), vf = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (!w) continue; const k = cls[si.getComponent(i, q)]; if (k === 1) vb[i] += w; else if (k === 2) vc[i] += w; else if (k === 3) vf[i] += w; }
+    return [vb, vc, vf];
   }
   // Neues Netz mit denselben Eckpunkten, aber nur den Dreiecken, für die keep(Unterteil-Anteil, Schuh-Anteil) gilt
-  function cutGeometry(m, keep, boots, noBlue) {
+  // keep(T) mit T = { b: Becken+Oberschenkel, c: Unterschenkel, f: Fuß, y0, y1: tiefster/höchster Punkt in der Ruhepose }
+  const _T = { b: 0, c: 0, f: 0, y0: 0, y1: 0, ym: 0, skin: () => false };
+  // Hautfarbe an der Dreiecksmitte (Lab): hell, rötlich-gelb. Stiefel, Jeans und Stoffe fallen raus.
+  function triLab(map, uv, a, b, c) {
+    if (!map || !uv) return null;
+    const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true);
+    return col ? rgbToLab(col) : null;
+  }
+  const labSkin = L => !!L && L[0] > 35 && L[1] > 8 && L[2] > 8 && L[2] < 42;
+  // Ruhepose-Position der Eckpunkte im Modellraum. Die Netze sind quantisiert, die Rückrechnung steckt in den
+  // Bind-Matrizen der Knochen (glTF ignoriert die Knotentransformation bei Skin-Netzen), also wie beim Skinning
+  // rechnen: Knochen(Welt, Ruhepose) * Inverse * bindMatrix * v, mit dem stärksten Knochen je Eckpunkt.
+  function restPos(m, rootInv) {
+    const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = pos.count;
+    const bones = m.skeleton.bones, inv = m.skeleton.boneInverses, mats = bones.map((b, k) => new Matrix4().multiplyMatrices(rootInv, b.matrixWorld).multiply(inv[k]).multiply(m.bindMatrix));
+    const out = new Float32Array(n * 3), v = new Vector3();
+    for (let i = 0; i < n; i++) {
+      let bk = 0, bw = -1;
+      for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bk = si.getComponent(i, q); } }
+      v.fromBufferAttribute(pos, i).applyMatrix4(mats[bk]); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z;
+    }
+    return out;
+  }
+  // Alle Dreiecke eines Netzes durchgehen: fn(T, a, b, c, RP) mit Knochenanteilen, Höhen in der Ruhepose und Hauttest
+  function scanTris(m, mm, fn) {
     const g = m.geometry, idx = g.index, tri = idx ? idx.count : g.attributes.position.count, at = t => idx ? idx.getX(t) : t;
-    const [vb, vs] = partShares(m, boots), out = [], uv = g.attributes.uv, map = m.material.map;
+    const [vb, vc, vf] = partShares(m), uv = g.attributes.uv, map = m.material.map, RP = restPos(m, mm);
+    for (let t = 0; t + 2 < tri; t += 3) {
+      const a = at(t), b = at(t + 1), c = at(t + 2), ya = RP[a * 3 + 1], yb = RP[b * 3 + 1], yc = RP[c * 3 + 1];
+      _T.b = (vb[a] + vb[b] + vb[c]) / 3; _T.c = (vc[a] + vc[b] + vc[c]) / 3; _T.f = (vf[a] + vf[b] + vf[c]) / 3; _T.y0 = Math.min(ya, yb, yc); _T.y1 = Math.max(ya, yb, yc); _T.ym = (ya + yb + yc) / 3;
+      let lab; _T.lab = () => lab === undefined ? (lab = triLab(map, uv, a, b, c)) : lab; _T.skin = () => labSkin(_T.lab());
+      fn(_T, a, b, c, RP);
+    }
+  }
+  function cutGeometry(m, keep, noBlue, mm) {
+    const g = m.geometry, out = [], uv = g.attributes.uv, map = m.material.map;
     // Farbfilter: blaue Flächen (Jeanssaum über dem Schuh) weglassen
     const blue = (a, b, c) => { if (!noBlue || !uv || !map) return false; const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true); return !!col && col[2] > col[0] * 1.2 && col[2] > 0.03; };
-    for (let t = 0; t + 2 < tri; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2); if (keep((vb[a] + vb[b] + vb[c]) / 3, (vs[a] + vs[b] + vs[c]) / 3) && !blue(a, b, c)) out.push(a, b, c); }
+    scanTris(m, mm, (T, a, b, c) => { if (keep(T) && !blue(a, b, c)) out.push(a, b, c); });
     const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
     ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
     ng.userData.cut = true; return ng;
   }
+  // Beine eines Outfits vermessen: Hautanteil am Unterschenkel und am Knie, Schaftkante (unterste Haut am Unterschenkel)
+  // und Beinbreite in Wadenhöhe. Ergebnis: nackte Beine, Rock mit Stiefeln (boots) oder lange Hose (covered).
+  const PROF = new Map();
+  function legProfile(list, key) {
+    if (key && PROF.has(key)) return PROF.get(key);
+    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1;
+    const bins = Array.from({ length: 60 }, () => [0, 0, 0, 0]);   // Hautfarbe (Lab) je Zentimeter Höhe 0,15 bis 0,75 m
+    for (const [m, mm] of list) scanTris(m, mm, (T, a, b, c, RP) => {
+      if (T.b + T.c >= 0.5 && T.ym > 0.15 && T.ym < 0.75 && T.skin()) { const q = bins[Math.floor((T.ym - 0.15) * 100)], L = T.lab(); q[0] += L[0]; q[1] += L[1]; q[2] += L[2]; q[3]++; }
+      if (T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.36) { lowN++; if (T.skin()) lowS++; }
+      if (T.b + T.c >= 0.5 && T.ym > 0.47 && T.ym < 0.58) { kneeN++; if (T.skin()) kneeS++; }
+      if (T.c + T.f >= 0.5 && T.ym > 0.15 && T.ym < 0.6 && T.ym < top && T.skin()) top = T.ym;
+      if (T.c + T.f >= 0.5 && T.ym > 0.27 && T.ym < 0.31) { const x = (RP[a * 3] + RP[b * 3] + RP[c * 3]) / 3; if (x > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    });
+    const low = lowN ? lowS / lowN : 1, knee = kneeN ? kneeS / kneeN : 1;
+    const labAt = (y0, y1) => { const t = [0, 0, 0, 0]; for (let i = Math.max(0, Math.floor((y0 - 0.15) * 100)); i < Math.min(60, Math.ceil((y1 - 0.15) * 100)); i++) for (let k = 0; k < 4; k++) t[k] += bins[i][k]; return t[3] > 3 ? [t[0] / t[3], t[1] / t[3], t[2] / t[3]] : null; };
+    const r = { labAt, low, knee, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
+    if (key) PROF.set(key, r); return r;
+  }
+  const LEG_DONOR = { f: 'party', m: 'strand' };   // Outfit mit nackten Unterschenkeln (Haut unter abgenommenen Stiefeln)
   // Teile aus anderen Outfits ansetzen. Übergangszonen (Taille, Knöchel) gehören beiden Teilen, damit keine Ritze bleibt;
   // die angesetzten Teile liegen in der Tiefe minimal dahinter, damit das Oberteil über dem Hosenbund bleibt.
   async function mixParts(P, o, parts) {
@@ -254,24 +307,66 @@ const PEOPLE = (() => {
     const isBody = m => m.isSkinnedMesh && !m.userData.ident && !m.userData.part && /_body$/.test(m.material.name);
     let parent = null; const base = [];
     P.root.traverse(m => { if (isBody(m)) { base.push(m); if (!parent) parent = m.parent; } });
-    const bt = parts.boots;
-    for (const m of base) m.geometry = cutGeometry(m, (b, sh) => !(takeB && b >= 0.6) && !(takeS && sh >= 0.6), bt);
+    P.root.updateMatrixWorld(true); const rootInv = new Matrix4().copy(P.root.matrixWorld).invert();
+    const modelList = async lk => {
+      const G = await loadModel(outfitModel(o.body, lk)); G.scene.updateMatrixWorld(true);
+      const sInv = new Matrix4().copy(G.scene.matrixWorld).invert(), list = [];
+      G.scene.traverse(m => { if (m.isSkinnedMesh && /_body$/.test(m.material.name)) list.push([m, sInv]); });
+      return list;
+    };
+    const profile = async lk => legProfile(lk === parts.look ? base.map(m => [m, rootInv]) : await modelList(lk), o.body + ':' + lk);
+    // Wer liefert die Beine über den Schuhen, und wie sehen sie aus?
+    const lower = takeB ? parts.bottom : parts.look, PL = takeS ? await profile(lower) : null;
+    let mode = takeS ? (parts.boots ? 'tuck' : 'low') : 'none', BT = 0;
+    if (parts.boots && takeS) {
+      // Stiefel: Schaftkante dort, wo am Unterschenkel des Stiefelmodells die Haut beginnt. Weite Hose: Stiefel darunter.
+      const PS = await profile(parts.shoes); BT = Math.min(0.5, Math.max(0.3, PS.top || parts.heel.top));
+      if (PL.covered && PL.width > PS.width + 0.012) mode = 'over';
+    }
+    // Trägt das Unterteil selbst Stiefel (Rock und Stiefel), kommt der Unterschenkel darunter als Haut vom Spender-Outfit
+    let fillTop = 0, donor = null;
+    // (ragt der eigene Strumpf nur ein Stück über die neuen Stiefel, bleibt er stehen: das sieht aus wie Socken im Schaft)
+    if (takeS && PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) {
+      const d = LEG_DONOR[o.body || 'f'];
+      const PD = d && d !== lower ? await profile(d) : null;
+      if (PD && PD.bare) {
+        donor = d; fillTop = PL.top + 0.02;
+        // Hautton der angesetzten Waden an den Oberschenkel direkt über der Naht angleichen
+        const src = PD.labAt(fillTop - 0.12, fillTop), tgt = PL.labAt(fillTop + 0.005, fillTop + 0.08);
+        if (src && tgt) P.skinMatch = { lk: d, src, tgt, base: parts.look === lower ? null : lower };
+      }
+    }
+    // Stiefelschaft: alles Nicht-Haut am Unterschenkel bis etwas über der tiefsten Stelle der (schrägen) Schaftkante
+    const shoeR = mode === 'tuck' ? T => (T.f >= 0.3 || T.c >= 0.3) && T.y1 < BT + 0.05 && !(T.ym > 0.15 && T.skin()) && (T.ym < BT || (T.lab() && T.lab()[0] < 30)) : T => T.f >= 0.3 && T.y0 < 0.09;
+    // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
+    const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
+    const legs = T => T.b + T.c + T.f >= 0.6;
+    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop);
+    const baseKeep = takeB ? (takeS ? T => !legs(T) : T => !legs(T) || (T.f >= 0.5 && T.y1 < 0.11)) : T => !gone(T);
+    for (const m of base) m.geometry = cutGeometry(m, baseKeep, false, rootInv);
     const jobs = [];
-    if (takeB) jobs.push([parts.bottom, parts.shoes === parts.bottom ? (b, sh) => b + sh >= 0.3 : (b, sh) => b >= 0.3 && sh < 0.6]);
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, (b, sh) => sh >= 0.3, parts.heel && parts.heel.noBlue]);
+    if (takeB) {
+      if (parts.shoes === parts.bottom) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3]);
+      else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015)]);
+      else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
+    }
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.heel && parts.heel.noBlue]);
+    if (donor) {
+      const lo = mode === 'tuck' ? BT - 0.015 : -1;
+      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09)]);
+    }
     const used = [];
     for (const [lk, keep, nb] of jobs) {
-      const name = outfitModel(o.body, lk), G = await loadModel(name); used.push(name);
-      G.scene.traverse(m => {
-        if (!m.isSkinnedMesh || !/_body$/.test(m.material.name)) return;
-        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, bt, nb), m.material.clone());
+      const name = outfitModel(o.body, lk); used.push(name);
+      for (const [m, sInv] of await modelList(lk)) {
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, nb, sInv), m.material.clone());
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
         c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
         c.bind(new THREE.Skeleton(m.skeleton.bones.map(b => P.bones[b.name] || b), m.skeleton.boneInverses), m.bindMatrix);
         c.castShadow = c.receiveShadow = true; c.frustumCulled = false;
         (parent || P.root).add(c);
-      });
+      }
     }
     return used;
   }
@@ -288,8 +383,25 @@ const PEOPLE = (() => {
       const T2 = T.clone().sub(A).applyQuaternion(R).add(A); lift = Math.max(lift, T.y - T2.y);
       feet.push({ foot, A });
     }
+    // Ferse aus dem Schuhnetz: hinterster Punkt der Sohle je Seite (Ruhepose, Modellraum), Absatz knapp davor
+    const back = { L: null, R: null };
+    const v = new Vector3();
+    P.root.traverse(m => {
+      if (!m.isSkinnedMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
+      const g = m.geometry, pos = g.attributes.position, [, , vf] = partShares(m), used = new Uint8Array(pos.count);
+      const RP = restPos(m, inv);   // Netz -> Modellraum (Ruhepose)
+      const ix = g.index; if (ix) for (let k = 0; k < ix.count; k++) used[ix.getX(k)] = 1; else used.fill(1);
+      for (let i = 0; i < pos.count; i++) {
+        if (!used[i] || vf[i] < 0.6) continue;
+        v.set(RP[i * 3], RP[i * 3 + 1], RP[i * 3 + 2]); if (v.y > 0.05) continue;
+        const sd = v.x > 0 ? 'L' : 'R';
+        if (!back[sd] || v.z < back[sd].z) back[sd] = { x: v.x, z: v.z };
+      }
+    });
     for (const { foot, A } of feet) {
-      const H = new Vector3(A.x, 0.012, A.z - 0.028).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
+      const bk = back[A.x > 0 ? 'L' : 'R'];
+      const hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028;
+      const H = new Vector3(hx, 0.012, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
       const len = H.y + lift; if (len < 0.02) continue;
       const geo = new THREE.CylinderGeometry(st.r[0], st.r[1], len, 14); geo.translate(0, -len / 2, 0);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
@@ -654,17 +766,27 @@ const PEOPLE = (() => {
     const uniformsFor = lk => {
       if (cache.has(lk)) return cache.get(lk);
       const rec = SKIN.outfits[o.body + ':' + lk], tint = key !== hero.g && rec && rec[7] && me;
-      if (!tint && !tone) { cache.set(lk, null); return null; }
+      // angesetzte Teile mit Haut (z. B. Beine unter abgenommenen Stiefeln) an die Haut des Oberteils angleichen
+      const bl = partsOf(o).look, brec = SKIN.outfits[o.body + ':' + bl];
+      const tgt = tint ? me : (lk !== bl && rec && rec[7] && brec && brec[7]) ? { mu: brec.slice(1, 4), sd: brec.slice(4, 7) } : null;
+      const sm = P.skinMatch && P.skinMatch.lk === lk && rec && rec[7] ? P.skinMatch : null;
+      if (!tgt && !tone && !sm) { cache.set(lk, null); return null; }
       const cell = rec ? rec[0] : 0, cw = 1 / SKIN.cols, ch = 1 / SKIN.rows;
       const U = {
         rcMask: { value: skinMask() }, rcRect: { value: new THREE.Vector4((cell % SKIN.cols) * cw, Math.floor(cell / SKIN.cols) * ch, cw, ch) },
         rcSkin: { value: rec && rec[7] ? 1 : 0 }, rcHue: { value: tone * Math.PI / 180 }, rcSat: { value: tone ? 1.12 : 1 },
         rcSrc: { value: new Vector3() }, rcTgt: { value: new Vector3() }, rcScale: { value: new Vector3(1, 1, 1) }
       };
-      if (tint) {
-        U.rcSrc.value.set(rec[1], rec[2], rec[3]); U.rcTgt.value.fromArray(me.mu);
-        const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
-        U.rcScale.value.set(...[0, 1, 2].map(i => clamp(me.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
+      const lim = [[0.75, 1.35], [0.6, 1.6], [0.6, 1.6]];
+      if (sm) {
+        // Spender-Haut: Wadenfarbe des Spenders -> Oberschenkelfarbe des Unterteils, so wie dessen Haut selbst umgefärbt wird
+        const bk = sm.base || bl, r2 = SKIN.outfits[o.body + ':' + bk], t2 = tint ? me : (bk !== bl && r2 && r2[7] && brec && brec[7]) ? { mu: brec.slice(1, 4), sd: brec.slice(4, 7) } : null;
+        const sc = t2 && r2 ? [0, 1, 2].map(i => clamp(t2.sd[i] / r2[4 + i], lim[i][0], lim[i][1])) : [1, 1, 1];
+        const out = t2 && r2 ? sm.tgt.map((v, i) => (v - r2[1 + i]) * sc[i] + t2.mu[i]) : sm.tgt;
+        U.rcSrc.value.fromArray(sm.src); U.rcTgt.value.fromArray(out); U.rcScale.value.set(...sc); U.rcSkin.value = 1;
+      } else if (tgt) {
+        U.rcSrc.value.set(rec[1], rec[2], rec[3]); U.rcTgt.value.fromArray(tgt.mu);
+        U.rcScale.value.set(...[0, 1, 2].map(i => clamp(tgt.sd[i] / rec[4 + i], lim[i][0], lim[i][1])));
       }
       cache.set(lk, U); return U;
     };

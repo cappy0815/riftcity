@@ -95,10 +95,35 @@ function buildPortalNet() {
   rallyMarker.position.copy(RALLY_MISSION.start);
 }
 // ---------- Aufgabe „Dach-Rallye“ (allein, beliebig oft) ----------
+// Leuchtrahmen um die Platten, auf die im aktuellen Schritt die Portale gehören (in den Farben der eigenen Portale)
+const RALLY_FRAMES = [0, 1].map(() => {
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+  for (let k = 0; k < 12; k++) g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  g.userData.mat = mat; g.visible = false; scene.add(g); return g;
+});
+function rallyFrame(i, box) {
+  const F = RALLY_FRAMES[i];
+  if (!box) { F.visible = false; return; }
+  const p = 0.12, t = 0.09, mn = box.min.clone().subScalar(p), mx = box.max.clone().addScalar(p), c = mn.clone().add(mx).multiplyScalar(0.5), d = mx.clone().sub(mn);
+  let k = 0;
+  for (const ax of [0, 1, 2]) for (const u of [-1, 1]) for (const v of [-1, 1]) {   // 12 Kanten der Box als dünne Balken
+    const m = F.children[k++], o = [0, 1, 2].filter(q => q !== ax), pos = c.clone(), sc = new Vector3(t, t, t);
+    pos.setComponent(o[0], c.getComponent(o[0]) + u * d.getComponent(o[0]) / 2); pos.setComponent(o[1], c.getComponent(o[1]) + v * d.getComponent(o[1]) / 2);
+    sc.setComponent(ax, d.getComponent(ax) + t); m.position.copy(pos); m.scale.copy(sc);
+  }
+  F.userData.mat.color.copy(myPortals[i].color); F.userData.mat.opacity = 0.55 + 0.4 * Math.sin(performance.now() / 180) ** 2;
+  F.visible = true;
+}
+const boxCtr = B => B.min.clone().add(B.max).multiplyScalar(0.5);
 const RALLY_MISSION = {
   id: 'rally', repeat: true, label: 'R', color: '#20c9c0', title: ['Rooftop Rally', 'Dach-Rallye'], sub: ['Portal from roof to roof', 'Mit Portalen von Dach zu Dach'], reward: 6000,
   start: new Vector3(0, 0.15, 30), cp: { pos: new Vector3(0, 0.15, 30), yaw: 0 },
-  setup() { mstate.k = 0; showHelp(L('Reach the turquoise relays on the roofs in order, as fast as you can. Every relay has a raised panel facing the street, a floor panel on the roof and one down on the facade. Shoot one portal at the next relay and the other at a panel you can walk into.', 'Erreiche die türkisen Relais auf den Dächern der Reihe nach, so schnell du kannst. Jedes Relais hat eine erhöhte Platte zur Straße, eine Bodenplatte auf dem Dach und eine unten an der Fassade. Ein Portal auf das nächste Relais, das andere auf eine Platte, in die du hineinlaufen kannst.'), 12); },
+  setup() {
+    mstate.k = 0;
+    showHelp(L(`Rooftop rally: jump with portals from roof to roof, relay by relay (turquoise light on the roof). <em>Glowing frames</em> always show where your two portals go: frame colour = portal colour (${K('portalA')} / ${K('portalB')}). The text at the top tells you the next step.`,
+      `Dach-Rallye: Mit Portalen von Dach zu Dach, Relais für Relais (türkises Licht auf dem Dach). <em>Leuchtende Rahmen</em> zeigen dir immer, wohin deine zwei Portale gehören: Rahmenfarbe = Portalfarbe (${K('portalA')} / ${K('portalB')}). Oben steht jeweils der nächste Schritt.`), 14);
+  },
+  cleanup() { rallyFrame(0, null); rallyFrame(1, null); },
   update() {
     const r = PNET.route, me = player.body.pos;
     if (!r || !r.length) return { fail: L('No relays found.', 'Keine Relais gefunden.') };
@@ -108,8 +133,24 @@ const RALLY_MISSION = {
       if (mstate.k >= r.length) return { done: true };
       toast(L(`Relay ${mstate.k} of ${r.length}!`, `Relais ${mstate.k} von ${r.length}!`));
     }
-    const t = r[mstate.k], secs = (performance.now() - mstate.t0) / 1000;
-    return { text: L(`Relay <em>${mstate.k + 1}</em> of ${r.length} (the turquoise light on the roof) · ${fmtTime(secs)}`, `Relais <em>${mstate.k + 1}</em> von ${r.length} (das türkise Licht auf dem Dach) · ${fmtTime(secs)}`), goal: t.land.clone().setY(t.h + 0.2) };
+    const t = r[mstate.k], prev = mstate.k > 0 ? r[mstate.k - 1] : null, secs = (performance.now() - mstate.t0) / 1000;
+    const head = L(`Relay <em>${mstate.k + 1}</em>/${r.length} · ${fmtTime(secs)} · `, `Relais <em>${mstate.k + 1}</em>/${r.length} · ${fmtTime(secs)} · `);
+    // Steht man auf dem Dach des letzten Relais? Dann geht es von dort weiter, sonst von der Straße aus.
+    const onRoof = prev && me.y > prev.h - 0.6 && Math.hypot(me.x - prev.land.x, me.z - prev.land.z) < 14;
+    let A, B, text, goal;
+    if (onRoof) {
+      A = prev.P3; B = t.P1;
+      if (!onPanel(A)) { text = L(`Shoot a portal (${K('portalA')}) onto the <em>floor panel</em> here on the roof, behind the relay box.`, `Ein Portal (${K('portalA')}) auf die <em>Bodenplatte</em> hier auf dem Dach, hinter dem Relais-Kasten.`); goal = boxCtr(A); }
+      else if (!onPanel(B)) { text = L(`Now the other portal (${K('portalB')}) onto the <em>raised panel of the next relay</em> (glowing frame, turquoise light). Stand at the edge of the floor panel, from there you can see it.`, `Jetzt das andere Portal (${K('portalB')}) auf die <em>erhöhte Platte am nächsten Relais</em> (Leuchtrahmen, türkises Licht). Stell dich an den Rand der Bodenplatte, von dort siehst du sie.`); goal = boxCtr(B); }
+      else { text = L('Both portals are set: <em>jump into the floor portal</em>. You come out on the next roof.', 'Beide Portale stehen: <em>Spring ins Bodenportal</em>. Du kommst auf dem nächsten Dach raus.'); goal = boxCtr(A); }
+    } else {
+      A = t.P2; B = t.P1;
+      if (!onPanel(A)) { text = L(`Go to the house under the relay (arrow). Shoot a portal (${K('portalA')}) onto the <em>bright panel down on the facade</em>.`, `Geh zum Haus unter dem Relais (Pfeil). Ein Portal (${K('portalA')}) auf die <em>helle Platte unten an der Fassade</em>.`); goal = t.street.clone(); }
+      else if (!onPanel(B)) { text = L(`Now step back across the street and shoot the other portal (${K('portalB')}) <em>up onto the raised panel</em> next to the turquoise light on the roof.`, `Jetzt ein paar Schritte zurück auf die andere Straßenseite und das andere Portal (${K('portalB')}) <em>hoch auf die erhöhte Platte</em> neben dem türkisen Licht auf dem Dach.`); goal = boxCtr(B); }
+      else { text = L('Both portals are set: <em>walk into the portal on the facade</em>. You come out up on the roof.', 'Beide Portale stehen: <em>Lauf ins Portal an der Fassade</em>. Du kommst oben auf dem Dach raus.'); goal = t.street.clone(); }
+    }
+    rallyFrame(0, A); rallyFrame(1, B);
+    return { text: head + text, goal };
   }
 };
 MISSIONS.push(RALLY_MISSION);

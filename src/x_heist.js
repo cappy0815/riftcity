@@ -22,8 +22,11 @@ function buildGetaway() {
   switches.push(car.spot);
   HEIST.car = car; placeCar();
   // Versteck: Markierung auf dem Boden (nur während der Flucht sichtbar)
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 40), new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.0, 48), new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   ring.rotation.x = -Math.PI / 2; ring.position.copy(HIDEOUT).setY(HIDEOUT.y + 0.02); ring.visible = false; scene.add(ring); HEIST.ring = ring;
+  { // Lichtsäule über dem Versteck: von weitem sichtbar (Farbe wie der Ring)
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 14, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    beam.rotation.x = Math.PI / 2; beam.position.z = 7; ring.add(beam); HEIST.beam = beam; }
 }
 function placeCar() {
   const c = HEIST.car; c.mesh.position.set(c.pos.x, c.pos.y, c.pos.z); c.mesh.rotation.set(0, c.yaw, 0);
@@ -121,10 +124,10 @@ function makeSiren() {
 }
 function spawnCops() {
   clearCops();
-  // drei Streifenwagen kommen aus verschiedenen Richtungen über die Straßen
-  const c = HEIST.car.pos, nodes = NAV.P.map(p => [p, Math.hypot(p.x - c.x, p.z - c.z)]).filter(([, d]) => d > 75 && d < 150).sort((a, b) => a[1] - b[1]);
+  // zwei Streifenwagen kommen aus verschiedenen Richtungen über die Straßen (weit weg, damit man Zeit zum Einsteigen hat)
+  const c = HEIST.car.pos, nodes = NAV.P.map(p => [p, Math.hypot(p.x - c.x, p.z - c.z)]).filter(([, d]) => d > 120 && d < 210).sort((a, b) => a[1] - b[1]);
   const picked = [];
-  for (const [p] of nodes) { if (picked.every(q => q.distanceTo(p) > 60)) picked.push(p); if (picked.length >= 3) break; }
+  for (const [p] of nodes) { if (picked.every(q => q.distanceTo(p) > 60)) picked.push(p); if (picked.length >= 2) break; }
   picked.forEach((p, i) => {
     const mesh = copMesh();
     HEIST.cops.push({ mesh, pos: new Vector3(p.x + 1.75, 0, p.z + 1.75), yaw: 0, v: 0, path: null, pathT: i * 0.3, mode: 'wait', lostT: 0, siren: makeSiren(), spin: 0, steer: 0, idx: i });
@@ -156,9 +159,10 @@ function updateCops(dt) {
     const P = k.path; while (k.pi < P.length - 1 && Math.hypot(P[k.pi].x - k.pos.x, P[k.pi].z - k.pos.z) < 3.5) k.pi++;
     const tp = P[Math.min(k.pi, P.length - 1)];
     let want = Math.atan2(-(tp.z - k.pos.z), tp.x - k.pos.x), d = want - k.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    let vmax = k.mode === 'gone' ? 8 : 14.5 - Math.min(7, Math.abs(d) * 6);
-    if (k.mode === 'wait' && dP < 28) vmax = 0;
-    if (k.mode === 'chase' && dP < 7) vmax = Math.min(vmax, Math.max(0, (dP - 4.5) * 2) + Math.abs(player.car ? player.car.speed : 0));
+    // Streifen fahren etwas langsamer als der Fluchtwagen (17 m/s) und halten Abstand: verfolgen statt rammen
+    let vmax = k.mode === 'gone' ? 8 : k.mode === 'wait' ? 7 : 12.5 - Math.min(6, Math.abs(d) * 6);
+    if (k.mode === 'wait' && dP < 45) vmax = 0;
+    if (k.mode === 'chase' && dP < 12) vmax = Math.min(vmax, Math.max(0, (dP - 7) * 1.5) + Math.abs(player.car ? player.car.speed : 0) * 0.9);
     k.v = k.v < vmax ? Math.min(vmax, k.v + 6 * dt) : Math.max(vmax, k.v - 14 * dt);
     k.yaw += clamp(d, -1, 1) * Math.min(1, dt * 3.2) * clamp(k.v / 4, 0.3, 1);
     k.pos.x += Math.cos(k.yaw) * k.v * dt; k.pos.z -= Math.sin(k.yaw) * k.v * dt;
@@ -170,17 +174,17 @@ function updateCops(dt) {
     if (k.siren) { setPos3(k.siren.p, _hx.set(k.pos.x, 1.4, k.pos.z)); k.siren.g.gain.setTargetAtTime(on ? 0.05 : 0, audio.ctx.currentTime, 0.3); }
     // abgehängt? Weit weg (oder lange außer Sicht): Streife gibt auf
     if (k.mode === 'chase') {
-      k.lostT = dP > 70 ? k.lostT + dt : Math.max(0, k.lostT - dt * 2);
-      if (k.lostT > 5 || dP > 120) { k.mode = 'gone'; k.home = NAV.P.slice().sort((a, b) => b.distanceTo(car) - a.distanceTo(car))[0].clone(); toast(L('One patrol car lost you!', 'Eine Streife hat dich verloren!')); }
+      k.lostT = dP > 55 ? k.lostT + dt : Math.max(0, k.lostT - dt * 2);
+      if (k.lostT > 3 || dP > 95) { k.mode = 'gone'; k.home = NAV.P.slice().sort((a, b) => b.distanceTo(car) - a.distanceTo(car))[0].clone(); toast(L('One patrol car lost you!', 'Eine Streife hat dich verloren!')); }
       else { chasing++; nearest = Math.min(nearest, dP); }
     }
   }
   // gestellt: Streife dicht dran, Fluchtwagen steht
-  if (player.car && nearest < 6 && Math.abs(player.car.speed) < 2.5) HEIST.caughtT += dt; else HEIST.caughtT = Math.max(0, HEIST.caughtT - dt);
+  if (player.car && nearest < 9 && Math.abs(player.car.speed) < 2) HEIST.caughtT += dt; else HEIST.caughtT = Math.max(0, HEIST.caughtT - dt * 2);
   // Fluchtwagen gegen Streifenwagen: nicht durcheinander durchfahren
   if (player.car) for (const k of HEIST.cops) {
     const b = player.body, dx = b.pos.x - k.pos.x, dz = b.pos.z - k.pos.z, d = Math.hypot(dx, dz);
-    if (d < 3.4 && d > 0.01) { b.pos.x += dx / d * (3.4 - d) * 0.6; b.pos.z += dz / d * (3.4 - d) * 0.6; k.pos.x -= dx / d * (3.4 - d) * 0.4; k.pos.z -= dz / d * (3.4 - d) * 0.4; if (Math.hypot(b.vel.x, b.vel.z) > 5) { sfx.thud(b.pos, 0.7); b.vel.multiplyScalar(0.5); } }
+    if (d < 3.4 && d > 0.01) { k.pos.x -= dx / d * (3.4 - d); k.pos.z -= dz / d * (3.4 - d); k.v *= 0.5; if (Math.hypot(b.vel.x, b.vel.z) > 6) { sfx.thud(b.pos, 0.5); b.vel.multiplyScalar(0.85); } }
   }
   return { chasing, nearest };
 }
@@ -195,13 +199,13 @@ function heistUpdate(dt) {
   }
   const { chasing, nearest } = updateCops(dt);
   HEIST.ring.visible = HEIST.state === 'chase';
-  HEIST.ring.material.color.set(chasing ? '#ff5a4a' : '#5aff7a');
-  if (HEIST.caughtT > 2.2) return { fail: L('The police caught you.', 'Die Polizei hat dich gestellt.') };
+  HEIST.ring.material.color.set(chasing ? '#ff5a4a' : '#5aff7a'); if (HEIST.beam) HEIST.beam.material.color.copy(HEIST.ring.material.color);
+  if (HEIST.caughtT > 3.5) return { fail: L('The police caught you.', 'Die Polizei hat dich gestellt.') };
   if (HEIST.state !== 'chase') return null;
-  const atHide = Math.hypot(b.pos.x - HIDEOUT.x, b.pos.z - HIDEOUT.z) < 2.6;
+  const atHide = Math.hypot(b.pos.x - HIDEOUT.x, b.pos.z - HIDEOUT.z) < 4;
   if (atHide && !chasing && player.car && Math.abs(player.car.speed) < 1.5) return { done: true };
-  if (chasing) return { text: L(`Lose the <em>police</em>! Still on your tail: <em>${chasing}</em>${nearest < 25 ? ' – right behind you!' : ''}`, `Häng die <em>Polizei</em> ab! Noch hinter dir: <em>${chasing}</em>${nearest < 25 ? ' – dicht dran!' : ''}`), goal: HIDEOUT };
-  return { text: atHide ? L('Stop here to hide the car.', 'Halt an, um den Wagen zu verstecken.') : L('Police lost! Park the car in the <em>hideout</em> at the parking lot.', 'Polizei abgehängt! Stell den Wagen im <em>Versteck</em> auf dem Parkplatz ab.'), goal: HIDEOUT };
+  if (chasing) return { text: L(`Lose the <em>police</em>: drive fast and take many turns until the patrol cars give up (still behind you: <em>${chasing}</em>${nearest < 25 ? ' – right behind you!' : ''}). Then park in the <em>green circle</em> on the parking lot.`, `Häng die <em>Polizei</em> ab: schnell fahren und oft abbiegen, bis die Streifen aufgeben (noch hinter dir: <em>${chasing}</em>${nearest < 25 ? ' – dicht dran!' : ''}). Danach im <em>grünen Kreis</em> auf dem Parkplatz parken.`), goal: HIDEOUT };
+  return { text: atHide ? L(`In the hideout! Brake to a stop with ${K('back')} – that's it.`, `Im Versteck! Mit ${K('back')} bis zum Stillstand bremsen – fertig.`) : L('Police lost! Drive to the <em>green circle</em> on the parking lot (marker) and stop there.', 'Polizei abgehängt! Fahr zum <em>grünen Kreis</em> auf dem Parkplatz (Markierung) und halte dort an.'), goal: HIDEOUT };
 }
 function heistReset(success) {
   if (player.car) {

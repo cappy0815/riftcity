@@ -1,6 +1,24 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.10';
+const VERSION = '2026-12-26.11';
 const CHANGES = [
+  { v: '2026-12-26.11', en: [
+      "Wardrobe: mixed clothes fit much better – tight trousers and bare legs go into the boots, wide trousers fall over them, skirt-and-boots outfits get bare calves with heels, no more torn seams",
+      "High heels and high-heel boots: less pointed feet, sturdier heels sitting right under the heel",
+      "Rooftop rally: step-by-step instructions and glowing frames on the two panels for each step",
+      "Bank job: two police cars instead of three, they come from further away, are a bit slower and no longer ram you; the hideout has a green ring with a light beam",
+      "“Lights on!”: the panel at the mast base now takes portals",
+      "More portal panels in the narrow alleys of the city",
+      "Phone: the photo wall shows as many places as frames hang at home (6, penthouse 8) and which ones are taken",
+      "Loading screen: the menu only appears when the game is ready"],
+    de: [
+      "Kleiderschrank: Kombinierte Kleidung sitzt viel besser – enge Hosen und nackte Beine stecken im Stiefel, weite Hosen fallen darüber, Rock-mit-Stiefel-Outfits bekommen mit Heels nackte Waden, keine zerrissenen Nähte mehr",
+      "High Heels und Stiefel mit Absatz: weniger überstreckte Füße, kräftigere Absätze genau unter der Ferse",
+      "Dach-Rallye: Schritt-für-Schritt-Anleitung und Leuchtrahmen auf den zwei Platten für jeden Schritt",
+      "Bankraub: zwei statt drei Streifenwagen, sie kommen von weiter weg, sind etwas langsamer und rammen dich nicht mehr; das Versteck hat einen grünen Ring mit Lichtsäule",
+      "„Licht an!“: Die Platte am Mastsockel nimmt jetzt Portale an",
+      "Mehr Portalplatten in den schmalen Gassen der Stadt",
+      "Handy: Die Fotowand zeigt so viele Plätze, wie Rahmen hängen (Wohnung 6, Penthouse 8), und welche belegt sind",
+      "Ladebildschirm: Das Menü erscheint erst, wenn das Spiel bereit ist"] },
   { v: '2026-12-26.10', en: [
       "Mirror: model poses – hand on hip, hands on hips, over the shoulder, arms crossed, fixing the glasses",
       "Fireworks: bigger, closer and more colourful"],

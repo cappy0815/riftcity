@@ -681,6 +681,7 @@ const boutiqueMarker = makeMarker('#ff4fd8', ''); boutiqueMarker.position.copy(A
 applyQuality(); setMyPalette(0);
 camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 showPanel('pTitle'); showNews();
+{ const bt = $('boot'); if (bt) { bt.classList.add('gone'); setTimeout(() => bt.remove(), 600); } }   // Ladebild weg, Menü erst jetzt sichtbar
 requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
