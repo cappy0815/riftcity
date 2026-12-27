@@ -136,9 +136,17 @@ function buildScooters() {
   // Stationen: Platz, Hotel, Baustelle, Sendezentrale, Hafen, Strandbar, Sunset Point
   // (alle auf dem Gehweg, Reihe parallel zum Bordstein, Scooter schauen zur Straße)
   buildStation('plaza', -15, 20.3, 0);
-  buildStation('hotel', 14, -34.9, 0);
-  buildStation('site', -44.8, 21.5, Math.PI);   // Südseite der Baustelle (an der Westseite steht die Portalwand)
-  buildStation('coop', 34.6, 14, Math.PI / 2);
+  // über die ganze Stadt verteilt (Gehwege der Blöcke, Blockmitten liegen im 56-m-Raster)
+  buildStation('north', 8, -91.7, 0);
+  buildStation('west', -90.6, 8, -Math.PI / 2);
+  buildStation('east', 90.6, -8, Math.PI / 2);
+  buildStation('nw', -60, -34.9, 0);
+  buildStation('ne', 60, -34.9, 0);
+  buildStation('sw', -90.6, 60, -Math.PI / 2);
+  buildStation('se', 90.6, 52, Math.PI / 2);
+  buildStation('south', -6, 91, Math.PI);
+  buildStation('farnw', -112, -91.7, 0);
+  buildStation('farne', 112, -91.7, 0);
   buildStation('harbor', 20, 163.6, 0);
   buildStation('beach', 56, 147.9, 0);
   buildStation('sunset', 214, 208, Math.PI / 4);

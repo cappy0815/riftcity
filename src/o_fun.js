@@ -45,7 +45,7 @@ function buildFun() {
   addGeo('wood', new THREE.CylinderGeometry(0.015, 0.025, 2.6, 6), M4(fx, 1.4, fz + 0.4, 0, 1, 1, 1, 0.75), '#8a6544');
   addSign(textTex(L('FISHING', 'ANGELN'), { w: 512, h: 128, size: 80, color: '#fff', glow: '#2fd6f0' }), fx - 1.5, 1.6, fz - 0.85, 1.6, 0.4, Math.PI);
   hotspot(new Vector3(fx, 1.1, fz + 0.3), () => FUN.fish.on ? L('Reel in', 'Einholen') : L('Go fishing', 'Angeln'), () => fishUse());
-  buildBeachLife(); buildCarousel();
+  buildBeachLife(); buildCarousel(); buildRescueBuoy();
 }
 
 // ---------- SUN BREAKER (Retro-Automat) ----------
@@ -153,6 +153,14 @@ function fishUse() {
 }
 // ---------- Karussell mitten im Park (Kreuzung der Wege): 3 $ pro Fahrt, gut 20 Sekunden, E oder Springen steigt ab ----------
 const CAROUSEL = { x: -56, z: 56, r: 3.0, a: 0, w: 0.16, rot: null, ride: null, seats: [] };
+// rote Rettungsboje (Torpedo) an der Rettungsschwimmer-Station neben Jo
+function buildRescueBuoy() {
+  const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#e3261f', roughness: 0.45 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.62, 6, 14), red); g.add(body);
+  for (const y of [-0.22, 0.22]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.012, 6, 16), new THREE.MeshStandardMaterial({ color: '#f4f1ec' })); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.012, 6, 24, Math.PI * 1.1), new THREE.MeshStandardMaterial({ color: '#ffc72c' })); strap.position.set(0.0, 0.42, 0); strap.rotation.z = -0.3; g.add(strap);
+  g.position.set(124.9, 0.58, 150.3); g.rotation.z = 0.32; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+}
 function buildCarousel() {
   const C = CAROUSEL, X = C.x, Z = C.z, g = new THREE.Group(); g.position.set(X, 0, Z); scene.add(g); C.rot = g;
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o));

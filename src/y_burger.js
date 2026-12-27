@@ -235,10 +235,11 @@ function broVanGfx(G, count) {
   for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
 }
 // ---------- Aufbau ----------
-// ---------- Burger-Truck im Park: Lieferwagen mit Klappe, Markise, Theke, zwei Tischen und Gästen ----------
-const BRO_TRUCK = { x: -68, z: 51.2 };
+// ---------- Burger-Truck am Taleingang: Lieferwagen mit Klappe, Markise, Theke, Holzdeck, zwei Tischen und Gästen ----------
+const BRO_TRUCK = { x: -47, z: -156 };   // Platz am Taleingang, Klappe zum Tor (im Park steht schon der Burger Bro's Parkside)
 function buildBroTruck() {
   const T = broTextures(), X = BRO_TRUCK.x, Z = BRO_TRUCK.z, zf = Z + VEH.van.W;   // Klappe zeigt nach +z (zum Weg)
+  addBox(X - 7.2, -0.4, Z - 2.3, X + 7.2, 0.15, Z + 3.6, 'wood', { col: '#b98a5a' });   // Holzdeck (gleiche Höhe wie die Gehwege)
   const van = carMesh('van', '#f6f6f4'); van.position.set(X, 0.15, Z); van.rotation.y = Math.PI; scene.add(van);
   const dec = new THREE.Mesh(broVanDecal(), new THREE.MeshStandardMaterial({ map: T.van, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   dec.position.copy(van.position); dec.rotation.y = Math.PI; scene.add(dec);

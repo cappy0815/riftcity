@@ -1,6 +1,25 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.5';
+const VERSION = '2026-12-27.6';
 const CHANGES = [
+  { v: '2026-12-27.6', en: [
+      "Portal panels on facades now look built in: dark metal frame, concrete surround and a light strip",
+      "The Bro's Truck moved from the park to the plaza at the valley entrance (on a wooden deck)",
+      "Scooter stations spread across the whole city (16 instead of 8 close together)",
+      "Roof parapets with rounded corners no longer have gaps you could walk through",
+      "Deck chairs on the beach: the backrest now leans back",
+      "Lifeguard Jo wears a red top and has a rescue buoy instead of street clothes",
+      "Photo mode: B lets you walk around yourself to take a photo of your character",
+      "High heels: slimmer stiletto shape"
+    ], de: [
+      "Portalplatten an den Fassaden wirken jetzt eingebaut: dunkler Metallrahmen, Betonfläche dahinter und ein Lichtstreifen",
+      "Der Bro's Truck ist vom Park auf den Platz am Taleingang umgezogen (auf ein Holzdeck)",
+      "Roller-Stationen über die ganze Stadt verteilt (16 statt 8 eng beieinander)",
+      "Dachbrüstungen mit runden Ecken haben keine Lücken mehr zum Durchlaufen",
+      "Liegestühle am Strand: Die Lehne kippt jetzt nach hinten",
+      "Rettungsschwimmerin Jo trägt ein rotes Shirt und hat eine Rettungsboje statt Straßenkleidung",
+      "Fotomodus: Mit B gehst du um dich herum und fotografierst deine Figur",
+      "High Heels: schlankere Stiletto-Form"
+    ] },
   { v: '2026-12-27.5', en: [
       "Your own e-scooter: buy the Palmera Glide in the new phone app \"My scooter\" ($1,500) – twice the range, charges at home and at every station, can be called to you",
       "Carousel in the middle of the park: $3 per ride",

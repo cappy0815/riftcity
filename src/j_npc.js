@@ -32,7 +32,7 @@ const NPC_SPOTS = {
     [113, 149, Math.PI, 'idle', 'Male_Adult_11', 'Mo', 'run'],                       // Oststrand (Strandlauf)
     [13, -44.8, Math.PI, 'look', 'Female_Adult_13', ['Mrs. Weber', 'Frau Weber'], 'drone'],   // vor dem Hotel Palmera
     [-62.6, 64.2, -2.3, 'look', 'Gardener_Male_01', ['Mr. Huber', 'Herr Huber'], 'gnomes'],   // Park, Gärtner am Ententeich
-    [124, 149.5, Math.PI, 'wait', 'Female_Adult_05', 'Jo', 'ice'],                   // Strand, Rettungsschwimmerin
+    [124, 149.5, Math.PI, 'wait', 'Sports_Female_02', 'Jo', 'ice', { white: '#d81e1a' }],   // Rettungsschwimmerin: rotes Shirt statt Straßenkleidung                   // Strand, Rettungsschwimmerin
     // Leute am Strand auf Liegestühlen und beim Picknick im Park
     ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
     [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
@@ -143,15 +143,32 @@ function pedMayCross(cr) {
   return true;
 }
 let npcSeed = 1;
+// helle, ungesättigte Kleidung (z. B. weißes Sportshirt) in eine Farbe umfärben – nur für diese eine Figur (eigene Materialien)
+function recolorWhite(root, col) {
+  const c = new Color(col); let big = null;
+  root.traverse(m => { if (m.isMesh && m.material && m.material.map && (!big || m.geometry.attributes.position.count > big.geometry.attributes.position.count)) big = m; });   // nur der Körper (Kopf, Augen, Haare bleiben)
+  [big].filter(Boolean).forEach(m => {
+    m.material = m.material.clone();
+    m.material.onBeforeCompile = sh => {
+      sh.uniforms.uWhite = { value: c };
+      sh.fragmentShader = 'uniform vec3 uWhite;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 cc = diffuseColor.rgb; float mx = max(cc.r, max(cc.g, cc.b)), mn = min(cc.r, min(cc.g, cc.b)), l = dot(cc, vec3(0.299, 0.587, 0.114));
+          float w = smoothstep(0.16, 0.3, l) * (1.0 - smoothstep(0.07, 0.13, mx - mn));
+          diffuseColor.rgb = mix(cc, uWhite * (0.45 + 0.9 * l), w); }`);
+    };
+    m.material.customProgramCacheKey = () => 'white' + col;
+  });
+}
 function spawnNPC(model, opts) {
   const g = new THREE.Group(), holder = new THREE.Group(); g.add(holder); scene.add(g);
   const gender = /Female|Chef/.test(model) ? 'f' : 'm';
-  const n = Object.assign({ g, ready: false, P: null, yaw: 0, state: '', pause: 0, x: 0, z: 0, gender, seed: npcSeed++, lookW: 0, cool: 0, react: null, talkT: 0, blockT: 0, stepT: 0 }, opts);
+  const n = Object.assign({ g, model, ready: false, P: null, yaw: 0, state: '', pause: 0, x: 0, z: 0, gender, seed: npcSeed++, lookW: 0, cool: 0, react: null, talkT: 0, blockT: 0, stepT: 0 }, opts);
   if (!n.name) n.name = NPC_NAMES[gender][(n.seed * 3) % NPC_NAMES[gender].length];
   n.baseAnim = n.anim || 'stroll';
   holder.visible = false;
   PEOPLE.instance(model, holder).then(P => PEOPLE.precompile(P.root).then(() => P)).then(P => {
     n.P = P; n.ready = true; holder.visible = true;
+    if (n.white) recolorWhite(holder, n.white);
     const a = P.actions[n.baseAnim] || P.actions.walk;
     a.play(); a.time = Math.random() * a.getClip().duration; n.state = n.baseAnim;
     if (n.baseAnim === 'sit') holder.position.y = -0.02;

@@ -486,9 +486,11 @@ const PEOPLE = (() => {
       // Lage wie bisher starr am Fuß (Richtung und Länge aus der gestreckten Ruhepose), nur der Ansatzpunkt folgt jedes Bild dem Schuhnetz
       const up = rTop * Math.sin(st.ang) * 0.55 + 0.002;
       const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A), len = H.y + up + lift; if (len < 0.02) continue;
-      const geo = new THREE.CylinderGeometry(rTop, st.r[1], len, 16); geo.translate(0, -len / 2, 0);
+      // Stiletto-Form: oben breit am Schuh, schnell schlank, unten feine Spitze (Drehprofil statt Kegelstumpf)
+      const r1 = st.r[1], P0 = [[0, -len], [r1, -len], [r1 * 1.08, -len * 0.75], [r1 * 1.35, -len * 0.5], [Math.max(r1 * 1.9, rTop * 0.45), -len * 0.25], [rTop * 0.78, -len * 0.09], [rTop, 0], [0, 0.0005]];
+      const geo = new THREE.LatheGeometry(P0.map(([r, y]) => new THREE.Vector2(r, y)), 18);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
-      const grp = new THREE.Group(), spike = new THREE.Mesh(geo, [mat, capMat, mat]), tip = new THREE.Mesh(cap, mat); grp.add(spike, tip);
+      const grp = new THREE.Group(), spike = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, capMat); grp.add(spike, tip);
       spike.castShadow = tip.castShadow = true; spike.frustumCulled = tip.frustumCulled = false; spike.userData.heel = true;
       const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
       const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);

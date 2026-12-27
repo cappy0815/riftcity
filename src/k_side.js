@@ -79,7 +79,7 @@ function buildSideProps() {
     const b = M4(x, 0, z, yaw), bx = Math.sin(yaw), bz = Math.cos(yaw);   // Rücklehne liegt hinter der Blickrichtung
     addGeo('wood', roundedBoxGeo(0.62, 0.06, 0.62, 0.02, 1), M4(x, 0.42, z, yaw), '#e9d8b4');
     addGeo('cloth', roundedBoxGeo(0.6, 0.04, 0.58, 0.02, 1), M4(x, 0.46, z, yaw), ['#ff7a6b', '#2fd6f0', '#ffc93c'][Math.abs(Math.round(x)) % 3]);
-    addGeo('wood', roundedBoxGeo(0.62, 0.7, 0.05, 0.02, 1), M4(x + bx * 0.34, 0.75, z + bz * 0.34, yaw, 1, 1, 1, -0.35), '#e9d8b4');
+    addGeo('wood', roundedBoxGeo(0.62, 0.7, 0.05, 0.02, 1), M4(x + bx * 0.38, 0.75, z + bz * 0.38, yaw, 1, 1, 1, 0.35), '#e9d8b4');   // Lehne kippt nach hinten
     for (const [sx, sz] of [[-0.27, -0.25], [0.27, -0.25], [-0.27, 0.25], [0.27, 0.25]]) addGeo('wood', new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), new Matrix4().multiplyMatrices(b, M4(sx, 0.21, sz)), '#b98a5a');
     addGeo('cloth', new THREE.PlaneGeometry(0.8, 1.7).rotateX(-Math.PI / 2), M4(x - bz * 1.0, 0.16, z + bx * 1.0, yaw), ['#3a86ff', '#ff70a6', '#7dff6a'][Math.abs(Math.round(z)) % 3]);   // Handtuch daneben
   }
@@ -438,6 +438,13 @@ function photoMode(on) {
   photo.on = on; photo.fov = settings.fov * 0.85;
   $('hud').classList.toggle('photo', on); $('photoui').classList.toggle('hide', !on);
   if (on) sfx.ui('select');
+  if (!on && photo.orb) { photo.orb = false; settings.third = photo.wasThird; CAM.fy = CAM.fp = 0; }
+}
+// im Fotomodus mit B um die eigene Figur herumgehen (Kamera umkreist sie, Klick macht das Foto)
+function photoOrbit() {
+  photo.orb = !photo.orb; sfx.ui('select');
+  if (photo.orb) { photo.wasThird = settings.third; settings.third = true; CAM.toFP = false; CAM.fy = Math.PI; CAM.fp = 0; toast(L('Walk around yourself with the mouse – click to take the photo, B to go back.', 'Mit der Maus um dich herumgehen – Klick macht das Foto, B zurück.')); }
+  else { settings.third = photo.wasThird; CAM.fy = CAM.fp = 0; }
 }
 const ZOOM = { level: 1 };
 // Mausrad als durchgehende Kamera-Kette (wie in Skyrim/Fallout): Fernglas-Zoom ⇄ Ich-Ansicht ⇄ Schulteransicht (näher/weiter).

@@ -415,6 +415,10 @@ function setSignLit(on) { if (VAL.sign) VAL.sign.mesh.material = on ? VAL.sign.l
 // Platz am Taleingang, Tor in der Nordmauer, Aussichtspunkt am See
 function buildValleyPlaces() {
   addBox(-64, -0.4, -190, -34, 0.03, -150, 'pavers', { solid: false });
+  // Übergang Stadt–Tal: in der Maueröffnung Gehweg statt Rasenstreifen, die Straße läuft als Asphalt durchs Tor
+  addBox(-66, -0.4, -150.3, -31.5, 0.15, -146.95, 'sidewalk'); addBox(-24.5, -0.4, -150.3, 10, 0.15, -146.95, 'sidewalk');
+  addBox(-31.5, -0.4, -150.3, -24.5, 0.02, -146.95, 'asphalt', { solid: false });
+  addBox(-34, -0.4, -178, -31.5, 0.15, -150.3, 'sidewalk');   // Gehweg links der Straße bis zum Platz (statt Rasenkante)
   addBox(-24.5, -0.4, -178, -10, 0.15, -150, 'sidewalk');
   addBox(-10, -0.4, -190, 8, 0.03, -168, 'asphalt', { solid: false });
   for (let x = -8; x <= 6; x += 3.5) addBox(x - 0.06, 0.03, -184, x + 0.06, 0.045, -176, 'paint', { col: '#f4f4f4', solid: false });

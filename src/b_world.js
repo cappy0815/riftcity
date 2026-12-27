@@ -498,7 +498,8 @@ function building(x0, z0, x1, z1, h, o = {}) {
         addBox(x0 + R, h, z0, x1 - R, h + p, z0 + t, null, S); addBox(x0 + R, h, z1 - t, x1 - R, h + p, z1, null, S);
         addBox(x0, h, z0 + R, x0 + t, h + p, z1 - R, null, S); addBox(x1 - t, h, z0 + R, x1, h + p, z1 - R, null, S);
         for (const [cx, cz, sx, sz] of [[x1 - R, z1 - R, 1, 1], [x1 - R, z0 + R, 1, -1], [x0 + R, z0 + R, -1, -1], [x0 + R, z1 - R, -1, 1]]) {
-          for (const a of [0.2, 0.5, 0.8]) { const px = cx + sx * Math.cos(a * Math.PI / 2) * (R - t / 2), pz = cz + sz * Math.sin(a * Math.PI / 2) * (R - t / 2); addBox(px - 0.3, h, pz - 0.3, px + 0.3, h + p, pz + 0.3, null, S); }
+          const nC = Math.max(3, Math.ceil(R * Math.PI / 2 / 0.35));   // dicht genug, damit an den runden Ecken keine Lücken bleiben
+          for (let q = 0; q < nC; q++) { const a = (q + 0.5) / nC, px = cx + sx * Math.cos(a * Math.PI / 2) * (R - t / 2), pz = cz + sz * Math.sin(a * Math.PI / 2) * (R - t / 2); addBox(px - 0.28, h, pz - 0.28, px + 0.28, h + p, pz + 0.28, null, S); }
         }
       }
     }
@@ -693,6 +694,33 @@ function alleyPanels(cx, cz) {
   }
 }
 
+// Portalplatten an Hauswänden einbinden: Rahmen aus dunklem Metall, eine Betonfläche dahinter (deckt angeschnittene
+// Fenster ordentlich ab) und oben ein schmaler Lichtstreifen – so wirken sie wie eingebaut statt aufgeklebt (nur Optik)
+function framePortalPanels() {
+  const G = (mat, w, h, d, x, y, z, col) => addGeo(mat, new THREE.BoxGeometry(w, h, d), M4(x, y, z), col);
+  for (const b of colliders) {
+    if (!b.portal || b.dyn || b.visible === false) continue;
+    const dx = b.max.x - b.min.x, dz = b.max.z - b.min.z, h = b.max.y - b.min.y;
+    if (h < 2.4 || Math.min(dx, dz) > 0.4 || Math.max(dx, dz) < 1.8) continue;
+    const ax = dx < dz ? 'x' : 'z', cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, cy = (b.min.y + b.max.y) / 2;
+    // Wandseite suchen: auf welcher Seite der Platte ist es fest?
+    const probe = sg => new Vector3(ax === 'x' ? (sg > 0 ? b.max.x : b.min.x) + sg * 0.3 : cx, cy, ax === 'z' ? (sg > 0 ? b.max.z : b.min.z) + sg * 0.3 : cz);
+    const wallP = pointSolid(probe(1), b), wallN = pointSolid(probe(-1), b); if (wallP === wallN) continue;
+    const out = wallP ? -1 : 1, face = ax === 'x' ? (out > 0 ? b.min.x : b.max.x) : (out > 0 ? b.min.z : b.max.z), outer = face + out * (ax === 'x' ? dx : dz);
+    const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, m = 0.32, low = y0 < 0.5;
+    const place = (wU, hY, dD, u, y, dc, mat, col) => ax === 'x' ? G(mat, dD, hY, wU, dc, y, u, col) : G(mat, wU, hY, dD, u, y, dc, col);
+    // Betonfläche hinter der Platte
+    const by0 = low ? y0 - 0.04 : y0 - m, by1 = y1 + m + 0.1;
+    place(len + 2 * m, by1 - by0, 0.06, uc, (by0 + by1) / 2, face + out * 0.03, 'concrete', '#9aa0a8');
+    // Rahmen
+    const fd = Math.abs(outer - face) + 0.05, fc = face + out * fd / 2, fw = 0.12;
+    place(len + 2 * fw, fw, fd, uc, y1 + fw / 2, fc, 'metal', '#2f343b');
+    if (!low) place(len + 2 * fw, fw, fd, uc, y0 - fw / 2, fc, 'metal', '#2f343b');
+    for (const sg of [-1, 1]) place(fw, y1 - y0 + (low ? fw : 2 * fw), fd, uc + sg * (len / 2 + fw / 2), (low ? y0 + (y1 - y0 + fw) / 2 : cy), fc, 'metal', '#2f343b');
+    // Lichtstreifen über dem Rahmen
+    place(len * 0.8, 0.045, 0.04, uc, y1 + fw + 0.08, face + out * (fd - 0.02), 'glow', '#7ff3ff');
+  }
+}
 // Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)
 const STREET_EW = ['Coral Avenue', 'Flamingo Street', 'Palmera Boulevard', 'Ocean Drive', 'Harbor Way', 'Bayfront Avenue'];   // Ost-West, von Nord nach Süd
 const STREET_NS = ['Pelican Road', 'Citrus Avenue', 'Neon Street', 'Marina Street', 'Vista Avenue', 'Breeze Road'];         // Nord-Süd, von West nach Ost

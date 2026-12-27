@@ -109,7 +109,7 @@ Hinweise:
 | Radio RIFT FM an/aus | `M` |
 | Radio: nächster Song | `N` |
 | Winken / Jubeln | `G` / `H` |
-| Fotomodus (Klick = Foto, Mausrad = Zoom) | `P` |
+| Fotomodus (Klick = Foto, Mausrad = Zoom, `B` = um die eigene Figur herumgehen) | `P` |
 | E-Scooter: aufsteigen/absteigen · Gas · Bremse · lenken · hüpfen | `E` · `W` · `S` · `A`/`D` · Leertaste |
 | Handy in die Hand nehmen / weglegen (Apps mit der Maus, Mausrad scrollt; Linkshänder-Belegung: `Y`) | `J` |
 | Zoomen (bis 5-fach); in der Ich-Ansicht ganz rauszoomen wechselt in die Schulteransicht, dort ganz reinzoomen zurück | Mausrad |
@@ -241,7 +241,7 @@ Die meisten Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund
 
 ### Burger Bro's
 
-Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`). Dazu steht im Park (Westteil, am Weg) der kleine **Bro's Truck**: ein Imbisswagen mit offener Klappe, zwei Tischen und Gästen. In allen Läden sitzen jetzt Leute an den Tischen.
+Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`). Dazu steht am Taleingang (Platz hinter dem Tor zum Palmera Valley) der kleine **Bro's Truck**: ein Imbisswagen auf einem Holzdeck mit offener Klappe, zwei Tischen und Gästen. In allen Läden sitzen jetzt Leute an den Tischen.
 
 ### Palmera Valley
 
