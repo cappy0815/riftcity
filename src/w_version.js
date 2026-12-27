@@ -2,11 +2,9 @@
 const VERSION = '2026-12-28.2';
 const CHANGES = [
   { v: '2026-12-28.2', en: [
-      "Performance: distant trees in Palmera Valley are drawn as a simplified version (same shape, about a quarter of the triangles); nearby trees stay detailed",
-      "Performance: on high-resolution screens (Windows scaling 125/150 %) the 'Medium' setting tries the full screen resolution once the graphics card has headroom – sharper image"
+      "Performance: distant trees in Palmera Valley are drawn as a simplified version (same shape, about a quarter of the triangles); nearby trees stay detailed"
     ], de: [
-      "Leistung: Ferne Bäume im Palmera Valley werden vereinfacht gezeichnet (gleiche Form, etwa ein Viertel der Dreiecke); nahe Bäume bleiben detailliert",
-      "Leistung: Auf hochauflösenden Bildschirmen (Windows-Skalierung 125/150 %) probiert „Mittel“ die volle Bildschirmauflösung, sobald die Grafikkarte Luft hat – schärferes Bild"
+      "Leistung: Ferne Bäume im Palmera Valley werden vereinfacht gezeichnet (gleiche Form, etwa ein Viertel der Dreiecke); nahe Bäume bleiben detailliert"
     ] },
   { v: '2026-12-28.1', en: [
       "Cars look less toy-like: narrower cabins that taper like real cars, larger wheels with low-profile tyres, tighter wheel arches, a crisper shoulder line",
@@ -23,14 +21,16 @@ const CHANGES = [
       "No more synthetic beeping: the synthesized bird calls and crickets are gone (real gull sounds stay)",
       "Palmera Valley: footsteps sound like grass on the meadows and like stone on roads and the village square; feet no longer sink into slopes",
       "High heels: slim stiletto heel under the shoe instead of the old block shape",
-      "Performance: no more blurry low-resolution fallback; when it gets slow, ambient occlusion and glow switch off first, resolution drops at most to 85 %; distant plants are hidden; fewer draw calls (carousel, traffic)"
+      "Performance: no more blurry low-resolution fallback; when it gets slow, ambient occlusion and glow switch off first, resolution drops at most to 85 %; distant plants are hidden; fewer draw calls (carousel, traffic)",
+      "Performance: on high-resolution screens (Windows scaling 125/150 %) the 'Medium' setting tries the full screen resolution once the graphics card has headroom – sharper image"
     ], de: [
       "Fünf neue Figuren zur Auswahl: Nia, Jule und Sofia, Malik und Jonas (jetzt elf)",
       "Roller-App: Der Kaufen-Knopf für den eigenen E-Roller ist wieder zu sehen",
       "Kein künstliches Piepen mehr: Die synthetischen Vogelrufe und Grillen sind raus (echte Möwen bleiben)",
       "Palmera Valley: Schritte klingen auf Wiesen nach Gras, auf Straßen und dem Dorfplatz nach Stein; Füße versinken nicht mehr am Hang",
       "High Heels: schlanker Pfennigabsatz unter dem Schuh statt der alten Blockform",
-      "Leistung: Kein unscharfes Herunterrechnen mehr; wird es zäh, gehen zuerst Umgebungsverdeckung und Glüheffekt aus, die Auflösung sinkt höchstens auf 85 %; Pflanzen in der Ferne werden ausgeblendet; weniger Zeichenaufrufe (Karussell, Verkehr)"
+      "Leistung: Kein unscharfes Herunterrechnen mehr; wird es zäh, gehen zuerst Umgebungsverdeckung und Glüheffekt aus, die Auflösung sinkt höchstens auf 85 %; Pflanzen in der Ferne werden ausgeblendet; weniger Zeichenaufrufe (Karussell, Verkehr)",
+      "Leistung: Auf hochauflösenden Bildschirmen (Windows-Skalierung 125/150 %) probiert „Mittel“ die volle Bildschirmauflösung, sobald die Grafikkarte Luft hat – schärferes Bild"
     ] },
   { v: '2026-12-27.9', en: [
       "Trailer: 38 seconds of real game scenes with music from the game radio (download/RiftCity-Trailer.mp4)"
