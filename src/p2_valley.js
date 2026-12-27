@@ -30,7 +30,8 @@ function terrainStep(body, v, ox, oz) {
   const g = valleyY(p.x, p.z), foot = p.y - body.half.y, rise = g - foot;
   if (rise > 0) {
     const hz = Math.hypot(p.x - ox, p.z - oz);
-    if (hz > 1e-4 && rise > Math.max(0.08, hz * 1.05) && rise < 3) {
+    const air = !body.wasGround;   // in der Luft: Landung am Hang ist keine Wand (sonst wird man zurückgeworfen)
+    if (hz > 1e-4 && rise > (air ? Math.max(0.7, hz * 1.05) : Math.max(0.08, hz * 1.05)) && rise < 3) {
       p.x = ox; p.z = oz; v.x = 0; v.z = 0;
       const g2 = valleyY(ox, oz); if (g2 > foot) { p.y = g2 + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box; }
       return;
@@ -332,8 +333,14 @@ function buildValleyPlants() {
   const rock = blobGeo(0.7, 1, 31, 0.32, '#7d756a', '#b4ab9c'); rock.scale(1.25, 0.65, 1);
   inst(rock, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95 }), RK);
   for (const [x, y, z, sc] of RK) if (sc > 1.2) addBox(x - 0.6 * sc, y - 0.4, z - 0.5 * sc, x + 0.6 * sc, y + 0.45 * sc, z + 0.5 * sc, null, { visible: false });
-  const flower = new THREE.IcosahedronGeometry(0.11, 0); flower.translate(0, 0.16, 0);
-  ['#f7d046', '#f4f1ec', '#d86ab8'].forEach((c, i) => inst(flower, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.12 }), FL[i]));
+  // Wildblumen: dünner Stiel mit flacher Blüte und gelber Mitte (früher bunte Kugeln)
+  const stem = new THREE.CylinderGeometry(0.006, 0.008, 0.26, 4); stem.translate(0, 0.13, 0);
+  const petal = new THREE.CircleGeometry(0.045, 6); petal.rotateX(-Math.PI / 2 + 0.25); petal.translate(0, 0.265, 0);
+  const eye = new THREE.CircleGeometry(0.014, 6); eye.rotateX(-Math.PI / 2 + 0.25); eye.translate(0, 0.268, 0.001);
+  const allF = FL[0].concat(FL[1], FL[2]);
+  inst(stem, new THREE.MeshStandardMaterial({ color: '#4f7a34', roughness: 0.9 }), allF);
+  ['#f2c23a', '#f4f1ec', '#c45fb0'].forEach((c, i) => inst(petal, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide }), FL[i]));
+  inst(eye, new THREE.MeshStandardMaterial({ color: '#e8a21c', roughness: 0.8, side: THREE.DoubleSide }), allF);
 }
 // Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
 function buildVilla(q, k) {

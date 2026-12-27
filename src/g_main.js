@@ -395,7 +395,15 @@ function gatherInput() {
   return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch'), sprint: isDown('sprint') };
 }
 // Untergrund für Schrittgeräusche
-function surfaceOf(g) { if (!g) return 'stone'; const m = g.top || g.mat; if (m === 'grass') return 'grass'; if (m === 'metal' || m === 'container' || m === 'fence') return 'metal'; if (m === 'wood') return 'wood'; return 'stone'; }
+function surfaceOf(g, p) {
+  if (!g) return 'stone';
+  if (g.terrain && p) return VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4 : 2.9)) ? 'stone' : 'grass';   // Valley: Straße/Zufahrt oder Wiese
+  const m = g.top || g.mat;
+  if (m === 'grass' || m === 'sand' || m === 'hedge' || m === 'dirt') return 'grass';
+  if (m === 'metal' || m === 'container' || m === 'fence' || m === 'grate') return 'metal';
+  if (m === 'wood' || m === 'deck' || m === 'parquet' || m === 'floor') return 'wood';
+  return 'stone';
+}
 function tick(dt) {
   T += dt;
   if (mode === 'play' && !chatOpen) {
@@ -451,7 +459,7 @@ function tick(dt) {
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.5 ? 1.2 : 0.95; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.5 ? 1.2 : 0.95; sfx.step(surfaceOf(b.groundBox, b.pos), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);

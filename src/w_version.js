@@ -1,6 +1,21 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.1';
+const VERSION = '2026-12-27.2';
 const CHANGES = [
+  { v: '2026-12-27.2', en: [
+      "Valley pasture moved off the car park onto the meadow slope next to the entrance square; sheep and cows rebuilt with soft, woolly and spotted shapes",
+      "The colourful balls in the valley were wildflowers – now real little flowers with stems",
+      "Footsteps match the ground: grass and sand sound soft, road and paths stony, wood floors wooden; in the valley the road sounds different from the meadow",
+      "Jumping in the valley no longer throws you back when you land on a slope",
+      "Steps app: reset the counter, the old count goes into an archive",
+      "Gulls now use real recordings"
+    ], de: [
+      "Weide im Valley vom Parkplatz auf den Wiesenhang neben dem Platz am Eingang verlegt; Schafe und Kühe neu gebaut, weich, wollig und gefleckt",
+      "Die bunten Kugeln im Valley waren Wildblumen – jetzt echte kleine Blumen mit Stiel",
+      "Schritte passen zum Untergrund: Gras und Sand klingen weich, Straße und Wege steinig, Holzböden nach Holz; im Valley klingt die Straße anders als die Wiese",
+      "Springen im Valley wirft dich bei der Landung am Hang nicht mehr zurück",
+      "Schritte-App: Zählung zurücksetzen, der alte Stand landet im Archiv",
+      "Möwen rufen jetzt mit echten Aufnahmen"
+    ] },
   { v: '2026-12-27.1', en: [
       "Palmera Valley redone: umbrella pines, olive groves and a cypress avenue along the road instead of toy-like cones; soft, irregular foliage with shading; hedge-like vine rows, natural rocks; dry and lush patches in the grass and gravel shoulders along the road; driveways now start at the edge of the road instead of in the middle",
       "Afternoon nap only gives +35 power; a full night's sleep still fills it up"

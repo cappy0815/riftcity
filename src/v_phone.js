@@ -88,7 +88,9 @@ function phoneAppView(app) {
     return;
   }
   if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
-  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`;
+  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`
+    + `<button class="chip" data-stats="reset" style="margin:8px 0">${esc(L('Reset and archive', 'Zurücksetzen und archivieren'))}</button>`
+    + ((state.statsArch || []).length ? `<b>${esc(L('Archive', 'Archiv'))}</b><table>${state.statsArch.slice(0, 6).map(A => `<tr><td>${new Date(A.t).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${new Date(A.t).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}</td><td>${(A.steps || 0).toLocaleString(LOCALE())} ${esc(L('steps', 'Schritte'))}</td></tr>`).join('')}</table>` : '');
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
 }
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
@@ -96,6 +98,10 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  if (e.target.closest('[data-stats]')) {   // Zählung ins Archiv legen und von vorn beginnen
+    const S = state.stats || {}; (state.statsArch = state.statsArch || []).unshift({ t: Date.now(), steps: S.steps || 0, portals: S.portals || 0, tele: S.tele || 0, ride: S.ride || 0 });
+    state.statsArch.length = Math.min(state.statsArch.length, 20); state.stats = {}; saveProgress(); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
+  }
   const wl = e.target.closest('[data-wall]');
   if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
     const P = album.list[PHONE.pic]; if (!P) return;

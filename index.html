@@ -8575,7 +8575,8 @@ function terrainStep(body, v, ox, oz) {
   const g = valleyY(p.x, p.z), foot = p.y - body.half.y, rise = g - foot;
   if (rise > 0) {
     const hz = Math.hypot(p.x - ox, p.z - oz);
-    if (hz > 1e-4 && rise > Math.max(0.08, hz * 1.05) && rise < 3) {
+    const air = !body.wasGround;   // in der Luft: Landung am Hang ist keine Wand (sonst wird man zurückgeworfen)
+    if (hz > 1e-4 && rise > (air ? Math.max(0.7, hz * 1.05) : Math.max(0.08, hz * 1.05)) && rise < 3) {
       p.x = ox; p.z = oz; v.x = 0; v.z = 0;
       const g2 = valleyY(ox, oz); if (g2 > foot) { p.y = g2 + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box; }
       return;
@@ -8877,8 +8878,14 @@ function buildValleyPlants() {
   const rock = blobGeo(0.7, 1, 31, 0.32, '#7d756a', '#b4ab9c'); rock.scale(1.25, 0.65, 1);
   inst(rock, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95 }), RK);
   for (const [x, y, z, sc] of RK) if (sc > 1.2) addBox(x - 0.6 * sc, y - 0.4, z - 0.5 * sc, x + 0.6 * sc, y + 0.45 * sc, z + 0.5 * sc, null, { visible: false });
-  const flower = new THREE.IcosahedronGeometry(0.11, 0); flower.translate(0, 0.16, 0);
-  ['#f7d046', '#f4f1ec', '#d86ab8'].forEach((c, i) => inst(flower, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.12 }), FL[i]));
+  // Wildblumen: dünner Stiel mit flacher Blüte und gelber Mitte (früher bunte Kugeln)
+  const stem = new THREE.CylinderGeometry(0.006, 0.008, 0.26, 4); stem.translate(0, 0.13, 0);
+  const petal = new THREE.CircleGeometry(0.045, 6); petal.rotateX(-Math.PI / 2 + 0.25); petal.translate(0, 0.265, 0);
+  const eye = new THREE.CircleGeometry(0.014, 6); eye.rotateX(-Math.PI / 2 + 0.25); eye.translate(0, 0.268, 0.001);
+  const allF = FL[0].concat(FL[1], FL[2]);
+  inst(stem, new THREE.MeshStandardMaterial({ color: '#4f7a34', roughness: 0.9 }), allF);
+  ['#f2c23a', '#f4f1ec', '#c45fb0'].forEach((c, i) => inst(petal, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide }), FL[i]));
+  inst(eye, new THREE.MeshStandardMaterial({ color: '#e8a21c', roughness: 0.8, side: THREE.DoubleSide }), allF);
 }
 // Villa: Box-Bauweise, Glasfront und Pool zur Talseite (F = Blickrichtung)
 function buildVilla(q, k) {
@@ -10226,7 +10233,9 @@ function phoneAppView(app) {
     return;
   }
   if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
-  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`;
+  else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`
+    + `<button class="chip" data-stats="reset" style="margin:8px 0">${esc(L('Reset and archive', 'Zurücksetzen und archivieren'))}</button>`
+    + ((state.statsArch || []).length ? `<b>${esc(L('Archive', 'Archiv'))}</b><table>${state.statsArch.slice(0, 6).map(A => `<tr><td>${new Date(A.t).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${new Date(A.t).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}</td><td>${(A.steps || 0).toLocaleString(LOCALE())} ${esc(L('steps', 'Schritte'))}</td></tr>`).join('')}</table>` : '');
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
 }
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
@@ -10234,6 +10243,10 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  if (e.target.closest('[data-stats]')) {   // Zählung ins Archiv legen und von vorn beginnen
+    const S = state.stats || {}; (state.statsArch = state.statsArch || []).unshift({ t: Date.now(), steps: S.steps || 0, portals: S.portals || 0, tele: S.tele || 0, ride: S.ride || 0 });
+    state.statsArch.length = Math.min(state.statsArch.length, 20); state.stats = {}; saveProgress(); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
+  }
   const wl = e.target.closest('[data-wall]');
   if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
     const P = album.list[PHONE.pic]; if (!P) return;
@@ -11782,6 +11795,7 @@ function birdSound(B, what) {
   const c = audio.ctx; if (!c || !audio.noise) return;
   // Rufe sparsam: höchstens einer alle 7 s (Möwen 12 s), sonst piepst es dauernd
   if (what !== 'flap') { const now = performance.now(), gap = what === 'gull' ? 12000 : 7000; if (now - _birdCallT < gap) return; _birdCallT = now; }
+  if (what === 'gull' && playSnd('gull', { vol: 0.35, pos: _bv.set(B.x, B.y, B.z), rev: 0.2, vary: 0.1 })) return;   // echte Möwenaufnahme
   const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = what === 'gull' ? 6 : 2.5; pn.rolloffFactor = 1.3; pn.maxDistance = 160;
   setPos3(pn, _bv.set(B.x, B.y + 0.2, B.z)); pn.connect(audio.sfx); { const sg = c.createGain(); sg.gain.value = 0.2; pn.connect(sg); sg.connect(audio.rev); }
   const t0 = c.currentTime + 0.02;
@@ -11887,32 +11901,40 @@ const G0x = B => (B.g.home ? B.g.home[0] : -69), G0z = B => (B.g.home ? B.g.home
 // Holzzaun, mit Unterstand, Tränke und Heuballen. Grasen, langsam
 // umherziehen, mit dem Schwanz schlagen, ab und zu „Mäh“ und „Muh“.
 // ===================================================================
-const FARM = { x0: -11, x1: 5, z0: -179, z1: -161, herd: [] };
+const FARM = { x0: 11, x1: 25, z0: -163, z1: -149, herd: [] };   // Hangweide neben dem Platz am Taleingang (nicht auf dem Parkplatz)
 const _fm = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => _bm(x, y, z, rx, ry, rz, sx, sy, sz);
+// Teile mit eigener Lage zusammenfügen (Eckpunktfarben bleiben erhalten)
+const fPart = (g, m) => { const q = g.clone(); q.applyMatrix4(m); return q; };
+const fCol = (g, col) => colored(g, col);
 function farmGeo(kind) {
-  const S = (r, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h), Cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
-  if (kind === 'sheep') {
-    const wool = [];
-    for (let k = 0; k < 16; k++) { const a = k * 2.39, y = 0.62 + Math.sin(k * 1.7) * 0.08, z = -0.28 + (k / 15) * 0.56; wool.push([S(0.17, 10, 8), _fm(Math.cos(a) * 0.1, y, z), k % 3 ? '#efece4' : '#e3dfd4']); }
-    wool.push([S(1, 14, 10), _fm(0, 0.6, 0, 0, 0, 0, 0.24, 0.22, 0.38), '#ebe7de']);
-    const head = [[S(1, 12, 9), _fm(0, 0, 0.07, 0, 0, 0, 0.085, 0.09, 0.12), '#2a2522'], [S(1, 10, 8), _fm(0, 0.07, 0.0, 0, 0, 0, 0.1, 0.06, 0.08), '#ebe7de'],
-      [S(1, 8, 6), _fm(0.09, 0.02, 0.0, 0, 0, 0.6, 0.06, 0.025, 0.035), '#2a2522'], [S(1, 8, 6), _fm(-0.09, 0.02, 0.0, 0, 0, -0.6, 0.06, 0.025, 0.035), '#2a2522']];
-    const leg = [[Cap(0.03, 0.34), _fm(0, -0.2, 0), '#2a2522']];
-    return { body: birdMerge(wool), head: birdMerge(head), leg: birdMerge(leg), tail: birdMerge([[S(1, 8, 6), _fm(0, -0.05, 0, 0, 0, 0, 0.06, 0.09, 0.05), '#e3dfd4']]), hy: 0.72, hz: 0.42, legY: 0.42, lx: 0.1, lz: 0.22, tz: -0.4, ty: 0.66 };
+  const S = (w = 16, h = 12) => new THREE.SphereGeometry(1, w, h), Cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 10);
+  if (kind === 'sheep') {   // dicke, wolkige Wolle, schwarzes Gesicht mit Schlappohren, dünne schwarze Beine
+    const body = mergeGeos([fPart(blobGeo(0.33, 3, 11, 0.42, '#cfc9bb', '#f7f4ee'), _fm(0, 0.62, -0.02, 0, 0, 0, 0.95, 0.85, 1.35)),
+      fPart(blobGeo(0.2, 2, 17, 0.4, '#d6d0c3', '#f4f1ea'), _fm(0, 0.7, 0.3))]);
+    const head = mergeGeos([fPart(fCol(S(), '#2b2623'), _fm(0, 0, 0.07, -0.2, 0, 0, 0.08, 0.09, 0.14)), fPart(fCol(S(), '#3a3330'), _fm(0, -0.035, 0.18, 0, 0, 0, 0.055, 0.05, 0.05)),
+      fPart(blobGeo(0.08, 2, 23, 0.4, '#dcd6c9', '#f6f3ec'), _fm(0, 0.07, 0.0)),
+      fPart(fCol(S(10, 8), '#2b2623'), _fm(0.085, 0.02, -0.01, 0, 0.3, -0.9, 0.065, 0.022, 0.035)), fPart(fCol(S(10, 8), '#2b2623'), _fm(-0.085, 0.02, -0.01, 0, -0.3, 0.9, 0.065, 0.022, 0.035))]);
+    const leg = mergeGeos([fPart(fCol(Cap(0.028, 0.34), '#2b2623'), _fm(0, -0.2, 0)), fPart(fCol(new THREE.CylinderGeometry(0.03, 0.034, 0.05, 10), '#141210'), _fm(0, -0.4, 0.005))]);
+    const tail = blobGeo(0.07, 1, 29, 0.3, '#d6d0c3', '#f1eee6'); tail.scale(0.8, 1.3, 0.7); tail.translate(0, -0.06, 0);
+    return { body, head, leg, tail, hy: 0.74, hz: 0.44, legY: 0.42, lx: 0.1, lz: 0.22, tz: -0.42, ty: 0.68 };
   }
-  // Kuh: schwarz-weiß gefleckt (Flecken über Eckpunktfarben)
-  const cow = birdMerge([[S(1, 18, 12), _fm(0, 1.0, 0, 0, 0, 0, 0.36, 0.38, 0.75), '#f2efe8'], [S(1, 12, 9), _fm(0, 0.98, 0.55, 0, 0, 0, 0.3, 0.34, 0.3), '#f2efe8'], [S(1, 10, 8), _fm(0, 0.72, -0.2, 0, 0, 0, 0.12, 0.08, 0.12), '#e9b9a8']]);
-  { const P = cow.attributes.position, C = cow.attributes.color; const spots = [[0.25, 1.15, 0.2, 0.28], [-0.3, 1.05, -0.3, 0.3], [0.1, 1.3, -0.45, 0.25], [-0.2, 0.9, 0.45, 0.22], [0.32, 0.85, -0.5, 0.2]];
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (const [sx, sy, sz, r] of spots) if ((x - sx) ** 2 + (y - sy) ** 2 + (z - sz) ** 2 < r * r) { C.setXYZ(i, 0.07, 0.065, 0.06); break; } } }
-  const head = birdMerge([[S(1, 14, 10), _fm(0, 0, 0.12, 0, 0, 0, 0.17, 0.2, 0.26), '#f2efe8'], [S(1, 12, 9), _fm(0, -0.08, 0.32, 0, 0, 0, 0.13, 0.11, 0.1), '#e9b9a8'],
-    [S(1, 10, 8), _fm(0, 0.08, 0.02, 0, 0, 0, 0.16, 0.12, 0.14), '#141312'], [S(1, 8, 6), _fm(0.2, 0.08, 0.02, 0, 0, 0.3, 0.1, 0.04, 0.06), '#141312'], [S(1, 8, 6), _fm(-0.2, 0.08, 0.02, 0, 0, -0.3, 0.1, 0.04, 0.06), '#141312'],
-    [new THREE.ConeGeometry(0.025, 0.12, 8), _fm(0.11, 0.2, 0.0, 0, 0, -0.5), '#efe6cf'], [new THREE.ConeGeometry(0.025, 0.12, 8), _fm(-0.11, 0.2, 0.0, 0, 0, 0.5), '#efe6cf']]);
-  return { body: cow, head, leg: birdMerge([[Cap(0.065, 0.55), _fm(0, -0.33, 0), '#f2efe8'], [new THREE.CylinderGeometry(0.07, 0.075, 0.1, 10), _fm(0, -0.66, 0), '#1c1a18']]), tail: birdMerge([[Cap(0.02, 0.6), _fm(0, -0.32, 0), '#f2efe8'], [S(0.05, 8, 6), _fm(0, -0.68, 0), '#141312']]), hy: 1.12, hz: 0.82, legY: 0.72, lx: 0.2, lz: 0.48, tz: -0.74, ty: 1.2 };
+  // Kuh (Holstein): glatter, kräftiger Rumpf mit schwarzen Flecken, Euter, Kopf mit heller Schnauze, Hörnchen und Ohren
+  const body = mergeGeos([fPart(fCol(S(22, 16), '#f3f0e9'), _fm(0, 1.0, -0.02, 0, 0, 0, 0.37, 0.4, 0.78)), fPart(fCol(S(18, 12), '#f3f0e9'), _fm(0, 0.98, 0.52, 0, 0, 0, 0.33, 0.37, 0.32)),
+    fPart(fCol(S(16, 12), '#f3f0e9'), _fm(0, 1.04, -0.55, 0, 0, 0, 0.33, 0.34, 0.28)), fPart(fCol(S(12, 10), '#e7b3a6'), _fm(0, 0.66, -0.28, 0, 0, 0, 0.14, 0.09, 0.14))]);
+  { const P = body.attributes.position, C = body.attributes.color; const spots = [[0.28, 1.15, 0.15, 0.3], [-0.32, 1.02, -0.3, 0.32], [0.12, 1.33, -0.5, 0.26], [-0.22, 0.92, 0.48, 0.24], [0.33, 0.86, -0.52, 0.2], [-0.05, 1.38, 0.35, 0.18]];
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (const [sx, sy, sz, r] of spots) { const d = Math.hypot(x - sx, y - sy, z - sz) + (vnoise3(x * 9, y * 9, z * 9) - 0.5) * 0.12; if (d < r) { C.setXYZ(i, 0.08, 0.075, 0.07); break; } } } }
+  const head = mergeGeos([fPart(fCol(S(18, 14), '#f3f0e9'), _fm(0, 0.02, 0.12, -0.15, 0, 0, 0.16, 0.19, 0.27)), fPart(fCol(S(14, 10), '#e7b3a6'), _fm(0, -0.08, 0.34, 0, 0, 0, 0.125, 0.1, 0.09)),
+    fPart(fCol(S(12, 10), '#141312'), _fm(0, 0.1, 0.06, 0, 0, 0, 0.15, 0.11, 0.15)),
+    fPart(fCol(S(10, 8), '#141312'), _fm(0.2, 0.08, 0.02, 0, 0.4, 0.3, 0.1, 0.035, 0.06)), fPart(fCol(S(10, 8), '#141312'), _fm(-0.2, 0.08, 0.02, 0, -0.4, -0.3, 0.1, 0.035, 0.06)),
+    fPart(fCol(new THREE.ConeGeometry(0.022, 0.1, 8), '#e8dcc0'), _fm(0.1, 0.2, 0.0, 0, 0, -0.6)), fPart(fCol(new THREE.ConeGeometry(0.022, 0.1, 8), '#e8dcc0'), _fm(-0.1, 0.2, 0.0, 0, 0, 0.6))]);
+  const leg = mergeGeos([fPart(fCol(Cap(0.07, 0.52), '#f3f0e9'), _fm(0, -0.32, 0)), fPart(fCol(new THREE.CylinderGeometry(0.075, 0.08, 0.1, 12), '#1c1a18'), _fm(0, -0.67, 0))]);
+  const tail = mergeGeos([fPart(fCol(Cap(0.02, 0.6), '#f3f0e9'), _fm(0, -0.32, 0)), fPart(blobGeo(0.055, 1, 37, 0.3, '#141312', '#2a2826'), _fm(0, -0.68, 0))]);
+  return { body, head, leg, tail, hy: 1.12, hz: 0.82, legY: 0.72, lx: 0.2, lz: 0.48, tz: -0.78, ty: 1.2 };
 }
-const FARM_GEO = {};
+const FARM_GEO = {}, FARM_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.9 });
 function makeFarmAnimal(kind) {
   const G = FARM_GEO[kind] || (FARM_GEO[kind] = farmGeo(kind)), root = new THREE.Group();
-  const mk = (g, parent) => { const m = new THREE.Mesh(g, BIRD_MAT); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  const mk = (g, parent) => { const m = new THREE.Mesh(g, FARM_MAT); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
   mk(G.body, root);
   const head = new THREE.Group(); head.position.set(0, G.hy, G.hz); root.add(head); mk(G.head, head);
   for (const t of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(kind === 'cow' ? 0.022 : 0.014, 8, 6), BIRD_EYE); e.position.set(t * (kind === 'cow' ? 0.14 : 0.07), kind === 'cow' ? 0.04 : 0.02, kind === 'cow' ? 0.27 : 0.15); head.add(e); }
@@ -11927,13 +11949,14 @@ function buildFarm() {
   const F = FARM, gy = (x, z) => valleyY(x, z) ?? 0;
   // Zaun: Pfosten alle 2 m, zwei Latten; Tor an der Straßenseite (Osten) offen
   const post = (x, z) => { const y = gy(x, z); addGeo('wood', new THREE.BoxGeometry(0.12, 1.2, 0.12), M4(x, y + 0.6, z), '#7a5636'); addBox(x - 0.08, y, z - 0.08, x + 0.08, y + 1.15, z + 0.08, null, { visible: false }); };
-  const rail = (x0, z0, x1, z1) => { const y = (gy(x0, z0) + gy(x1, z1)) / 2, L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0);
-    for (const h of [0.45, 0.9]) addGeo('wood', new THREE.BoxGeometry(0.05, 0.1, L), M4((x0 + x1) / 2, y + h, (z0 + z1) / 2, a), '#9a7048');
+  const rail = (x0, z0, x1, z1) => { const ya = gy(x0, z0), yb = gy(x1, z1), y = (ya + yb) / 2, L = Math.hypot(x1 - x0, z1 - z0, yb - ya);
+    const q = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(x1 - x0, yb - ya, z1 - z0).normalize());
+    for (const h of [0.45, 0.9]) addGeo('wood', new THREE.BoxGeometry(0.05, 0.1, L), new Matrix4().compose(new Vector3((x0 + x1) / 2, y + h, (z0 + z1) / 2), q, new Vector3(1, 1, 1)), '#9a7048');
     addBox(Math.min(x0, x1) - 0.05, y, Math.min(z0, z1) - 0.05, Math.max(x0, x1) + 0.05, y + 1.0, Math.max(z0, z1) + 0.05, null, { visible: false }); };
   const side = (ax, az, bx, bz, gapAt) => { const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 2);
     for (let k = 0; k <= n; k++) post(ax + (bx - ax) * k / n, az + (bz - az) * k / n);
     for (let k = 0; k < n; k++) { if (gapAt != null && k === gapAt) continue; rail(ax + (bx - ax) * k / n, az + (bz - az) * k / n, ax + (bx - ax) * (k + 1) / n, az + (bz - az) * (k + 1) / n); } };
-  side(F.x0, F.z0, F.x1, F.z0); side(F.x0, F.z1, F.x1, F.z1); side(F.x0, F.z0, F.x0, F.z1); side(F.x1, F.z0, F.x1, F.z1, 4);
+  side(F.x0, F.z0, F.x1, F.z0); side(F.x0, F.z1, F.x1, F.z1); side(F.x0, F.z0, F.x0, F.z1, 3); side(F.x1, F.z0, F.x1, F.z1);
   // Unterstand mit Pultdach, Tränke, Heuballen
   { const x = F.x0 + 2.6, z = F.z0 + 2.4, y = gy(x, z);
     for (const [dx, dz, h] of [[-2, -1.6, 2.6], [2, -1.6, 2.6], [-2, 1.6, 2.1], [2, 1.6, 2.1]]) { addGeo('wood', new THREE.BoxGeometry(0.16, h, 0.16), M4(x + dx, y + h / 2, z + dz), '#6a4a2e'); addBox(x + dx - 0.1, y, z + dz - 0.1, x + dx + 0.1, y + h, z + dz + 0.1, null, { visible: false }); }
@@ -11943,7 +11966,7 @@ function buildFarm() {
     const w = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), waterMat); w.rotation.x = -Math.PI / 2; w.position.set(x, y + 0.45, z); scene.add(w); }
   for (const [x, z] of [[F.x0 + 5.8, F.z0 + 1.8], [F.x0 + 7.2, F.z0 + 1.6], [F.x1 - 2.2, F.z1 - 2.4]]) { const y = gy(x, z); addGeo('cloth', new THREE.CylinderGeometry(0.7, 0.7, 1.1, 16), M4(x, y + 0.7, z, 0, 1, 1, 1, Math.PI / 2), '#d9b45a'); addBox(x - 0.55, y, z - 0.7, x + 0.55, y + 1.4, z + 0.7, null, { visible: false }); }
   // Tiere
-  const kinds = ['sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'cow', 'cow', 'cow'];
+  const kinds = ['sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'cow', 'cow'];
   kinds.forEach((k, i) => { const A = makeFarmAnimal(k); A.x = F.x0 + 3 + ((i * 5.3) % (F.x1 - F.x0 - 6)); A.z = F.z0 + 6 + ((i * 7.1) % (F.z1 - F.z0 - 9)); F.herd.push(A); });
 }
 function farmSound(A) {
@@ -12030,8 +12053,23 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.1';
+const VERSION = '2026-12-27.2';
 const CHANGES = [
+  { v: '2026-12-27.2', en: [
+      "Valley pasture moved off the car park onto the meadow slope next to the entrance square; sheep and cows rebuilt with soft, woolly and spotted shapes",
+      "The colourful balls in the valley were wildflowers – now real little flowers with stems",
+      "Footsteps match the ground: grass and sand sound soft, road and paths stony, wood floors wooden; in the valley the road sounds different from the meadow",
+      "Jumping in the valley no longer throws you back when you land on a slope",
+      "Steps app: reset the counter, the old count goes into an archive",
+      "Gulls now use real recordings"
+    ], de: [
+      "Weide im Valley vom Parkplatz auf den Wiesenhang neben dem Platz am Eingang verlegt; Schafe und Kühe neu gebaut, weich, wollig und gefleckt",
+      "Die bunten Kugeln im Valley waren Wildblumen – jetzt echte kleine Blumen mit Stiel",
+      "Schritte passen zum Untergrund: Gras und Sand klingen weich, Straße und Wege steinig, Holzböden nach Holz; im Valley klingt die Straße anders als die Wiese",
+      "Springen im Valley wirft dich bei der Landung am Hang nicht mehr zurück",
+      "Schritte-App: Zählung zurücksetzen, der alte Stand landet im Archiv",
+      "Möwen rufen jetzt mit echten Aufnahmen"
+    ] },
   { v: '2026-12-27.1', en: [
       "Palmera Valley redone: umbrella pines, olive groves and a cypress avenue along the road instead of toy-like cones; soft, irregular foliage with shading; hedge-like vine rows, natural rocks; dry and lush patches in the grass and gravel shoulders along the road; driveways now start at the edge of the road instead of in the middle",
       "Afternoon nap only gives +35 power; a full night's sleep still fills it up"
@@ -12717,7 +12755,15 @@ function gatherInput() {
   return { fwd: (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0), side: (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0), jump: pressed.has('jump') || isDown('jump') && false, jumpHeld: isDown('jump'), crouch: isDown('crouch'), sprint: isDown('sprint') };
 }
 // Untergrund für Schrittgeräusche
-function surfaceOf(g) { if (!g) return 'stone'; const m = g.top || g.mat; if (m === 'grass') return 'grass'; if (m === 'metal' || m === 'container' || m === 'fence') return 'metal'; if (m === 'wood') return 'wood'; return 'stone'; }
+function surfaceOf(g, p) {
+  if (!g) return 'stone';
+  if (g.terrain && p) return VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4 : 2.9)) ? 'stone' : 'grass';   // Valley: Straße/Zufahrt oder Wiese
+  const m = g.top || g.mat;
+  if (m === 'grass' || m === 'sand' || m === 'hedge' || m === 'dirt') return 'grass';
+  if (m === 'metal' || m === 'container' || m === 'fence' || m === 'grate') return 'metal';
+  if (m === 'wood' || m === 'deck' || m === 'parquet' || m === 'floor') return 'wood';
+  return 'stone';
+}
 function tick(dt) {
   T += dt;
   if (mode === 'play' && !chatOpen) {
@@ -12773,7 +12819,7 @@ function tick(dt) {
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
     if (bd > 2) ward.inside = false;
-    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.5 ? 1.2 : 0.95; sfx.step(surfaceOf(b.groundBox), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
+    if (b.onGround && hs > 1 && !player.ride && !player.car) { stepSound -= dt * hs; if (stepSound <= 0) { countStat('steps', 2); stepSound = player.crouch ? 0.8 : hs > 5 ? 1.95 : hs > 3.5 ? 1.2 : 0.95; sfx.step(surfaceOf(b.groundBox, b.pos), player.crouch ? 0.18 : hs > 7 ? 0.5 : 0.36); } }
   }
   syncCrateMeshes();
   updateTraffic(dt);
