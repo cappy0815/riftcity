@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.1';
+const VERSION = '2026-12-28.2';
 const CHANGES = [
+  { v: '2026-12-28.2', en: [
+      "Performance: distant trees in Palmera Valley are drawn as a simplified version (same shape, about a quarter of the triangles); nearby trees stay detailed",
+      "Performance: on high-resolution screens (Windows scaling 125/150 %) the 'Medium' setting tries the full screen resolution once the graphics card has headroom – sharper image"
+    ], de: [
+      "Leistung: Ferne Bäume im Palmera Valley werden vereinfacht gezeichnet (gleiche Form, etwa ein Viertel der Dreiecke); nahe Bäume bleiben detailliert",
+      "Leistung: Auf hochauflösenden Bildschirmen (Windows-Skalierung 125/150 %) probiert „Mittel“ die volle Bildschirmauflösung, sobald die Grafikkarte Luft hat – schärferes Bild"
+    ] },
   { v: '2026-12-28.1', en: [
       "Cars look less toy-like: narrower cabins that taper like real cars, larger wheels with low-profile tyres, tighter wheel arches, a crisper shoulder line",
       "Cars drive more realistically: front and rear axles follow the lane (no more jerky turning), the steering follows the road, the body dips when braking, squats when accelerating and leans out in corners – traffic, your own car and the UNDER taxi",

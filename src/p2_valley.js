@@ -238,7 +238,7 @@ function vnoise3(x, y, z) {
 }
 // unregelmäßiger Ballen: Kugel mit Rauschen verbeult, Farbe unten dunkler (Eigenschatten), oben heller, weich schattiert
 function blobGeo(r, detail, seed, rough, cDark, cLight) {
-  const g = new THREE.SphereGeometry(r, 8 + detail * 5, 6 + detail * 3), P = g.attributes.position,   // indiziert: weiche Normalen
+  const g = detail < 0 ? new THREE.SphereGeometry(r, 6, 4) : new THREE.SphereGeometry(r, 8 + detail * 5, 6 + detail * 3), P = g.attributes.position,   // indiziert: weiche Normalen; detail -1 = Fernversion
     P2 = 0, v = new Vector3(), C = new Float32Array(P.count * 3), a = new Color(cDark), b = new Color(cLight), c = new Color();
   for (let i = 0; i < P.count; i++) {
     v.fromBufferAttribute(P, i); const n = v.clone().normalize();
@@ -257,28 +257,29 @@ function mergeGeos(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeBoundingSphere(); return g;
 }
 // Ast/Stamm als gebogene Röhre
-function limb(pts, r0, r1, col) {
-  const cv = new THREE.CatmullRomCurve3(pts.map(p => new Vector3(...p))), g = new THREE.TubeGeometry(cv, 8, 1, 7, false), P = g.attributes.position, v = new Vector3(), N = g.attributes.normal;
+function limb(pts, r0, r1, col, lo = false) {
+  const TS = lo ? 3 : 8, RS = lo ? 4 : 7;
+  const cv = new THREE.CatmullRomCurve3(pts.map(p => new Vector3(...p))), g = new THREE.TubeGeometry(cv, TS, 1, RS, false), P = g.attributes.position, v = new Vector3(), N = g.attributes.normal;
   // Radius entlang der Röhre verjüngen
-  for (let i = 0; i < P.count; i++) { const seg = Math.floor(i / 8) / 8, t = clamp(seg, 0, 1), rr = r0 + (r1 - r0) * t; v.fromBufferAttribute(P, i); const c = cv.getPointAt(t); v.sub(c).multiplyScalar(rr).add(c); P.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < P.count; i++) { const seg = Math.floor(i / (RS + 1)) / TS, t = clamp(seg, 0, 1), rr = r0 + (r1 - r0) * t; v.fromBufferAttribute(P, i); const c = cv.getPointAt(t); v.sub(c).multiplyScalar(rr).add(c); P.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return colored(g, col);
 }
-function treeGeo(kind, v) {
+function treeGeo(kind, v, lo = false) {   // lo: Fernversion (gleiche Form, viel weniger Dreiecke)
   const R = mulberry32(900 + v * 37 + kind.length * 11), rr = () => R();
   const bark = [], leaf = [];
   if (kind === 'pine') {   // Pinie: hoher, leicht schiefer Stamm, flacher breiter Schirm
     const lean = (rr() - 0.5) * 0.9, h = 5.2 + rr() * 1.4;
-    bark.push(limb([[0, 0, 0], [lean * 0.4, h * 0.45, 0.1], [lean, h, -0.1]], 0.26, 0.14, '#6b5442'));
-    for (let k = 0; k < 3; k++) { const a = k * 2.1 + rr(); bark.push(limb([[lean, h - 0.4, -0.1], [lean + Math.cos(a) * 1.3, h + 0.5, Math.sin(a) * 1.3]], 0.11, 0.06, '#6b5442')); }
-    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, 1, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
+    bark.push(limb([[0, 0, 0], [lean * 0.4, h * 0.45, 0.1], [lean, h, -0.1]], 0.26, 0.14, '#6b5442', lo));
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + rr(); bark.push(limb([[lean, h - 0.4, -0.1], [lean + Math.cos(a) * 1.3, h + 0.5, Math.sin(a) * 1.3]], 0.11, 0.06, '#6b5442', lo)); }
+    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, lo ? -1 : 1, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
   } else if (kind === 'olive') {   // Olivenbaum: kurzer knorriger Stamm, der sich teilt, rundliche silbergrüne Krone
-    bark.push(limb([[0, 0, 0], [0.2, 0.8, 0.1], [-0.1, 1.5, 0.0]], 0.24, 0.17, '#6e6253'));
-    for (let k = 0; k < 3; k++) { const a = k * 2.2 + rr(); bark.push(limb([[-0.1, 1.4, 0], [Math.cos(a) * 0.6, 2.2, Math.sin(a) * 0.6], [Math.cos(a) * 1.0, 2.8, Math.sin(a) * 1.0]], 0.13, 0.06, '#6e6253')); }
-    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, 1, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
+    bark.push(limb([[0, 0, 0], [0.2, 0.8, 0.1], [-0.1, 1.5, 0.0]], 0.24, 0.17, '#6e6253', lo));
+    for (let k = 0; k < 3; k++) { const a = k * 2.2 + rr(); bark.push(limb([[-0.1, 1.4, 0], [Math.cos(a) * 0.6, 2.2, Math.sin(a) * 0.6], [Math.cos(a) * 1.0, 2.8, Math.sin(a) * 1.0]], 0.13, 0.06, '#6e6253', lo)); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, lo ? -1 : 1, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
   } else {   // Zypresse: schmale, hohe Säule aus mehreren Ballen
-    bark.push(limb([[0, 0, 0], [0, 1.2, 0]], 0.18, 0.14, '#5a4636'));
+    bark.push(limb([[0, 0, 0], [0, 1.2, 0]], 0.18, 0.14, '#5a4636', lo));
     const h = 7 + rr() * 2.5;
-    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
+    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, lo ? -1 : 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
   }
   return { bark: mergeGeos(bark), leaf: mergeGeos(leaf) };
 }
@@ -345,9 +346,11 @@ function buildValleyPlants() {
   }
   const barkM = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1 }), leafM = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.92 });
   const variants = { pine: [0, 1, 2].map(v => treeGeo('pine', v)), olive: [0, 1, 2].map(v => treeGeo('olive', v)), cyp: [0, 1, 2].map(v => treeGeo('cyp', v)) };
+  // Fernversion: dieselben Bäume mit groben Laubballen; weiter als ~90 m weg wird nur noch sie gezeichnet (spart rund drei Viertel der Dreiecke)
+  const lodV = { pine: [0, 1, 2].map(v => treeGeo('pine', v, true)), olive: [0, 1, 2].map(v => treeGeo('olive', v, true)), cyp: [0, 1, 2].map(v => treeGeo('cyp', v, true)) };
   for (const kind of ['pine', 'olive', 'cyp']) {
     const L = TREES[kind], parts = [[], [], []]; L.forEach((t, i) => parts[i % 3].push(t));
-    parts.forEach((list, v) => { if (!list.length) return; const G = variants[kind][v]; inst(G.bark, barkM, list); inst(G.leaf, leafM, list); });
+    parts.forEach((list, v) => { if (!list.length) return; const G = variants[kind][v], Lo = lodV[kind][v]; inst(G.bark, barkM, list).userData.lod = { geo: Lo.bark, d: 90 }; inst(G.leaf, leafM, list).userData.lod = { geo: Lo.leaf, d: 90 }; });
   }
   for (const [x, y, z] of TREES.pine.concat(TREES.olive, TREES.cyp)) addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 4, z + 0.25, null, { visible: false });
   // Reben: Reihen entlang der Höhenlinien (Nord-Süd), dazwischen Wege

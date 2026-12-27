@@ -722,7 +722,11 @@ function bakeGroup(root, keep = () => false) {
 // je Bild: Kacheln, die weiter weg sind als ihre Sichtweite, gar nicht erst zeichnen (Gras ~70 m, Bäume ~260 m; dahinter liegt ohnehin Nebel)
 function cullChunks(cam) {
   const p = cam.position;
-  for (const n of CHUNKS) { const s = n.boundingSphere; if (!s) continue; const d = n.userData.chunkD + s.radius; n.visible = s.center.distanceToSquared(p) < d * d; }
+  for (const n of CHUNKS) {
+    const s = n.boundingSphere; if (!s) continue; const d = n.userData.chunkD + s.radius, q = s.center.distanceToSquared(p);
+    const nd = n.userData.nearD;   // Fernversion: erst zeigen, wenn die ganze Kachel weiter weg ist als nearD (die Nahversion endet dort)
+    n.visible = q < d * d && (nd === undefined || q >= (nd + s.radius) ** 2);
+  }
 }
 function chunkStatic(cell = 120) {
   const list = []; scene.traverse(o => { if (o.isInstancedMesh && o.visible && o.userData.chunk && o.count > 24) list.push(o); });
@@ -737,6 +741,14 @@ function chunkStatic(cell = 120) {
       n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale);
       n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.renderOrder = im.renderOrder; n.layers.mask = im.layers.mask; n.name = im.name;
       n.computeBoundingSphere(); n.userData.chunkD = im.userData.chunkD || 260; im.parent.add(n); CHUNKS.push(n); made++;
+      const LOD = im.userData.lod;
+      if (LOD) {   // Nahversion bis LOD.d, danach die grobe Fernversion
+        n.userData.chunkD = LOD.d;
+        const f = new THREE.InstancedMesh(LOD.geo, im.material, idx.length);
+        for (let j = 0; j < idx.length; j++) { n.getMatrixAt(j, m); f.setMatrixAt(j, m); }
+        f.castShadow = n.castShadow; f.receiveShadow = n.receiveShadow; f.layers.mask = n.layers.mask; f.name = n.name;
+        f.computeBoundingSphere(); f.boundingSphere.copy(n.boundingSphere); f.userData.chunkD = im.userData.chunkD || 260; f.userData.nearD = LOD.d; im.parent.add(f); CHUNKS.push(f); made++;
+      }
     }
     im.parent.remove(im);
   }
