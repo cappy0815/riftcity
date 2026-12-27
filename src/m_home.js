@@ -547,7 +547,7 @@ function buildHome() {
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
     hotspot(R.bed.clone(), bedLabel, () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
-    if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
+    if (R.fridge) hotspot(R.fridge.clone(), fridgeLabel, fridgeUse);
   }
   buildNightExtras();
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
@@ -595,6 +595,21 @@ function napFade(min, add, msg) {
     setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(`${msg} ${L(`It's ${clockText(TOD.min)} now.`, `Jetzt ist es ${clockText(TOD.min)} Uhr.`)}`); }, 700);
   }, 1200);
 }
+// ---------- Kühlschrank: sechs Snacks (je +20 % Kraft), leer = Lebensmittel bestellen (20 $), der Lieferdienst kommt gleich ----------
+const FRIDGE = { order: false };
+function fridgeLabel() {
+  const n = state.fridge ?? 6;
+  if (FRIDGE.order) return L('Groceries are on their way …', 'Lebensmittel sind unterwegs …');
+  return n > 0 ? L(`Snack from the fridge (${n} left)`, `Snack aus dem Kühlschrank (noch ${n})`) : L('Fridge empty – order groceries ($20)', 'Kühlschrank leer – Lebensmittel bestellen (20 $)');
+}
+function fridgeUse() {
+  const n = state.fridge ?? 6;
+  if (FRIDGE.order) { toast(L('The delivery is on its way.', 'Die Lieferung ist unterwegs.')); return; }
+  if (n > 0) { state.fridge = n - 1; refillPower(rr([L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.'), L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!'), L('Yoghurt, one day past its date. Fine.', 'Joghurt, einen Tag drüber. Passt.')]) + (n === 1 ? L(' That was the last one.', ' Das war der letzte.') : ''), 20); return; }
+  if ((state.money || 0) < 20) { sfx.ui('error'); toast(L('Groceries cost $20 – you don\'t have enough money.', 'Lebensmittel kosten 20 $ – du hast nicht genug Geld.')); return; }
+  addMoney(-20); sfx.cash(); FRIDGE.order = true; toast(L('Ordered for $20! The delivery service will ring in a moment.', 'Für 20 $ bestellt! Der Lieferdienst klingelt gleich.'));
+  setTimeout(() => { FRIDGE.order = false; state.fridge = 6; saveProgress(); playSnd('notify', { vol: 0.6 }); toast(L('Ding-dong! The groceries are here – the fridge is full again.', 'Ding-dong! Die Lebensmittel sind da – der Kühlschrank ist wieder voll.')); }, 25000);
+}
 function sleepInBed() {
   const plan = sleepPlan();
   if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
@@ -602,7 +617,7 @@ function sleepInBed() {
   setTimeout(() => {
     setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
     // Nachtschlaf: Kraft voll; Nickerchen: nur +35 (höchstens 100)
-    state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; saveProgress();
+    state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; if (plan === 'night') launcherCharge(true); saveProgress();
     setTimeout(() => {
       f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
       toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now. Power +35.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr. Kraft +35.`));

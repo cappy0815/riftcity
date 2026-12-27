@@ -163,6 +163,8 @@ Fußgänger gehen an den Ecken über den Zebrastreifen, wenn ihre Seite Rot für
 
 An neun orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point, am Portal-Übungsplatz und im Palmera Valley. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
 
+**Eigener Roller:** In der Handy-App **„Mein Roller“** kannst du den **Palmera Glide** kaufen (1.500 $): goldene Akzente, doppelte Reichweite, lädt kostenlos zu Hause und an jeder Station. Die App zeigt den Akku, holt den Roller zu dir („Zu mir holen“) oder zeigt die Route dorthin; auf der Karte ist er ein goldener Punkt.
+
 **Durch Portale fahren:** Der Schwung bleibt erhalten, und die Fahrtrichtung dreht sich mit dem Portal. Fahr in ein Wandportal, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Auf dem **Portal-Übungsplatz** (Parkplatz südöstlich vom Platz) gibt es zwei Fahrgassen mit Portalwänden an beiden Enden: Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren, und du fährst im Kreis durch die Wände.
 
 Wer mit voller Fahrt frontal gegen etwas fährt, fällt herunter; Autos werfen einen ebenfalls vom Scooter. Abgestellte Scooter bleiben stehen, wo du sie lässt. Steht einer länger weit weg von seiner Station, holt der Verleih ihn nach einer Weile zurück. Beim Fahren steckt der Launcher auf dem Rücken, beide Hände sind am Lenker. Der **Akku** (Anzeige unter dem Tacho und am Lenker-Display) ist nicht immer voll und bei Vollgas nach gut einer Minute leer: unter 15 % ist das Tempo gedrosselt, bei 0 % geht nur noch Anschieben mit dem Fuß. Leer gefahrene Scooter holt der Verleih bald ab; an den Stationen laden sie langsam wieder auf. Im Mehrspieler sehen die anderen, wenn du Scooter fährst.
@@ -260,6 +262,14 @@ Steht oder rollt ein Auto aus dem Verkehr neben dir, übernimmst du es mit `E` (
 ### Kraft-Pegel
 
 Links über der Karte zeigt ein Balken mit Blitz deine **Kraft** (Idee von Linus). Sprinten und Springen kosten Kraft, normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten, kein Springen. Auftanken: bei **Burger Bro's** (Bestell-Terminal: Bro-Menü 9 $, Getränkeautomat: Rift-Cola 3 $, oder Puck-Nuggets an der Theke für 9 $) oder **zu Hause** (Snack aus dem Kühlschrank oder schlafen). In Aufgaben bleibt immer ein Rest von 15 %, damit man nicht mitten im Parcours festsitzt. Unter „Einstellungen“ lässt sich der Kraft-Pegel abschalten.
+
+### Geld ausgeben
+
+- **Karussell** mitten im Park (Kreuzung der Wege): 3 $ pro Fahrt, gut 20 Sekunden; `E` oder Springen steigt ab.
+- **Werfer-Akku:** Jedes Portal kostet 1 % (Anzeige neben „Portal-Launcher“ oben rechts). Ist der Akku leer, geht der Werfer in den **Sparmodus** – Portale gehen weiter, nur höchstens eins alle 1,2 Sekunden. Laden: an der weißen **SUNNY-Ladesäule** jeder Roller-Station (15 $, sofort voll) oder kostenlos über Nacht im Bett.
+- **Kühlschrank:** sechs Snacks (je +20 % Kraft). Ist er leer, bestellst du Lebensmittel für 20 $; der Lieferdienst klingelt nach etwa 25 Sekunden.
+- **Fotowand:** Jedes neue Bild an der Wand ist ein Abzug für 5 $ (Umhängen ist kostenlos).
+- Dazu Burger Bro's, UNDER und der eigene Roller.
 
 ### Launcher und Leute
 

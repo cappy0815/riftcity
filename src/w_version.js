@@ -1,6 +1,21 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.4';
+const VERSION = '2026-12-27.5';
 const CHANGES = [
+  { v: '2026-12-27.5', en: [
+      "Your own e-scooter: buy the Palmera Glide in the new phone app \"My scooter\" ($1,500) – twice the range, charges at home and at every station, can be called to you",
+      "Carousel in the middle of the park: $3 per ride",
+      "Launcher battery: each portal costs 1 %; when empty the launcher keeps working in power-saving mode (slower). Charge at the SUNNY charger at any scooter station ($15) or overnight in bed",
+      "The fridge runs empty after six snacks (+20 % each) – order groceries for $20",
+      "New photos on the photo wall are prints for $5",
+      "Luna the dog no longer runs through the Burger Bro's"
+    ], de: [
+      "Eigener E-Scooter: den Palmera Glide in der neuen Handy-App „Mein Roller“ kaufen (1.500 $) – doppelte Reichweite, lädt zu Hause und an jeder Station, lässt sich herholen",
+      "Karussell mitten im Park: 3 $ pro Fahrt",
+      "Werfer-Akku: Jedes Portal kostet 1 %; leer läuft der Werfer im Sparmodus weiter (langsamer). Laden an der SUNNY-Ladesäule jeder Roller-Station (15 $) oder über Nacht im Bett",
+      "Der Kühlschrank ist nach sechs Snacks (je +20 %) leer – Lebensmittel für 20 $ bestellen",
+      "Neue Fotos an der Fotowand sind Abzüge für 5 $",
+      "Hündin Luna läuft nicht mehr durch den Burger Bro's"
+    ] },
   { v: '2026-12-27.4', en: [
       "Bro's Truck: a small burger van with an open hatch, tables and guests in the park (west part, by the path)",
       "Guests now sit at the tables in every Burger Bro's",

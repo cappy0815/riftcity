@@ -8,7 +8,7 @@ let dogTarget = null;
 const DOG_DEF = [
   // Name, Fell, Ohren, Größe, Verhalten, Wegpunkte oder Mitte/Radius
   { name: 'Bello', breed: 'golden', fur: '#c8913f', belly: '#e6c48a', collar: '#2f7fd6', s: 1.0, mode: 'path', pts: [[-74, 56], [-38, 56], [-56, 56], [-56, 76], [-56, 38], [-56, 56]] },
-  { name: 'Luna', breed: 'lab', fur: '#1c1917', belly: '#2a2522', collar: '#e8473c', s: 0.85, mode: 'play', c: [-43.5, 67.5], r: 3.2 },   // tobt auf der Wiese (nicht im Sandkasten des Spielplatzes)
+  { name: 'Luna', breed: 'lab', fur: '#1c1917', belly: '#2a2522', collar: '#e8473c', s: 0.85, mode: 'play', c: [-58.5, 46.5], r: 3.2 },   // tobt auf der Wiese im Süden (nicht im Sandkasten)
   { name: 'Rocky', breed: 'shepherd', fur: '#a8743e', belly: '#d2a76c', saddle: '#1e1610', collar: '#2fae5a', s: 1.1, mode: 'path', pts: [[112, 163.5], [145, 164], [143, 166], [112, 166]] },   // am Wasser, am Leuchtturm vorbei
   { name: 'Kalle', breed: 'terrier', fur: '#efe9de', belly: '#f6f2ea', spot: '#8a5a32', spots: [[0, 0.62, -0.18, 0.09, 'body'], [0.06, 0.05, 0.0, 0.07, 'head'], [0.075, 0.03, -0.01, 0.2, 'ear']], collar: '#f2b632', s: 0.8, mode: 'sleep', at: [-6.6, 14.6], yaw: 2.2 }
 ];

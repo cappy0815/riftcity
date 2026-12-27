@@ -35,3 +35,27 @@ function updatePower(dt) {
   }
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
+
+// ---------- Akku des Portalwerfers: jedes Portal kostet 1 %, leer = Sparmodus (geht weiter, nur langsamer) ----------
+// Laden: an der SUNNY-Ladesäule jeder Roller-Station (15 $, sofort voll) oder kostenlos über Nacht im Bett
+const LBAT = { warn: false, empty: false, n: 0, price: 15 };
+const lbatVal = () => state.lbat ?? 100;
+function lbatHUD() {
+  const e = $('lbat'); if (!e) return; const v = lbatVal();
+  e.style.setProperty('--v', v + '%'); e.classList.toggle('low', v < 20); e.title = L(`Launcher battery ${Math.round(v)} %`, `Werfer-Akku ${Math.round(v)} %`);
+}
+function launcherDrain() {
+  const v = Math.max(0, lbatVal() - 1); state.lbat = v; lbatHUD();
+  if (++LBAT.n % 5 === 0) saveProgress();
+  if (v < 20 && v > 0 && !LBAT.warn) { LBAT.warn = true; toast(L(`Launcher battery at ${v} %. Charge it at the SUNNY charger at any scooter station ($${LBAT.price}) or overnight at home.`, `Werfer-Akku bei ${v} %. Laden an der SUNNY-Ladesäule jeder Roller-Station (${LBAT.price} $) oder über Nacht zu Hause.`)); }
+  if (v <= 0 && !LBAT.empty) { LBAT.empty = true; sfx.ui('error'); toast(L('Launcher battery empty – power-saving mode: portals still work, just slower.', 'Werfer-Akku leer – Sparmodus: Portale gehen weiter, nur langsamer.')); }
+}
+const launcherEco = () => lbatVal() <= 0;
+function launcherCharge(free) {
+  if (!free) {
+    if (lbatVal() >= 99) { toast(L('The launcher is fully charged.', 'Der Werfer ist voll geladen.')); return; }
+    if ((state.money || 0) < LBAT.price) { sfx.ui('error'); toast(L(`Charging costs $${LBAT.price} – not enough money. At home it charges for free overnight.`, `Laden kostet ${LBAT.price} $ – zu wenig Geld. Zu Hause lädt er über Nacht kostenlos.`)); return; }
+    addMoney(-LBAT.price); sfx.cash(); playSnd('zap', { vol: 0.35 }); toast(L(`Launcher charged ($${LBAT.price}).`, `Werfer geladen (${LBAT.price} $).`));
+  }
+  state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
+}

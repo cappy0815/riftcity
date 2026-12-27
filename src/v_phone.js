@@ -16,6 +16,7 @@ const PH_APPS = [
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
+  ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -50,7 +51,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -61,6 +62,13 @@ function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').que
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
+  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
+    const q = OWN_SC.s;
+    el.innerHTML = !state.ownSc
+      ? `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, charges for free at home and at every scooter station. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, lädt kostenlos zu Hause und an jeder Roller-Station. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`
+      : `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td>${q ? Math.round(q.bat * 100) : 100} %</td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td>${q && q.rider ? esc(L('under you', 'unter dir')) : q ? `${Math.round(q.pos.distanceTo(player.body.pos))} m` : '–'}</td></tr></table><button class="chip" data-msc="call" style="margin:6px 0">${esc(L('Call it to me', 'Zu mir holen'))}</button><button class="chip" data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><small>${esc(L('Charges at home and at every scooter station.', 'Lädt zu Hause und an jeder Roller-Station.'))}</small>`;
+    return;
+  }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
@@ -121,11 +129,21 @@ $('note').addEventListener('click', e => {
     const P = album.list[PHONE.pic]; if (!P) return;
     const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
     if (W[k] && W[k] !== P.t && album.list.some(q => q.t === W[k])) toast(L(`Place ${k + 1} was taken – the other photo was replaced.`, `Platz ${k + 1} war belegt – das andere Foto wurde ersetzt.`));
+    const moving = W.some((t, i) => t === P.t && i !== k), print = W[k] !== P.t && !moving;   // neues Bild an die Wand: Abzug kostet 5 $
+    if (print && (state.money || 0) < 5) { sfx.ui('error'); toast(L('A print costs $5 – you don\'t have enough money.', 'Ein Abzug kostet 5 $ – du hast nicht genug Geld.')); return; }
+    if (print) { addMoney(-5); sfx.cash(); }
     for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
     W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
     if (HOME.in) fillFrames(HOME.in);
-    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
+    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
+  }
+  const msc = e.target.closest('[data-msc]');
+  if (msc) {
+    const v = msc.dataset.msc;
+    if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
+    else if (v === 'route' && OWN_SC.s) { PHONE.dest = { pos: OWN_SC.s.pos.clone(), label: L('My scooter', 'Mein Roller') }; phoneOpen('navi'); return; }
+    phoneAppView('myscoot'); return;
   }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
@@ -137,7 +155,7 @@ $('note').addEventListener('click', e => {
       const P = album.list[PHONE.pic]; if (!P) return;
       if (!PHONE.delArm) { PHONE.delArm = true; phoneAppView('album'); return; }
       PHONE.delArm = false; album.list.splice(PHONE.pic, 1); if (state.wall) state.wall = state.wall.map(t => t === P.t ? null : t);
-      try { store.set('album', album.list); } catch (e2) {} saveProgress(); if (typeof refreshWall === 'function') refreshWall();
+      try { store.set('album', album.list); } catch (e2) {} saveProgress(); if (HOME.in) fillFrames(HOME.in);
       PHONE.pic = -1; toast(L('Photo deleted.', 'Foto gelöscht.'));
     } else PHONE.pic = +v;
     phoneAppView('album'); return;

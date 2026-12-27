@@ -113,6 +113,12 @@ function buildStation(name, x, z, ry, n = 3) {
   addBox(mp.x - 0.05, p.y, mp.z - 0.05, mp.x + 0.05, p.y + 2.6, mp.z + 0.05, 'metal', { col: '#2a2d34' });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: scSignTex(), toneMapped: false, side: THREE.DoubleSide }));
   sg.position.set(mp.x, p.y + 2.2, mp.z); sg.rotation.y = ry; scene.add(sg);
+  // SUNNY-Ladesäule für den Portalwerfer neben dem Schildmast
+  { const cp = mp.clone().addScaledVector(side, 0.55);
+    addBox(cp.x - 0.16, p.y, cp.z - 0.13, cp.x + 0.16, p.y + 1.25, cp.z + 0.13, 'plain', { col: '#f4f1ec' });
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.34), new THREE.MeshBasicMaterial({ color: '#26e6ff', toneMapped: false }));
+    pan.position.copy(cp).setY(p.y + 0.95).addScaledVector(back, -0.135); pan.rotation.y = ry + Math.PI; scene.add(pan);
+    switches.push({ enabled: true, pos: cp.clone().setY(p.y + 1.0).addScaledVector(back, -0.3), label: () => L(`Charge launcher – $${LBAT.price} (${Math.round(lbatVal())} %)`, `Werfer laden – ${LBAT.price} $ (${Math.round(lbatVal())} %)`), onUse: () => launcherCharge(false), btnMat: { emissive: new Color() } }); }
   stations.push(st); return st;
 }
 let _scSign = null;
@@ -184,6 +190,8 @@ function dismountScooter(how = '') {
   s.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); s.yaw = s.yaw; s.lean = 0;
   if (how === 'crash' || how === 'thrown') s.fallen = 1;
   if (how === 'lost' && s.dock) { s.pos.copy(s.dock.pos); s.yaw = s.dock.yaw; s.fallen = 0; }
+  if (how === 'lost' && s.own) { s.pos.copy(ownHomeSpot()); s.yaw = 0; s.fallen = 0; }
+  if (s.own) setTimeout(() => { ownScooterSave(); saveProgress(); }, 50);
   // neben den Scooter treten
   if (how === '' || how === 'crash') {
     const side = new Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)), list = queryBoxes(b.pos.x - 1.5, b.pos.z - 1.5, b.pos.x + 1.5, b.pos.z + 1.5);
@@ -290,7 +298,7 @@ function updateScooters(dt) {
     const v = Math.abs(s.speed || 0); if (v > 0.5) countStat('ride', v * dt);
     // Akku entlädt sich mit dem Fahren (volle Fahrt: gut zwei Minuten)
     if (s.bat > 0) {
-      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max));   // bei Vollgas etwa eine Minute
+      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max) * (s.own ? 0.5 : 1));   // bei Vollgas etwa eine Minute
       if (s.bat < 0.15 && !s.lowWarn) { s.lowWarn = true; toast(L('Battery low – top speed reduced.', 'Akku schwach – Höchstgeschwindigkeit gedrosselt.')); sfx.ui('error'); }
       if (s.bat <= 0 && !s.emptyWarn) { s.emptyWarn = true; scHum(false); toast(L('Battery empty! You can still kick along – or get off, the rental service picks it up and charges it.', 'Akku leer! Mit dem Fuß anschieben geht noch – oder steig ab, der Verleih holt ihn ab und lädt ihn auf.')); }
     }
@@ -306,6 +314,9 @@ function updateScooters(dt) {
   } else $('speedo').classList.add('hide');
   // Verleih räumt auf: weit weg abgestellte (oder leer gefahrene) Scooter kommen zur Station zurück und laden dort
   scChargeT -= dt; const cdt = scChargeT <= 0 ? 0.5 : 0; if (cdt) scChargeT = 0.5;
+  if (state.ownSc && !OWN_SC.s && HOME.doors.length) ownScooterSpawn();
+  if (OWN_SC.callT > 0) OWN_SC.callT -= dt;
+  { const q = OWN_SC.s; if (cdt && q && !q.rider && q.bat < 1 && (stations.some(st => st.pos.distanceTo(q.pos) < 6) || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8))) { q.bat = Math.min(1, q.bat + cdt * 0.02); q.lowWarn = q.emptyWarn = false; } }
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
@@ -326,7 +337,42 @@ function updateScooters(dt) {
   }
 }
 function netScooter() { if (net.connected) net.sendT = 0; }
+// ---------- Eigener E-Scooter „Palmera Glide“: in der Handy-App „Mein Roller“ kaufen (1.500 $) ----------
+// Goldene Akzente, doppelte Reichweite, lädt an jeder Verleihstation und zu Hause, lässt sich per App herholen
+const OWN_SC = { price: 1500, s: null, callT: 0 };
+const OWN_MAT = new THREE.MeshStandardMaterial({ color: '#ffc72c', roughness: 0.35, metalness: 0.35 });
+function ownHomeSpot() {
+  const d = HOME.doors.find(q => q.kind === (state.pent ? 'pent' : 'apt')) || HOME.doors[0];
+  return (d && freeSpot(d.pos.x, d.pos.z, 0.5, 1.2, 0, 6)) || new Vector3(-15, 0.15, 21.5);
+}
+function ownScooterSpawn(at) {
+  if (OWN_SC.s || !state.ownSc) return OWN_SC.s;
+  const P = state.ownSc.pos, pos = at || (P ? new Vector3(P[0], P[1], P[2]) : ownHomeSpot());
+  const s = spawnScooter(pos, P ? P[3] : 0, null); s.own = true; s.bat = state.ownSc.bat ?? 1;
+  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; });
+  s.spot.label = () => L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  OWN_SC.s = s; return s;
+}
+function ownScooterSave() { const s = OWN_SC.s; if (!s || !state.ownSc) return; state.ownSc.pos = [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2), +s.yaw.toFixed(2)]; state.ownSc.bat = +s.bat.toFixed(3); }
+function nearPlayerSpot() { const b = player.body.pos; return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4); }
+function buyScooter() {
+  if (state.ownSc) return;
+  if (state.money < OWN_SC.price) { sfx.ui('error'); toast(L(`The Palmera Glide costs $${OWN_SC.price.toLocaleString('en')} – you don't have enough money yet.`, `Der Palmera Glide kostet ${OWN_SC.price.toLocaleString('de')} $ – so viel Geld hast du noch nicht.`)); return; }
+  addMoney(-OWN_SC.price); state.ownSc = { bat: 1 };
+  const p = !HOME.in && !player.car ? nearPlayerSpot() : null; ownScooterSpawn(p || ownHomeSpot()); ownScooterSave(); saveProgress(); sfx.cash();
+  toast(p ? L('Your own e-scooter is right in front of you. Have fun!', 'Dein eigener E-Scooter steht direkt vor dir. Viel Spaß!') : L('Your own e-scooter is waiting at your front door.', 'Dein eigener E-Scooter wartet vor deiner Haustür.'));
+}
+function callScooter() {
+  const s = OWN_SC.s; if (!s) return;
+  if (s.rider) { toast(L('You\'re already riding it.', 'Du fährst ja schon drauf.')); return; }
+  if (HOME.in || player.car) { toast(L('Go outside first.', 'Geh erst nach draußen.')); return; }
+  if (OWN_SC.callT > 0) { toast(L(`It's on its way – ${Math.ceil(OWN_SC.callT)} s.`, `Er ist unterwegs – noch ${Math.ceil(OWN_SC.callT)} s.`)); return; }
+  const p = nearPlayerSpot(); if (!p) { sfx.ui('error'); toast(L('No room here for the scooter.', 'Hier ist kein Platz für den Roller.')); return; }
+  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
+  toast(L('Your scooter rolled over to you.', 'Dein Roller ist zu dir gerollt.'));
+}
 // Karte
+BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
 BLIP_HOOKS.push(Lst => {
   for (const st of stations) Lst.push({ p: st.pos, kind: 'scooter', col: '#ff9a3d' });
   const mine = scooters.find(q => !q.rider && !q.dock?.pos.equals(q.pos) && q.pos.distanceTo(q.dock ? q.dock.pos : q.pos) > 3 && q.lastMine);

@@ -52,6 +52,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #clock{position:absolute;top:66px;right:28px;font-size:22px;color:#fff;font-weight:700}
 #lnch{position:absolute;top:100px;right:26px;display:flex;gap:8px;align-items:center}
 #lnch i{display:block;width:22px;height:22px;border-radius:50%;border:3px solid currentColor;opacity:.35}
+#lbat{width:30px;height:12px;border:2px solid #fff;border-radius:3px;position:relative;opacity:.85;box-shadow:0 1px 3px #0008}#lbat::before{content:'';position:absolute;left:1px;top:1px;bottom:1px;width:calc(var(--v,100%) - 2px);max-width:calc(100% - 2px);background:#3ddc84;border-radius:1px}#lbat::after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:4px;background:#fff;border-radius:0 1px 1px 0}#lbat.low::before{background:#ff5a4a}
 #lnch i.on{background:currentColor;opacity:1;box-shadow:0 0 12px currentColor}
 #lnch b{font-size:14px;color:#fff;margin-left:4px;letter-spacing:.5px}
 #hud .bubble{position:absolute;left:0;top:0;max-width:260px;background:#fffef6;color:#151515;font:500 14px/1.35 system-ui,Arial,sans-serif;padding:7px 11px 8px;border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none;transform-origin:50% 100%;z-index:3}
@@ -191,7 +192,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 <div id="hud" class="hide">
   <div id="money" class="out">$00000000</div>
   <div id="clock" class="out">19:42</div>
-  <div id="lnch"><i id="ga" style="color:var(--cy)"></i><i id="gb" style="color:var(--pk)"></i><b class="out"><span class="l-en">PORTAL LAUNCHER</span><span class="l-de">PORTAL-LAUNCHER</span></b></div>
+  <div id="lnch"><i id="ga" style="color:var(--cy)"></i><i id="gb" style="color:var(--pk)"></i><b class="out"><span class="l-en">PORTAL LAUNCHER</span><span class="l-de">PORTAL-LAUNCHER</span></b><span id="lbat"></span></div>
   <div id="help"></div>
   <div id="timer" class="out hide">1:30</div>
   <div id="banner"><h1 class="out" id="bt"></h1><h2 class="out" id="bs"></h2></div>
@@ -2749,7 +2750,7 @@ function park() {
   const cx = -56, cz = 56;
   addBox(cx - 23, -1, cz - 23, cx + 23, 0.15, cz + 23, 'sidewalk', { top: 'grass', topCol: '#ffffff' });
   topQuad('pavers', cx - 20, cz - 1.5, cx + 20, cz + 1.5, 0.155, '#e8d4c0'); topQuad('pavers', cx - 1.5, cz - 20, cx + 1.5, cz + 20, 0.156, '#e8d4c0');
-  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2 && Math.hypot(x + 68, z - 52) > 7;   // + Burger-Truck   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
+  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2 && Math.hypot(x + 68, z - 52) > 7 && Math.hypot(x + 56, z - 56) > 5.5;   // + Burger-Truck, Karussell   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
   for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3 && freePG(x, z)) palm(x, z); }
   for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) { const sc = 0.7 + rnd() * 0.8; if (freePG(x, z)) bush(x, z, sc); } }
   buildPlayground();
@@ -3321,6 +3322,7 @@ function playerStep(dt, input) {
   if (tele) onPlayerTeleport(tele);
   if (riding && player.ride) scooterAfterStep(hs0, wasG);
   if (driving && player.car) carAfterStep(hs0);
+  if (CAROUSEL.ride) { if (input.jump) carouselStop(true); else carouselAfterStep(b); }
   // Fahrende Autos schubsen
   for (const c of traffic) {
     if (!overlap(b.pos, b.half, c.box)) continue;
@@ -3426,7 +3428,8 @@ function firePortal(slot) {
   if (player.car) return;
   if (player.ride) { if (!player.rideShotHint) { player.rideShotHint = true; toast(L('Get off first – on the scooter both hands stay on the handlebar.', 'Erst absteigen – auf dem Scooter bleiben beide Hände am Lenker.')); } return; }
   if (player.holster) { player.holster = false; player.hol = Math.min(player.hol, 0.35); }   // Klick: Launcher kommt von selbst wieder
-  player.shotT = performance.now();
+  if (launcherEco() && performance.now() - (player.shotT || 0) < 1200) return;   // Sparmodus: höchstens ein Schuss pro 1,2 s
+  player.shotT = performance.now(); launcherDrain();
   const o = eyePos(); let d = fwdVec(player.yaw, player.pitch);
   if (settings.third) {
     const cd = new Vector3(); camera.getWorldDirection(cd);
@@ -7885,7 +7888,7 @@ function buildHome() {
     hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
     hotspot(R.bed.clone(), bedLabel, () => sleepInBed());
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
-    if (R.fridge) hotspot(R.fridge.clone(), () => L('Grab a snack from the fridge', 'Snack aus dem Kühlschrank'), () => refillPower(rr([[L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.')], [L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!')]])[0]));
+    if (R.fridge) hotspot(R.fridge.clone(), fridgeLabel, fridgeUse);
   }
   buildNightExtras();
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
@@ -7933,6 +7936,21 @@ function napFade(min, add, msg) {
     setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(`${msg} ${L(`It's ${clockText(TOD.min)} now.`, `Jetzt ist es ${clockText(TOD.min)} Uhr.`)}`); }, 700);
   }, 1200);
 }
+// ---------- Kühlschrank: sechs Snacks (je +20 % Kraft), leer = Lebensmittel bestellen (20 $), der Lieferdienst kommt gleich ----------
+const FRIDGE = { order: false };
+function fridgeLabel() {
+  const n = state.fridge ?? 6;
+  if (FRIDGE.order) return L('Groceries are on their way …', 'Lebensmittel sind unterwegs …');
+  return n > 0 ? L(`Snack from the fridge (${n} left)`, `Snack aus dem Kühlschrank (noch ${n})`) : L('Fridge empty – order groceries ($20)', 'Kühlschrank leer – Lebensmittel bestellen (20 $)');
+}
+function fridgeUse() {
+  const n = state.fridge ?? 6;
+  if (FRIDGE.order) { toast(L('The delivery is on its way.', 'Die Lieferung ist unterwegs.')); return; }
+  if (n > 0) { state.fridge = n - 1; refillPower(rr([L('Cold pizza from yesterday. Delicious.', 'Kalte Pizza von gestern. Köstlich.'), L('A Burger Bro\'s leftover. Still good!', 'Ein Rest von Burger Bro\'s. Geht noch!'), L('Yoghurt, one day past its date. Fine.', 'Joghurt, einen Tag drüber. Passt.')]) + (n === 1 ? L(' That was the last one.', ' Das war der letzte.') : ''), 20); return; }
+  if ((state.money || 0) < 20) { sfx.ui('error'); toast(L('Groceries cost $20 – you don\'t have enough money.', 'Lebensmittel kosten 20 $ – du hast nicht genug Geld.')); return; }
+  addMoney(-20); sfx.cash(); FRIDGE.order = true; toast(L('Ordered for $20! The delivery service will ring in a moment.', 'Für 20 $ bestellt! Der Lieferdienst klingelt gleich.'));
+  setTimeout(() => { FRIDGE.order = false; state.fridge = 6; saveProgress(); playSnd('notify', { vol: 0.6 }); toast(L('Ding-dong! The groceries are here – the fridge is full again.', 'Ding-dong! Die Lebensmittel sind da – der Kühlschrank ist wieder voll.')); }, 25000);
+}
 function sleepInBed() {
   const plan = sleepPlan();
   if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
@@ -7940,7 +7958,7 @@ function sleepInBed() {
   setTimeout(() => {
     setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
     // Nachtschlaf: Kraft voll; Nickerchen: nur +35 (höchstens 100)
-    state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; saveProgress();
+    state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; if (plan === 'night') launcherCharge(true); saveProgress();
     setTimeout(() => {
       f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
       toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now. Power +35.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr. Kraft +35.`));
@@ -8342,7 +8360,7 @@ function buildFun() {
   addGeo('wood', new THREE.CylinderGeometry(0.015, 0.025, 2.6, 6), M4(fx, 1.4, fz + 0.4, 0, 1, 1, 1, 0.75), '#8a6544');
   addSign(textTex(L('FISHING', 'ANGELN'), { w: 512, h: 128, size: 80, color: '#fff', glow: '#2fd6f0' }), fx - 1.5, 1.6, fz - 0.85, 1.6, 0.4, Math.PI);
   hotspot(new Vector3(fx, 1.1, fz + 0.3), () => FUN.fish.on ? L('Reel in', 'Einholen') : L('Go fishing', 'Angeln'), () => fishUse());
-  buildBeachLife();
+  buildBeachLife(); buildCarousel();
 }
 
 // ---------- SUN BREAKER (Retro-Automat) ----------
@@ -8448,7 +8466,84 @@ function fishUse() {
   }
   F.on = false; funBox(L('Too early. The fish got away.', 'Zu früh. Der Fisch ist weg.')); setTimeout(() => { if (!FUN.fish.on) funBox(''); }, 2000);
 }
+// ---------- Karussell mitten im Park (Kreuzung der Wege): 3 $ pro Fahrt, gut 20 Sekunden, E oder Springen steigt ab ----------
+const CAROUSEL = { x: -56, z: 56, r: 3.0, a: 0, w: 0.16, rot: null, ride: null, seats: [] };
+function buildCarousel() {
+  const C = CAROUSEL, X = C.x, Z = C.z, g = new THREE.Group(); g.position.set(X, 0, Z); scene.add(g); C.rot = g;
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o));
+  const gold = mat('#d8b25a', { metalness: 0.7, roughness: 0.3 }), cream = mat('#f6ecd8'), red = mat('#d9262c');
+  // fester Sockel mit Stufe, drehende Plattform, Mittelsäule, gestreiftes Dach
+  addGeo('plain', new THREE.CylinderGeometry(C.r + 0.35, C.r + 0.45, 0.22, 40), M4(X, 0.26, Z), '#c9b9a0');
+  addBox(X - 2.25, 0.15, Z - 2.25, X + 2.25, 0.5, Z + 2.25, null, { visible: false });
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(C.r, C.r, 0.14, 40), cream); plat.position.y = 0.44; plat.receiveShadow = true; g.add(plat);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(C.r + 0.02, C.r + 0.02, 0.1, 40, 1, true), red); rim.position.y = 0.44; g.add(rim);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.3, 20), mat('#f4e2b8')); col.position.y = 2.1; g.add(col);
+  for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 2.4), mat(k % 2 ? '#7fc7d9' : '#f39fb0', { side: THREE.DoubleSide })); const a = k / 8 * Math.PI * 2; m.position.set(Math.sin(a) * 0.43, 2.1, Math.cos(a) * 0.43); m.rotation.y = a; g.add(m); }
+  addBox(X - 0.42, 0.15, Z - 0.42, X + 0.42, 3.8, Z + 0.42, null, { visible: false });
+  { const geo = new THREE.ConeGeometry(C.r + 0.5, 1.3, 16, 1, false).toNonIndexed(), cols = [], pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 3) { const seg = Math.floor(i / 3) % 16, c = new Color(seg % 2 ? '#fff4dc' : '#d9262c'); for (let q = 0; q < 3; q++) cols.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+    const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); roof.position.y = 4.4; roof.castShadow = true; g.add(roof);
+    const val = new THREE.Mesh(new THREE.CylinderGeometry(C.r + 0.5, C.r + 0.5, 0.32, 32, 1, true), mat('#ffc72c', { side: THREE.DoubleSide })); val.position.y = 3.6; g.add(val);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), gold); fl.position.y = 5.3; g.add(fl);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff1c4', toneMapped: false })); b.position.set(Math.sin(a) * (C.r + 0.52), 3.47, Math.cos(a) * (C.r + 0.52)); g.add(b); } }
+  // acht Reittiere (eigene, einfache Pferdchen und Gondeln) an goldenen Stangen, die beim Fahren auf und ab gehen
+  const horse = (c) => {
+    const h = new THREE.Group(), m = mat(c, { roughness: 0.35 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 6, 12), m); body.rotation.z = Math.PI / 2; h.add(body);
+    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 4, 8), m); neck.position.set(0.36, 0.22, 0); neck.rotation.z = -0.6; h.add(neck);
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.2, 4, 8), m); head.position.set(0.5, 0.36, 0); head.rotation.z = Math.PI / 2 - 0.3; h.add(head);
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.04), gold); mane.position.set(0.32, 0.32, 0); mane.rotation.z = -0.6; h.add(mane);
+    for (const [lx, lz, ra] of [[0.28, 0.1, 0.6], [0.28, -0.1, 0.3], [-0.3, 0.1, -0.4], [-0.3, -0.1, -0.7]]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 4, 6), m); l.position.set(lx + Math.sin(ra) * 0.12, -0.27, lz); l.rotation.z = ra; h.add(l); }
+    const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 12), red); saddle.position.set(-0.02, 0.2, 0); h.add(saddle);
+    h.traverse(o => { if (o.isMesh) o.castShadow = true; }); return h;
+  };
+  const cup = (c) => { const h = new THREE.Group(), m = mat(c, { roughness: 0.35, side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.42, 20, 1, true), m); h.add(b); const f = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), m); f.rotation.x = -Math.PI / 2; f.position.y = -0.2; h.add(f); return h; };
+  const COLS = ['#ffffff', '#f2c8a0', '#9ad0e6', '#f4a6b8', '#ffffff', '#c7e6a4', '#f6d36b', '#c9b4f0'];
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, rr2 = C.r - 0.75, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.1, 8), gold);
+    pole.position.set(Math.sin(a) * rr2, 2.0, Math.cos(a) * rr2); g.add(pole);
+    const t = k % 2 ? cup(COLS[k]) : horse(COLS[k]); t.position.set(Math.sin(a) * rr2, k % 2 ? 0.72 : 1.2, Math.cos(a) * rr2); t.rotation.y = a; g.add(t);
+    C.seats.push({ a, obj: t, y0: t.position.y, cup: !!(k % 2) });
+  }
+  // Kasse: Schild und Knopf am Sockel (Südseite, zum Weg)
+  C.home = new Vector3(X, 1.0, Z + C.r + 0.8); switches.push(C.spot = { enabled: true, pos: C.home.clone(), label: () => C.ride ? L('Get off (E)', 'Absteigen (E)') : L('Ride the carousel – $3 (E)', 'Karussell fahren – 3 $ (E)'), onUse: () => C.ride ? carouselStop(true) : carouselStart(), btnMat: { emissive: new Color() } });
+}
+function carouselStart() {
+  const C = CAROUSEL; if (C.ride || player.ride || player.car || player.dead > 0) return;
+  if ((state.money || 0) < 3) { sfx.ui('error'); toast(L('A ride costs $3 – you don\'t have enough money.', 'Eine Fahrt kostet 3 $ – du hast nicht genug Geld.')); return; }
+  if (player.held) dropCrate();
+  addMoney(-3); sfx.cash(); playSnd('j_start', { vol: 0.5 });
+  const k = Math.floor(Math.random() * 8), S = C.seats[k];
+  C.ride = { seat: S, t: 22 }; { const A = S.a + C.a; player.yaw = Math.atan2(-Math.cos(A), Math.sin(A)); } toast(L('Hold on tight! E or jump to get off.', 'Gut festhalten! E oder Springen zum Absteigen.'));
+}
+function carouselStop(early) {
+  const C = CAROUSEL, R = C.ride; if (!R) return; C.ride = null; C.spot.pos.copy(C.home);
+  const b = player.body, a = R.seat.a + C.a, out = C.r + 1.1;
+  b.pos.set(C.x + Math.sin(a) * out, 0.15 + b.half.y + 0.02, C.z + Math.cos(a) * out); b.vel.set(0, 0, 0);
+  if (!early) toast(L('Wheee! That was fun.', 'Hui! Das hat Spaß gemacht.'));
+}
+// nach dem Physikschritt: Spielfigur sitzt auf ihrem Platz und dreht sich mit
+function carouselAfterStep(b) {
+  const C = CAROUSEL, R = C.ride; if (!R) return;
+  const S = R.seat, a = S.a + C.a, r = C.r - 0.75;
+  b.pos.set(C.x + Math.sin(a) * r, S.obj.position.y + (S.cup ? 0.66 : 0.68), C.z + Math.cos(a) * r); b.vel.set(0, 0, 0); b.onGround = true;   // Sitzhöhe passend zur Sitz-Animation
+}
+function updateCarousel(dt) {
+  const C = CAROUSEL; if (!C.rot) return;
+  const near = Math.hypot(player.body.pos.x - C.x, player.body.pos.z - C.z) < 70;
+  if (!near && !C.ride) return;
+  C.a += C.w * Math.PI * 2 * dt; C.rot.rotation.y = C.a;
+  const T = performance.now() / 1000;
+  for (const S of C.seats) S.obj.position.y = S.y0 + (S.cup ? 0 : Math.sin(T * 2.2 + S.a * 3) * 0.18);
+  if (C.ride) {
+    const R = C.ride; R.t -= dt; player.yaw += C.w * Math.PI * 2 * dt; C.spot.pos.copy(player.body.pos);
+    if (R.t <= 0) carouselStop(false);
+  }
+}
 function updateFun(dt) {
+  updateCarousel(dt);
   // Angeln: Biss abwarten, kurzes Zeitfenster
   const F = FUN.fish;
   if (F.on) {
@@ -9561,6 +9656,12 @@ function buildStation(name, x, z, ry, n = 3) {
   addBox(mp.x - 0.05, p.y, mp.z - 0.05, mp.x + 0.05, p.y + 2.6, mp.z + 0.05, 'metal', { col: '#2a2d34' });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: scSignTex(), toneMapped: false, side: THREE.DoubleSide }));
   sg.position.set(mp.x, p.y + 2.2, mp.z); sg.rotation.y = ry; scene.add(sg);
+  // SUNNY-Ladesäule für den Portalwerfer neben dem Schildmast
+  { const cp = mp.clone().addScaledVector(side, 0.55);
+    addBox(cp.x - 0.16, p.y, cp.z - 0.13, cp.x + 0.16, p.y + 1.25, cp.z + 0.13, 'plain', { col: '#f4f1ec' });
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.34), new THREE.MeshBasicMaterial({ color: '#26e6ff', toneMapped: false }));
+    pan.position.copy(cp).setY(p.y + 0.95).addScaledVector(back, -0.135); pan.rotation.y = ry + Math.PI; scene.add(pan);
+    switches.push({ enabled: true, pos: cp.clone().setY(p.y + 1.0).addScaledVector(back, -0.3), label: () => L(`Charge launcher – $${LBAT.price} (${Math.round(lbatVal())} %)`, `Werfer laden – ${LBAT.price} $ (${Math.round(lbatVal())} %)`), onUse: () => launcherCharge(false), btnMat: { emissive: new Color() } }); }
   stations.push(st); return st;
 }
 let _scSign = null;
@@ -9632,6 +9733,8 @@ function dismountScooter(how = '') {
   s.pos.set(b.pos.x, b.pos.y - b.half.y, b.pos.z); s.yaw = s.yaw; s.lean = 0;
   if (how === 'crash' || how === 'thrown') s.fallen = 1;
   if (how === 'lost' && s.dock) { s.pos.copy(s.dock.pos); s.yaw = s.dock.yaw; s.fallen = 0; }
+  if (how === 'lost' && s.own) { s.pos.copy(ownHomeSpot()); s.yaw = 0; s.fallen = 0; }
+  if (s.own) setTimeout(() => { ownScooterSave(); saveProgress(); }, 50);
   // neben den Scooter treten
   if (how === '' || how === 'crash') {
     const side = new Vector3(Math.cos(s.yaw), 0, -Math.sin(s.yaw)), list = queryBoxes(b.pos.x - 1.5, b.pos.z - 1.5, b.pos.x + 1.5, b.pos.z + 1.5);
@@ -9738,7 +9841,7 @@ function updateScooters(dt) {
     const v = Math.abs(s.speed || 0); if (v > 0.5) countStat('ride', v * dt);
     // Akku entlädt sich mit dem Fahren (volle Fahrt: gut zwei Minuten)
     if (s.bat > 0) {
-      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max));   // bei Vollgas etwa eine Minute
+      s.bat = Math.max(0, s.bat - dt * (0.003 + 0.013 * v / SC.max) * (s.own ? 0.5 : 1));   // bei Vollgas etwa eine Minute
       if (s.bat < 0.15 && !s.lowWarn) { s.lowWarn = true; toast(L('Battery low – top speed reduced.', 'Akku schwach – Höchstgeschwindigkeit gedrosselt.')); sfx.ui('error'); }
       if (s.bat <= 0 && !s.emptyWarn) { s.emptyWarn = true; scHum(false); toast(L('Battery empty! You can still kick along – or get off, the rental service picks it up and charges it.', 'Akku leer! Mit dem Fuß anschieben geht noch – oder steig ab, der Verleih holt ihn ab und lädt ihn auf.')); }
     }
@@ -9754,6 +9857,9 @@ function updateScooters(dt) {
   } else $('speedo').classList.add('hide');
   // Verleih räumt auf: weit weg abgestellte (oder leer gefahrene) Scooter kommen zur Station zurück und laden dort
   scChargeT -= dt; const cdt = scChargeT <= 0 ? 0.5 : 0; if (cdt) scChargeT = 0.5;
+  if (state.ownSc && !OWN_SC.s && HOME.doors.length) ownScooterSpawn();
+  if (OWN_SC.callT > 0) OWN_SC.callT -= dt;
+  { const q = OWN_SC.s; if (cdt && q && !q.rider && q.bat < 1 && (stations.some(st => st.pos.distanceTo(q.pos) < 6) || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8))) { q.bat = Math.min(1, q.bat + cdt * 0.02); q.lowWarn = q.emptyWarn = false; } }
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
@@ -9774,7 +9880,42 @@ function updateScooters(dt) {
   }
 }
 function netScooter() { if (net.connected) net.sendT = 0; }
+// ---------- Eigener E-Scooter „Palmera Glide“: in der Handy-App „Mein Roller“ kaufen (1.500 $) ----------
+// Goldene Akzente, doppelte Reichweite, lädt an jeder Verleihstation und zu Hause, lässt sich per App herholen
+const OWN_SC = { price: 1500, s: null, callT: 0 };
+const OWN_MAT = new THREE.MeshStandardMaterial({ color: '#ffc72c', roughness: 0.35, metalness: 0.35 });
+function ownHomeSpot() {
+  const d = HOME.doors.find(q => q.kind === (state.pent ? 'pent' : 'apt')) || HOME.doors[0];
+  return (d && freeSpot(d.pos.x, d.pos.z, 0.5, 1.2, 0, 6)) || new Vector3(-15, 0.15, 21.5);
+}
+function ownScooterSpawn(at) {
+  if (OWN_SC.s || !state.ownSc) return OWN_SC.s;
+  const P = state.ownSc.pos, pos = at || (P ? new Vector3(P[0], P[1], P[2]) : ownHomeSpot());
+  const s = spawnScooter(pos, P ? P[3] : 0, null); s.own = true; s.bat = state.ownSc.bat ?? 1;
+  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; });
+  s.spot.label = () => L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  OWN_SC.s = s; return s;
+}
+function ownScooterSave() { const s = OWN_SC.s; if (!s || !state.ownSc) return; state.ownSc.pos = [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2), +s.yaw.toFixed(2)]; state.ownSc.bat = +s.bat.toFixed(3); }
+function nearPlayerSpot() { const b = player.body.pos; return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4); }
+function buyScooter() {
+  if (state.ownSc) return;
+  if (state.money < OWN_SC.price) { sfx.ui('error'); toast(L(`The Palmera Glide costs $${OWN_SC.price.toLocaleString('en')} – you don't have enough money yet.`, `Der Palmera Glide kostet ${OWN_SC.price.toLocaleString('de')} $ – so viel Geld hast du noch nicht.`)); return; }
+  addMoney(-OWN_SC.price); state.ownSc = { bat: 1 };
+  const p = !HOME.in && !player.car ? nearPlayerSpot() : null; ownScooterSpawn(p || ownHomeSpot()); ownScooterSave(); saveProgress(); sfx.cash();
+  toast(p ? L('Your own e-scooter is right in front of you. Have fun!', 'Dein eigener E-Scooter steht direkt vor dir. Viel Spaß!') : L('Your own e-scooter is waiting at your front door.', 'Dein eigener E-Scooter wartet vor deiner Haustür.'));
+}
+function callScooter() {
+  const s = OWN_SC.s; if (!s) return;
+  if (s.rider) { toast(L('You\'re already riding it.', 'Du fährst ja schon drauf.')); return; }
+  if (HOME.in || player.car) { toast(L('Go outside first.', 'Geh erst nach draußen.')); return; }
+  if (OWN_SC.callT > 0) { toast(L(`It's on its way – ${Math.ceil(OWN_SC.callT)} s.`, `Er ist unterwegs – noch ${Math.ceil(OWN_SC.callT)} s.`)); return; }
+  const p = nearPlayerSpot(); if (!p) { sfx.ui('error'); toast(L('No room here for the scooter.', 'Hier ist kein Platz für den Roller.')); return; }
+  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
+  toast(L('Your scooter rolled over to you.', 'Dein Roller ist zu dir gerollt.'));
+}
 // Karte
+BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
 BLIP_HOOKS.push(Lst => {
   for (const st of stations) Lst.push({ p: st.pos, kind: 'scooter', col: '#ff9a3d' });
   const mine = scooters.find(q => !q.rider && !q.dock?.pos.equals(q.pos) && q.pos.distanceTo(q.dock ? q.dock.pos : q.pos) > 3 && q.lastMine);
@@ -10301,6 +10442,7 @@ const PH_APPS = [
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
+  ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -10335,7 +10477,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -10346,6 +10488,13 @@ function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').que
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
+  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
+    const q = OWN_SC.s;
+    el.innerHTML = !state.ownSc
+      ? `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, charges for free at home and at every scooter station. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, lädt kostenlos zu Hause und an jeder Roller-Station. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`
+      : `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td>${q ? Math.round(q.bat * 100) : 100} %</td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td>${q && q.rider ? esc(L('under you', 'unter dir')) : q ? `${Math.round(q.pos.distanceTo(player.body.pos))} m` : '–'}</td></tr></table><button class="chip" data-msc="call" style="margin:6px 0">${esc(L('Call it to me', 'Zu mir holen'))}</button><button class="chip" data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><small>${esc(L('Charges at home and at every scooter station.', 'Lädt zu Hause und an jeder Roller-Station.'))}</small>`;
+    return;
+  }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
     if (PHONE.pic >= 0 && A[PHONE.pic]) {
@@ -10406,11 +10555,21 @@ $('note').addEventListener('click', e => {
     const P = album.list[PHONE.pic]; if (!P) return;
     const W = state.wall = (state.wall || []).slice(0, 8), k = +wl.dataset.wall;
     if (W[k] && W[k] !== P.t && album.list.some(q => q.t === W[k])) toast(L(`Place ${k + 1} was taken – the other photo was replaced.`, `Platz ${k + 1} war belegt – das andere Foto wurde ersetzt.`));
+    const moving = W.some((t, i) => t === P.t && i !== k), print = W[k] !== P.t && !moving;   // neues Bild an die Wand: Abzug kostet 5 $
+    if (print && (state.money || 0) < 5) { sfx.ui('error'); toast(L('A print costs $5 – you don\'t have enough money.', 'Ein Abzug kostet 5 $ – du hast nicht genug Geld.')); return; }
+    if (print) { addMoney(-5); sfx.cash(); }
     for (let i = 0; i < 8; i++) if (W[i] === P.t && i !== k) W[i] = null;
     W[k] = W[k] === P.t ? null : P.t; saveProgress(); sfx.ui('select');
     if (HOME.in) fillFrames(HOME.in);
-    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
+    toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
+  }
+  const msc = e.target.closest('[data-msc]');
+  if (msc) {
+    const v = msc.dataset.msc;
+    if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
+    else if (v === 'route' && OWN_SC.s) { PHONE.dest = { pos: OWN_SC.s.pos.clone(), label: L('My scooter', 'Mein Roller') }; phoneOpen('navi'); return; }
+    phoneAppView('myscoot'); return;
   }
   const ph = e.target.closest('[data-ph]');
   if (ph) {
@@ -10422,7 +10581,7 @@ $('note').addEventListener('click', e => {
       const P = album.list[PHONE.pic]; if (!P) return;
       if (!PHONE.delArm) { PHONE.delArm = true; phoneAppView('album'); return; }
       PHONE.delArm = false; album.list.splice(PHONE.pic, 1); if (state.wall) state.wall = state.wall.map(t => t === P.t ? null : t);
-      try { store.set('album', album.list); } catch (e2) {} saveProgress(); if (typeof refreshWall === 'function') refreshWall();
+      try { store.set('album', album.list); } catch (e2) {} saveProgress(); if (HOME.in) fillFrames(HOME.in);
       PHONE.pic = -1; toast(L('Photo deleted.', 'Foto gelöscht.'));
     } else PHONE.pic = +v;
     phoneAppView('album'); return;
@@ -11682,7 +11841,7 @@ let dogTarget = null;
 const DOG_DEF = [
   // Name, Fell, Ohren, Größe, Verhalten, Wegpunkte oder Mitte/Radius
   { name: 'Bello', breed: 'golden', fur: '#c8913f', belly: '#e6c48a', collar: '#2f7fd6', s: 1.0, mode: 'path', pts: [[-74, 56], [-38, 56], [-56, 56], [-56, 76], [-56, 38], [-56, 56]] },
-  { name: 'Luna', breed: 'lab', fur: '#1c1917', belly: '#2a2522', collar: '#e8473c', s: 0.85, mode: 'play', c: [-43.5, 67.5], r: 3.2 },   // tobt auf der Wiese (nicht im Sandkasten des Spielplatzes)
+  { name: 'Luna', breed: 'lab', fur: '#1c1917', belly: '#2a2522', collar: '#e8473c', s: 0.85, mode: 'play', c: [-58.5, 46.5], r: 3.2 },   // tobt auf der Wiese im Süden (nicht im Sandkasten)
   { name: 'Rocky', breed: 'shepherd', fur: '#a8743e', belly: '#d2a76c', saddle: '#1e1610', collar: '#2fae5a', s: 1.1, mode: 'path', pts: [[112, 163.5], [145, 164], [143, 166], [112, 166]] },   // am Wasser, am Leuchtturm vorbei
   { name: 'Kalle', breed: 'terrier', fur: '#efe9de', belly: '#f6f2ea', spot: '#8a5a32', spots: [[0, 0.62, -0.18, 0.09, 'body'], [0.06, 0.05, 0.0, 0.07, 'head'], [0.075, 0.03, -0.01, 0.2, 'ear']], collar: '#f2b632', s: 0.8, mode: 'sleep', at: [-6.6, 14.6], yaw: 2.2 }
 ];
@@ -12248,9 +12407,48 @@ function updatePower(dt) {
   }
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
+
+// ---------- Akku des Portalwerfers: jedes Portal kostet 1 %, leer = Sparmodus (geht weiter, nur langsamer) ----------
+// Laden: an der SUNNY-Ladesäule jeder Roller-Station (15 $, sofort voll) oder kostenlos über Nacht im Bett
+const LBAT = { warn: false, empty: false, n: 0, price: 15 };
+const lbatVal = () => state.lbat ?? 100;
+function lbatHUD() {
+  const e = $('lbat'); if (!e) return; const v = lbatVal();
+  e.style.setProperty('--v', v + '%'); e.classList.toggle('low', v < 20); e.title = L(`Launcher battery ${Math.round(v)} %`, `Werfer-Akku ${Math.round(v)} %`);
+}
+function launcherDrain() {
+  const v = Math.max(0, lbatVal() - 1); state.lbat = v; lbatHUD();
+  if (++LBAT.n % 5 === 0) saveProgress();
+  if (v < 20 && v > 0 && !LBAT.warn) { LBAT.warn = true; toast(L(`Launcher battery at ${v} %. Charge it at the SUNNY charger at any scooter station ($${LBAT.price}) or overnight at home.`, `Werfer-Akku bei ${v} %. Laden an der SUNNY-Ladesäule jeder Roller-Station (${LBAT.price} $) oder über Nacht zu Hause.`)); }
+  if (v <= 0 && !LBAT.empty) { LBAT.empty = true; sfx.ui('error'); toast(L('Launcher battery empty – power-saving mode: portals still work, just slower.', 'Werfer-Akku leer – Sparmodus: Portale gehen weiter, nur langsamer.')); }
+}
+const launcherEco = () => lbatVal() <= 0;
+function launcherCharge(free) {
+  if (!free) {
+    if (lbatVal() >= 99) { toast(L('The launcher is fully charged.', 'Der Werfer ist voll geladen.')); return; }
+    if ((state.money || 0) < LBAT.price) { sfx.ui('error'); toast(L(`Charging costs $${LBAT.price} – not enough money. At home it charges for free overnight.`, `Laden kostet ${LBAT.price} $ – zu wenig Geld. Zu Hause lädt er über Nacht kostenlos.`)); return; }
+    addMoney(-LBAT.price); sfx.cash(); playSnd('zap', { vol: 0.35 }); toast(L(`Launcher charged ($${LBAT.price}).`, `Werfer geladen (${LBAT.price} $).`));
+  }
+  state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
+}
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.4';
+const VERSION = '2026-12-27.5';
 const CHANGES = [
+  { v: '2026-12-27.5', en: [
+      "Your own e-scooter: buy the Palmera Glide in the new phone app \"My scooter\" ($1,500) – twice the range, charges at home and at every station, can be called to you",
+      "Carousel in the middle of the park: $3 per ride",
+      "Launcher battery: each portal costs 1 %; when empty the launcher keeps working in power-saving mode (slower). Charge at the SUNNY charger at any scooter station ($15) or overnight in bed",
+      "The fridge runs empty after six snacks (+20 % each) – order groceries for $20",
+      "New photos on the photo wall are prints for $5",
+      "Luna the dog no longer runs through the Burger Bro's"
+    ], de: [
+      "Eigener E-Scooter: den Palmera Glide in der neuen Handy-App „Mein Roller“ kaufen (1.500 $) – doppelte Reichweite, lädt zu Hause und an jeder Station, lässt sich herholen",
+      "Karussell mitten im Park: 3 $ pro Fahrt",
+      "Werfer-Akku: Jedes Portal kostet 1 %; leer läuft der Werfer im Sparmodus weiter (langsamer). Laden an der SUNNY-Ladesäule jeder Roller-Station (15 $) oder über Nacht im Bett",
+      "Der Kühlschrank ist nach sechs Snacks (je +20 %) leer – Lebensmittel für 20 $ bestellen",
+      "Neue Fotos an der Fotowand sind Abzüge für 5 $",
+      "Hündin Luna läuft nicht mehr durch den Burger Bro's"
+    ] },
   { v: '2026-12-27.4', en: [
       "Bro's Truck: a small burger van with an open hatch, tables and guests in the park (west part, by the path)",
       "Guests now sit at the tables in every Burger Bro's",
@@ -13151,7 +13349,7 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD, anim: player.emote ? player.emote.anim : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
+    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
     if (fpBody) fpBody.visible = !!fpOn;
@@ -13293,7 +13491,7 @@ buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelsc
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;
@@ -13314,7 +13512,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

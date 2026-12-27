@@ -45,7 +45,7 @@ function buildFun() {
   addGeo('wood', new THREE.CylinderGeometry(0.015, 0.025, 2.6, 6), M4(fx, 1.4, fz + 0.4, 0, 1, 1, 1, 0.75), '#8a6544');
   addSign(textTex(L('FISHING', 'ANGELN'), { w: 512, h: 128, size: 80, color: '#fff', glow: '#2fd6f0' }), fx - 1.5, 1.6, fz - 0.85, 1.6, 0.4, Math.PI);
   hotspot(new Vector3(fx, 1.1, fz + 0.3), () => FUN.fish.on ? L('Reel in', 'Einholen') : L('Go fishing', 'Angeln'), () => fishUse());
-  buildBeachLife();
+  buildBeachLife(); buildCarousel();
 }
 
 // ---------- SUN BREAKER (Retro-Automat) ----------
@@ -151,7 +151,84 @@ function fishUse() {
   }
   F.on = false; funBox(L('Too early. The fish got away.', 'Zu früh. Der Fisch ist weg.')); setTimeout(() => { if (!FUN.fish.on) funBox(''); }, 2000);
 }
+// ---------- Karussell mitten im Park (Kreuzung der Wege): 3 $ pro Fahrt, gut 20 Sekunden, E oder Springen steigt ab ----------
+const CAROUSEL = { x: -56, z: 56, r: 3.0, a: 0, w: 0.16, rot: null, ride: null, seats: [] };
+function buildCarousel() {
+  const C = CAROUSEL, X = C.x, Z = C.z, g = new THREE.Group(); g.position.set(X, 0, Z); scene.add(g); C.rot = g;
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o));
+  const gold = mat('#d8b25a', { metalness: 0.7, roughness: 0.3 }), cream = mat('#f6ecd8'), red = mat('#d9262c');
+  // fester Sockel mit Stufe, drehende Plattform, Mittelsäule, gestreiftes Dach
+  addGeo('plain', new THREE.CylinderGeometry(C.r + 0.35, C.r + 0.45, 0.22, 40), M4(X, 0.26, Z), '#c9b9a0');
+  addBox(X - 2.25, 0.15, Z - 2.25, X + 2.25, 0.5, Z + 2.25, null, { visible: false });
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(C.r, C.r, 0.14, 40), cream); plat.position.y = 0.44; plat.receiveShadow = true; g.add(plat);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(C.r + 0.02, C.r + 0.02, 0.1, 40, 1, true), red); rim.position.y = 0.44; g.add(rim);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.3, 20), mat('#f4e2b8')); col.position.y = 2.1; g.add(col);
+  for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 2.4), mat(k % 2 ? '#7fc7d9' : '#f39fb0', { side: THREE.DoubleSide })); const a = k / 8 * Math.PI * 2; m.position.set(Math.sin(a) * 0.43, 2.1, Math.cos(a) * 0.43); m.rotation.y = a; g.add(m); }
+  addBox(X - 0.42, 0.15, Z - 0.42, X + 0.42, 3.8, Z + 0.42, null, { visible: false });
+  { const geo = new THREE.ConeGeometry(C.r + 0.5, 1.3, 16, 1, false).toNonIndexed(), cols = [], pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 3) { const seg = Math.floor(i / 3) % 16, c = new Color(seg % 2 ? '#fff4dc' : '#d9262c'); for (let q = 0; q < 3; q++) cols.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+    const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); roof.position.y = 4.4; roof.castShadow = true; g.add(roof);
+    const val = new THREE.Mesh(new THREE.CylinderGeometry(C.r + 0.5, C.r + 0.5, 0.32, 32, 1, true), mat('#ffc72c', { side: THREE.DoubleSide })); val.position.y = 3.6; g.add(val);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8), gold); fl.position.y = 5.3; g.add(fl);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff1c4', toneMapped: false })); b.position.set(Math.sin(a) * (C.r + 0.52), 3.47, Math.cos(a) * (C.r + 0.52)); g.add(b); } }
+  // acht Reittiere (eigene, einfache Pferdchen und Gondeln) an goldenen Stangen, die beim Fahren auf und ab gehen
+  const horse = (c) => {
+    const h = new THREE.Group(), m = mat(c, { roughness: 0.35 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 6, 12), m); body.rotation.z = Math.PI / 2; h.add(body);
+    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 4, 8), m); neck.position.set(0.36, 0.22, 0); neck.rotation.z = -0.6; h.add(neck);
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.2, 4, 8), m); head.position.set(0.5, 0.36, 0); head.rotation.z = Math.PI / 2 - 0.3; h.add(head);
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.04), gold); mane.position.set(0.32, 0.32, 0); mane.rotation.z = -0.6; h.add(mane);
+    for (const [lx, lz, ra] of [[0.28, 0.1, 0.6], [0.28, -0.1, 0.3], [-0.3, 0.1, -0.4], [-0.3, -0.1, -0.7]]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 4, 6), m); l.position.set(lx + Math.sin(ra) * 0.12, -0.27, lz); l.rotation.z = ra; h.add(l); }
+    const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 12), red); saddle.position.set(-0.02, 0.2, 0); h.add(saddle);
+    h.traverse(o => { if (o.isMesh) o.castShadow = true; }); return h;
+  };
+  const cup = (c) => { const h = new THREE.Group(), m = mat(c, { roughness: 0.35, side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.42, 20, 1, true), m); h.add(b); const f = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), m); f.rotation.x = -Math.PI / 2; f.position.y = -0.2; h.add(f); return h; };
+  const COLS = ['#ffffff', '#f2c8a0', '#9ad0e6', '#f4a6b8', '#ffffff', '#c7e6a4', '#f6d36b', '#c9b4f0'];
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, rr2 = C.r - 0.75, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.1, 8), gold);
+    pole.position.set(Math.sin(a) * rr2, 2.0, Math.cos(a) * rr2); g.add(pole);
+    const t = k % 2 ? cup(COLS[k]) : horse(COLS[k]); t.position.set(Math.sin(a) * rr2, k % 2 ? 0.72 : 1.2, Math.cos(a) * rr2); t.rotation.y = a; g.add(t);
+    C.seats.push({ a, obj: t, y0: t.position.y, cup: !!(k % 2) });
+  }
+  // Kasse: Schild und Knopf am Sockel (Südseite, zum Weg)
+  C.home = new Vector3(X, 1.0, Z + C.r + 0.8); switches.push(C.spot = { enabled: true, pos: C.home.clone(), label: () => C.ride ? L('Get off (E)', 'Absteigen (E)') : L('Ride the carousel – $3 (E)', 'Karussell fahren – 3 $ (E)'), onUse: () => C.ride ? carouselStop(true) : carouselStart(), btnMat: { emissive: new Color() } });
+}
+function carouselStart() {
+  const C = CAROUSEL; if (C.ride || player.ride || player.car || player.dead > 0) return;
+  if ((state.money || 0) < 3) { sfx.ui('error'); toast(L('A ride costs $3 – you don\'t have enough money.', 'Eine Fahrt kostet 3 $ – du hast nicht genug Geld.')); return; }
+  if (player.held) dropCrate();
+  addMoney(-3); sfx.cash(); playSnd('j_start', { vol: 0.5 });
+  const k = Math.floor(Math.random() * 8), S = C.seats[k];
+  C.ride = { seat: S, t: 22 }; { const A = S.a + C.a; player.yaw = Math.atan2(-Math.cos(A), Math.sin(A)); } toast(L('Hold on tight! E or jump to get off.', 'Gut festhalten! E oder Springen zum Absteigen.'));
+}
+function carouselStop(early) {
+  const C = CAROUSEL, R = C.ride; if (!R) return; C.ride = null; C.spot.pos.copy(C.home);
+  const b = player.body, a = R.seat.a + C.a, out = C.r + 1.1;
+  b.pos.set(C.x + Math.sin(a) * out, 0.15 + b.half.y + 0.02, C.z + Math.cos(a) * out); b.vel.set(0, 0, 0);
+  if (!early) toast(L('Wheee! That was fun.', 'Hui! Das hat Spaß gemacht.'));
+}
+// nach dem Physikschritt: Spielfigur sitzt auf ihrem Platz und dreht sich mit
+function carouselAfterStep(b) {
+  const C = CAROUSEL, R = C.ride; if (!R) return;
+  const S = R.seat, a = S.a + C.a, r = C.r - 0.75;
+  b.pos.set(C.x + Math.sin(a) * r, S.obj.position.y + (S.cup ? 0.66 : 0.68), C.z + Math.cos(a) * r); b.vel.set(0, 0, 0); b.onGround = true;   // Sitzhöhe passend zur Sitz-Animation
+}
+function updateCarousel(dt) {
+  const C = CAROUSEL; if (!C.rot) return;
+  const near = Math.hypot(player.body.pos.x - C.x, player.body.pos.z - C.z) < 70;
+  if (!near && !C.ride) return;
+  C.a += C.w * Math.PI * 2 * dt; C.rot.rotation.y = C.a;
+  const T = performance.now() / 1000;
+  for (const S of C.seats) S.obj.position.y = S.y0 + (S.cup ? 0 : Math.sin(T * 2.2 + S.a * 3) * 0.18);
+  if (C.ride) {
+    const R = C.ride; R.t -= dt; player.yaw += C.w * Math.PI * 2 * dt; C.spot.pos.copy(player.body.pos);
+    if (R.t <= 0) carouselStop(false);
+  }
+}
 function updateFun(dt) {
+  updateCarousel(dt);
   // Angeln: Biss abwarten, kurzes Zeitfenster
   const F = FUN.fish;
   if (F.on) {

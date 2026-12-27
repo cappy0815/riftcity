@@ -70,6 +70,7 @@ function playerStep(dt, input) {
   if (tele) onPlayerTeleport(tele);
   if (riding && player.ride) scooterAfterStep(hs0, wasG);
   if (driving && player.car) carAfterStep(hs0);
+  if (CAROUSEL.ride) { if (input.jump) carouselStop(true); else carouselAfterStep(b); }
   // Fahrende Autos schubsen
   for (const c of traffic) {
     if (!overlap(b.pos, b.half, c.box)) continue;
@@ -175,7 +176,8 @@ function firePortal(slot) {
   if (player.car) return;
   if (player.ride) { if (!player.rideShotHint) { player.rideShotHint = true; toast(L('Get off first – on the scooter both hands stay on the handlebar.', 'Erst absteigen – auf dem Scooter bleiben beide Hände am Lenker.')); } return; }
   if (player.holster) { player.holster = false; player.hol = Math.min(player.hol, 0.35); }   // Klick: Launcher kommt von selbst wieder
-  player.shotT = performance.now();
+  if (launcherEco() && performance.now() - (player.shotT || 0) < 1200) return;   // Sparmodus: höchstens ein Schuss pro 1,2 s
+  player.shotT = performance.now(); launcherDrain();
   const o = eyePos(); let d = fwdVec(player.yaw, player.pitch);
   if (settings.third) {
     const cd = new Vector3(); camera.getWorldDirection(cd);
