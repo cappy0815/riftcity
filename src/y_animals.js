@@ -134,11 +134,11 @@ function birdTakeOff(B, me) {
 function updateBirds(dt) {
   updateFarm(dt);
   if (!BIRDS.length) return;
-  const me = player.body.pos, cam = camera.position, T = performance.now() / 1000, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
+  const me = player.body.pos, cam = cullCam().position, T = performance.now() / 1000, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
   let flapped = 0;
   for (const B of BIRDS) {
     const dc = Math.hypot(B.x - cam.x, B.z - cam.z);
-    const vis = dc < 95 && !HOME.in; B.root.visible = vis; if (!vis && B.st !== 'fly') continue;
+    const vis = dc < 95; B.root.visible = vis; if (!vis && B.st !== 'fly') continue;
     const dp = Math.hypot(B.x - me.x, B.z - me.z), G = B.g;
     B.ph += dt;
     let flap = 0, bob = 0, pitch = 0, headDown = 0;
@@ -288,9 +288,9 @@ function farmSound(A) {
 }
 function updateFarm(dt) {
   const F = FARM; if (!F.herd.length) return;
-  const me = player.body.pos, cam = camera.position, T = performance.now() / 1000, far = Math.hypot((F.x0 + F.x1) / 2 - cam.x, (F.z0 + F.z1) / 2 - cam.z) > 110;
+  const me = player.body.pos, cam = cullCam().position, T = performance.now() / 1000, far = Math.hypot((F.x0 + F.x1) / 2 - cam.x, (F.z0 + F.z1) / 2 - cam.z) > 110;
   for (const A of F.herd) {
-    A.root.visible = !far && !HOME.in; if (far) continue;
+    A.root.visible = !far; if (far) continue;
     A.t -= dt; A.ph += dt;
     const dp = Math.hypot(A.x - me.x, A.z - me.z), cow = A.kind === 'cow';
     if (A.t <= 0) { A.st = Math.random() < 0.6 ? 'graze' : 'walk'; A.t = 3 + Math.random() * 6; if (A.st === 'walk') A.tgt = [F.x0 + 1.5 + Math.random() * (F.x1 - F.x0 - 3), F.z0 + 1.5 + Math.random() * (F.z1 - F.z0 - 3)]; }

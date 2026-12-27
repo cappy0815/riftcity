@@ -69,7 +69,7 @@ function phoneAppView(app) {
       const nS = state.pent ? 8 : 6, byT = t => album.list.find(q => q.t === t);
       const slots = [...Array(nS).keys()].map(k => { const o = W[k] && byT(W[k]), mine = W[k] === P.t;
         return `<button data-wall="${k}" class="${mine ? 'on' : o ? 'busy' : ''}"${o && !mine ? ` style="background-image:url(${o.url})"` : ''} title="${o ? (mine ? L('this photo', 'dieses Foto') : L('taken', 'belegt')) : L('free', 'frei')}"><span>${k + 1}</span></button>`; }).join('');
-      el.innerHTML = `<div class="phPic"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All photos', 'Alle Fotos'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button></div>`
+      el.innerHTML = `<div class="phPic" data-ph="big"><img src="${P.url}" alt=""></div><span class="phDate">${esc(new Date(P.t).toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }))}</span><div class="phBtns"><button data-ph="grid">‹ ${esc(L('All', 'Alle'))}</button><button data-ph="big">${esc(L('Large', 'Groß'))}</button><button data-ph="save">${esc(L('Save', 'Speichern'))}</button><button data-ph="del" class="${PHONE.delArm ? 'warn' : ''}">${esc(PHONE.delArm ? L('Really?', 'Wirklich?') : L('Delete', 'Löschen'))}</button></div>`
         + `<small class="phWallT">${esc(L('Hang on the photo wall at home (place). Places with a picture are taken:', 'An die Fotowand zu Hause hängen (Platz). Plätze mit Bild sind belegt:'))}</small><div class="phWall" style="grid-template-columns:repeat(${nS},1fr)">${slots}</div>`
         + (state.pent ? `<small class="phWallT">${esc(L('Places 7 and 8 only hang in the penthouse.', 'Platz 7 und 8 hängen nur im Penthouse.'))}</small>` : '');
       return;
@@ -87,11 +87,26 @@ function phoneAppView(app) {
       + `<button class="broOrder" data-bro="order">${esc(L('Order now', 'Jetzt bestellen'))}</button><small class="broFoot">${esc(L('Open: always. Ordering: never. Free meal when you are worn out.', 'Geöffnet: immer. Bestellen: nie. Wer schlapp ist, kriegt ein Menü aufs Haus.'))}</small>`;
     return;
   }
-  if (app === 'weather') el.innerHTML = `<div class="sun"></div><div class="big">24°</div><b>Palmera Bay</b><span>${esc(L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`;
+  if (app === 'weather') { if (typeof TERR !== 'undefined') TERR.wx = TOD.abs || 0; const hN = TOD.min / 60, nite = hN >= 19 || hN < 7, tmp = nite ? (hN >= 22 || hN < 5 ? 16 : 19) : 24; el.innerHTML = `<div class="sun"${nite ? ' style="background:#dfe6f5;box-shadow:0 0 30px #aab8e0"' : ''}></div><div class="big">${tmp}°</div><b>Palmera Bay</b><span>${esc(nite ? L('Clear night, a little fresh. A blanket on the lounger is enough.', 'Klare Nacht, etwas frisch. Auf der Liege reicht eine Decke.') : L('Sunny. As always.', 'Sonnig. Wie immer.'))}</span><table><tr><td>${esc(L('Tonight', 'Heute Nacht'))}</td><td>16° ☾</td></tr><tr><td>${esc(L('Tomorrow', 'Morgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('The day after', 'Übermorgen'))}</td><td>24° ☀</td></tr><tr><td>${esc(L('Next year', 'Nächstes Jahr'))}</td><td>24° ☀</td></tr></table><small>${esc(L('Chance of portals: 100 %', 'Portalwahrscheinlichkeit: 100 %'))}</small>`; }
   else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`
     + `<button class="chip" data-stats="reset" style="margin:8px 0">${esc(L('Reset and archive', 'Zurücksetzen und archivieren'))}</button>`
     + ((state.statsArch || []).length ? `<b>${esc(L('Archive', 'Archiv'))}</b><table>${state.statsArch.slice(0, 6).map(A => `<tr><td>${new Date(A.t).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${new Date(A.t).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}</td><td>${(A.steps || 0).toLocaleString(LOCALE())} ${esc(L('steps', 'Schritte'))}</td></tr>`).join('')}</table>` : '');
   else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
+}
+// Foto groß über dem ganzen Bild (Klick oder Esc schließt)
+function photoBig(url) {
+  let o = document.getElementById('phBig');
+  if (!o) { o = document.createElement('div'); o.id = 'phBig'; o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(6,8,14,.9);display:flex;align-items:center;justify-content:center;cursor:zoom-out';
+    o.innerHTML = '<img style="max-width:92vw;max-height:90vh;border-radius:10px;box-shadow:0 10px 60px #000">'; document.body.appendChild(o);
+    const close = () => { o.style.display = 'none'; }; o.addEventListener('click', close);
+    addEventListener('keydown', e => { if (o.style.display !== 'none' && e.code === 'Escape') { e.stopPropagation(); close(); } }, true); }
+  o.querySelector('img').src = url; o.style.display = 'flex';
+}
+function archiveStats(auto) {   // Zählung ins Archiv (Knopf oder automatisch morgens um 6 Uhr)
+  const S = state.stats || {}; if (auto && !(S.steps || S.portals || S.tele || S.ride)) return;
+  (state.statsArch = state.statsArch || []).unshift({ t: Date.now(), steps: S.steps || 0, portals: S.portals || 0, tele: S.tele || 0, ride: S.ride || 0, auto: !!auto });
+  state.statsArch.length = Math.min(state.statsArch.length, 20); state.stats = {}; saveProgress();
+  if (auto) toast(L('Good morning! Yesterday\'s step count is in the archive of the step counter app.', 'Guten Morgen! Die Schritte von gestern liegen im Archiv der Schrittzähler-App.'));
 }
 function countStat(k, n = 1) { const S = state.stats || (state.stats = {}); S[k] = (S[k] || 0) + n; if (PHONE.hand && PHONE.view === 'stats' && (countStat.t = (countStat.t || 0) + 1) % 10 === 0) phoneAppView('stats'); }
 $('note').addEventListener('click', e => {
@@ -99,8 +114,7 @@ $('note').addEventListener('click', e => {
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
   if (e.target.closest('[data-stats]')) {   // Zählung ins Archiv legen und von vorn beginnen
-    const S = state.stats || {}; (state.statsArch = state.statsArch || []).unshift({ t: Date.now(), steps: S.steps || 0, portals: S.portals || 0, tele: S.tele || 0, ride: S.ride || 0 });
-    state.statsArch.length = Math.min(state.statsArch.length, 20); state.stats = {}; saveProgress(); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
+    archiveStats(false); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
   }
   const wl = e.target.closest('[data-wall]');
   if (wl) {   // Foto an einen Platz der Fotowand hängen (nochmal tippen: abhängen)
@@ -116,7 +130,16 @@ $('note').addEventListener('click', e => {
   const ph = e.target.closest('[data-ph]');
   if (ph) {
     sfx.ui('click'); const v = ph.dataset.ph;
-    if (v === 'grid') PHONE.pic = -1; else if (v === 'save') { if (album.list[PHONE.pic]) savePhoto(album.list[PHONE.pic]); return; } else PHONE.pic = +v;
+    if (v !== 'del') PHONE.delArm = false;
+    if (v === 'grid') PHONE.pic = -1; else if (v === 'save') { if (album.list[PHONE.pic]) savePhoto(album.list[PHONE.pic]); return; }
+    else if (v === 'big') { const P = album.list[PHONE.pic]; if (P) photoBig(P.url); return; }
+    else if (v === 'del') {   // zweimal tippen: erst "Wirklich?", dann weg (auch von der Fotowand)
+      const P = album.list[PHONE.pic]; if (!P) return;
+      if (!PHONE.delArm) { PHONE.delArm = true; phoneAppView('album'); return; }
+      PHONE.delArm = false; album.list.splice(PHONE.pic, 1); if (state.wall) state.wall = state.wall.map(t => t === P.t ? null : t);
+      try { store.set('album', album.list); } catch (e2) {} saveProgress(); if (typeof refreshWall === 'function') refreshWall();
+      PHONE.pic = -1; toast(L('Photo deleted.', 'Foto gelöscht.'));
+    } else PHONE.pic = +v;
     phoneAppView('album'); return;
   }
   if (br) {

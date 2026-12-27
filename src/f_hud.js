@@ -258,9 +258,11 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
     for (const sd of ['L', 'R']) {
       const f = B[`Bip01_${sd}_Foot`], t = B[`Bip01_${sd}_Toe0`];
+      if (t && U.heel.toes) for (const [tb, q0] of U.heel.toes) if (tb === t) tb.quaternion.copy(q0);   // Zehen starr (keine Beuge aus der Laufanimation: die ließ die Spitze flattern)
       rotateBoneWorld(f, _qa.setFromAxisAngle(_hlx, U.heel.ang)); if (t) rotateBoneWorld(t, _qa.setFromAxisAngle(_hlx, -U.heel.ang));
     }
   }
+  if (U.heel) { av.updateMatrixWorld(true); PEOPLE.placeHeels(av, U.heel); }   // Absatz jedes Bild unter die echte Ferse
   if (U.leg && B.Bip01_Spine1) {   // Gegendrehung im Rücken (Oberschenkel hängen an Bip01_Spine, darum erst ab Spine1)
     av.updateMatrixWorld(true);
     for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));

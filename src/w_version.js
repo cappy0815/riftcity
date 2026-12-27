@@ -1,6 +1,25 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.2';
+const VERSION = '2026-12-27.3';
 const CHANGES = [
+  { v: '2026-12-27.3', en: [
+      "High heels: the spike now sits right under the visible heel of the shoe and moves rigidly with the foot; the toe box no longer flaps",
+      "Penthouse window: traffic, passers-by, dogs and birds are now visible outside",
+      "Roof terrace: sunshade to put up and close; nap on the lounger only in the shade when the sun shines; in the evening and at night sleep is shorter than in bed (check the weather app first)",
+      "Weather app depends on the time of day",
+      "Photos in the phone: view large and delete (tap twice)",
+      "Step counter archives itself every morning at 6 am",
+      "Shower and coffee give back only 10–14 % power",
+      "Luna the dog now romps on the meadow instead of in the sandpit"
+    ], de: [
+      "High Heels: Der Absatz sitzt jetzt direkt unter der sichtbaren Ferse des Schuhs und bewegt sich starr mit dem Fuß; die Zehenbox flattert nicht mehr",
+      "Penthouse-Fenster: Draußen sieht man jetzt Verkehr, Passanten, Hunde und Vögel",
+      "Dachterrasse: Sonnenschirm zum Aufstellen und Zuklappen; Nickerchen auf der Liege bei Sonne nur im Schatten; abends und nachts ist der Schlaf kürzer als im Bett (vorher in die Wetter-App schauen)",
+      "Wetter-App hängt von der Tageszeit ab",
+      "Fotos im Handy: groß ansehen und löschen (zweimal tippen)",
+      "Schrittzähler archiviert sich jeden Morgen um 6 Uhr selbst",
+      "Duschen und Kaffee bringen nur noch 10–14 % Kraft",
+      "Hündin Luna tobt jetzt auf der Wiese statt im Sandkasten"
+    ] },
   { v: '2026-12-27.2', en: [
       "Valley pasture moved off the car park onto the meadow slope next to the entrance square; sheep and cows rebuilt with soft, woolly and spotted shapes",
       "The colourful balls in the valley were wildflowers – now real little flowers with stems",

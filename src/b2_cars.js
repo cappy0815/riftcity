@@ -549,7 +549,7 @@ function buildParking() {
 }
 let parkAt = null;
 function drawParking() {
-  const cx = camera.position.x, cz = camera.position.z;
+  const CCm = cullCam(), cx = CCm.position.x, cz = CCm.position.z;
   if (parkAt && (parkAt.x - cx) ** 2 + (parkAt.z - cz) ** 2 < 36) return;   // erst neu sortieren, wenn man sich bewegt hat
   parkAt = { x: cx, z: cz };
   for (const [kind, G] of Object.entries(PARK_GFX)) {
@@ -572,8 +572,8 @@ const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Col
 const _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
 function drawTraffic() {
   drawParking();
-  _tpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _tfrus.setFromProjectionMatrix(_tpm);
-  const cx = camera.position.x, cz = camera.position.z;
+  { const CCf = cullCam(); _tpm.multiplyMatrices(CCf.projectionMatrix, CCf.matrixWorldInverse); } _tfrus.setFromProjectionMatrix(_tpm);
+  const CCm = cullCam(), cx = CCm.position.x, cz = CCm.position.z;
   let nl = 0;
   for (const [kind, G] of Object.entries(TRAFFIC_GFX)) {
     const spots = wheelSpots(kind); let n = 0, nn = 0, nf = 0, nlo = 0;

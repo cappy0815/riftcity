@@ -191,8 +191,8 @@ function updateMirrors() {
 // Live-Blick aus dem Fenster: Kamera = Spielerkamera, verschoben vom Fenster im Zimmer an die Fensterstelle am echten Gebäude
 const _wvCam = new THREE.PerspectiveCamera(), _wvT = new Matrix4(), _wvA = new Matrix4(), _wvB = new Matrix4(), _wvD = new Vector3(), _wvN = new Vector3(), _wvP = new Vector3();
 function updateWindowView() {
-  const R = HOME.in; if (!R || !R.S || !R.S.view || !R.viewFrom) return;
-  const S = R.S, v = R.viewFrom, cam = _wvCam;
+  const R = HOME.in; if (!R || !R.S || !R.S.view || !R.viewFrom) { CULL.on = false; return; }
+  const S = R.S, v = R.viewFrom, cam = _wvCam; CULL.cam = cam; CULL.on = true;
   renderer.getDrawingBufferSize(_mds); const w = Math.max(2, Math.round(_mds.x * 0.6)), h = Math.max(2, Math.round(_mds.y * 0.6));
   if (S.rt.width !== w || S.rt.height !== h) S.rt.setSize(w, h);
   _wvD.subVectors(v.at, v.pos).setY(0).normalize();
@@ -411,8 +411,8 @@ function homeExtras(R, switches, coffee, tv, pose) {
     let busy = false;
     hotspot(new Vector3(X + cx, cy + 0.3, Z + cz), () => busy ? L('Brewing …', 'Läuft …') : L('Make an espresso', 'Espresso machen'), () => {
       if (busy) return; busy = true; led.material.color.set('#ff9a1a'); playSnd('splash', { vol: 0.2, rate: 0.6 }); toast(L('The machine hisses and gurgles …', 'Die Maschine zischt und blubbert …'));
-      setTimeout(() => { busy = false; led.material.color.set('#3ddc84'); state.power = Math.min(100, (state.power ?? 100) + 25); saveProgress(); playSnd('j_item', { vol: 0.4 });
-        toast(rr([L('Espresso! Power +25 %.', 'Espresso! Kraft +25 %.'), L('Double espresso. Your eyelid twitches. Power +25 %.', 'Doppelter Espresso. Dein Augenlid zuckt. Kraft +25 %.'), L('Coffee with a SUNNY latte art smile. Power +25 %.', 'Kaffee mit SUNNY-Milchschaum-Lächeln. Kraft +25 %.')])); }, 2600);
+      setTimeout(() => { busy = false; led.material.color.set('#3ddc84'); const add = 10 + Math.floor(Math.random() * 5); state.power = Math.min(100, (state.power ?? 100) + add); saveProgress(); playSnd('j_item', { vol: 0.4 });
+        toast(rr([L(`Espresso! Power +${add} %.`, `Espresso! Kraft +${add} %.`), L(`Double espresso. Your eyelid twitches. Power +${add} %.`, `Doppelter Espresso. Dein Augenlid zuckt. Kraft +${add} %.`), L(`Coffee with a SUNNY latte art smile. Power +${add} %.`, `Kaffee mit SUNNY-Milchschaum-Lächeln. Kraft +${add} %.`)])); }, 2600);
     });
   }
   // Fernseher mit vier erfundenen Sendern
@@ -540,7 +540,7 @@ function buildHome() {
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
   homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
   // Dusche (Kraft auf) und Treppe zur Dachterrasse
-  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 0.3); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
+  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
   hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
@@ -571,6 +571,30 @@ function leaveHome() {
   const R = HOME.in; if (!R) return;
   fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
 }
+// ---------- Nickerchen auf der Dachterrasse: tagsüber nur im Schatten, abends und nachts kürzer als im Bett ----------
+const TERR = { umb: false, wx: -1e9 };
+const sunNow = () => { const h = TOD.min / 60; return h >= 8 && h < 18.5; };
+const outNight = () => { const h = TOD.min / 60; return h >= 19 || h < 7; };
+function napLabel() {
+  if (outNight()) return L('Sleep on the lounger (shorter than in bed)', 'Auf der Liege schlafen (kürzer als im Bett)');
+  return sunNow() && !TERR.umb ? L('Nap on the lounger (sunshade first)', 'Nickerchen auf der Liege (erst Sonnenschirm)') : L('Nap in the shade (1.5 hours)', 'Nickerchen im Schatten (1,5 Stunden)');
+}
+function terraceNap() {
+  if (outNight()) {
+    // erst in die Wetter-App schauen, wie die Nacht wird (zählt, wenn sie in den letzten 3 Spielstunden offen war)
+    if (TOD.abs - TERR.wx > 180 || TOD.abs < TERR.wx) { sfx.ui('error'); toast(L('Sleeping outdoors? Check the weather app first to see what the night will be like (phone → Weather).', 'Draußen schlafen? Schau erst in der Wetter-App, wie die Nacht wird (Handy → Wetter).')); return; }
+    return napFade(4 * 60, 55, L('Outdoors you don\'t sleep as deeply: 4 hours, power +55.', 'Unter freiem Himmel schläft man nicht so tief: 4 Stunden, Kraft +55.'));
+  }
+  if (sunNow() && !TERR.umb) { sfx.ui('error'); toast(L('The sun is blazing on the deck – put up the sunshade next to the loungers first.', 'Die Sonne knallt aufs Deck – stell erst den Sonnenschirm neben den Liegen auf.')); return; }
+  napFade(90, 30, L('Nice nap in the shade – power +30.', 'Schönes Nickerchen im Schatten – Kraft +30.'));
+}
+function napFade(min, add, msg) {
+  const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
+  setTimeout(() => {
+    setTime(TOD.min + min); state.power = Math.min(100, state.power + add); POWER.warnLow = POWER.warnEmpty = false; saveProgress();
+    setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(`${msg} ${L(`It's ${clockText(TOD.min)} now.`, `Jetzt ist es ${clockText(TOD.min)} Uhr.`)}`); }, 700);
+  }, 1200);
+}
 function sleepInBed() {
   const plan = sleepPlan();
   if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
@@ -600,7 +624,7 @@ function buildNightExtras() {
 // ---------- Tageszeit ----------
 // Uhr im Spiel: 1 Spielminute = 3 Sekunden (ein Tag dauert 72 Minuten). Licht: Tag (etwa 8:30 bis 17 Uhr), goldenes
 // Abendlicht (auch in der Morgendämmerung), Nacht (22 bis 5 Uhr), dazwischen weiche Übergänge
-const TOD = { min: 19 * 60 + 30, w: null, t: 0 };
+const TOD = { min: 19 * 60 + 30, w: null, t: 0, abs: 0 };
 function todWeights(m) {
   const h = m / 60, ramp = (a, b) => clamp((h - a) / (b - a), 0, 1);
   const night = h >= 21 ? ramp(21, 22) : h < 6 ? 1 - ramp(5.25, 6) : 0;
@@ -643,9 +667,14 @@ function applyTime(force) {
     if (LAMP_HEADS) LAMP_HEADS.material.color.set(night ? '#ffe7c2' : '#ffd9a0').multiplyScalar(night ? 2.4 : 1);
   }
 }
-function setTime(min) { TOD.min = ((min % 1440) + 1440) % 1440; state.tod = TOD.min; applyTime(true); if (HOME.in) renderView(HOME.in); }
+function setTime(min) { const was = TOD.min; TOD.abs = (TOD.abs || 0) + ((((min - was) % 1440) + 1440) % 1440); TOD.min = ((min % 1440) + 1440) % 1440; state.tod = TOD.min; morningCheck(was, TOD.min); applyTime(true); if (HOME.in) renderView(HOME.in); }
+// Schrittzähler: jeden Morgen um 6 Uhr automatisch archivieren und neu beginnen
+function morningCheck(a, b) {
+  const crossed = a <= b ? a < 360 && b >= 360 : a < 360 || b >= 360;
+  if (crossed && typeof archiveStats === 'function') archiveStats(true);
+}
 function updateTime(dt) {
-  if (mode === 'play') { TOD.min = (TOD.min + dt / 3) % 1440; state.tod = TOD.min; }
+  if (mode === 'play') { const was = TOD.min; TOD.min = (TOD.min + dt / 3) % 1440; TOD.abs = (TOD.abs || 0) + dt / 3; state.tod = TOD.min; morningCheck(was, TOD.min); }
   if ((TOD.t -= dt) <= 0) { TOD.t = 0.5; applyTime(); }
 }
 const clockText = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
@@ -695,6 +724,17 @@ function buildTerrace(fp) {
   addGeo('metal', roundedBoxGeo(0.9, 0.85, 0.55, 0.04, 1), M4(B.x1 - 2.4, h + 0.55, cz + 2.2), '#2b2d33'); addBox(B.x1 - 2.85, h + 0.12, cz + 1.9, B.x1 - 1.95, h + 1.0, cz + 2.5, null, { visible: false });
   for (let k = 0; k < 14; k++) { const t = k / 13, x = B.x0 + 2 + t * (B.x1 - B.x0 - 4); addGeo('glow', new THREE.SphereGeometry(0.07, 8, 6), M4(x, h + 2.6 - Math.sin(t * Math.PI) * 0.35, B.z1 - 1.6), ['#ffd23f', '#ff8fc8', '#7ff7ee'][k % 3]); }
   for (const x of [B.x0 + 2, B.x1 - 2]) addGeo('metal', new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), M4(x, h + 1.4, B.z1 - 1.6), '#2b2d33');
+  // Sonnenschirm neben den Liegen (auf- und zuklappbar) und Nickerchen auf der Liege
+  { const ux = B.x0 + 3.7, uz = B.z1 - 4.55, um = new THREE.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.85 }), pm = new THREE.MeshStandardMaterial({ color: '#c9c4bb', roughness: 0.5, metalness: 0.4 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8), pm); pole.position.set(ux, h + 1.32, uz);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 16), pm); base.position.set(ux, h + 0.17, uz);
+    const shut = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.3, 10, 1, true), um); shut.position.set(ux, h + 1.9, uz); shut.rotation.x = Math.PI;
+    const open = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.5, 16, 1, true), um); open.position.set(ux, h + 2.4, uz); open.material.side = THREE.DoubleSide;
+    for (const m of [pole, base, shut, open]) { m.castShadow = true; scene.add(m); }
+    TERR.umb = state.umb === true; const show = () => { open.visible = TERR.umb; shut.visible = !TERR.umb; }; show();
+    hotspot(new Vector3(ux, h + 1.2, uz + 0.4), () => TERR.umb ? L('Close the sunshade', 'Sonnenschirm zuklappen') : L('Put up the sunshade', 'Sonnenschirm aufstellen'),
+      () => { TERR.umb = !TERR.umb; state.umb = TERR.umb; show(); sfx.ui('click'); saveProgress(); });
+    hotspot(new Vector3(B.x0 + 3.7, h + 0.7, B.z1 - 2.6), napLabel, () => terraceNap()); }
   // Dachausstieg mit Tür zurück ins Penthouse
   const hx = B.x0 + 3.0, hz = B.z0 + 4.2;
   addBox(hx - 1.2, h + 0.12, hz - 1.2, hx + 1.2, h + 2.7, hz + 1.2, 'plain', { col: '#2b3440' });

@@ -203,7 +203,7 @@ function npcSay(n, text, voice = true, vol) {
   // Stimme: direkte Gespräche immer, Zurufe höchstens alle paar Sekunden (sonst wird's ein Chor)
   const now = performance.now();
   if (voice === 'force' || (voice && now - npcSayT > 3500)) {
-    const d = Math.hypot(n.x - camera.position.x, n.z - camera.position.z);
+    const CC = cullCam(), d = Math.hypot(n.x - CC.position.x, n.z - CC.position.z);
     if (d < 16 && say(parts, { gender: n.gender, seed: n.seed, pos: new Vector3(n.x, 1.6, n.z) }, vol ?? clamp(1.25 - d / 14, 0.25, 1), voice === 'force' || !speaking())) npcSayT = now;
   }
 }
@@ -230,8 +230,8 @@ let npcChatT = 25, murmur = null, nagT = 10, nagCount = 0, flirtT = 20;
 const flirtLine = () => { const sh = currentOutfit().shoes; return sh === 'heels' && Math.random() < 0.35 ? LINES.flirtShoes[0] : sh === 'hboots' && Math.random() < 0.35 ? LINES.flirtShoes[1] : rr(LINES.flirt); };
 const _npcFrus = new THREE.Frustum(), _npcSph = new THREE.Sphere(), _npcC = new Vector3(), _npcM = new Matrix4();
 function updateNPCs(dt) {
-  const cam = camera.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
-  camera.updateMatrixWorld(); _npcFrus.setFromProjectionMatrix(_npcM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const CC = cullCam(), cam = CC.position, pb = player.body.pos, phs = Math.hypot(player.body.vel.x, player.body.vel.z);
+  if (CC === camera) camera.updateMatrixWorld(); _npcFrus.setFromProjectionMatrix(_npcM.multiplyMatrices(CC.projectionMatrix, CC.matrixWorldInverse));
   _pt.set(pb.x, pb.y + player.eye, pb.z);
   let nearTalk = null, nearD = 99, nagN = null, nagD = 99;
   for (const n of npcs) {

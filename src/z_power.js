@@ -18,9 +18,9 @@ function usePower(n) {
 const canSprint = () => !powerOn() || powerVal() > 0;
 const canJump = () => !powerOn() || powerVal() >= 1;
 function noJump() { if (performance.now() - POWER.noJumpT > 4000) { POWER.noJumpT = performance.now(); sfx.ui('error'); toast(L('Too tired to jump.', 'Zu schlapp zum Springen.')); } }
-function refillPower(msg) {
-  const was = powerVal(); state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();
-  if (msg) toast(msg + (powerOn() && was < 99 ? L(' Power full again!', ' Kraft wieder voll!') : ''));
+function refillPower(msg, add) {   // ohne add: Kraft voll (Mahlzeit); mit add: nur ein paar Prozent (Dusche, Kaffee)
+  const was = powerVal(); state.power = add ? Math.min(100, was + add) : 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();
+  if (msg) toast(msg + (!powerOn() ? '' : add ? L(` Power +${add} %.`, ` Kraft +${add} %.`) : was < 99 ? L(' Power full again!', ' Kraft wieder voll!') : ''));
   playSnd('j_item', { vol: 0.55 });
 }
 function updatePower(dt) {

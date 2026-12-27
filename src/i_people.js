@@ -451,7 +451,7 @@ const PEOPLE = (() => {
       for (let k = 0; k < ix.count; k += 3) {
         const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2), sa = blkSide(RP, vf, a);
         if (sa && sa === blkSide(RP, vf, b) && sa === blkSide(RP, vf, c) && Math.min(RP[a * 3 + 1], RP[b * 3 + 1], RP[c * 3 + 1]) < 0.012) {
-          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; } }
+          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; (B2.ring || (B2.ring = [])).push([m, i]); } }
           continue;
         }
         out.push(a, b, c);
@@ -463,6 +463,7 @@ const PEOPLE = (() => {
       if (g.userData.cut) { for (const k in g.attributes) g.deleteAttribute(k); g.dispose(); }   // eigener Index, Eckpunkte gehören dem Modell
       m.geometry = ng;
     }
+    const out = [];
     for (const { foot, A } of feet) {
       const sd = A.x > 0 ? 'L' : 'R', bk = back[sd], K = blk[sd];
       let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028, hy = 0.012, rTop = st.r[0];
@@ -471,21 +472,46 @@ const PEOPLE = (() => {
         let md = 0; for (let q = 0; q < K.pts.length; q += 2) md = Math.max(md, Math.hypot(K.pts[q] - hx, K.pts[q + 1] - hz));
         rTop = clamp(md * 0.92, st.r[0], 0.0185);
       }
-      const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A);   // Ferse (Sohle hinten) nach dem Strecken
-      H.y += rTop * 0.3;   // gekippte Öffnung der Sohle ganz abdecken (Oberkante steckt im Schuh)
-      const len = H.y + lift; if (len < 0.02) continue;
+      // Absatz folgt jedes Bild der echten (animierten) Ferse des Schuhs: hinterste Sohlenpunkte im Netz, senkrecht bis zum Boden
+      // Ansatz = Ring, an dem der alte Blockabsatz an der Sohle saß (bleibt Teil des Schuhs und folgt der Animation)
+      let track = (K.ring || []).filter((e, k, A) => k % Math.max(1, Math.floor(A.length / 16)) === 0);
+      if (track.length < 3) {
+        track = [];
+        for (const [m, RP, vf, used] of shoes) for (let i = 0; i < vf.length && track.length < 14; i++) {
+          if (!used[i] || vf[i] < 0.6) continue; const x = RP[i * 3], y = RP[i * 3 + 1], z = RP[i * 3 + 2];
+          if ((x > 0 ? 'L' : 'R') !== sd || y < 0.012 || y > 0.035 || !bk || z < bk.z + 0.008 || z > bk.z + 0.04) continue; track.push([m, i]);
+        }
+      }
+      if (!track.length) continue;
+      // Lage wie bisher starr am Fuß (Richtung und Länge aus der gestreckten Ruhepose), nur der Ansatzpunkt folgt jedes Bild dem Schuhnetz
+      const up = rTop * Math.sin(st.ang) * 0.55 + 0.002;
+      const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A), len = H.y + up + lift; if (len < 0.02) continue;
       const geo = new THREE.CylinderGeometry(rTop, st.r[1], len, 16); geo.translate(0, -len / 2, 0);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
-      const heel = new THREE.Mesh(geo, [mat, capMat, mat]), tip = new THREE.Mesh(cap, mat); heel.add(tip); heel.castShadow = tip.castShadow = true; heel.frustumCulled = tip.frustumCulled = false;
-      // Lage im gestreckten Fuß: M_fuß' = T(A)·R·T(-A)·M_fuß; Absatz im Modellraum senkrecht an H
+      const grp = new THREE.Group(), spike = new THREE.Mesh(geo, [mat, capMat, mat]), tip = new THREE.Mesh(cap, mat); grp.add(spike, tip);
+      spike.castShadow = tip.castShadow = true; spike.frustumCulled = tip.frustumCulled = false; spike.userData.heel = true;
       const Mf = new Matrix4().multiplyMatrices(inv, foot.matrixWorld);
       const Mp = new Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new Matrix4().makeRotationFromQuaternion(R)).multiply(new Matrix4().makeTranslation(-A.x, -A.y, -A.z)).multiply(Mf);
-      const Mh = new Matrix4().makeTranslation(H.x, H.y, H.z);
-      heel.matrixAutoUpdate = false; heel.matrix.copy(Mp.invert().multiply(Mh)); heel.userData.heel = true;
-      foot.add(heel);
+      grp.matrixAutoUpdate = false; grp.matrix.copy(Mp.invert().multiply(new Matrix4().makeTranslation(H.x, H.y + up, H.z)));
+      foot.add(grp);
+      out.push({ sd, track, grp, foot, up });
     }
-    return { ang: st.ang, lift };
+    const toes = feet.map(f => { const t = B[`Bip01_${f.A.x > 0 ? 'L' : 'R'}_Toe0`]; return t ? [t, t.quaternion.clone()] : null; }).filter(Boolean);
+    return { ang: st.ang, lift, track: out, toes };
   }
+  // je Bild: Absatz an die animierte Ferse hängen (Gruppe unter der Figur, Spitze am Boden)
+  const _hv = new Vector3(), _hc = new Vector3();
+  function placeHeels(av, H) {
+    if (!H || !H.track) return;
+    for (const F of H.track) {
+      if (!F.track.length) continue;
+      _hc.set(0, 0, 0); for (const [m, i] of F.track) { m.getVertexPosition(i, _hv); m.localToWorld(_hv); _hc.add(_hv); }
+      _hc.multiplyScalar(1 / F.track.length);
+      F.foot.worldToLocal(_hc).add(_hv.setFromMatrixColumn(F.grp.matrix, 1).multiplyScalar(F.up));   // Oberkante etwas über dem Ring (deckt die schräge Öffnung ab)
+      F.grp.matrix.setPosition(_hc); F.grp.matrixWorldNeedsUpdate = true;   // Ansatz genau unter der sichtbaren Ferse
+    }
+  }
+
   async function character(o, holder) {
     const gender = o.body, hero = heroOf(o.who || gender), parts = partsOf(o), look = parts.look;
     const model = outfitModel(gender, look), id = hero.id;
@@ -947,7 +973,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, placeHeels, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------
