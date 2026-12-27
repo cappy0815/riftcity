@@ -163,7 +163,7 @@ function buildRescueBuoy() {
 }
 function buildCarousel() {
   const C = CAROUSEL, X = C.x, Z = C.z, g = new THREE.Group(); g.position.set(X, 0, Z); scene.add(g); C.rot = g;
-  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o));
+  const MC = new Map(), mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!MC.has(k)) MC.set(k, new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o))); return MC.get(k); };   // gleiche Farbe = gleiches Material (lässt sich zusammenführen)
   const gold = mat('#d8b25a', { metalness: 0.7, roughness: 0.3 }), cream = mat('#f6ecd8'), red = mat('#d9262c');
   // fester Sockel mit Stufe, drehende Plattform, Mittelsäule, gestreiftes Dach
   addGeo('plain', new THREE.CylinderGeometry(C.r + 0.35, C.r + 0.45, 0.22, 40), M4(X, 0.26, Z), '#c9b9a0');
@@ -200,6 +200,10 @@ function buildCarousel() {
     const t = k % 2 ? cup(COLS[k]) : horse(COLS[k]); t.position.set(Math.sin(a) * rr2, k % 2 ? 0.72 : 1.2, Math.cos(a) * rr2); t.rotation.y = a; g.add(t);
     C.seats.push({ a, obj: t, y0: t.position.y, cup: !!(k % 2) });
   }
+  // Leistung: feste Teile und jedes Reittier je Material zu einem Netz zusammenfassen (vorher ~120 Einzelteile)
+  { const bulb = g.children.find(o => o.isMesh && o.material && o.material.isMeshBasicMaterial); if (bulb) for (const o of g.children) if (o.isMesh && o.material && o.material.isMeshBasicMaterial) o.material = bulb.material; }
+  bakeGroup(g, o => C.seats.some(S => S.obj === o));
+  for (const S of C.seats) bakeGroup(S.obj);
   // Kasse: Schild und Knopf am Sockel (Südseite, zum Weg)
   C.home = new Vector3(X, 1.0, Z + C.r + 0.8); switches.push(C.spot = { enabled: true, pos: C.home.clone(), label: () => C.ride ? L('Get off (E)', 'Absteigen (E)') : L('Ride the carousel – $3 (E)', 'Karussell fahren – 3 $ (E)'), onUse: () => C.ride ? carouselStop(true) : carouselStart(), btnMat: { emissive: new Color() } });
 }
@@ -295,7 +299,7 @@ function buildShore() {
   const rng = mulberry32(777), L = [];
   for (let n = 0; n < 220; n++) { const x = S.x0 + 1 + rng() * (S.x1 - S.x0 - 2), z = 145.4 + rng() * 2.2; if (x > 90 && x < 110) continue; L.push([x, z, 0.6 + rng() * 0.6, rng() * 6.28]); }
   const gm = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: '#e8dca0' });
-  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; scene.add(im);
+  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; im.userData.chunkD = 80; scene.add(im);
 }
 function updateShore() {
   const S = SHORE; if (!S.foam) return;

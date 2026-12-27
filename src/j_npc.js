@@ -301,7 +301,7 @@ function updateNPCs(dt) {
       else { const sg = Math.sign(C.w), want = Math.atan2(Math.sin(C.a) * sg, -Math.cos(C.a) * sg); let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 8); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
-    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
+    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); if (!r) for (const [dx, dz] of [[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]]) n.gy = Math.max(n.gy, valleyY(n.x + dx, n.z + dz) ?? n.gy); } }   // im Hang keinen Fuß im Boden
     n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)

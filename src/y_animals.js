@@ -104,6 +104,7 @@ function birdSound(B, what) {
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); ns.connect(f); f.connect(g); g.connect(pn); ns.start(t, Math.random()); ns.stop(t + 0.07); }
     return;
   }
+  return;   // keine künstlichen Vogelrufe mehr (klangen wie Piepen) – nur echte Möwen-Aufnahmen und Flügelschlag
   const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 2;
   for (let k = 0; k < N; k++) {
     const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.3 : 0);

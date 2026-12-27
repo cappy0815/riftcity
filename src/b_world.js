@@ -344,7 +344,7 @@ scene.add(new THREE.AmbientLight('#ffe4d0', 0.12));
 const sun = new THREE.DirectionalLight('#ffb27a', 2.9);
 sun.castShadow = Q.shadow > 0;
 sun.shadow.mapSize.set(Q.shadow || 1024, Q.shadow || 1024);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 320 });
+{ const E = settings.quality === 'hoch' ? 75 : 55; Object.assign(sun.shadow.camera, { left: -E, right: E, top: E, bottom: -E, near: 1, far: 320 }); }   // kleinerer Schattenbereich: weniger zu zeichnen, schärfere Schatten
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 const waterMat = new THREE.MeshStandardMaterial({ color: '#2a8fa8', roughness: 0.12, metalness: 0.25, normalMap: TEX.water, normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0.92 });
@@ -696,6 +696,34 @@ function alleyPanels(cx, cz) {
 
 // Leistung: große statische Instanz-Gruppen (Bäume, Palmen, Büsche, Blumen …) in Kacheln teilen, damit Kamera und
 // Schattenkamera nur die Kacheln zeichnen, die sie wirklich sehen (vorher wurde z. B. das ganze Tal immer mitgezeichnet)
+const CHUNKS = [];
+function bakeGroup(root, keep = () => false) {
+  root.updateMatrixWorld(true); const inv = new Matrix4().copy(root.matrixWorld).invert(), byMat = new Map(), drop = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o === root) return;
+    for (let p = o; p && p !== root; p = p.parent) if (keep(p)) return;
+    if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o);
+  });
+  for (const [mat, L] of byMat) {
+    if (L.length < 2) continue;
+    const geos = L.map(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(new Matrix4().multiplyMatrices(inv, o.matrixWorld)); return g; });
+    const has = k => geos.every(g => g.attributes[k]), out = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv', 'color']) {
+      if (!has(k)) continue; const it = geos[0].attributes[k].itemSize, arr = new Float32Array(geos.reduce((n, g) => n + g.attributes[k].count * it, 0)); let off = 0;
+      for (const g of geos) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) for (let c = 0; c < it; c++) arr[off++] = a.array[i * it + c]; }
+      out.setAttribute(k, new THREE.BufferAttribute(arr, it));
+    }
+    if (!out.attributes.normal) out.computeVertexNormals(); out.computeBoundingSphere();
+    const m = new THREE.Mesh(out, mat); m.castShadow = L.some(o => o.castShadow); m.receiveShadow = L.some(o => o.receiveShadow); root.add(m);
+    for (const o of L) drop.push(o); geos.forEach(g => g.dispose());
+  }
+  for (const o of drop) o.parent.remove(o);
+}
+// je Bild: Kacheln, die weiter weg sind als ihre Sichtweite, gar nicht erst zeichnen (Gras ~70 m, Bäume ~260 m; dahinter liegt ohnehin Nebel)
+function cullChunks(cam) {
+  const p = cam.position;
+  for (const n of CHUNKS) { const s = n.boundingSphere; if (!s) continue; const d = n.userData.chunkD + s.radius; n.visible = s.center.distanceToSquared(p) < d * d; }
+}
 function chunkStatic(cell = 120) {
   const list = []; scene.traverse(o => { if (o.isInstancedMesh && o.visible && o.userData.chunk && o.count > 24) list.push(o); });
   const m = new Matrix4(), c = new Color(); let made = 0;
@@ -708,7 +736,7 @@ function chunkStatic(cell = 120) {
       idx.forEach((src, j) => { im.getMatrixAt(src, m); n.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(src, c); n.setColorAt(j, c); } });
       n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale);
       n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.renderOrder = im.renderOrder; n.layers.mask = im.layers.mask; n.name = im.name;
-      n.computeBoundingSphere(); im.parent.add(n); made++;
+      n.computeBoundingSphere(); n.userData.chunkD = im.userData.chunkD || 260; im.parent.add(n); CHUNKS.push(n); made++;
     }
     im.parent.remove(im);
   }
@@ -879,7 +907,7 @@ function buildPalms() {
     const cs = 0.9 + rnd() * 0.25;
     crownM.setMatrixAt(i, M4(x + top.x, y + top.y, z + top.z, rnd() * 6.28, cs, cs, cs));
   });
-  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m); }
+  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
   // Fototexturen nachladen (Rinde: Poly Haven CC0; Wedel: selbst gezeichnet)
   const L = new THREE.TextureLoader();
   L.load('assets/tex/frond.png', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAX_ANISO); frondMat.map = t; frondMat.needsUpdate = true; });
@@ -899,7 +927,7 @@ function buildLamps() {
   const heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), lampList.length);
   LAMP_HEADS = heads;
   lampList.forEach(([x, y, z, ry], i) => { const m = M4(x, y, z, ry); pole.setMatrixAt(i, m); heads.setMatrixAt(i, m); });
-  pole.castShadow = true; pole.userData.chunk = heads.userData.chunk = true; scene.add(pole, heads);
+  pole.castShadow = true; scene.add(pole, heads);
 }
 function buildBushes() {
   const geo = new THREE.SphereGeometry(1, 13, 8), P = geo.attributes.position, v = new Vector3();
@@ -915,7 +943,7 @@ function buildBushes() {
     m.setMatrixAt(i, M4(x, y, z, rnd() * 6.28, s * (0.9 + rnd() * 0.3), s * (0.75 + rnd() * 0.2), s * (0.9 + rnd() * 0.3)));
     m.setColorAt(i, col.set(pick(greens)));
   });
-  m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m);
+  m.castShadow = true; m.receiveShadow = true; scene.add(m);
   // Blätterbüsche: viele Blattkarten in einer Kugel, Normalen nach außen (weiches Licht)
   new THREE.TextureLoader().load('assets/tex/leaves.png', tex => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, MAX_ANISO);
@@ -948,7 +976,7 @@ function buildBushes() {
       leaves.setColorAt(i, col.set(pick(tints)));
     }
     leaves.castShadow = true; leaves.receiveShadow = true; core.receiveShadow = true;
-    leaves.userData.chunk = core.userData.chunk = true; scene.add(leaves, core); m.visible = false;
+    scene.add(leaves, core); m.visible = false;
   });
 }
 

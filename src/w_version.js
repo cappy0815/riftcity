@@ -1,6 +1,21 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.9';
+const VERSION = '2026-12-27.10';
 const CHANGES = [
+  { v: '2026-12-27.10', en: [
+      "Five new characters to choose from: Nia, Jule and Sofia, Malik and Jonas (eleven in total)",
+      "Scooter app: the Buy button for your own e-scooter is visible again",
+      "No more synthetic beeping: the synthesized bird calls and crickets are gone (real gull sounds stay)",
+      "Palmera Valley: footsteps sound like grass on the meadows and like stone on roads and the village square; feet no longer sink into slopes",
+      "High heels: slim stiletto heel under the shoe instead of the old block shape",
+      "Performance: no more blurry low-resolution fallback; when it gets slow, ambient occlusion and glow switch off first, resolution drops at most to 85 %; distant plants are hidden; fewer draw calls (carousel, traffic)"
+    ], de: [
+      "Fünf neue Figuren zur Auswahl: Nia, Jule und Sofia, Malik und Jonas (jetzt elf)",
+      "Roller-App: Der Kaufen-Knopf für den eigenen E-Roller ist wieder zu sehen",
+      "Kein künstliches Piepen mehr: Die synthetischen Vogelrufe und Grillen sind raus (echte Möwen bleiben)",
+      "Palmera Valley: Schritte klingen auf Wiesen nach Gras, auf Straßen und dem Dorfplatz nach Stein; Füße versinken nicht mehr am Hang",
+      "High Heels: schlanker Pfennigabsatz unter dem Schuh statt der alten Blockform",
+      "Leistung: Kein unscharfes Herunterrechnen mehr; wird es zäh, gehen zuerst Umgebungsverdeckung und Glüheffekt aus, die Auflösung sinkt höchstens auf 85 %; Pflanzen in der Ferne werden ausgeblendet; weniger Zeichenaufrufe (Karussell, Verkehr)"
+    ] },
   { v: '2026-12-27.9', en: [
       "Trailer: 38 seconds of real game scenes with music from the game radio (download/RiftCity-Trailer.mp4)"
     ], de: [

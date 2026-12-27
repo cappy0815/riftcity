@@ -107,7 +107,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
+#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
 #note[data-v=bro] #phApp,#note[data-v=album] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
 #phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
 #phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
@@ -1108,7 +1108,7 @@ scene.add(new THREE.AmbientLight('#ffe4d0', 0.12));
 const sun = new THREE.DirectionalLight('#ffb27a', 2.9);
 sun.castShadow = Q.shadow > 0;
 sun.shadow.mapSize.set(Q.shadow || 1024, Q.shadow || 1024);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 320 });
+{ const E = settings.quality === 'hoch' ? 75 : 55; Object.assign(sun.shadow.camera, { left: -E, right: E, top: E, bottom: -E, near: 1, far: 320 }); }   // kleinerer Schattenbereich: weniger zu zeichnen, schärfere Schatten
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 const waterMat = new THREE.MeshStandardMaterial({ color: '#2a8fa8', roughness: 0.12, metalness: 0.25, normalMap: TEX.water, normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0.92 });
@@ -1460,6 +1460,34 @@ function alleyPanels(cx, cz) {
 
 // Leistung: große statische Instanz-Gruppen (Bäume, Palmen, Büsche, Blumen …) in Kacheln teilen, damit Kamera und
 // Schattenkamera nur die Kacheln zeichnen, die sie wirklich sehen (vorher wurde z. B. das ganze Tal immer mitgezeichnet)
+const CHUNKS = [];
+function bakeGroup(root, keep = () => false) {
+  root.updateMatrixWorld(true); const inv = new Matrix4().copy(root.matrixWorld).invert(), byMat = new Map(), drop = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o === root) return;
+    for (let p = o; p && p !== root; p = p.parent) if (keep(p)) return;
+    if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o);
+  });
+  for (const [mat, L] of byMat) {
+    if (L.length < 2) continue;
+    const geos = L.map(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(new Matrix4().multiplyMatrices(inv, o.matrixWorld)); return g; });
+    const has = k => geos.every(g => g.attributes[k]), out = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv', 'color']) {
+      if (!has(k)) continue; const it = geos[0].attributes[k].itemSize, arr = new Float32Array(geos.reduce((n, g) => n + g.attributes[k].count * it, 0)); let off = 0;
+      for (const g of geos) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) for (let c = 0; c < it; c++) arr[off++] = a.array[i * it + c]; }
+      out.setAttribute(k, new THREE.BufferAttribute(arr, it));
+    }
+    if (!out.attributes.normal) out.computeVertexNormals(); out.computeBoundingSphere();
+    const m = new THREE.Mesh(out, mat); m.castShadow = L.some(o => o.castShadow); m.receiveShadow = L.some(o => o.receiveShadow); root.add(m);
+    for (const o of L) drop.push(o); geos.forEach(g => g.dispose());
+  }
+  for (const o of drop) o.parent.remove(o);
+}
+// je Bild: Kacheln, die weiter weg sind als ihre Sichtweite, gar nicht erst zeichnen (Gras ~70 m, Bäume ~260 m; dahinter liegt ohnehin Nebel)
+function cullChunks(cam) {
+  const p = cam.position;
+  for (const n of CHUNKS) { const s = n.boundingSphere; if (!s) continue; const d = n.userData.chunkD + s.radius; n.visible = s.center.distanceToSquared(p) < d * d; }
+}
 function chunkStatic(cell = 120) {
   const list = []; scene.traverse(o => { if (o.isInstancedMesh && o.visible && o.userData.chunk && o.count > 24) list.push(o); });
   const m = new Matrix4(), c = new Color(); let made = 0;
@@ -1472,7 +1500,7 @@ function chunkStatic(cell = 120) {
       idx.forEach((src, j) => { im.getMatrixAt(src, m); n.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(src, c); n.setColorAt(j, c); } });
       n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale);
       n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.renderOrder = im.renderOrder; n.layers.mask = im.layers.mask; n.name = im.name;
-      n.computeBoundingSphere(); im.parent.add(n); made++;
+      n.computeBoundingSphere(); n.userData.chunkD = im.userData.chunkD || 260; im.parent.add(n); CHUNKS.push(n); made++;
     }
     im.parent.remove(im);
   }
@@ -1643,7 +1671,7 @@ function buildPalms() {
     const cs = 0.9 + rnd() * 0.25;
     crownM.setMatrixAt(i, M4(x + top.x, y + top.y, z + top.z, rnd() * 6.28, cs, cs, cs));
   });
-  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m); }
+  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
   // Fototexturen nachladen (Rinde: Poly Haven CC0; Wedel: selbst gezeichnet)
   const L = new THREE.TextureLoader();
   L.load('assets/tex/frond.png', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAX_ANISO); frondMat.map = t; frondMat.needsUpdate = true; });
@@ -1663,7 +1691,7 @@ function buildLamps() {
   const heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), lampList.length);
   LAMP_HEADS = heads;
   lampList.forEach(([x, y, z, ry], i) => { const m = M4(x, y, z, ry); pole.setMatrixAt(i, m); heads.setMatrixAt(i, m); });
-  pole.castShadow = true; pole.userData.chunk = heads.userData.chunk = true; scene.add(pole, heads);
+  pole.castShadow = true; scene.add(pole, heads);
 }
 function buildBushes() {
   const geo = new THREE.SphereGeometry(1, 13, 8), P = geo.attributes.position, v = new Vector3();
@@ -1679,7 +1707,7 @@ function buildBushes() {
     m.setMatrixAt(i, M4(x, y, z, rnd() * 6.28, s * (0.9 + rnd() * 0.3), s * (0.75 + rnd() * 0.2), s * (0.9 + rnd() * 0.3)));
     m.setColorAt(i, col.set(pick(greens)));
   });
-  m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m);
+  m.castShadow = true; m.receiveShadow = true; scene.add(m);
   // Blätterbüsche: viele Blattkarten in einer Kugel, Normalen nach außen (weiches Licht)
   new THREE.TextureLoader().load('assets/tex/leaves.png', tex => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, MAX_ANISO);
@@ -1712,7 +1740,7 @@ function buildBushes() {
       leaves.setColorAt(i, col.set(pick(tints)));
     }
     leaves.castShadow = true; leaves.receiveShadow = true; core.receiveShadow = true;
-    leaves.userData.chunk = core.userData.chunk = true; scene.add(leaves, core); m.visible = false;
+    scene.add(leaves, core); m.visible = false;
   });
 }
 
@@ -2321,10 +2349,11 @@ function drawTraffic() {
       const near = d2 < 55 * 55, W = near ? G.wheels : G.wheelsLo, base = near ? nn++ : nf++;
       spots.forEach((sp, k) => { wheelMatrix(_wmat, _cm, kind, sp, c.spin, c.steer); for (const im of W) im.setMatrixAt(base * 4 + k, _wmat); });
     }
-    for (const im of G.body) { im.count = n; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.bodyLo) { im.count = nlo; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.wheels) { im.count = nn * 4; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.wheelsLo) { im.count = nf * 4; im.instanceMatrix.needsUpdate = true; }
+    // leere Gruppen gar nicht zeichnen (sparte bis zu ~100 Zeichenaufrufe pro Bild)
+    for (const im of G.body) { im.count = n; im.visible = n > 0; if (n) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.bodyLo) { im.count = nlo; im.visible = nlo > 0; if (nlo) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.wheels) { im.count = nn * 4; im.visible = nn > 0; if (nn) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.wheelsLo) { im.count = nf * 4; im.visible = nf > 0; if (nf) im.instanceMatrix.needsUpdate = true; }
   }
   if (lampFX) { lampFX.count = nl; lampFX.instanceMatrix.needsUpdate = true; if (lampFX.instanceColor) lampFX.instanceColor.needsUpdate = true; }
 }
@@ -4058,12 +4087,17 @@ const PEOPLE = (() => {
     f3: { g: 'f', id: 'id_f3', name: 'Lina' },
     m: { g: 'm', id: 'Male_Adult_12', name: 'Leon' },
     m2: { g: 'm', id: 'id_m2', name: 'Finn' },
-    m3: { g: 'm', id: 'id_m3', name: 'Kai' }
+    m3: { g: 'm', id: 'id_m3', name: 'Kai' },
+    f4: { g: 'f', id: 'id_f4', name: 'Nia' },
+    f5: { g: 'f', id: 'id_f5', name: 'Jule' },
+    f6: { g: 'f', id: 'id_f6', name: 'Sofia' },
+    m4: { g: 'm', id: 'id_m4', name: 'Malik' },
+    m5: { g: 'm', id: 'id_m5', name: 'Jonas' }
   };
   const heroOf = k => HEROES[k] || HEROES.f;
   // Hautflächen der Outfits (Maske im Atlas skinmask.png, 8×6 Felder) und Lab-Farbwerte der Haut darin: [Feld, L, a, b, sdL, sda, sdb, gültig]
   const SKIN = { cols: 8, rows: 6, outfits: {"f:freizeit":[0,60.08,17.62,21.15,9.25,2.36,1.88,1],"f:freizeit2":[1,63.36,16.38,22.29,11.15,2.1,2.17,1],"f:freizeit3":[2,63.36,16.59,22.16,6.85,1.95,2.09,1],"f:weekend":[3,63.32,16.58,22.16,6.89,2.08,2.03,1],"f:gemuetlich":[4,63.34,16.62,22.12,9.16,2.24,1.98,1],"f:city":[5,63.31,16.56,22.12,8.7,1.77,1.99,1],"f:smart":[6,63.33,16.57,22.25,9.17,2.05,1.9,1],"f:street":[7,63.36,16.47,22.18,4.96,1.87,2.07,1],"f:entdecker":[8,63.33,16.54,22.15,7.93,2.08,1.93,1],"f:herbst":[9,63.34,16.59,22.12,6.54,2.05,2.0,1],"f:kleid":[10,63.34,16.59,22.16,9.15,2.22,1.87,1],"f:bluse":[11,63.31,16.67,22.17,11.02,2.31,2.0,1],"f:festival":[12,63.39,16.55,22.18,6.2,2.32,2.16,1],"f:party":[13,63.29,16.52,22.09,9.03,2.63,2.22,1],"f:sport":[14,63.35,16.53,22.14,4.39,1.71,2.05,1],"f:bau":[15,63.24,16.21,22.35,9.13,2.33,2.19,1],"f:pilot":[16,63.35,16.46,22.2,3.66,1.92,1.73,1],"f:business":[17,63.29,16.49,22.29,9.1,2.27,2.53,1],"f:feuer":[18,60.0,12.0,15.0,8.0,3.0,3.0,0],"f:medizin":[19,63.35,16.5,22.27,4.44,2.07,2.01,1],"f:rettung":[20,63.36,16.48,22.23,13.08,3.48,4.38,1],"f:service":[21,63.36,16.57,21.99,9.13,2.08,1.97,1],"m:freizeit":[22,31.15,13.83,16.18,11.12,2.73,3.73,1],"m:hoodie":[23,32.9,13.77,16.41,6.7,2.54,2.3,1],"m:freizeit2":[24,32.9,13.62,16.46,7.77,2.6,3.2,1],"m:freizeit3":[25,32.9,13.63,16.44,4.04,2.74,2.79,1],"m:weekend":[26,32.9,13.67,16.45,8.05,2.41,2.74,1],"m:gemuetlich":[27,32.93,13.65,16.55,4.34,2.57,2.82,1],"m:city":[28,32.9,13.68,16.39,4.25,2.71,2.82,1],"m:smart":[29,32.92,13.88,16.43,5.51,2.55,2.53,1],"m:street":[30,32.91,13.8,16.4,9.25,2.54,3.81,1],"m:entdecker":[31,32.92,13.61,16.43,10.42,2.52,3.63,1],"m:herbst":[32,32.9,13.62,16.53,9.0,2.55,3.57,1],"m:adrett":[33,32.97,13.77,15.78,12.4,2.7,4.05,1],"m:retro":[34,32.92,13.64,16.56,4.98,2.49,3.73,1],"m:chill":[35,32.91,13.61,16.57,6.31,2.64,3.47,1],"m:strand":[36,32.91,13.73,16.49,7.19,2.63,3.32,1],"m:party":[37,32.9,13.65,16.4,5.72,2.72,3.47,1],"m:sport":[38,33.18,13.53,16.34,11.76,3.22,4.45,1],"m:bau":[39,32.93,13.77,16.25,11.15,2.6,4.07,1],"m:pilot":[40,32.92,13.62,16.46,9.59,2.51,2.64,1],"m:business":[41,32.89,13.6,16.48,9.28,2.53,3.17,1],"m:feuer":[42,60.0,12.0,15.0,8.0,3.0,3.0,0],"m:medizin":[43,32.92,13.58,16.43,9.2,2.56,3.2,1],"m:rettung":[44,32.93,13.59,16.48,6.27,2.49,3.28,1],"m:service":[45,33.04,13.59,16.29,11.9,3.2,4.39,1]},
-    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[65.7,18.7,25.9],sd:[9.2,2.3,2.0],fp:"#ce9272",hairY:0.312},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064}} };
+    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[65.7,18.7,25.9],sd:[9.2,2.3,2.0],fp:"#ce9272",hairY:0.312},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064},f4:{mu:[71.94,14.87,20.99],sd:[4.78,1.7,2.43],fp:"#d8a68b",hairY:0.0084},f5:{mu:[61.41,16.18,27.2],sd:[7.97,2.11,2.08],fp:"#be8965",hairY:0.007},f6:{mu:[69.43,14.37,23.31],sd:[5.46,5.64,5.81],fp:"#d19f80",hairY:0.4285},m4:{mu:[48.37,16.82,24.69],sd:[6.27,2.49,2.55],fp:"#9a674a",hairY:null},m5:{mu:[67.94,14.01,22.99],sd:[6.37,2.6,3.22],fp:"#cc9b7d",hairY:null}} };
   const OUTFITS = {
     f: [
       ["freizeit", "Female_Adult_12", ["Casual", "Freizeit"], "#1e1f22"],
@@ -4486,49 +4520,46 @@ const PEOPLE = (() => {
     // (zweiteiliger Absatz mit hellem Rand). Darum fliegt er raus, und der neue Absatz sitzt genau an seiner Stelle.
     const blk = { L: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] }, R: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] } };
     const blkSide = (RP, vf, i) => { if (vf[i] < 0.5) return null; const x = RP[i * 3], sd = x > 0 ? 'L' : 'R', bk = back[sd]; return bk && RP[i * 3 + 1] < 0.03 && RP[i * 3 + 2] < bk.z + 0.045 ? sd : null; };
-    for (const [m, RP, vf] of shoes) {
-      const g = m.geometry, ix = g.index; if (!ix) continue;
-      const out = [], seen = new Set(); let cut = 0;
-      for (let k = 0; k < ix.count; k += 3) {
-        const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2), sa = blkSide(RP, vf, a);
-        if (sa && sa === blkSide(RP, vf, b) && sa === blkSide(RP, vf, c) && Math.min(RP[a * 3 + 1], RP[b * 3 + 1], RP[c * 3 + 1]) < 0.012) {
-          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; (B2.ring || (B2.ring = [])).push([m, i]); } }
-          continue;
-        }
-        out.push(a, b, c);
+    const FLAT = 0.016;   // neue Unterkante der Ferse (Ruhepose, Modellraum)
+    for (const [m, RP, vf, used] of shoes) {
+      const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      const bones = m.skeleton.bones, binv = m.skeleton.boneInverses, mats = new Map(); let np = null;
+      for (let i = 0; i < pos.count; i++) {
+        if (!used[i]) continue; const sa = blkSide(RP, vf, i), y = RP[i * 3 + 1]; if (!sa || y >= FLAT) continue;
+        const B2 = blk[sa]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; (B2.ring || (B2.ring = [])).push([m, i]);
+        // Eckpunkt in der Ruhepose auf FLAT anheben und zurück in den Netzraum (über den Knochen mit dem größten Gewicht)
+        let bk2 = 0, bw = -1; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bk2 = si.getComponent(i, q); } }
+        let Mi = mats.get(bk2); if (!Mi) { Mi = new Matrix4().multiplyMatrices(inv, bones[bk2].matrixWorld).multiply(binv[bk2]).multiply(m.bindMatrix).invert(); mats.set(bk2, Mi); }
+        if (!np) np = pos.clone();
+        v.set(RP[i * 3], FLAT, RP[i * 3 + 2]).applyMatrix4(Mi); np.setXYZ(i, v.x, v.y, v.z); RP[i * 3 + 1] = FLAT;
       }
-      if (!cut) continue;
-      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
-      ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
-      ng.userData.cut = true; for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex);
-      if (g.userData.cut) { for (const k in g.attributes) g.deleteAttribute(k); g.dispose(); }   // eigener Index, Eckpunkte gehören dem Modell
+      if (!np) continue;
+      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, k === 'position' ? np : g.attributes[k]);
+      if (g.index) ng.setIndex(g.index); for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex); ng.computeVertexNormals();
+      ng.userData.cut = true; if (g.userData.cut) g.dispose();
       m.geometry = ng;
     }
     const out = [];
     for (const { foot, A } of feet) {
       const sd = A.x > 0 ? 'L' : 'R', bk = back[sd], K = blk[sd];
-      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028, hy = 0.012, rTop = st.r[0];
-      if (K.n >= 3 && K.tn >= 3) {   // Absatz an die Stelle des alten: Mitte der alten Lauffläche, Oberkante dort, wo der alte Absatz an der Sohle saß
-        hx = K.x / K.n; hz = K.z / K.n; hy = K.ty / K.tn;
-        let md = 0; for (let q = 0; q < K.pts.length; q += 2) md = Math.max(md, Math.hypot(K.pts[q] - hx, K.pts[q + 1] - hz));
-        rTop = clamp(md * 0.92, st.r[0], 0.0185);
-      }
+      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.024 : A.z - 0.028, hy = FLAT, rTop = 0.0105;
+      if (K.n >= 3) { hx = K.x / K.n; hz = Math.max(K.z / K.n, bk ? bk.z + 0.02 : -1e9); }   // Mitte der Fersenfläche, gut 2 cm vor der Hinterkante
       // Absatz folgt jedes Bild der echten (animierten) Ferse des Schuhs: hinterste Sohlenpunkte im Netz, senkrecht bis zum Boden
       // Ansatz = Ring, an dem der alte Blockabsatz an der Sohle saß (bleibt Teil des Schuhs und folgt der Animation)
-      let track = (K.ring || []).filter((e, k, A) => k % Math.max(1, Math.floor(A.length / 16)) === 0);
+      let track = (K.ring || []).filter((e, k, A) => k % Math.max(1, Math.floor(A.length / 16)) === 0);   // die flach gedrückten Fersen-Eckpunkte
       if (track.length < 3) {
         track = [];
         for (const [m, RP, vf, used] of shoes) for (let i = 0; i < vf.length && track.length < 14; i++) {
           if (!used[i] || vf[i] < 0.6) continue; const x = RP[i * 3], y = RP[i * 3 + 1], z = RP[i * 3 + 2];
-          if ((x > 0 ? 'L' : 'R') !== sd || y < 0.012 || y > 0.035 || !bk || z < bk.z + 0.008 || z > bk.z + 0.04) continue; track.push([m, i]);
+          if ((x > 0 ? 'L' : 'R') !== sd || y > 0.03 || !bk || z < bk.z + 0.008 || z > bk.z + 0.04) continue; track.push([m, i]);
         }
       }
       if (!track.length) continue;
       // Lage wie bisher starr am Fuß (Richtung und Länge aus der gestreckten Ruhepose), nur der Ansatzpunkt folgt jedes Bild dem Schuhnetz
-      const up = rTop * Math.sin(st.ang) * 0.55 + 0.002;
+      const up = 0.004;
       const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A), len = H.y + up + lift; if (len < 0.02) continue;
       // Stiletto-Form: oben breit am Schuh, schnell schlank, unten feine Spitze (Drehprofil statt Kegelstumpf)
-      const r1 = st.r[1], P0 = [[0, -len], [r1, -len], [r1 * 1.08, -len * 0.75], [r1 * 1.35, -len * 0.5], [Math.max(r1 * 1.9, rTop * 0.45), -len * 0.25], [rTop * 0.78, -len * 0.09], [rTop, 0], [0, 0.0005]];
+      const r1 = Math.min(st.r[1], 0.0048), P0 = [[0, -len], [r1, -len], [r1 * 1.1, -len * 0.7], [r1 * 1.3, -len * 0.45], [rTop * 0.72, -len * 0.18], [rTop * 0.92, -len * 0.06], [rTop, 0], [0, 0.0005]];
       const geo = new THREE.LatheGeometry(P0.map(([r, y]) => new THREE.Vector2(r, y)), 18);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
       const grp = new THREE.Group(), spike = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, capMat); grp.add(spike, tip);
@@ -5257,6 +5288,12 @@ function modelPose(av, B, kind) {
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
+  // Valley: unebener Boden – so weit anheben, dass kein Fuß im Hang verschwindet (Füße liegen höchstens ~17 cm von der Mitte)
+  if (VAL.h && pos.x > VAL.x0 && pos.x < VAL.x1 && pos.z > VAL.z0 && pos.z < VAL.z1) {
+    const fy = pos.y - (crouch ? 0.55 : 0.9); let hi = -1e9;
+    for (const [dx, dz] of [[0, 0], [0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]]) { const h = valleyY(pos.x + dx, pos.z + dz); if (h !== null && h > hi) hi = h; }
+    if (hi > fy && hi - fy < 0.15) av.position.y += hi - fy;
+  }
   av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
@@ -5884,8 +5921,8 @@ function updateAudio(dt) {
     procGain(P.wind, 0.16 * Math.max(roofF * 0.7, valleyF * (0.35 + 0.65 * hi)) * gust, dt, 2); P.wind.fl.frequency.value = 300 + 260 * gust;
     // Grillen nachts in Park und Tal
     const night = TOD && (TOD.min > 21 * 60 || TOD.min < 5 * 60) ? 1 : 0;
-    procGain(P.crick, 0.05 * night * Math.max(parkF, valleyF) * (1 - roofF), dt, 0.8);
-    P.crick.chirp.gain.value = (Math.sin(P.t * 50) > 0.2 && Math.sin(P.t * 2.3) > -0.2) ? 1 : 0;
+    procGain(P.crick, 0, dt, 0.8); P.crick.chirp.gain.value = 0;   // künstliche Grillen aus (hohes Piepen); night bleibt für später
+    void night;
   } }
   // Möwen: am Hafen oft, über der Stadt selten
   audio.gullT -= dt;
@@ -6448,7 +6485,7 @@ function updateNPCs(dt) {
       else { const sg = Math.sign(C.w), want = Math.atan2(Math.sin(C.a) * sg, -Math.cos(C.a) * sg); let d = want - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 8); }
     } else if (R && R.face && n.baseAnim !== 'sit') npcFaceTo(n, pb.x, pb.z, dt, 3);
     else if (n.home !== undefined && n.baseAnim !== 'sit') { let d = n.home - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 1.5); }
-    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); } }
+    if (n.gy === undefined) { n.gy = 0.15; if (VAL.h && inValley({ x: n.x, z: n.z })) { const r = raycast(new Vector3(n.x, valleyY(n.x, n.z) + 1.4, n.z), new Vector3(0, -1, 0), 4); n.gy = r ? r.point.y : valleyY(n.x, n.z); if (!r) for (const [dx, dz] of [[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]]) n.gy = Math.max(n.gy, valleyY(n.x + dx, n.z + dz) ?? n.gy); } }   // im Hang keinen Fuß im Boden
     n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
@@ -8584,7 +8621,7 @@ function buildRescueBuoy() {
 }
 function buildCarousel() {
   const C = CAROUSEL, X = C.x, Z = C.z, g = new THREE.Group(); g.position.set(X, 0, Z); scene.add(g); C.rot = g;
-  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o));
+  const MC = new Map(), mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!MC.has(k)) MC.set(k, new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.5 }, o))); return MC.get(k); };   // gleiche Farbe = gleiches Material (lässt sich zusammenführen)
   const gold = mat('#d8b25a', { metalness: 0.7, roughness: 0.3 }), cream = mat('#f6ecd8'), red = mat('#d9262c');
   // fester Sockel mit Stufe, drehende Plattform, Mittelsäule, gestreiftes Dach
   addGeo('plain', new THREE.CylinderGeometry(C.r + 0.35, C.r + 0.45, 0.22, 40), M4(X, 0.26, Z), '#c9b9a0');
@@ -8621,6 +8658,10 @@ function buildCarousel() {
     const t = k % 2 ? cup(COLS[k]) : horse(COLS[k]); t.position.set(Math.sin(a) * rr2, k % 2 ? 0.72 : 1.2, Math.cos(a) * rr2); t.rotation.y = a; g.add(t);
     C.seats.push({ a, obj: t, y0: t.position.y, cup: !!(k % 2) });
   }
+  // Leistung: feste Teile und jedes Reittier je Material zu einem Netz zusammenfassen (vorher ~120 Einzelteile)
+  { const bulb = g.children.find(o => o.isMesh && o.material && o.material.isMeshBasicMaterial); if (bulb) for (const o of g.children) if (o.isMesh && o.material && o.material.isMeshBasicMaterial) o.material = bulb.material; }
+  bakeGroup(g, o => C.seats.some(S => S.obj === o));
+  for (const S of C.seats) bakeGroup(S.obj);
   // Kasse: Schild und Knopf am Sockel (Südseite, zum Weg)
   C.home = new Vector3(X, 1.0, Z + C.r + 0.8); switches.push(C.spot = { enabled: true, pos: C.home.clone(), label: () => C.ride ? L('Get off (E)', 'Absteigen (E)') : L('Ride the carousel – $3 (E)', 'Karussell fahren – 3 $ (E)'), onUse: () => C.ride ? carouselStop(true) : carouselStart(), btnMat: { emissive: new Color() } });
 }
@@ -8716,7 +8757,7 @@ function buildShore() {
   const rng = mulberry32(777), L = [];
   for (let n = 0; n < 220; n++) { const x = S.x0 + 1 + rng() * (S.x1 - S.x0 - 2), z = 145.4 + rng() * 2.2; if (x > 90 && x < 110) continue; L.push([x, z, 0.6 + rng() * 0.6, rng() * 6.28]); }
   const gm = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: '#e8dca0' });
-  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; scene.add(im);
+  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; im.userData.chunkD = 80; scene.add(im);
 }
 function updateShore() {
   const S = SHORE; if (!S.foam) return;
@@ -8948,7 +8989,8 @@ function valleyY(x, z) {
   const fx = (x - VAL.x0) / VAL.cell, fz = (z - VAL.z0) / VAL.cell, nx = VAL.nx;
   const i = Math.min(nx - 2, Math.max(0, Math.floor(fx))), j = Math.min(VAL.nz - 2, Math.max(0, Math.floor(fz))), u = fx - i, v = fz - j;
   const a = H[j * nx + i], b = H[j * nx + i + 1], c = H[(j + 1) * nx + i], d = H[(j + 1) * nx + i + 1];
-  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  // genau wie die Dreiecke des Geländes (Diagonale b–c), damit Füße weder versinken noch schweben
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 function valleyNormal(x, z) { const e = 0.8, hx = valleyY(x + e, z) - valleyY(x - e, z), hz = valleyY(x, z + e) - valleyY(x, z - e); return new Vector3(-hx, 2 * e, -hz).normalize(); }
 // ---------- Physik: Boden nachführen, zu steile Hänge wirken wie eine Wand ----------
@@ -9230,11 +9272,11 @@ function buildValleyGrass() {
     const x = VAL.x0 + 6 + rng() * (VAL.x1 - VAL.x0 - 12), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 14), rd = roadNear(x, z).d;
     if (blocked(x, z) || (rd > 14 && rng() < 0.55)) continue;
     const y = valleyY(x, z); if (y > 70) continue;
-    T.push([x, y, z, 0.7 + rng() * 0.8, rng() * 6.28]);
+    T.push([x, y, z, 0.7 + rng() * 0.6, rng() * 6.28]);
   }
   const mat = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
-  const im = new THREE.InstancedMesh(tuftGeo(1.0, 0.55), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
-  im.receiveShadow = true; im.userData.chunk = true; scene.add(im);
+  const im = new THREE.InstancedMesh(tuftGeo(0.95, 0.38), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
+  im.receiveShadow = true; im.userData.chunk = true; im.userData.chunkD = 70; scene.add(im);
   // Heuballen auf einer gemähten Wiese
   const hayM = new THREE.MeshStandardMaterial({ color: '#d9bd6a', roughness: 1 }), hayG = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 18); hayG.rotateZ(Math.PI / 2);
   const capM = new THREE.MeshStandardMaterial({ color: '#c9a95a', roughness: 1 });
@@ -12392,6 +12434,7 @@ function birdSound(B, what) {
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); ns.connect(f); f.connect(g); g.connect(pn); ns.start(t, Math.random()); ns.stop(t + 0.07); }
     return;
   }
+  return;   // keine künstlichen Vogelrufe mehr (klangen wie Piepen) – nur echte Möwen-Aufnahmen und Flügelschlag
   const N = what === 'quack' ? 2 + (Math.random() < 0.4 ? 1 : 0) : what === 'coo' ? 1 : 2;
   for (let k = 0; k < N; k++) {
     const t = t0 + k * (what === 'quack' ? 0.17 : what === 'gull' ? 0.3 : 0);
@@ -12665,8 +12708,23 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.9';
+const VERSION = '2026-12-27.10';
 const CHANGES = [
+  { v: '2026-12-27.10', en: [
+      "Five new characters to choose from: Nia, Jule and Sofia, Malik and Jonas (eleven in total)",
+      "Scooter app: the Buy button for your own e-scooter is visible again",
+      "No more synthetic beeping: the synthesized bird calls and crickets are gone (real gull sounds stay)",
+      "Palmera Valley: footsteps sound like grass on the meadows and like stone on roads and the village square; feet no longer sink into slopes",
+      "High heels: slim stiletto heel under the shoe instead of the old block shape",
+      "Performance: no more blurry low-resolution fallback; when it gets slow, ambient occlusion and glow switch off first, resolution drops at most to 85 %; distant plants are hidden; fewer draw calls (carousel, traffic)"
+    ], de: [
+      "Fünf neue Figuren zur Auswahl: Nia, Jule und Sofia, Malik und Jonas (jetzt elf)",
+      "Roller-App: Der Kaufen-Knopf für den eigenen E-Roller ist wieder zu sehen",
+      "Kein künstliches Piepen mehr: Die synthetischen Vogelrufe und Grillen sind raus (echte Möwen bleiben)",
+      "Palmera Valley: Schritte klingen auf Wiesen nach Gras, auf Straßen und dem Dorfplatz nach Stein; Füße versinken nicht mehr am Hang",
+      "High Heels: schlanker Pfennigabsatz unter dem Schuh statt der alten Blockform",
+      "Leistung: Kein unscharfes Herunterrechnen mehr; wird es zäh, gehen zuerst Umgebungsverdeckung und Glüheffekt aus, die Auflösung sinkt höchstens auf 85 %; Pflanzen in der Ferne werden ausgeblendet; weniger Zeichenaufrufe (Karussell, Verkehr)"
+    ] },
   { v: '2026-12-27.9', en: [
       "Trailer: 38 seconds of real game scenes with music from the game radio (download/RiftCity-Trailer.mp4)"
     ], de: [
@@ -13460,7 +13518,11 @@ function gatherInput() {
 // Untergrund für Schrittgeräusche
 function surfaceOf(g, p) {
   if (!g) return 'stone';
-  if (g.terrain && p) return VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4 : 2.9)) ? 'stone' : 'grass';   // Valley: Straße/Zufahrt oder Wiese
+  if (g.terrain && p) {   // Valley: Platz am Taleingang und Straßen/Zufahrten = Stein, sonst Wiese
+    if (p.x > VSQ.x0 && p.x < VSQ.x1 && p.z > VSQ.z0 && p.z < VSQ.z1) return 'stone';
+    if (VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4.6 : 2.9))) return 'stone';
+    return 'grass';
+  }
   const m = g.top || g.mat;
   if (m === 'grass' || m === 'sand' || m === 'hedge' || m === 'dirt') return 'grass';
   if (m === 'metal' || m === 'container' || m === 'fence' || m === 'grate') return 'metal';
@@ -13719,6 +13781,7 @@ function buildPost() {
   const grade = new ADD.ShaderPass(GradeShader); comp.addPass(grade);
   if (!Q.samples) comp.addPass(new ADD.SMAAPass(w * pr, h * pr));
   POST.comp = comp; POST.grade = grade; POST.ao = ao;
+  try { if (DYN.lvl) dynApply(); } catch (e) {}   // DYN kann beim ersten Aufbau noch nicht existieren
 }
 let _mmTick = 0, _instList = null; const _instHid = [];
 const _cd2 = new Vector3(), _cd3 = new Vector3();
@@ -13733,6 +13796,7 @@ function posePhone() {
 function render() {
   RENDER_TICK++; IN_RENDER = true;
   { const wf = Math.min(1600, scene.fog.far + 60); if (Math.abs(camera.far - wf) > 1) { camera.far = wf; camera.updateProjectionMatrix(); } }   // hinter dem Nebel nichts mehr zeichnen
+  cullChunks(camera);
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   if (window.RIFT && RIFT.camOverride) { const o = RIFT.camOverride; camera.position.copy(o.pos); camera.lookAt(o.look); if (o.fov && camera.fov !== o.fov) { camera.fov = o.fov; camera.updateProjectionMatrix(); } viewModel.visible = false; myAvatar.visible = o.avatar !== false; }   // Kamerafahrten (Trailer)
   camera.updateMatrixWorld();
@@ -13750,17 +13814,33 @@ function render() {
   IN_RENDER = false;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
-// Leistung: automatische Auflösung – fällt die Bildrate länger unter ~40 fps, rendert das Spiel mit etwas weniger Pixeln
-// (bis 60 % der eingestellten Auflösung) und geht wieder hoch, sobald genug Luft ist. Abschaltbar über RIFT.dynRes = false.
-const DYN = { s: 1, acc: 0, n: 0, good: 0 };
+// Leistung: automatische Stufen statt sofort weniger Pixel (das wirkte pixelig). Bleibt das Bild zäh (Median > 22 ms, also
+// unter ~45 Bildern/s), geht zuerst die Umgebungsverdeckung (AO) aus, dann der Glüheffekt, erst danach sinkt die Auflösung –
+// höchstens auf 85 %. Läuft es wieder flüssig, kommt alles in umgekehrter Reihenfolge zurück.
+// Stufe -1: Auf hochauflösenden Bildschirmen (Windows-Skalierung 125/150 %) rechnet „mittel“ sonst mit weniger Pixeln als
+// der Bildschirm hat, das Bild wird hochgezogen und wirkt unscharf. Hält die Grafikkarte länger locker mit, wird einmal die
+// volle Bildschirmauflösung (bis 1,5) probiert; klappt das nicht flüssig, geht es zurück und wird nicht wieder versucht.
+// Abschaltbar über RIFT.dynRes = false.
+const DYN = { lvl: 0, buf: [], t: 0, good: 0, need: 3, noBoost: false };
+const dynCanBoost = () => !DYN.noBoost && Q === QUALITY.mittel && (devicePixelRatio || 1) > Q.pr + 0.05;
+function dynApply() {
+  const L = DYN.lvl, base = L < 0 ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, Q.pr), pr = base * (L >= 4 ? 0.85 : L >= 3 ? 0.92 : 1);
+  if (POST.ao) POST.ao.enabled = L < 1;
+  if (POST.bloom) POST.bloom.enabled = L < 2;
+  if (Math.abs(renderer.getPixelRatio() - pr) > 1e-3) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }
+}
 function dynResTick(ms) {
   if (window.RIFT && window.RIFT.dynRes === false) return;
-  if (document.hidden || mode !== 'play') { DYN.acc = DYN.n = 0; return; }
-  DYN.acc += ms; DYN.n++; if (DYN.acc < 1500) return;
-  const avg = DYN.acc / DYN.n; DYN.acc = DYN.n = 0; let s = DYN.s;
-  if (avg > 25 && s > 0.6) { s = Math.max(0.6, s - 0.1); DYN.good = 0; DYN.need = Math.min(20, (DYN.need || 3) * 2); }   // nach jedem Runterschalten länger warten, bis es wieder hochgeht (kein Pendeln)
-  else if (avg < 17.5) { if (++DYN.good >= (DYN.need || 3) && s < 1) { s = Math.min(1, s + 0.1); DYN.good = 0; } } else DYN.good = 0;
-  if (s !== DYN.s) { DYN.s = s; const pr = Math.min(devicePixelRatio || 1, Q.pr) * s; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }   // ohne Neuaufbau der Nachbearbeitung (kein schwarzes Bild beim Umschalten)
+  if (document.hidden || mode !== 'play' || ms > 250) { DYN.buf.length = 0; DYN.t = 0; return; }   // Ladepausen nicht mitzählen
+  DYN.buf.push(ms); DYN.t += ms; if (DYN.t < 1500) return;
+  const a = DYN.buf.slice().sort((x, y) => x - y), med = a[a.length >> 1], p90 = a[Math.floor(a.length * 0.9)]; DYN.buf.length = 0; DYN.t = 0;
+  let L = DYN.lvl;
+  if (med > 22 && L < 4) { if (L < 0) DYN.noBoost = true; L++; DYN.good = 0; DYN.need = Math.min(16, DYN.need * 2); }
+  else if (med < 18) {
+    if (L > 0) { if (++DYN.good >= DYN.need) { L--; DYN.good = 0; } }
+    else if (L === 0 && dynCanBoost()) { if (p90 < 18 && ++DYN.good >= Math.max(6, DYN.need)) { L = -1; DYN.good = 0; } }
+  } else DYN.good = 0;
+  if (L !== DYN.lvl) { DYN.lvl = L; dynApply(); }
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -13805,7 +13885,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

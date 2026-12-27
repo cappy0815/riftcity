@@ -21,7 +21,8 @@ function valleyY(x, z) {
   const fx = (x - VAL.x0) / VAL.cell, fz = (z - VAL.z0) / VAL.cell, nx = VAL.nx;
   const i = Math.min(nx - 2, Math.max(0, Math.floor(fx))), j = Math.min(VAL.nz - 2, Math.max(0, Math.floor(fz))), u = fx - i, v = fz - j;
   const a = H[j * nx + i], b = H[j * nx + i + 1], c = H[(j + 1) * nx + i], d = H[(j + 1) * nx + i + 1];
-  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  // genau wie die Dreiecke des Geländes (Diagonale b–c), damit Füße weder versinken noch schweben
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 function valleyNormal(x, z) { const e = 0.8, hx = valleyY(x + e, z) - valleyY(x - e, z), hz = valleyY(x, z + e) - valleyY(x, z - e); return new Vector3(-hx, 2 * e, -hz).normalize(); }
 // ---------- Physik: Boden nachführen, zu steile Hänge wirken wie eine Wand ----------
@@ -303,11 +304,11 @@ function buildValleyGrass() {
     const x = VAL.x0 + 6 + rng() * (VAL.x1 - VAL.x0 - 12), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 14), rd = roadNear(x, z).d;
     if (blocked(x, z) || (rd > 14 && rng() < 0.55)) continue;
     const y = valleyY(x, z); if (y > 70) continue;
-    T.push([x, y, z, 0.7 + rng() * 0.8, rng() * 6.28]);
+    T.push([x, y, z, 0.7 + rng() * 0.6, rng() * 6.28]);
   }
   const mat = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
-  const im = new THREE.InstancedMesh(tuftGeo(1.0, 0.55), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
-  im.receiveShadow = true; im.userData.chunk = true; scene.add(im);
+  const im = new THREE.InstancedMesh(tuftGeo(0.95, 0.38), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
+  im.receiveShadow = true; im.userData.chunk = true; im.userData.chunkD = 70; scene.add(im);
   // Heuballen auf einer gemähten Wiese
   const hayM = new THREE.MeshStandardMaterial({ color: '#d9bd6a', roughness: 1 }), hayG = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 18); hayG.rotateZ(Math.PI / 2);
   const capM = new THREE.MeshStandardMaterial({ color: '#c9a95a', roughness: 1 });

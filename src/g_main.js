@@ -397,7 +397,11 @@ function gatherInput() {
 // Untergrund für Schrittgeräusche
 function surfaceOf(g, p) {
   if (!g) return 'stone';
-  if (g.terrain && p) return VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4 : 2.9)) ? 'stone' : 'grass';   // Valley: Straße/Zufahrt oder Wiese
+  if (g.terrain && p) {   // Valley: Platz am Taleingang und Straßen/Zufahrten = Stein, sonst Wiese
+    if (p.x > VSQ.x0 && p.x < VSQ.x1 && p.z > VSQ.z0 && p.z < VSQ.z1) return 'stone';
+    if (VAL.roads.some(R => roadProj(R, p.x, p.z).d < (R === VAL.road ? 4.6 : 2.9))) return 'stone';
+    return 'grass';
+  }
   const m = g.top || g.mat;
   if (m === 'grass' || m === 'sand' || m === 'hedge' || m === 'dirt') return 'grass';
   if (m === 'metal' || m === 'container' || m === 'fence' || m === 'grate') return 'metal';
@@ -656,6 +660,7 @@ function buildPost() {
   const grade = new ADD.ShaderPass(GradeShader); comp.addPass(grade);
   if (!Q.samples) comp.addPass(new ADD.SMAAPass(w * pr, h * pr));
   POST.comp = comp; POST.grade = grade; POST.ao = ao;
+  try { if (DYN.lvl) dynApply(); } catch (e) {}   // DYN kann beim ersten Aufbau noch nicht existieren
 }
 let _mmTick = 0, _instList = null; const _instHid = [];
 const _cd2 = new Vector3(), _cd3 = new Vector3();
@@ -670,6 +675,7 @@ function posePhone() {
 function render() {
   RENDER_TICK++; IN_RENDER = true;
   { const wf = Math.min(1600, scene.fog.far + 60); if (Math.abs(camera.far - wf) > 1) { camera.far = wf; camera.updateProjectionMatrix(); } }   // hinter dem Nebel nichts mehr zeichnen
+  cullChunks(camera);
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   if (window.RIFT && RIFT.camOverride) { const o = RIFT.camOverride; camera.position.copy(o.pos); camera.lookAt(o.look); if (o.fov && camera.fov !== o.fov) { camera.fov = o.fov; camera.updateProjectionMatrix(); } viewModel.visible = false; myAvatar.visible = o.avatar !== false; }   // Kamerafahrten (Trailer)
   camera.updateMatrixWorld();
@@ -687,17 +693,33 @@ function render() {
   IN_RENDER = false;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
-// Leistung: automatische Auflösung – fällt die Bildrate länger unter ~40 fps, rendert das Spiel mit etwas weniger Pixeln
-// (bis 60 % der eingestellten Auflösung) und geht wieder hoch, sobald genug Luft ist. Abschaltbar über RIFT.dynRes = false.
-const DYN = { s: 1, acc: 0, n: 0, good: 0 };
+// Leistung: automatische Stufen statt sofort weniger Pixel (das wirkte pixelig). Bleibt das Bild zäh (Median > 22 ms, also
+// unter ~45 Bildern/s), geht zuerst die Umgebungsverdeckung (AO) aus, dann der Glüheffekt, erst danach sinkt die Auflösung –
+// höchstens auf 85 %. Läuft es wieder flüssig, kommt alles in umgekehrter Reihenfolge zurück.
+// Stufe -1: Auf hochauflösenden Bildschirmen (Windows-Skalierung 125/150 %) rechnet „mittel“ sonst mit weniger Pixeln als
+// der Bildschirm hat, das Bild wird hochgezogen und wirkt unscharf. Hält die Grafikkarte länger locker mit, wird einmal die
+// volle Bildschirmauflösung (bis 1,5) probiert; klappt das nicht flüssig, geht es zurück und wird nicht wieder versucht.
+// Abschaltbar über RIFT.dynRes = false.
+const DYN = { lvl: 0, buf: [], t: 0, good: 0, need: 3, noBoost: false };
+const dynCanBoost = () => !DYN.noBoost && Q === QUALITY.mittel && (devicePixelRatio || 1) > Q.pr + 0.05;
+function dynApply() {
+  const L = DYN.lvl, base = L < 0 ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, Q.pr), pr = base * (L >= 4 ? 0.85 : L >= 3 ? 0.92 : 1);
+  if (POST.ao) POST.ao.enabled = L < 1;
+  if (POST.bloom) POST.bloom.enabled = L < 2;
+  if (Math.abs(renderer.getPixelRatio() - pr) > 1e-3) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }
+}
 function dynResTick(ms) {
   if (window.RIFT && window.RIFT.dynRes === false) return;
-  if (document.hidden || mode !== 'play') { DYN.acc = DYN.n = 0; return; }
-  DYN.acc += ms; DYN.n++; if (DYN.acc < 1500) return;
-  const avg = DYN.acc / DYN.n; DYN.acc = DYN.n = 0; let s = DYN.s;
-  if (avg > 25 && s > 0.6) { s = Math.max(0.6, s - 0.1); DYN.good = 0; DYN.need = Math.min(20, (DYN.need || 3) * 2); }   // nach jedem Runterschalten länger warten, bis es wieder hochgeht (kein Pendeln)
-  else if (avg < 17.5) { if (++DYN.good >= (DYN.need || 3) && s < 1) { s = Math.min(1, s + 0.1); DYN.good = 0; } } else DYN.good = 0;
-  if (s !== DYN.s) { DYN.s = s; const pr = Math.min(devicePixelRatio || 1, Q.pr) * s; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }   // ohne Neuaufbau der Nachbearbeitung (kein schwarzes Bild beim Umschalten)
+  if (document.hidden || mode !== 'play' || ms > 250) { DYN.buf.length = 0; DYN.t = 0; return; }   // Ladepausen nicht mitzählen
+  DYN.buf.push(ms); DYN.t += ms; if (DYN.t < 1500) return;
+  const a = DYN.buf.slice().sort((x, y) => x - y), med = a[a.length >> 1], p90 = a[Math.floor(a.length * 0.9)]; DYN.buf.length = 0; DYN.t = 0;
+  let L = DYN.lvl;
+  if (med > 22 && L < 4) { if (L < 0) DYN.noBoost = true; L++; DYN.good = 0; DYN.need = Math.min(16, DYN.need * 2); }
+  else if (med < 18) {
+    if (L > 0) { if (++DYN.good >= DYN.need) { L--; DYN.good = 0; } }
+    else if (L === 0 && dynCanBoost()) { if (p90 < 18 && ++DYN.good >= Math.max(6, DYN.need)) { L = -1; DYN.good = 0; } }
+  } else DYN.good = 0;
+  if (L !== DYN.lvl) { DYN.lvl = L; dynApply(); }
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -742,7 +764,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

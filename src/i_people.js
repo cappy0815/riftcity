@@ -17,12 +17,17 @@ const PEOPLE = (() => {
     f3: { g: 'f', id: 'id_f3', name: 'Lina' },
     m: { g: 'm', id: 'Male_Adult_12', name: 'Leon' },
     m2: { g: 'm', id: 'id_m2', name: 'Finn' },
-    m3: { g: 'm', id: 'id_m3', name: 'Kai' }
+    m3: { g: 'm', id: 'id_m3', name: 'Kai' },
+    f4: { g: 'f', id: 'id_f4', name: 'Nia' },
+    f5: { g: 'f', id: 'id_f5', name: 'Jule' },
+    f6: { g: 'f', id: 'id_f6', name: 'Sofia' },
+    m4: { g: 'm', id: 'id_m4', name: 'Malik' },
+    m5: { g: 'm', id: 'id_m5', name: 'Jonas' }
   };
   const heroOf = k => HEROES[k] || HEROES.f;
   // Hautflächen der Outfits (Maske im Atlas skinmask.png, 8×6 Felder) und Lab-Farbwerte der Haut darin: [Feld, L, a, b, sdL, sda, sdb, gültig]
   const SKIN = { cols: 8, rows: 6, outfits: {"f:freizeit":[0,60.08,17.62,21.15,9.25,2.36,1.88,1],"f:freizeit2":[1,63.36,16.38,22.29,11.15,2.1,2.17,1],"f:freizeit3":[2,63.36,16.59,22.16,6.85,1.95,2.09,1],"f:weekend":[3,63.32,16.58,22.16,6.89,2.08,2.03,1],"f:gemuetlich":[4,63.34,16.62,22.12,9.16,2.24,1.98,1],"f:city":[5,63.31,16.56,22.12,8.7,1.77,1.99,1],"f:smart":[6,63.33,16.57,22.25,9.17,2.05,1.9,1],"f:street":[7,63.36,16.47,22.18,4.96,1.87,2.07,1],"f:entdecker":[8,63.33,16.54,22.15,7.93,2.08,1.93,1],"f:herbst":[9,63.34,16.59,22.12,6.54,2.05,2.0,1],"f:kleid":[10,63.34,16.59,22.16,9.15,2.22,1.87,1],"f:bluse":[11,63.31,16.67,22.17,11.02,2.31,2.0,1],"f:festival":[12,63.39,16.55,22.18,6.2,2.32,2.16,1],"f:party":[13,63.29,16.52,22.09,9.03,2.63,2.22,1],"f:sport":[14,63.35,16.53,22.14,4.39,1.71,2.05,1],"f:bau":[15,63.24,16.21,22.35,9.13,2.33,2.19,1],"f:pilot":[16,63.35,16.46,22.2,3.66,1.92,1.73,1],"f:business":[17,63.29,16.49,22.29,9.1,2.27,2.53,1],"f:feuer":[18,60.0,12.0,15.0,8.0,3.0,3.0,0],"f:medizin":[19,63.35,16.5,22.27,4.44,2.07,2.01,1],"f:rettung":[20,63.36,16.48,22.23,13.08,3.48,4.38,1],"f:service":[21,63.36,16.57,21.99,9.13,2.08,1.97,1],"m:freizeit":[22,31.15,13.83,16.18,11.12,2.73,3.73,1],"m:hoodie":[23,32.9,13.77,16.41,6.7,2.54,2.3,1],"m:freizeit2":[24,32.9,13.62,16.46,7.77,2.6,3.2,1],"m:freizeit3":[25,32.9,13.63,16.44,4.04,2.74,2.79,1],"m:weekend":[26,32.9,13.67,16.45,8.05,2.41,2.74,1],"m:gemuetlich":[27,32.93,13.65,16.55,4.34,2.57,2.82,1],"m:city":[28,32.9,13.68,16.39,4.25,2.71,2.82,1],"m:smart":[29,32.92,13.88,16.43,5.51,2.55,2.53,1],"m:street":[30,32.91,13.8,16.4,9.25,2.54,3.81,1],"m:entdecker":[31,32.92,13.61,16.43,10.42,2.52,3.63,1],"m:herbst":[32,32.9,13.62,16.53,9.0,2.55,3.57,1],"m:adrett":[33,32.97,13.77,15.78,12.4,2.7,4.05,1],"m:retro":[34,32.92,13.64,16.56,4.98,2.49,3.73,1],"m:chill":[35,32.91,13.61,16.57,6.31,2.64,3.47,1],"m:strand":[36,32.91,13.73,16.49,7.19,2.63,3.32,1],"m:party":[37,32.9,13.65,16.4,5.72,2.72,3.47,1],"m:sport":[38,33.18,13.53,16.34,11.76,3.22,4.45,1],"m:bau":[39,32.93,13.77,16.25,11.15,2.6,4.07,1],"m:pilot":[40,32.92,13.62,16.46,9.59,2.51,2.64,1],"m:business":[41,32.89,13.6,16.48,9.28,2.53,3.17,1],"m:feuer":[42,60.0,12.0,15.0,8.0,3.0,3.0,0],"m:medizin":[43,32.92,13.58,16.43,9.2,2.56,3.2,1],"m:rettung":[44,32.93,13.59,16.48,6.27,2.49,3.28,1],"m:service":[45,33.04,13.59,16.29,11.9,3.2,4.39,1]},
-    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[65.7,18.7,25.9],sd:[9.2,2.3,2.0],fp:"#ce9272",hairY:0.312},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064}} };
+    idents: {f:{mu:[63.29,16.76,22.24],sd:[9.18,2.28,1.97],fp:"#c38d73",hairY:0.0176},m:{mu:[32.86,13.87,16.37],sd:[12.64,2.94,4.09],fp:"#694434",hairY:null},f2:{mu:[59.79,18.25,33.61],sd:[9.32,2.59,4.27],fp:"#bf8356",hairY:0.007},f3:{mu:[65.7,18.7,25.9],sd:[9.2,2.3,2.0],fp:"#ce9272",hairY:0.312},m2:{mu:[57.63,17.22,20.97],sd:[7.39,2.55,2.7],fp:"#b37e67",hairY:0.0222},m3:{mu:[68.2,14.17,23.23],sd:[5.16,2.15,2.24],fp:"#cd9c7d",hairY:0.0064},f4:{mu:[71.94,14.87,20.99],sd:[4.78,1.7,2.43],fp:"#d8a68b",hairY:0.0084},f5:{mu:[61.41,16.18,27.2],sd:[7.97,2.11,2.08],fp:"#be8965",hairY:0.007},f6:{mu:[69.43,14.37,23.31],sd:[5.46,5.64,5.81],fp:"#d19f80",hairY:0.4285},m4:{mu:[48.37,16.82,24.69],sd:[6.27,2.49,2.55],fp:"#9a674a",hairY:null},m5:{mu:[67.94,14.01,22.99],sd:[6.37,2.6,3.22],fp:"#cc9b7d",hairY:null}} };
   const OUTFITS = {
     f: [
       ["freizeit", "Female_Adult_12", ["Casual", "Freizeit"], "#1e1f22"],
@@ -445,49 +450,46 @@ const PEOPLE = (() => {
     // (zweiteiliger Absatz mit hellem Rand). Darum fliegt er raus, und der neue Absatz sitzt genau an seiner Stelle.
     const blk = { L: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] }, R: { n: 0, x: 0, z: 0, ty: 0, tn: 0, pts: [] } };
     const blkSide = (RP, vf, i) => { if (vf[i] < 0.5) return null; const x = RP[i * 3], sd = x > 0 ? 'L' : 'R', bk = back[sd]; return bk && RP[i * 3 + 1] < 0.03 && RP[i * 3 + 2] < bk.z + 0.045 ? sd : null; };
-    for (const [m, RP, vf] of shoes) {
-      const g = m.geometry, ix = g.index; if (!ix) continue;
-      const out = [], seen = new Set(); let cut = 0;
-      for (let k = 0; k < ix.count; k += 3) {
-        const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2), sa = blkSide(RP, vf, a);
-        if (sa && sa === blkSide(RP, vf, b) && sa === blkSide(RP, vf, c) && Math.min(RP[a * 3 + 1], RP[b * 3 + 1], RP[c * 3 + 1]) < 0.012) {
-          cut++; for (const i of [a, b, c]) if (!seen.has(i)) { seen.add(i); const B2 = blk[sa], y = RP[i * 3 + 1]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); if (y < 0.012) { B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; } else { B2.ty += y; B2.tn++; (B2.ring || (B2.ring = [])).push([m, i]); } }
-          continue;
-        }
-        out.push(a, b, c);
+    const FLAT = 0.016;   // neue Unterkante der Ferse (Ruhepose, Modellraum)
+    for (const [m, RP, vf, used] of shoes) {
+      const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      const bones = m.skeleton.bones, binv = m.skeleton.boneInverses, mats = new Map(); let np = null;
+      for (let i = 0; i < pos.count; i++) {
+        if (!used[i]) continue; const sa = blkSide(RP, vf, i), y = RP[i * 3 + 1]; if (!sa || y >= FLAT) continue;
+        const B2 = blk[sa]; B2.pts.push(RP[i * 3], RP[i * 3 + 2]); B2.n++; B2.x += RP[i * 3]; B2.z += RP[i * 3 + 2]; (B2.ring || (B2.ring = [])).push([m, i]);
+        // Eckpunkt in der Ruhepose auf FLAT anheben und zurück in den Netzraum (über den Knochen mit dem größten Gewicht)
+        let bk2 = 0, bw = -1; for (let q = 0; q < 4; q++) { const w = sw.getComponent(i, q); if (w > bw) { bw = w; bk2 = si.getComponent(i, q); } }
+        let Mi = mats.get(bk2); if (!Mi) { Mi = new Matrix4().multiplyMatrices(inv, bones[bk2].matrixWorld).multiply(binv[bk2]).multiply(m.bindMatrix).invert(); mats.set(bk2, Mi); }
+        if (!np) np = pos.clone();
+        v.set(RP[i * 3], FLAT, RP[i * 3 + 2]).applyMatrix4(Mi); np.setXYZ(i, v.x, v.y, v.z); RP[i * 3 + 1] = FLAT;
       }
-      if (!cut) continue;
-      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
-      ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
-      ng.userData.cut = true; for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex);
-      if (g.userData.cut) { for (const k in g.attributes) g.deleteAttribute(k); g.dispose(); }   // eigener Index, Eckpunkte gehören dem Modell
+      if (!np) continue;
+      const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, k === 'position' ? np : g.attributes[k]);
+      if (g.index) ng.setIndex(g.index); for (const gr of g.groups) ng.addGroup(gr.start, gr.count, gr.materialIndex); ng.computeVertexNormals();
+      ng.userData.cut = true; if (g.userData.cut) g.dispose();
       m.geometry = ng;
     }
     const out = [];
     for (const { foot, A } of feet) {
       const sd = A.x > 0 ? 'L' : 'R', bk = back[sd], K = blk[sd];
-      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.028 : A.z - 0.028, hy = 0.012, rTop = st.r[0];
-      if (K.n >= 3 && K.tn >= 3) {   // Absatz an die Stelle des alten: Mitte der alten Lauffläche, Oberkante dort, wo der alte Absatz an der Sohle saß
-        hx = K.x / K.n; hz = K.z / K.n; hy = K.ty / K.tn;
-        let md = 0; for (let q = 0; q < K.pts.length; q += 2) md = Math.max(md, Math.hypot(K.pts[q] - hx, K.pts[q + 1] - hz));
-        rTop = clamp(md * 0.92, st.r[0], 0.0185);
-      }
+      let hx = bk ? bk.x * 0.5 + A.x * 0.5 : A.x, hz = bk ? bk.z + 0.024 : A.z - 0.028, hy = FLAT, rTop = 0.0105;
+      if (K.n >= 3) { hx = K.x / K.n; hz = Math.max(K.z / K.n, bk ? bk.z + 0.02 : -1e9); }   // Mitte der Fersenfläche, gut 2 cm vor der Hinterkante
       // Absatz folgt jedes Bild der echten (animierten) Ferse des Schuhs: hinterste Sohlenpunkte im Netz, senkrecht bis zum Boden
       // Ansatz = Ring, an dem der alte Blockabsatz an der Sohle saß (bleibt Teil des Schuhs und folgt der Animation)
-      let track = (K.ring || []).filter((e, k, A) => k % Math.max(1, Math.floor(A.length / 16)) === 0);
+      let track = (K.ring || []).filter((e, k, A) => k % Math.max(1, Math.floor(A.length / 16)) === 0);   // die flach gedrückten Fersen-Eckpunkte
       if (track.length < 3) {
         track = [];
         for (const [m, RP, vf, used] of shoes) for (let i = 0; i < vf.length && track.length < 14; i++) {
           if (!used[i] || vf[i] < 0.6) continue; const x = RP[i * 3], y = RP[i * 3 + 1], z = RP[i * 3 + 2];
-          if ((x > 0 ? 'L' : 'R') !== sd || y < 0.012 || y > 0.035 || !bk || z < bk.z + 0.008 || z > bk.z + 0.04) continue; track.push([m, i]);
+          if ((x > 0 ? 'L' : 'R') !== sd || y > 0.03 || !bk || z < bk.z + 0.008 || z > bk.z + 0.04) continue; track.push([m, i]);
         }
       }
       if (!track.length) continue;
       // Lage wie bisher starr am Fuß (Richtung und Länge aus der gestreckten Ruhepose), nur der Ansatzpunkt folgt jedes Bild dem Schuhnetz
-      const up = rTop * Math.sin(st.ang) * 0.55 + 0.002;
+      const up = 0.004;
       const H = new Vector3(hx, hy, hz).sub(A).applyQuaternion(R).add(A), len = H.y + up + lift; if (len < 0.02) continue;
       // Stiletto-Form: oben breit am Schuh, schnell schlank, unten feine Spitze (Drehprofil statt Kegelstumpf)
-      const r1 = st.r[1], P0 = [[0, -len], [r1, -len], [r1 * 1.08, -len * 0.75], [r1 * 1.35, -len * 0.5], [Math.max(r1 * 1.9, rTop * 0.45), -len * 0.25], [rTop * 0.78, -len * 0.09], [rTop, 0], [0, 0.0005]];
+      const r1 = Math.min(st.r[1], 0.0048), P0 = [[0, -len], [r1, -len], [r1 * 1.1, -len * 0.7], [r1 * 1.3, -len * 0.45], [rTop * 0.72, -len * 0.18], [rTop * 0.92, -len * 0.06], [rTop, 0], [0, 0.0005]];
       const geo = new THREE.LatheGeometry(P0.map(([r, y]) => new THREE.Vector2(r, y)), 18);
       const cap = new THREE.CylinderGeometry(st.r[1] * 1.15, st.r[1] * 1.15, 0.008, 10); cap.translate(0, -len + 0.004, 0);
       const grp = new THREE.Group(), spike = new THREE.Mesh(geo, mat), tip = new THREE.Mesh(cap, capMat); grp.add(spike, tip);

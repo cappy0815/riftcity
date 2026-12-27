@@ -205,6 +205,12 @@ function modelPose(av, B, kind) {
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
+  // Valley: unebener Boden – so weit anheben, dass kein Fuß im Hang verschwindet (Füße liegen höchstens ~17 cm von der Mitte)
+  if (VAL.h && pos.x > VAL.x0 && pos.x < VAL.x1 && pos.z > VAL.z0 && pos.z < VAL.z1) {
+    const fy = pos.y - (crouch ? 0.55 : 0.9); let hi = -1e9;
+    for (const [dx, dz] of [[0, 0], [0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]]) { const h = valleyY(pos.x + dx, pos.z + dz); if (h !== null && h > hi) hi = h; }
+    if (hi > fy && hi - fy < 0.15) av.position.y += hi - fy;
+  }
   av.rotation.order = 'YXZ'; av.rotation.set(0, yaw, R ? (R.lean || 0) : 0);
   if (R) { av.position.x += Math.sin(yaw) * 0.02; av.position.z += Math.cos(yaw) * 0.02; av.position.y -= 0.035; }   // Fahrer steht mittig auf dem Trittbrett, Knie leicht gebeugt
   U.aim = Math.max(0, U.aim - dt);
@@ -832,8 +838,8 @@ function updateAudio(dt) {
     procGain(P.wind, 0.16 * Math.max(roofF * 0.7, valleyF * (0.35 + 0.65 * hi)) * gust, dt, 2); P.wind.fl.frequency.value = 300 + 260 * gust;
     // Grillen nachts in Park und Tal
     const night = TOD && (TOD.min > 21 * 60 || TOD.min < 5 * 60) ? 1 : 0;
-    procGain(P.crick, 0.05 * night * Math.max(parkF, valleyF) * (1 - roofF), dt, 0.8);
-    P.crick.chirp.gain.value = (Math.sin(P.t * 50) > 0.2 && Math.sin(P.t * 2.3) > -0.2) ? 1 : 0;
+    procGain(P.crick, 0, dt, 0.8); P.crick.chirp.gain.value = 0;   // künstliche Grillen aus (hohes Piepen); night bleibt für später
+    void night;
   } }
   // Möwen: am Hafen oft, über der Stadt selten
   audio.gullT -= dt;

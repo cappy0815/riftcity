@@ -603,10 +603,11 @@ function drawTraffic() {
       const near = d2 < 55 * 55, W = near ? G.wheels : G.wheelsLo, base = near ? nn++ : nf++;
       spots.forEach((sp, k) => { wheelMatrix(_wmat, _cm, kind, sp, c.spin, c.steer); for (const im of W) im.setMatrixAt(base * 4 + k, _wmat); });
     }
-    for (const im of G.body) { im.count = n; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.bodyLo) { im.count = nlo; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.wheels) { im.count = nn * 4; im.instanceMatrix.needsUpdate = true; }
-    for (const im of G.wheelsLo) { im.count = nf * 4; im.instanceMatrix.needsUpdate = true; }
+    // leere Gruppen gar nicht zeichnen (sparte bis zu ~100 Zeichenaufrufe pro Bild)
+    for (const im of G.body) { im.count = n; im.visible = n > 0; if (n) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.bodyLo) { im.count = nlo; im.visible = nlo > 0; if (nlo) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.wheels) { im.count = nn * 4; im.visible = nn > 0; if (nn) im.instanceMatrix.needsUpdate = true; }
+    for (const im of G.wheelsLo) { im.count = nf * 4; im.visible = nf > 0; if (nf) im.instanceMatrix.needsUpdate = true; }
   }
   if (lampFX) { lampFX.count = nl; lampFX.instanceMatrix.needsUpdate = true; if (lampFX.instanceColor) lampFX.instanceColor.needsUpdate = true; }
 }
