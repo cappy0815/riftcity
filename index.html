@@ -2492,11 +2492,12 @@ function buildCity() {
   addBox(-147, -3, -147, 147, 0, 145, 'asphalt');
   addBox(-147, -3, 145, 60, 0.15, 167, 'pavers', { sideMat: 'concrete' });
   addBox(60, -3, 145, 147, 0.15, 167, 'sand', { sideMat: 'concrete' });
-  addBox(-147, 0.15, 166.75, 147, 1.15, 166.85, null, { visible: false, shoot: true });
-  const rail = new THREE.CylinderGeometry(0.05, 0.05, 294, 8); rail.rotateZ(Math.PI / 2);
-  addGeo('plain', rail, M4(0, 1.12, 166.8), '#f4f4f4'); addGeo('plain', rail, M4(0, 0.65, 166.8, 0, 1, 0.6, 0.6), '#f4f4f4');
+  // Geländer nur an der Hafenpromenade; am Strand läuft der Sand flach ins Wasser (buildShore)
+  addBox(-147, 0.15, 166.75, 60, 1.15, 166.85, null, { visible: false, shoot: true });
+  const rail = new THREE.CylinderGeometry(0.05, 0.05, 207, 8); rail.rotateZ(Math.PI / 2);
+  addGeo('plain', rail, M4(-43.5, 1.12, 166.8), '#f4f4f4'); addGeo('plain', rail, M4(-43.5, 0.65, 166.8, 0, 1, 0.6, 0.6), '#f4f4f4');
   const post = new THREE.CylinderGeometry(0.05, 0.06, 1.0, 8);
-  for (let x = -146; x <= 146; x += 3) addGeo('plain', post, M4(x, 0.65, 166.8), '#e0e0e0');
+  for (let x = -146; x <= 60; x += 3) addGeo('plain', post, M4(x, 0.65, 166.8), '#e0e0e0');
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
@@ -5502,8 +5503,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { parkrun: ['park, south edge', 'Park, Südrand'], hide: ['park, at the playground', 'Park, am Spielplatz'], foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
-const SIDE_WHO = { parkrun: 'Kim', hide: 'Emil', foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
+const SIDE_WHERE = { litter: ['beach, east end', 'Strand, Ostende'], parkrun: ['park, south edge', 'Park, Südrand'], hide: ['park, at the playground', 'Park, am Spielplatz'], foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
+const SIDE_WHO = { litter: 'Nele', parkrun: 'Kim', hide: 'Emil', foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -6183,7 +6184,8 @@ const NPC_SPOTS = {
     ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
     [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
     [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks'],   // Bank am Ententeich
-    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],                  // Park, Südrand: Läuferin
+    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],
+    [136.2, 148.3, Math.PI, 'idle', 'Female_Adult_03', 'Nele', 'litter'],                 // Strand, Ost: Strandputz                  // Park, Südrand: Läuferin
     [-39.8, 51.8, 0.62, 'idle', 'Male_Child_01', 'Emil', 'hide', { kid: true }],         // Park, am Spielplatz: will Verstecken spielen
     // mehr Leben im Park: Plaudernde am Weg, Selfie, Blick auf den Teich
     [-72.5, 58.6, -1.3, 'talk'], [-71.3, 58.3, 1.9, 'listen'], [-50.5, 53.4, 2.4, 'phone'], [-60.2, 72.2, 1.1, 'look'], [-44.2, 57.9, 0.2, 'talk'], [-43.4, 58.9, 3.3, 'listen']]
@@ -6640,6 +6642,19 @@ const RUN_GOLD = 22, RUN_SILVER = 28;
 const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));
 const PARK_GOLD = 23, PARK_SILVER = 29;
 const hideKids = () => npcs.filter(n => n.hideK);
+// Strandputz: Müll am Strand, Tonne neben Nele
+const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [131, 161.2], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
+function litterMesh(i) {
+  const g = new THREE.Group(), k = i % 3;
+  if (k === 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.26, 10), new THREE.MeshStandardMaterial({ color: '#2f7a3c', roughness: 0.15, transparent: true, opacity: 0.85 })); m.rotation.z = Math.PI / 2; m.position.y = 0.05; g.add(m); }
+  else if (k === 1) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 12), new THREE.MeshStandardMaterial({ color: '#d33a2c', metalness: 0.6, roughness: 0.35 })); m.rotation.x = Math.PI / 2; m.position.y = 0.035; g.add(m); }
+  else { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.6 })); m.scale.set(1.2, 0.45, 0.9); m.position.y = 0.06; g.add(m); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function buildLitterBin() {
+  const { x, z } = LITTER_BIN; addGeo('plain', new THREE.CylinderGeometry(0.32, 0.28, 0.9, 16), M4(x, 0.6, z), '#2f8a4c'); addGeo('plain', new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16), M4(x, 1.07, z), '#246b3b');
+  addBox(x - 0.32, 0.15, z - 0.32, x + 0.32, 1.1, z + 0.32, null, { visible: false });
+}
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
@@ -6956,6 +6971,23 @@ const SIDE_MISSIONS = [
     },
     pins() { return mstate.has ? [] : [{ p: mstate.ballAt, kind: 'ball', col: '#ff6b6b' }]; },
     cleanup() { SIDE.ball.visible = false; rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'litter', side: true, giver: 'litter', title: ['Beach Cleanup', 'Strandputz'], sub: ['Six pieces of litter into the bin', 'Sechs Teile Müll in die Tonne'], reward: 600, time: 150, replay: true,
+    intro: ['Hi, I\'m Nele! Every evening people leave stuff lying on the beach – bottles, cans, bags. Can you pick up the six pieces and throw them into the bin next to me? The turtles will thank you.', 'Hi, ich bin Nele! Jeden Abend lassen Leute Zeug am Strand liegen – Flaschen, Dosen, Tüten. Sammelst du die sechs Teile ein und wirfst sie in die Tonne neben mir? Die Schildkröten danken es dir.'],
+    hint: ['The pink markers show the litter. Walk over it to pick it up, then back to the bin.', 'Die rosa Markierungen zeigen den Müll. Drüberlaufen hebt ihn auf, dann zurück zur Tonne.'],
+    thanks: ['Spotless! Here\'s something for your trouble.', 'Blitzblank! Hier, für deine Mühe.'],
+    setup() {
+      mstate.got = 0; mstate.items = LITTER_SPOTS.map(([x, z], i) => { const g = litterMesh(i); g.position.set(x, 0.17, z); g.rotation.y = i * 1.7; scene.add(g); return { g, x, z, got: false }; });
+    },
+    update(dt) {
+      const b = player.body.pos;
+      for (const it of mstate.items) if (!it.got && Math.hypot(it.x - b.x, it.z - b.z) < 1.3) { it.got = true; scene.remove(it.g); mstate.got++; sfx.ui('select'); }
+      if (mstate.got >= mstate.items.length && Math.hypot(LITTER_BIN.x - b.x, LITTER_BIN.z - b.z) < 2.2) { sfx.ui('confirm'); burst(new Vector3(LITTER_BIN.x, 1.1, LITTER_BIN.z), '#7dff6a', 16, 2.5, 0.4); return { done: true }; }
+      return { text: mstate.got < mstate.items.length ? L(`Litter <em>${mstate.got}/${mstate.items.length}</em> · walk over it to pick it up`, `Müll <em>${mstate.got}/${mstate.items.length}</em> · drüberlaufen zum Aufheben`) : L('All collected – off to the <em>bin</em> next to Nele', 'Alles eingesammelt – ab zur <em>Tonne</em> neben Nele') };
+    },
+    pins() { return mstate.got >= (mstate.items || []).length ? [{ p: new Vector3(LITTER_BIN.x, 0.15, LITTER_BIN.z), kind: 'flag', col: '#7dff6a' }] : (mstate.items || []).filter(it => !it.got).map(it => ({ p: new Vector3(it.x, 0.15, it.z), kind: 'flag', col: '#ff8fc8' })); },
+    cleanup() { for (const it of mstate.items || []) if (!it.got) scene.remove(it.g); }
   },
   {
     id: 'ducks', side: true, giver: 'ducks', title: ['Feeding the Ducks', 'Enten füttern'], sub: ['Duck food from the kiosk', 'Entenfutter vom Kiosk'], reward: 900, replay: true,
@@ -8625,7 +8657,7 @@ function updateCarousel(dt) {
   }
 }
 function updateFun(dt) {
-  updateCarousel(dt);
+  updateCarousel(dt); updateShore();
   // Angeln: Biss abwarten, kurzes Zeitfenster
   const F = FUN.fish;
   if (F.on) {
@@ -8659,7 +8691,40 @@ function updateFun(dt) {
 }
 
 // Strandleben: Rettungsturm bei Jo, Surfbretter an der Strandbar, Sandburg, Strandtücher mit Ball, Dusche, Muscheln und Seesterne
+// Strand läuft flach ins Meer aus (statt Betonkante): nasser Sand, Schaumlinie mit Wellenschlag, Strandgras an der Promenade
+const SHORE = { x0: 60, x1: 147, z0: 167, slope: 0.135, foam: null };
+function buildShore() {
+  const S = SHORE, nx = Math.round((S.x1 - S.x0) / 1.5) + 1, nz = 21, pos = [], col = [], uv = [], idx = [], dry = new Color('#e9d3a6'), wet = new Color('#b69a6f'), deep = new Color('#7f8f7a'), c = new Color();
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = S.x0 + i * (S.x1 - S.x0) / (nx - 1), z = S.z0 + j * 0.55, y = 0.15 - (z - S.z0) * S.slope;
+    pos.push(x, y, z); uv.push(x / 6, z / 6);
+    c.copy(dry).lerp(wet, smooth01((0.05 - y) / 0.6)).lerp(deep, smooth01((-0.7 - y) / 0.4)); col.push(c.r, c.g, c.b);
+  }
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, cc = a + nx, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: MATERIALS.sand.map, vertexColors: true, roughness: 0.9 })); m.receiveShadow = true; scene.add(m);
+  // begehbar bis kurz vor die Wasserlinie (Stufen von je 0,1 m), dann eine unsichtbare Wand
+  const zW = S.z0 + (0.15 + 0.62) / S.slope;
+  for (let z = S.z0; z < zW - 0.01; z += 0.75) { const top = 0.15 - (Math.min(z + 0.75, zW) - S.z0) * S.slope; addBox(S.x0, -3, z, S.x1, top + 0.03, Math.min(z + 0.75, zW), null, { visible: false, top: 'sand', mat: 'sand' }); }
+  addBox(S.x0, -1, zW, S.x1, 3, zW + 0.3, null, { visible: false, shoot: true });
+  // Schaumlinie
+  const ft = canvasTex(512, 64, (q) => { q.clearRect(0, 0, 512, 64); for (let k = 0; k < 900; k++) { const x = Math.random() * 512, y = 22 + (Math.random() - 0.5) * 30 * Math.random(); q.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.5})`; q.beginPath(); q.arc(x, y, 1 + Math.random() * 3.5, 0, 6.28); q.fill(); } const gr = q.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 512, 64); }, { repeat: true });
+  ft.wrapS = THREE.RepeatWrapping; ft.repeat.set(9, 1);
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(S.x1 - S.x0, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.85 }));
+  fm.position.set((S.x0 + S.x1) / 2, WATER_Y + 0.03, S.z0 + (0.15 - WATER_Y) / S.slope); fm.renderOrder = 2; scene.add(fm); S.foam = fm; S.fz = fm.position.z;
+  // Strandgras an der Promenadenseite
+  const rng = mulberry32(777), L = [];
+  for (let n = 0; n < 220; n++) { const x = S.x0 + 1 + rng() * (S.x1 - S.x0 - 2), z = 145.4 + rng() * 2.2; if (x > 90 && x < 110) continue; L.push([x, z, 0.6 + rng() * 0.6, rng() * 6.28]); }
+  const gm = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: '#e8dca0' });
+  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; scene.add(im);
+}
+function updateShore() {
+  const S = SHORE; if (!S.foam) return;
+  const t = performance.now() / 1000, w = Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9) * 0.15;   // Wellen laufen auf und zurück
+  S.foam.position.z = S.fz - w * 0.9; S.foam.material.opacity = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.7 + 1.2)); S.foam.material.map.offset.x = t * 0.004;
+}
 function buildBeachLife() {
+  buildShore(); buildLitterBin();
   // Rettungsturm
   { const x = 127, z = 153.2, h = 2.2;
     for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { addGeo('wood', new THREE.BoxGeometry(0.14, h, 0.14), M4(x + dx, 0.15 + h / 2, z + dz, 0, 1, 1, 1, dz * 0.06, -dx * 0.06), '#e9e4da'); addBox(x + dx - 0.08, 0.15, z + dz - 0.08, x + dx + 0.08, 0.15 + h, z + dz + 0.08, null, { visible: false }); }
@@ -9048,7 +9113,7 @@ function buildValleyHeights() {
 // ---------- Darstellung ----------
 function buildValleyMesh() {
   const nx = VAL.nx, nz = VAL.nz, H = VAL.h, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), col = new Float32Array(nx * nz * 3);
-  const cG = new Color('#86ad55'), cD = new Color('#d2b878'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color(), cDry = new Color('#b3ad6a'), cLush = new Color('#5b8a3c'), cGrav = new Color('#b8ab92');
+  const cG = new Color('#8aa553'), cD = new Color('#cdb172'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color(), cDry = new Color('#c2b06a'), cLush = new Color('#5b8a3c'), cGrav = new Color('#b8ab92');
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell, h = H[k];
     pos.set([x, h, z], k * 3); uv.set([x / 6, z / 6], k * 2);
@@ -9057,7 +9122,7 @@ function buildValleyMesh() {
     tmp.copy(cL).lerp(cG, smooth01(rel / 6)).lerp(cD, smooth01((rel - 10) / 24) * 0.85).lerp(cR, smooth01((slope - 0.75) / 0.5));
     // trockene und satte Flecken (großes Rauschen), Schotterbankett neben der Straße, feines Rauschen
     const pn = vnoise3(x * 0.03, 0.5, z * 0.03), pn2 = vnoise3(x * 0.11, 2.5, z * 0.11);
-    tmp.lerp(cDry, smooth01((pn - 0.52) / 0.25) * 0.5).lerp(cLush, smooth01((0.42 - pn) / 0.2) * 0.35);
+    tmp.lerp(cDry, smooth01((pn - 0.48) / 0.22) * 0.62).lerp(cLush, smooth01((0.4 - pn) / 0.2) * 0.35);
     { const rd = roadNear(x, z).d; if (rd < 6.2) tmp.lerp(cGrav, (1 - smooth01((rd - 4.1) / 2.0)) * 0.85); }
     tmp.multiplyScalar(0.9 + pn2 * 0.16);
     col.set([tmp.r, tmp.g, tmp.b], k * 3);
@@ -9142,6 +9207,45 @@ function treeGeo(kind, v) {
     for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
   }
   return { bark: mergeGeos(bark), leaf: mergeGeos(leaf) };
+}
+// Grasbüschel (gekreuzte Halm-Bilder) auf Wiesen und am Straßenrand, Heuballen auf einer gemähten Wiese
+const GRASS_TEX = () => GRASS_TEX.t || (GRASS_TEX.t = canvasTex(128, 128, (g, W, H) => {
+  g.clearRect(0, 0, 128, 128);
+  for (let k = 0; k < 46; k++) { const x = 8 + Math.random() * 112, h = 50 + Math.random() * 74, lean = (Math.random() - 0.5) * 30, w = 2 + Math.random() * 2.5;
+    const gr = g.createLinearGradient(0, 128, 0, 128 - h); gr.addColorStop(0, '#3e5a26'); gr.addColorStop(0.6, k % 3 ? '#7f9a45' : '#a8a457'); gr.addColorStop(1, k % 4 ? '#c9c27a' : '#e0d48f');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, 128); g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h); g.quadraticCurveTo(x + lean * 0.3 + w * 0.4, 128 - h * 0.6, x + w, 128); g.fill(); }
+}, { repeat: false }));
+function tuftGeo(w = 1.1, h = 0.75) {   // drei gekreuzte Halm-Bilder, Normalen nach oben (Gras wirkt dann gleichmäßig hell)
+  const P = [], U = [], N = [], I = [];
+  [0, Math.PI / 3, Math.PI * 2 / 3].forEach((a, k) => { const cx = Math.cos(a) * w / 2, cz = -Math.sin(a) * w / 2, o = k * 4;
+    P.push(-cx, 0, -cz, cx, 0, cz, cx, h, cz, -cx, h, -cz); U.push(0, 0, 1, 0, 1, 1, 0, 1); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0); I.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
+  return g;
+}
+function buildValleyGrass() {
+  const rng = mulberry32(5150), T = [];
+  const blocked = (x, z) => roadNear(x, z).d < 4.8 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) || (x > VSQ.x0 && x < VSQ.x1 && z > VSQ.z0 && z < VSQ.z1) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 1 || (x > -66 && x < 10 && z > -192);
+  for (let n = 0; n < 9000 && T.length < 2600; n++) {
+    // dichter an Straßen und Wegen, sonst locker über die Wiesen verteilt
+    const x = VAL.x0 + 6 + rng() * (VAL.x1 - VAL.x0 - 12), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 14), rd = roadNear(x, z).d;
+    if (blocked(x, z) || (rd > 14 && rng() < 0.55)) continue;
+    const y = valleyY(x, z); if (y > 70) continue;
+    T.push([x, y, z, 0.7 + rng() * 0.8, rng() * 6.28]);
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
+  const im = new THREE.InstancedMesh(tuftGeo(1.0, 0.55), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
+  im.receiveShadow = true; im.userData.chunk = true; scene.add(im);
+  // Heuballen auf einer gemähten Wiese
+  const hayM = new THREE.MeshStandardMaterial({ color: '#d9bd6a', roughness: 1 }), hayG = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 18); hayG.rotateZ(Math.PI / 2);
+  const capM = new THREE.MeshStandardMaterial({ color: '#c9a95a', roughness: 1 });
+  let placed = 0;
+  for (let n = 0; n < 200 && placed < 9; n++) {
+    const x = VAL.x0 + 30 + rng() * (VAL.x1 - VAL.x0 - 60), z = VAL.z0 + 30 + rng() * (VAL.z1 - VAL.z0 - 60);
+    if (blocked(x, z) || roadNear(x, z).d < 9) continue;
+    const y = valleyY(x, z), y2 = valleyY(x + 1.5, z + 1.5); if (Math.abs(y2 - y) > 0.5 || y > 40) continue;
+    const ry = rng() * 6.28, b = new THREE.Mesh(hayG, [hayM, capM, capM]); b.position.set(x, y + 0.72, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; scene.add(b);
+    addBox(x - 0.75, y, z - 0.75, x + 0.75, y + 1.45, z + 0.75, null, { visible: false }); placed++;
+  }
 }
 // Pinien, Olivenbäume und Zypressen (Instanzen), Reben im Weinberg
 function buildValleyPlants() {
@@ -9348,7 +9452,7 @@ function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k 
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
   VAL.pads.forEach((q, k) => buildVilla(q, k));
-  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyExtras();
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyGrass(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);
 }
@@ -9393,11 +9497,45 @@ NPC_SPOTS.still.push(
   [-14, -156.5, Math.PI / 2, 'idle', 'Sports_Female_02', 'Tina', 'vclimb'],
   [-41.2, -166, -Math.PI / 2, 'wait', 'Male_Adult_20', 'Earl', 'vshake'],
   [4, -186, Math.PI / 2, 'look', 'Female_Adult_04', 'Rosa', 'vgrapes'],
-  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign']);
-Object.assign(SIDE_WHO, { vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
-Object.assign(SIDE_WHERE, { vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
+  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign'],
+  [8.6, -156, -Math.PI / 2, 'wait', 'Male_Adult_03', ['Farmer Toni', 'Bauer Toni'], 'vsheep']);   // vor dem Weidetor
+Object.assign(SIDE_WHO, { vsheep: ['Farmer Toni', 'Bauer Toni'], vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
+Object.assign(SIDE_WHERE, { vsheep: ['Palmera Valley, at the pasture gate', 'Palmera Valley, am Weidetor'], vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
 const VCLIMB_GOLD = 56, VCLIMB_SILVER = 70;
+const SHEEP = { x: 52, z: -214, gate: { x: 11, z: -156 } };   // Ausreißerin „Wolke“ grast hinter dem Weinberg
 const VALLEY_MISSIONS = [
+  {
+    id: 'vsheep', side: true, giver: 'vsheep', title: ['The Runaway Sheep', 'Das Ausreißer-Schaf'], sub: ['Bring Wolke back to the pasture', 'Wolke zurück auf die Weide bringen'], reward: 700, time: 180, replay: true,
+    intro: ['Morning! My sheep Wolke squeezed through the fence again – she\'s grazing somewhere behind the vineyard. Walk up to her and she\'ll follow you. Lead her back through the gate here, but not too fast!', 'Moin! Mein Schaf Wolke hat sich wieder durch den Zaun gequetscht – sie grast irgendwo hinter dem Weinberg. Geh zu ihr hin, dann läuft sie dir nach. Führ sie hier durchs Tor zurück, aber nicht zu schnell!'],
+    hint: ['Walk, don\'t sprint: if you get more than 20 m ahead, Wolke stops and waits.', 'Gehen, nicht rennen: Bist du mehr als 20 m weg, bleibt Wolke stehen und wartet.'],
+    thanks: ['There she is! Thank you – she always listens to strangers more than to me.', 'Da ist sie ja! Danke – auf Fremde hört sie immer mehr als auf mich.'],
+    setup() {
+      const A = makeFarmAnimal('sheep'); A.x = SHEEP.x; A.z = SHEEP.z; A.y = valleyY(A.x, A.z) ?? 0; A.yaw = 1.2; A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw;
+      mstate.sheep = A; mstate.follow = false; mstate.baa = 0;
+    },
+    update(dt) {
+      const A = mstate.sheep, b = player.body.pos, d = Math.hypot(b.x - A.x, b.z - A.z), T = performance.now() / 1000;
+      if (!mstate.follow && d < 3.5) { mstate.follow = true; farmSound(A); toast(L('Wolke trots after you.', 'Wolke trabt dir hinterher.')); }
+      let moving = false;
+      if (mstate.follow && d < 20 && d > 2.2) {
+        const sp = Math.min(3.4, 1.2 + (d - 2.2) * 0.9) * dt, k = sp / d; A.x += (b.x - A.x) * k; A.z += (b.z - A.z) * k; moving = true;
+        const want = Math.atan2(b.x - A.x, b.z - A.z); let dy = want - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += dy * Math.min(1, dt * 6);
+      }
+      A.y = valleyY(A.x, A.z) ?? A.y; A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw;
+      for (const l of A.legs) l.rotation.x = moving ? Math.sin(T * 9 + l.userData.ph) * 0.55 : l.rotation.x * 0.8;
+      A.head.rotation.x = moving ? 0 : 0.35 + Math.sin(T * 1.3) * 0.1;
+      if ((mstate.baa -= dt) < 0) { mstate.baa = 6 + Math.random() * 6; if (d < 25) farmSound(A); }
+      const F = FARM, inPen = A.x > F.x0 + 0.8 && A.x < F.x1 - 0.8 && A.z > F.z0 + 0.8 && A.z < F.z1 - 0.8;
+      if (inPen) { sfx.ui('confirm'); burst(new Vector3(A.x, A.y + 1, A.z), '#ffffff', 16, 2.5, 0.4); return { done: true }; }
+      return { text: !mstate.follow ? L('Find <em>Wolke</em> behind the vineyard', 'Finde <em>Wolke</em> hinter dem Weinberg') : d >= 20 ? L('Wolke stopped – go back to her', 'Wolke ist stehen geblieben – geh zu ihr zurück') : L('Lead Wolke through the <em>gate</em> onto the pasture', 'Führ Wolke durchs <em>Tor</em> auf die Weide') };
+    },
+    pins() { const A = mstate.sheep; return !A ? [] : !mstate.follow ? [{ p: new Vector3(A.x, A.y, A.z), kind: 'flag', col: '#ffffff' }] : [{ p: new Vector3(SHEEP.gate.x, 0, SHEEP.gate.z), kind: 'flag', col: '#7dff6a' }]; },
+    cleanup(ok) {
+      const A = mstate.sheep; if (!A) return;
+      if (ok || (A.x > FARM.x0 && A.x < FARM.x1 && A.z > FARM.z0 && A.z < FARM.z1)) { A.st = 'graze'; A.t = 3; FARM.herd.push(A); } else scene.remove(A.root);
+      mstate.sheep = null;
+    }
+  },
   {
     id: 'vclimb', side: true, giver: 'vclimb', title: ['Hill Climb', 'Bergrennen'], sub: ['Up Valley Road against the clock', 'Die Valley Road hoch gegen die Uhr'], reward: 2000, time: 100, replay: true,
     intro: [`Hey, I'm Tina! Valley Road, from here all the way up to the lake. Grab a scooter and ride through every ring. Under ${VCLIMB_GOLD} seconds and you're a legend!`, `Hey, ich bin Tina! Die Valley Road, von hier bis ganz hoch zum See. Schnapp dir einen Scooter und fahr durch jeden Ring. Unter ${VCLIMB_GOLD} Sekunden, und du bist eine Legende!`],
@@ -11637,8 +11775,8 @@ function broVanGfx(G, count) {
   for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
 }
 // ---------- Aufbau ----------
-// ---------- Burger-Truck am Taleingang: Lieferwagen mit Klappe, Markise, Theke, Holzdeck, zwei Tischen und Gästen ----------
-const BRO_TRUCK = { x: -47, z: -156 };   // Platz am Taleingang, Klappe zum Tor (im Park steht schon der Burger Bro's Parkside)
+// ---------- Burger-Truck an der Hafenpromenade (West): Lieferwagen mit Klappe, Markise, Theke, Holzdeck, zwei Tischen und Gästen ----------
+const BRO_TRUCK = { x: -112, z: 155 };   // Hafenpromenade West, Klappe zum Meer (Park und Taleingang haben schon einen Burger Bro's)
 function buildBroTruck() {
   const T = broTextures(), X = BRO_TRUCK.x, Z = BRO_TRUCK.z, zf = Z + VEH.van.W;   // Klappe zeigt nach +z (zum Weg)
   addBox(X - 7.2, -0.4, Z - 2.3, X + 7.2, 0.15, Z + 3.6, 'wood', { col: '#b98a5a' });   // Holzdeck (gleiche Höhe wie die Gehwege)
@@ -12527,8 +12665,21 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.7';
+const VERSION = '2026-12-27.8';
 const CHANGES = [
+  { v: '2026-12-27.8', en: [
+      "Beach: the sand now runs flat into the sea with wet sand and a foam line instead of a concrete edge and a railing; beach grass along the promenade",
+      "Palmera Valley: tufts of grass on the meadows and along the roads, hay bales, warmer Tuscan colours on the slopes",
+      "New task Beach Cleanup with Nele (east end of the beach)",
+      "New task The Runaway Sheep with Farmer Toni (valley, pasture gate)",
+      "The Bro's Truck now stands on the west harbor promenade (the valley entrance already has a Burger Bro's)"
+    ], de: [
+      "Strand: Der Sand läuft jetzt flach ins Meer aus, mit nassem Sand und Schaumlinie statt Betonkante und Geländer; Strandgras an der Promenade",
+      "Palmera Valley: Grasbüschel auf den Wiesen und an den Straßen, Heuballen, wärmere Toskana-Farben an den Hängen",
+      "Neue Aufgabe Strandputz bei Nele (Ostende des Strands)",
+      "Neue Aufgabe Das Ausreißer-Schaf bei Bauer Toni (Valley, Weidetor)",
+      "Der Bro's Truck steht jetzt an der Hafenpromenade West (am Taleingang gibt es schon einen Burger Bro's)"
+    ] },
   { v: '2026-12-27.7', en: [
       "Performance: trees, palms, bushes and flowers are drawn in tiles, so only what the camera and the shadow really see is rendered (about 40 % fewer triangles per frame)",
       "Performance: valley trees with slightly less detail, nothing is drawn behind the fog any more",
@@ -12540,7 +12691,7 @@ const CHANGES = [
     ] },
   { v: '2026-12-27.6', en: [
       "Portal panels on facades now look built in: dark metal frame, concrete surround and a light strip",
-      "The Bro's Truck moved from the park to the plaza at the valley entrance (on a wooden deck)",
+      "The Bro's Truck moved from the park to the harbor promenade (west, on a wooden deck)",
       "Scooter stations spread across the whole city (16 instead of 8 close together)",
       "Roof parapets with rounded corners no longer have gaps you could walk through",
       "Deck chairs on the beach: the backrest now leans back",
@@ -12549,7 +12700,7 @@ const CHANGES = [
       "High heels: slimmer stiletto shape"
     ], de: [
       "Portalplatten an den Fassaden wirken jetzt eingebaut: dunkler Metallrahmen, Betonfläche dahinter und ein Lichtstreifen",
-      "Der Bro's Truck ist vom Park auf den Platz am Taleingang umgezogen (auf ein Holzdeck)",
+      "Der Bro's Truck ist vom Park an die Hafenpromenade (West) umgezogen (auf ein Holzdeck)",
       "Roller-Stationen über die ganze Stadt verteilt (16 statt 8 eng beieinander)",
       "Dachbrüstungen mit runden Ecken haben keine Lücken mehr zum Durchlaufen",
       "Liegestühle am Strand: Die Lehne kippt jetzt nach hinten",

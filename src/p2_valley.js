@@ -186,7 +186,7 @@ function buildValleyHeights() {
 // ---------- Darstellung ----------
 function buildValleyMesh() {
   const nx = VAL.nx, nz = VAL.nz, H = VAL.h, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), col = new Float32Array(nx * nz * 3);
-  const cG = new Color('#86ad55'), cD = new Color('#d2b878'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color(), cDry = new Color('#b3ad6a'), cLush = new Color('#5b8a3c'), cGrav = new Color('#b8ab92');
+  const cG = new Color('#8aa553'), cD = new Color('#cdb172'), cR = new Color('#9b8e80'), cL = new Color('#6f9a4a'), tmp = new Color(), cDry = new Color('#c2b06a'), cLush = new Color('#5b8a3c'), cGrav = new Color('#b8ab92');
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = VAL.x0 + i * VAL.cell, z = VAL.z0 + j * VAL.cell, h = H[k];
     pos.set([x, h, z], k * 3); uv.set([x / 6, z / 6], k * 2);
@@ -195,7 +195,7 @@ function buildValleyMesh() {
     tmp.copy(cL).lerp(cG, smooth01(rel / 6)).lerp(cD, smooth01((rel - 10) / 24) * 0.85).lerp(cR, smooth01((slope - 0.75) / 0.5));
     // trockene und satte Flecken (großes Rauschen), Schotterbankett neben der Straße, feines Rauschen
     const pn = vnoise3(x * 0.03, 0.5, z * 0.03), pn2 = vnoise3(x * 0.11, 2.5, z * 0.11);
-    tmp.lerp(cDry, smooth01((pn - 0.52) / 0.25) * 0.5).lerp(cLush, smooth01((0.42 - pn) / 0.2) * 0.35);
+    tmp.lerp(cDry, smooth01((pn - 0.48) / 0.22) * 0.62).lerp(cLush, smooth01((0.4 - pn) / 0.2) * 0.35);
     { const rd = roadNear(x, z).d; if (rd < 6.2) tmp.lerp(cGrav, (1 - smooth01((rd - 4.1) / 2.0)) * 0.85); }
     tmp.multiplyScalar(0.9 + pn2 * 0.16);
     col.set([tmp.r, tmp.g, tmp.b], k * 3);
@@ -280,6 +280,45 @@ function treeGeo(kind, v) {
     for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
   }
   return { bark: mergeGeos(bark), leaf: mergeGeos(leaf) };
+}
+// Grasbüschel (gekreuzte Halm-Bilder) auf Wiesen und am Straßenrand, Heuballen auf einer gemähten Wiese
+const GRASS_TEX = () => GRASS_TEX.t || (GRASS_TEX.t = canvasTex(128, 128, (g, W, H) => {
+  g.clearRect(0, 0, 128, 128);
+  for (let k = 0; k < 46; k++) { const x = 8 + Math.random() * 112, h = 50 + Math.random() * 74, lean = (Math.random() - 0.5) * 30, w = 2 + Math.random() * 2.5;
+    const gr = g.createLinearGradient(0, 128, 0, 128 - h); gr.addColorStop(0, '#3e5a26'); gr.addColorStop(0.6, k % 3 ? '#7f9a45' : '#a8a457'); gr.addColorStop(1, k % 4 ? '#c9c27a' : '#e0d48f');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, 128); g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h); g.quadraticCurveTo(x + lean * 0.3 + w * 0.4, 128 - h * 0.6, x + w, 128); g.fill(); }
+}, { repeat: false }));
+function tuftGeo(w = 1.1, h = 0.75) {   // drei gekreuzte Halm-Bilder, Normalen nach oben (Gras wirkt dann gleichmäßig hell)
+  const P = [], U = [], N = [], I = [];
+  [0, Math.PI / 3, Math.PI * 2 / 3].forEach((a, k) => { const cx = Math.cos(a) * w / 2, cz = -Math.sin(a) * w / 2, o = k * 4;
+    P.push(-cx, 0, -cz, cx, 0, cz, cx, h, cz, -cx, h, -cz); U.push(0, 0, 1, 0, 1, 1, 0, 1); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0); I.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeBoundingSphere();
+  return g;
+}
+function buildValleyGrass() {
+  const rng = mulberry32(5150), T = [];
+  const blocked = (x, z) => roadNear(x, z).d < 4.8 || VAL.pads.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1) || (x > VSQ.x0 && x < VSQ.x1 && z > VSQ.z0 && z < VSQ.z1) || Math.hypot(x - VLAKE.x, z - VLAKE.z) < VLAKE.r + 1 || (x > -66 && x < 10 && z > -192);
+  for (let n = 0; n < 9000 && T.length < 2600; n++) {
+    // dichter an Straßen und Wegen, sonst locker über die Wiesen verteilt
+    const x = VAL.x0 + 6 + rng() * (VAL.x1 - VAL.x0 - 12), z = VAL.z0 + 6 + rng() * (VAL.z1 - VAL.z0 - 14), rd = roadNear(x, z).d;
+    if (blocked(x, z) || (rd > 14 && rng() < 0.55)) continue;
+    const y = valleyY(x, z); if (y > 70) continue;
+    T.push([x, y, z, 0.7 + rng() * 0.8, rng() * 6.28]);
+  }
+  const mat = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
+  const im = new THREE.InstancedMesh(tuftGeo(1.0, 0.55), mat, T.length); T.forEach(([x, y, z, s, r], i) => im.setMatrixAt(i, M4(x, y - 0.05, z, r, s, s * (0.8 + (i % 5) * 0.1), s)));
+  im.receiveShadow = true; im.userData.chunk = true; scene.add(im);
+  // Heuballen auf einer gemähten Wiese
+  const hayM = new THREE.MeshStandardMaterial({ color: '#d9bd6a', roughness: 1 }), hayG = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 18); hayG.rotateZ(Math.PI / 2);
+  const capM = new THREE.MeshStandardMaterial({ color: '#c9a95a', roughness: 1 });
+  let placed = 0;
+  for (let n = 0; n < 200 && placed < 9; n++) {
+    const x = VAL.x0 + 30 + rng() * (VAL.x1 - VAL.x0 - 60), z = VAL.z0 + 30 + rng() * (VAL.z1 - VAL.z0 - 60);
+    if (blocked(x, z) || roadNear(x, z).d < 9) continue;
+    const y = valleyY(x, z), y2 = valleyY(x + 1.5, z + 1.5); if (Math.abs(y2 - y) > 0.5 || y > 40) continue;
+    const ry = rng() * 6.28, b = new THREE.Mesh(hayG, [hayM, capM, capM]); b.position.set(x, y + 0.72, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; scene.add(b);
+    addBox(x - 0.75, y, z - 0.75, x + 0.75, y + 1.45, z + 0.75, null, { visible: false }); placed++;
+  }
 }
 // Pinien, Olivenbäume und Zypressen (Instanzen), Reben im Weinberg
 function buildValleyPlants() {
@@ -486,7 +525,7 @@ function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k 
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
   VAL.pads.forEach((q, k) => buildVilla(q, k));
-  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyExtras();
+  buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyGrass(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);
 }
@@ -531,11 +570,45 @@ NPC_SPOTS.still.push(
   [-14, -156.5, Math.PI / 2, 'idle', 'Sports_Female_02', 'Tina', 'vclimb'],
   [-41.2, -166, -Math.PI / 2, 'wait', 'Male_Adult_20', 'Earl', 'vshake'],
   [4, -186, Math.PI / 2, 'look', 'Female_Adult_04', 'Rosa', 'vgrapes'],
-  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign']);
-Object.assign(SIDE_WHO, { vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
-Object.assign(SIDE_WHERE, { vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
+  [-63, -184, -2.4, 'phone', 'Male_Adult_05', ['Mr. Brandt', 'Herr Brandt'], 'vsign'],
+  [8.6, -156, -Math.PI / 2, 'wait', 'Male_Adult_03', ['Farmer Toni', 'Bauer Toni'], 'vsheep']);   // vor dem Weidetor
+Object.assign(SIDE_WHO, { vsheep: ['Farmer Toni', 'Bauer Toni'], vclimb: 'Tina', vshake: 'Earl', vgrapes: 'Rosa', vsign: ['Mr. Brandt', 'Herr Brandt'] });
+Object.assign(SIDE_WHERE, { vsheep: ['Palmera Valley, at the pasture gate', 'Palmera Valley, am Weidetor'], vclimb: ['Palmera Valley, at the scooters', 'Palmera Valley, bei den Scootern'], vshake: ["Palmera Valley, at Burger Bro's", "Palmera Valley, bei Burger Bro's"], vgrapes: ['Palmera Valley, at the vineyard', 'Palmera Valley, am Weinberg'], vsign: ['Palmera Valley, west side of the square', 'Palmera Valley, Westseite vom Platz'] });
 const VCLIMB_GOLD = 56, VCLIMB_SILVER = 70;
+const SHEEP = { x: 52, z: -214, gate: { x: 11, z: -156 } };   // Ausreißerin „Wolke“ grast hinter dem Weinberg
 const VALLEY_MISSIONS = [
+  {
+    id: 'vsheep', side: true, giver: 'vsheep', title: ['The Runaway Sheep', 'Das Ausreißer-Schaf'], sub: ['Bring Wolke back to the pasture', 'Wolke zurück auf die Weide bringen'], reward: 700, time: 180, replay: true,
+    intro: ['Morning! My sheep Wolke squeezed through the fence again – she\'s grazing somewhere behind the vineyard. Walk up to her and she\'ll follow you. Lead her back through the gate here, but not too fast!', 'Moin! Mein Schaf Wolke hat sich wieder durch den Zaun gequetscht – sie grast irgendwo hinter dem Weinberg. Geh zu ihr hin, dann läuft sie dir nach. Führ sie hier durchs Tor zurück, aber nicht zu schnell!'],
+    hint: ['Walk, don\'t sprint: if you get more than 20 m ahead, Wolke stops and waits.', 'Gehen, nicht rennen: Bist du mehr als 20 m weg, bleibt Wolke stehen und wartet.'],
+    thanks: ['There she is! Thank you – she always listens to strangers more than to me.', 'Da ist sie ja! Danke – auf Fremde hört sie immer mehr als auf mich.'],
+    setup() {
+      const A = makeFarmAnimal('sheep'); A.x = SHEEP.x; A.z = SHEEP.z; A.y = valleyY(A.x, A.z) ?? 0; A.yaw = 1.2; A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw;
+      mstate.sheep = A; mstate.follow = false; mstate.baa = 0;
+    },
+    update(dt) {
+      const A = mstate.sheep, b = player.body.pos, d = Math.hypot(b.x - A.x, b.z - A.z), T = performance.now() / 1000;
+      if (!mstate.follow && d < 3.5) { mstate.follow = true; farmSound(A); toast(L('Wolke trots after you.', 'Wolke trabt dir hinterher.')); }
+      let moving = false;
+      if (mstate.follow && d < 20 && d > 2.2) {
+        const sp = Math.min(3.4, 1.2 + (d - 2.2) * 0.9) * dt, k = sp / d; A.x += (b.x - A.x) * k; A.z += (b.z - A.z) * k; moving = true;
+        const want = Math.atan2(b.x - A.x, b.z - A.z); let dy = want - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); A.yaw += dy * Math.min(1, dt * 6);
+      }
+      A.y = valleyY(A.x, A.z) ?? A.y; A.root.position.set(A.x, A.y, A.z); A.root.rotation.y = A.yaw;
+      for (const l of A.legs) l.rotation.x = moving ? Math.sin(T * 9 + l.userData.ph) * 0.55 : l.rotation.x * 0.8;
+      A.head.rotation.x = moving ? 0 : 0.35 + Math.sin(T * 1.3) * 0.1;
+      if ((mstate.baa -= dt) < 0) { mstate.baa = 6 + Math.random() * 6; if (d < 25) farmSound(A); }
+      const F = FARM, inPen = A.x > F.x0 + 0.8 && A.x < F.x1 - 0.8 && A.z > F.z0 + 0.8 && A.z < F.z1 - 0.8;
+      if (inPen) { sfx.ui('confirm'); burst(new Vector3(A.x, A.y + 1, A.z), '#ffffff', 16, 2.5, 0.4); return { done: true }; }
+      return { text: !mstate.follow ? L('Find <em>Wolke</em> behind the vineyard', 'Finde <em>Wolke</em> hinter dem Weinberg') : d >= 20 ? L('Wolke stopped – go back to her', 'Wolke ist stehen geblieben – geh zu ihr zurück') : L('Lead Wolke through the <em>gate</em> onto the pasture', 'Führ Wolke durchs <em>Tor</em> auf die Weide') };
+    },
+    pins() { const A = mstate.sheep; return !A ? [] : !mstate.follow ? [{ p: new Vector3(A.x, A.y, A.z), kind: 'flag', col: '#ffffff' }] : [{ p: new Vector3(SHEEP.gate.x, 0, SHEEP.gate.z), kind: 'flag', col: '#7dff6a' }]; },
+    cleanup(ok) {
+      const A = mstate.sheep; if (!A) return;
+      if (ok || (A.x > FARM.x0 && A.x < FARM.x1 && A.z > FARM.z0 && A.z < FARM.z1)) { A.st = 'graze'; A.t = 3; FARM.herd.push(A); } else scene.remove(A.root);
+      mstate.sheep = null;
+    }
+  },
   {
     id: 'vclimb', side: true, giver: 'vclimb', title: ['Hill Climb', 'Bergrennen'], sub: ['Up Valley Road against the clock', 'Die Valley Road hoch gegen die Uhr'], reward: 2000, time: 100, replay: true,
     intro: [`Hey, I'm Tina! Valley Road, from here all the way up to the lake. Grab a scooter and ride through every ring. Under ${VCLIMB_GOLD} seconds and you're a legend!`, `Hey, ich bin Tina! Die Valley Road, von hier bis ganz hoch zum See. Schnapp dir einen Scooter und fahr durch jeden Ring. Unter ${VCLIMB_GOLD} Sekunden, und du bist eine Legende!`],

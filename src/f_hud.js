@@ -451,8 +451,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { parkrun: ['park, south edge', 'Park, Südrand'], hide: ['park, at the playground', 'Park, am Spielplatz'], foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
-const SIDE_WHO = { parkrun: 'Kim', hide: 'Emil', foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
+const SIDE_WHERE = { litter: ['beach, east end', 'Strand, Ostende'], parkrun: ['park, south edge', 'Park, Südrand'], hide: ['park, at the playground', 'Park, am Spielplatz'], foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
+const SIDE_WHO = { litter: 'Nele', parkrun: 'Kim', hide: 'Emil', foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;

@@ -37,7 +37,8 @@ const NPC_SPOTS = {
     ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
     [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
     [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks'],   // Bank am Ententeich
-    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],                  // Park, Südrand: Läuferin
+    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],
+    [136.2, 148.3, Math.PI, 'idle', 'Female_Adult_03', 'Nele', 'litter'],                 // Strand, Ost: Strandputz                  // Park, Südrand: Läuferin
     [-39.8, 51.8, 0.62, 'idle', 'Male_Child_01', 'Emil', 'hide', { kid: true }],         // Park, am Spielplatz: will Verstecken spielen
     // mehr Leben im Park: Plaudernde am Weg, Selfie, Blick auf den Teich
     [-72.5, 58.6, -1.3, 'talk'], [-71.3, 58.3, 1.9, 'listen'], [-50.5, 53.4, 2.4, 'phone'], [-60.2, 72.2, 1.1, 'look'], [-44.2, 57.9, 0.2, 'talk'], [-43.4, 58.9, 3.3, 'listen']]

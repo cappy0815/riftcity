@@ -21,6 +21,19 @@ const RUN_GOLD = 22, RUN_SILVER = 28;
 const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));
 const PARK_GOLD = 23, PARK_SILVER = 29;
 const hideKids = () => npcs.filter(n => n.hideK);
+// Strandputz: Müll am Strand, Tonne neben Nele
+const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [131, 161.2], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
+function litterMesh(i) {
+  const g = new THREE.Group(), k = i % 3;
+  if (k === 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.26, 10), new THREE.MeshStandardMaterial({ color: '#2f7a3c', roughness: 0.15, transparent: true, opacity: 0.85 })); m.rotation.z = Math.PI / 2; m.position.y = 0.05; g.add(m); }
+  else if (k === 1) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 12), new THREE.MeshStandardMaterial({ color: '#d33a2c', metalness: 0.6, roughness: 0.35 })); m.rotation.x = Math.PI / 2; m.position.y = 0.035; g.add(m); }
+  else { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.6 })); m.scale.set(1.2, 0.45, 0.9); m.position.y = 0.06; g.add(m); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function buildLitterBin() {
+  const { x, z } = LITTER_BIN; addGeo('plain', new THREE.CylinderGeometry(0.32, 0.28, 0.9, 16), M4(x, 0.6, z), '#2f8a4c'); addGeo('plain', new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16), M4(x, 1.07, z), '#246b3b');
+  addBox(x - 0.32, 0.15, z - 0.32, x + 0.32, 1.1, z + 0.32, null, { visible: false });
+}
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
@@ -337,6 +350,23 @@ const SIDE_MISSIONS = [
     },
     pins() { return mstate.has ? [] : [{ p: mstate.ballAt, kind: 'ball', col: '#ff6b6b' }]; },
     cleanup() { SIDE.ball.visible = false; rallyFrame(0, null); rallyFrame(1, null); }
+  },
+  {
+    id: 'litter', side: true, giver: 'litter', title: ['Beach Cleanup', 'Strandputz'], sub: ['Six pieces of litter into the bin', 'Sechs Teile Müll in die Tonne'], reward: 600, time: 150, replay: true,
+    intro: ['Hi, I\'m Nele! Every evening people leave stuff lying on the beach – bottles, cans, bags. Can you pick up the six pieces and throw them into the bin next to me? The turtles will thank you.', 'Hi, ich bin Nele! Jeden Abend lassen Leute Zeug am Strand liegen – Flaschen, Dosen, Tüten. Sammelst du die sechs Teile ein und wirfst sie in die Tonne neben mir? Die Schildkröten danken es dir.'],
+    hint: ['The pink markers show the litter. Walk over it to pick it up, then back to the bin.', 'Die rosa Markierungen zeigen den Müll. Drüberlaufen hebt ihn auf, dann zurück zur Tonne.'],
+    thanks: ['Spotless! Here\'s something for your trouble.', 'Blitzblank! Hier, für deine Mühe.'],
+    setup() {
+      mstate.got = 0; mstate.items = LITTER_SPOTS.map(([x, z], i) => { const g = litterMesh(i); g.position.set(x, 0.17, z); g.rotation.y = i * 1.7; scene.add(g); return { g, x, z, got: false }; });
+    },
+    update(dt) {
+      const b = player.body.pos;
+      for (const it of mstate.items) if (!it.got && Math.hypot(it.x - b.x, it.z - b.z) < 1.3) { it.got = true; scene.remove(it.g); mstate.got++; sfx.ui('select'); }
+      if (mstate.got >= mstate.items.length && Math.hypot(LITTER_BIN.x - b.x, LITTER_BIN.z - b.z) < 2.2) { sfx.ui('confirm'); burst(new Vector3(LITTER_BIN.x, 1.1, LITTER_BIN.z), '#7dff6a', 16, 2.5, 0.4); return { done: true }; }
+      return { text: mstate.got < mstate.items.length ? L(`Litter <em>${mstate.got}/${mstate.items.length}</em> · walk over it to pick it up`, `Müll <em>${mstate.got}/${mstate.items.length}</em> · drüberlaufen zum Aufheben`) : L('All collected – off to the <em>bin</em> next to Nele', 'Alles eingesammelt – ab zur <em>Tonne</em> neben Nele') };
+    },
+    pins() { return mstate.got >= (mstate.items || []).length ? [{ p: new Vector3(LITTER_BIN.x, 0.15, LITTER_BIN.z), kind: 'flag', col: '#7dff6a' }] : (mstate.items || []).filter(it => !it.got).map(it => ({ p: new Vector3(it.x, 0.15, it.z), kind: 'flag', col: '#ff8fc8' })); },
+    cleanup() { for (const it of mstate.items || []) if (!it.got) scene.remove(it.g); }
   },
   {
     id: 'ducks', side: true, giver: 'ducks', title: ['Feeding the Ducks', 'Enten füttern'], sub: ['Duck food from the kiosk', 'Entenfutter vom Kiosk'], reward: 900, replay: true,

@@ -137,11 +137,12 @@ function buildCity() {
   addBox(-147, -3, -147, 147, 0, 145, 'asphalt');
   addBox(-147, -3, 145, 60, 0.15, 167, 'pavers', { sideMat: 'concrete' });
   addBox(60, -3, 145, 147, 0.15, 167, 'sand', { sideMat: 'concrete' });
-  addBox(-147, 0.15, 166.75, 147, 1.15, 166.85, null, { visible: false, shoot: true });
-  const rail = new THREE.CylinderGeometry(0.05, 0.05, 294, 8); rail.rotateZ(Math.PI / 2);
-  addGeo('plain', rail, M4(0, 1.12, 166.8), '#f4f4f4'); addGeo('plain', rail, M4(0, 0.65, 166.8, 0, 1, 0.6, 0.6), '#f4f4f4');
+  // Geländer nur an der Hafenpromenade; am Strand läuft der Sand flach ins Wasser (buildShore)
+  addBox(-147, 0.15, 166.75, 60, 1.15, 166.85, null, { visible: false, shoot: true });
+  const rail = new THREE.CylinderGeometry(0.05, 0.05, 207, 8); rail.rotateZ(Math.PI / 2);
+  addGeo('plain', rail, M4(-43.5, 1.12, 166.8), '#f4f4f4'); addGeo('plain', rail, M4(-43.5, 0.65, 166.8, 0, 1, 0.6, 0.6), '#f4f4f4');
   const post = new THREE.CylinderGeometry(0.05, 0.06, 1.0, 8);
-  for (let x = -146; x <= 146; x += 3) addGeo('plain', post, M4(x, 0.65, 166.8), '#e0e0e0');
+  for (let x = -146; x <= 60; x += 3) addGeo('plain', post, M4(x, 0.65, 166.8), '#e0e0e0');
   // Grenzmauern
   addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
   addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point

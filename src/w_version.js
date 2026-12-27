@@ -1,6 +1,19 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.7';
+const VERSION = '2026-12-27.8';
 const CHANGES = [
+  { v: '2026-12-27.8', en: [
+      "Beach: the sand now runs flat into the sea with wet sand and a foam line instead of a concrete edge and a railing; beach grass along the promenade",
+      "Palmera Valley: tufts of grass on the meadows and along the roads, hay bales, warmer Tuscan colours on the slopes",
+      "New task Beach Cleanup with Nele (east end of the beach)",
+      "New task The Runaway Sheep with Farmer Toni (valley, pasture gate)",
+      "The Bro's Truck now stands on the west harbor promenade (the valley entrance already has a Burger Bro's)"
+    ], de: [
+      "Strand: Der Sand läuft jetzt flach ins Meer aus, mit nassem Sand und Schaumlinie statt Betonkante und Geländer; Strandgras an der Promenade",
+      "Palmera Valley: Grasbüschel auf den Wiesen und an den Straßen, Heuballen, wärmere Toskana-Farben an den Hängen",
+      "Neue Aufgabe Strandputz bei Nele (Ostende des Strands)",
+      "Neue Aufgabe Das Ausreißer-Schaf bei Bauer Toni (Valley, Weidetor)",
+      "Der Bro's Truck steht jetzt an der Hafenpromenade West (am Taleingang gibt es schon einen Burger Bro's)"
+    ] },
   { v: '2026-12-27.7', en: [
       "Performance: trees, palms, bushes and flowers are drawn in tiles, so only what the camera and the shadow really see is rendered (about 40 % fewer triangles per frame)",
       "Performance: valley trees with slightly less detail, nothing is drawn behind the fog any more",
@@ -12,7 +25,7 @@ const CHANGES = [
     ] },
   { v: '2026-12-27.6', en: [
       "Portal panels on facades now look built in: dark metal frame, concrete surround and a light strip",
-      "The Bro's Truck moved from the park to the plaza at the valley entrance (on a wooden deck)",
+      "The Bro's Truck moved from the park to the harbor promenade (west, on a wooden deck)",
       "Scooter stations spread across the whole city (16 instead of 8 close together)",
       "Roof parapets with rounded corners no longer have gaps you could walk through",
       "Deck chairs on the beach: the backrest now leans back",
@@ -21,7 +34,7 @@ const CHANGES = [
       "High heels: slimmer stiletto shape"
     ], de: [
       "Portalplatten an den Fassaden wirken jetzt eingebaut: dunkler Metallrahmen, Betonfläche dahinter und ein Lichtstreifen",
-      "Der Bro's Truck ist vom Park auf den Platz am Taleingang umgezogen (auf ein Holzdeck)",
+      "Der Bro's Truck ist vom Park an die Hafenpromenade (West) umgezogen (auf ein Holzdeck)",
       "Roller-Stationen über die ganze Stadt verteilt (16 statt 8 eng beieinander)",
       "Dachbrüstungen mit runden Ecken haben keine Lücken mehr zum Durchlaufen",
       "Liegestühle am Strand: Die Lehne kippt jetzt nach hinten",

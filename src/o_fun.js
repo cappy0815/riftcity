@@ -236,7 +236,7 @@ function updateCarousel(dt) {
   }
 }
 function updateFun(dt) {
-  updateCarousel(dt);
+  updateCarousel(dt); updateShore();
   // Angeln: Biss abwarten, kurzes Zeitfenster
   const F = FUN.fish;
   if (F.on) {
@@ -270,7 +270,40 @@ function updateFun(dt) {
 }
 
 // Strandleben: Rettungsturm bei Jo, Surfbretter an der Strandbar, Sandburg, Strandtücher mit Ball, Dusche, Muscheln und Seesterne
+// Strand läuft flach ins Meer aus (statt Betonkante): nasser Sand, Schaumlinie mit Wellenschlag, Strandgras an der Promenade
+const SHORE = { x0: 60, x1: 147, z0: 167, slope: 0.135, foam: null };
+function buildShore() {
+  const S = SHORE, nx = Math.round((S.x1 - S.x0) / 1.5) + 1, nz = 21, pos = [], col = [], uv = [], idx = [], dry = new Color('#e9d3a6'), wet = new Color('#b69a6f'), deep = new Color('#7f8f7a'), c = new Color();
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = S.x0 + i * (S.x1 - S.x0) / (nx - 1), z = S.z0 + j * 0.55, y = 0.15 - (z - S.z0) * S.slope;
+    pos.push(x, y, z); uv.push(x / 6, z / 6);
+    c.copy(dry).lerp(wet, smooth01((0.05 - y) / 0.6)).lerp(deep, smooth01((-0.7 - y) / 0.4)); col.push(c.r, c.g, c.b);
+  }
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, cc = a + nx, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: MATERIALS.sand.map, vertexColors: true, roughness: 0.9 })); m.receiveShadow = true; scene.add(m);
+  // begehbar bis kurz vor die Wasserlinie (Stufen von je 0,1 m), dann eine unsichtbare Wand
+  const zW = S.z0 + (0.15 + 0.62) / S.slope;
+  for (let z = S.z0; z < zW - 0.01; z += 0.75) { const top = 0.15 - (Math.min(z + 0.75, zW) - S.z0) * S.slope; addBox(S.x0, -3, z, S.x1, top + 0.03, Math.min(z + 0.75, zW), null, { visible: false, top: 'sand', mat: 'sand' }); }
+  addBox(S.x0, -1, zW, S.x1, 3, zW + 0.3, null, { visible: false, shoot: true });
+  // Schaumlinie
+  const ft = canvasTex(512, 64, (q) => { q.clearRect(0, 0, 512, 64); for (let k = 0; k < 900; k++) { const x = Math.random() * 512, y = 22 + (Math.random() - 0.5) * 30 * Math.random(); q.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.5})`; q.beginPath(); q.arc(x, y, 1 + Math.random() * 3.5, 0, 6.28); q.fill(); } const gr = q.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 512, 64); }, { repeat: true });
+  ft.wrapS = THREE.RepeatWrapping; ft.repeat.set(9, 1);
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(S.x1 - S.x0, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.85 }));
+  fm.position.set((S.x0 + S.x1) / 2, WATER_Y + 0.03, S.z0 + (0.15 - WATER_Y) / S.slope); fm.renderOrder = 2; scene.add(fm); S.foam = fm; S.fz = fm.position.z;
+  // Strandgras an der Promenadenseite
+  const rng = mulberry32(777), L = [];
+  for (let n = 0; n < 220; n++) { const x = S.x0 + 1 + rng() * (S.x1 - S.x0 - 2), z = 145.4 + rng() * 2.2; if (x > 90 && x < 110) continue; L.push([x, z, 0.6 + rng() * 0.6, rng() * 6.28]); }
+  const gm = new THREE.MeshStandardMaterial({ map: GRASS_TEX(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, color: '#e8dca0' });
+  const im = new THREE.InstancedMesh(tuftGeo(0.9, 0.7), gm, L.length); L.forEach(([x, z, sc, r], i) => im.setMatrixAt(i, M4(x, 0.12, z, r, sc, sc, sc))); im.userData.chunk = true; scene.add(im);
+}
+function updateShore() {
+  const S = SHORE; if (!S.foam) return;
+  const t = performance.now() / 1000, w = Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9) * 0.15;   // Wellen laufen auf und zurück
+  S.foam.position.z = S.fz - w * 0.9; S.foam.material.opacity = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.7 + 1.2)); S.foam.material.map.offset.x = t * 0.004;
+}
 function buildBeachLife() {
+  buildShore(); buildLitterBin();
   // Rettungsturm
   { const x = 127, z = 153.2, h = 2.2;
     for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { addGeo('wood', new THREE.BoxGeometry(0.14, h, 0.14), M4(x + dx, 0.15 + h / 2, z + dz, 0, 1, 1, 1, dz * 0.06, -dx * 0.06), '#e9e4da'); addBox(x + dx - 0.08, 0.15, z + dz - 0.08, x + dx + 0.08, 0.15 + h, z + dz + 0.08, null, { visible: false }); }
