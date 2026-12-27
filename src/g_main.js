@@ -641,7 +641,7 @@ const SafeShader = {
 };
 const POST = { comp: null, grade: null, ao: null, bloom: null };
 function buildPost() {
-  if (POST.comp) { POST.comp.renderTarget1.dispose(); POST.comp.renderTarget2.dispose(); POST.comp = null; }
+  if (POST.comp) { for (const ps of POST.comp.passes) ps.dispose && ps.dispose(); POST.comp.renderTarget1.dispose(); POST.comp.renderTarget2.dispose(); POST.comp = null; }
   if (!Q.post) return;
   const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: Q.samples });
@@ -669,6 +669,7 @@ function posePhone() {
 }
 function render() {
   RENDER_TICK++; IN_RENDER = true;
+  { const wf = Math.min(1600, scene.fog.far + 60); if (Math.abs(camera.far - wf) > 1) { camera.far = wf; camera.updateProjectionMatrix(); } }   // hinter dem Nebel nichts mehr zeichnen
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   camera.updateMatrixWorld();
   drawTraffic();
@@ -685,8 +686,21 @@ function render() {
   IN_RENDER = false;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
+// Leistung: automatische Auflösung – fällt die Bildrate länger unter ~40 fps, rendert das Spiel mit etwas weniger Pixeln
+// (bis 60 % der eingestellten Auflösung) und geht wieder hoch, sobald genug Luft ist. Abschaltbar über RIFT.dynRes = false.
+const DYN = { s: 1, acc: 0, n: 0, good: 0 };
+function dynResTick(ms) {
+  if (window.RIFT && window.RIFT.dynRes === false) return;
+  if (document.hidden || mode !== 'play') { DYN.acc = DYN.n = 0; return; }
+  DYN.acc += ms; DYN.n++; if (DYN.acc < 1500) return;
+  const avg = DYN.acc / DYN.n; DYN.acc = DYN.n = 0; let s = DYN.s;
+  if (avg > 25 && s > 0.6) { s = Math.max(0.6, s - 0.1); DYN.good = 0; DYN.need = Math.min(20, (DYN.need || 3) * 2); }   // nach jedem Runterschalten länger warten, bis es wieder hochgeht (kein Pendeln)
+  else if (avg < 17.5) { if (++DYN.good >= (DYN.need || 3) && s < 1) { s = Math.min(1, s + 0.1); DYN.good = 0; } } else DYN.good = 0;
+  if (s !== DYN.s) { DYN.s = s; const pr = Math.min(devicePixelRatio || 1, Q.pr) * s; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }   // ohne Neuaufbau der Nachbearbeitung (kein schwarzes Bild beim Umschalten)
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  dynResTick(now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (window.RIFT && window.RIFT.paused) return;
   tick(dt); render();
@@ -708,7 +722,7 @@ buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelsc
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); framePortalPanels();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); framePortalPanels(); chunkStatic();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;

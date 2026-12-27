@@ -694,6 +694,26 @@ function alleyPanels(cx, cz) {
   }
 }
 
+// Leistung: große statische Instanz-Gruppen (Bäume, Palmen, Büsche, Blumen …) in Kacheln teilen, damit Kamera und
+// Schattenkamera nur die Kacheln zeichnen, die sie wirklich sehen (vorher wurde z. B. das ganze Tal immer mitgezeichnet)
+function chunkStatic(cell = 120) {
+  const list = []; scene.traverse(o => { if (o.isInstancedMesh && o.visible && o.userData.chunk && o.count > 24) list.push(o); });
+  const m = new Matrix4(), c = new Color(); let made = 0;
+  for (const im of list) {
+    const groups = new Map();
+    for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); const k = Math.floor(m.elements[12] / cell) + ',' + Math.floor(m.elements[14] / cell); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+    if (groups.size < 2) continue;
+    for (const idx of groups.values()) {
+      const n = new THREE.InstancedMesh(im.geometry, im.material, idx.length);
+      idx.forEach((src, j) => { im.getMatrixAt(src, m); n.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(src, c); n.setColorAt(j, c); } });
+      n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale);
+      n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.renderOrder = im.renderOrder; n.layers.mask = im.layers.mask; n.name = im.name;
+      n.computeBoundingSphere(); im.parent.add(n); made++;
+    }
+    im.parent.remove(im);
+  }
+  return made;
+}
 // Portalplatten an Hauswänden einbinden: Rahmen aus dunklem Metall, eine Betonfläche dahinter (deckt angeschnittene
 // Fenster ordentlich ab) und oben ein schmaler Lichtstreifen – so wirken sie wie eingebaut statt aufgeklebt (nur Optik)
 function framePortalPanels() {
@@ -859,7 +879,7 @@ function buildPalms() {
     const cs = 0.9 + rnd() * 0.25;
     crownM.setMatrixAt(i, M4(x + top.x, y + top.y, z + top.z, rnd() * 6.28, cs, cs, cs));
   });
-  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m); }
   // Fototexturen nachladen (Rinde: Poly Haven CC0; Wedel: selbst gezeichnet)
   const L = new THREE.TextureLoader();
   L.load('assets/tex/frond.png', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAX_ANISO); frondMat.map = t; frondMat.needsUpdate = true; });
@@ -879,7 +899,7 @@ function buildLamps() {
   const heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), lampList.length);
   LAMP_HEADS = heads;
   lampList.forEach(([x, y, z, ry], i) => { const m = M4(x, y, z, ry); pole.setMatrixAt(i, m); heads.setMatrixAt(i, m); });
-  pole.castShadow = true; scene.add(pole, heads);
+  pole.castShadow = true; pole.userData.chunk = heads.userData.chunk = true; scene.add(pole, heads);
 }
 function buildBushes() {
   const geo = new THREE.SphereGeometry(1, 13, 8), P = geo.attributes.position, v = new Vector3();
@@ -895,7 +915,7 @@ function buildBushes() {
     m.setMatrixAt(i, M4(x, y, z, rnd() * 6.28, s * (0.9 + rnd() * 0.3), s * (0.75 + rnd() * 0.2), s * (0.9 + rnd() * 0.3)));
     m.setColorAt(i, col.set(pick(greens)));
   });
-  m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m);
   // Blätterbüsche: viele Blattkarten in einer Kugel, Normalen nach außen (weiches Licht)
   new THREE.TextureLoader().load('assets/tex/leaves.png', tex => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, MAX_ANISO);
@@ -928,7 +948,7 @@ function buildBushes() {
       leaves.setColorAt(i, col.set(pick(tints)));
     }
     leaves.castShadow = true; leaves.receiveShadow = true; core.receiveShadow = true;
-    scene.add(leaves, core); m.visible = false;
+    leaves.userData.chunk = core.userData.chunk = true; scene.add(leaves, core); m.visible = false;
   });
 }
 

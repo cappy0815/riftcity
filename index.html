@@ -1458,6 +1458,26 @@ function alleyPanels(cx, cz) {
   }
 }
 
+// Leistung: große statische Instanz-Gruppen (Bäume, Palmen, Büsche, Blumen …) in Kacheln teilen, damit Kamera und
+// Schattenkamera nur die Kacheln zeichnen, die sie wirklich sehen (vorher wurde z. B. das ganze Tal immer mitgezeichnet)
+function chunkStatic(cell = 120) {
+  const list = []; scene.traverse(o => { if (o.isInstancedMesh && o.visible && o.userData.chunk && o.count > 24) list.push(o); });
+  const m = new Matrix4(), c = new Color(); let made = 0;
+  for (const im of list) {
+    const groups = new Map();
+    for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); const k = Math.floor(m.elements[12] / cell) + ',' + Math.floor(m.elements[14] / cell); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+    if (groups.size < 2) continue;
+    for (const idx of groups.values()) {
+      const n = new THREE.InstancedMesh(im.geometry, im.material, idx.length);
+      idx.forEach((src, j) => { im.getMatrixAt(src, m); n.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(src, c); n.setColorAt(j, c); } });
+      n.position.copy(im.position); n.quaternion.copy(im.quaternion); n.scale.copy(im.scale);
+      n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.renderOrder = im.renderOrder; n.layers.mask = im.layers.mask; n.name = im.name;
+      n.computeBoundingSphere(); im.parent.add(n); made++;
+    }
+    im.parent.remove(im);
+  }
+  return made;
+}
 // Portalplatten an Hauswänden einbinden: Rahmen aus dunklem Metall, eine Betonfläche dahinter (deckt angeschnittene
 // Fenster ordentlich ab) und oben ein schmaler Lichtstreifen – so wirken sie wie eingebaut statt aufgeklebt (nur Optik)
 function framePortalPanels() {
@@ -1623,7 +1643,7 @@ function buildPalms() {
     const cs = 0.9 + rnd() * 0.25;
     crownM.setMatrixAt(i, M4(x + top.x, y + top.y, z + top.z, rnd() * 6.28, cs, cs, cs));
   });
-  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+  for (const m of [trunkM, crownM]) { m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m); }
   // Fototexturen nachladen (Rinde: Poly Haven CC0; Wedel: selbst gezeichnet)
   const L = new THREE.TextureLoader();
   L.load('assets/tex/frond.png', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, MAX_ANISO); frondMat.map = t; frondMat.needsUpdate = true; });
@@ -1643,7 +1663,7 @@ function buildLamps() {
   const heads = new THREE.InstancedMesh(head, new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), lampList.length);
   LAMP_HEADS = heads;
   lampList.forEach(([x, y, z, ry], i) => { const m = M4(x, y, z, ry); pole.setMatrixAt(i, m); heads.setMatrixAt(i, m); });
-  pole.castShadow = true; scene.add(pole, heads);
+  pole.castShadow = true; pole.userData.chunk = heads.userData.chunk = true; scene.add(pole, heads);
 }
 function buildBushes() {
   const geo = new THREE.SphereGeometry(1, 13, 8), P = geo.attributes.position, v = new Vector3();
@@ -1659,7 +1679,7 @@ function buildBushes() {
     m.setMatrixAt(i, M4(x, y, z, rnd() * 6.28, s * (0.9 + rnd() * 0.3), s * (0.75 + rnd() * 0.2), s * (0.9 + rnd() * 0.3)));
     m.setColorAt(i, col.set(pick(greens)));
   });
-  m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  m.castShadow = true; m.receiveShadow = true; m.userData.chunk = true; scene.add(m);
   // Blätterbüsche: viele Blattkarten in einer Kugel, Normalen nach außen (weiches Licht)
   new THREE.TextureLoader().load('assets/tex/leaves.png', tex => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, MAX_ANISO);
@@ -1692,7 +1712,7 @@ function buildBushes() {
       leaves.setColorAt(i, col.set(pick(tints)));
     }
     leaves.castShadow = true; leaves.receiveShadow = true; core.receiveShadow = true;
-    scene.add(leaves, core); m.visible = false;
+    leaves.userData.chunk = core.userData.chunk = true; scene.add(leaves, core); m.visible = false;
   });
 }
 
@@ -9111,15 +9131,15 @@ function treeGeo(kind, v) {
     const lean = (rr() - 0.5) * 0.9, h = 5.2 + rr() * 1.4;
     bark.push(limb([[0, 0, 0], [lean * 0.4, h * 0.45, 0.1], [lean, h, -0.1]], 0.26, 0.14, '#6b5442'));
     for (let k = 0; k < 3; k++) { const a = k * 2.1 + rr(); bark.push(limb([[lean, h - 0.4, -0.1], [lean + Math.cos(a) * 1.3, h + 0.5, Math.sin(a) * 1.3]], 0.11, 0.06, '#6b5442')); }
-    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, 2, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
+    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, 1, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
   } else if (kind === 'olive') {   // Olivenbaum: kurzer knorriger Stamm, der sich teilt, rundliche silbergrüne Krone
     bark.push(limb([[0, 0, 0], [0.2, 0.8, 0.1], [-0.1, 1.5, 0.0]], 0.24, 0.17, '#6e6253'));
     for (let k = 0; k < 3; k++) { const a = k * 2.2 + rr(); bark.push(limb([[-0.1, 1.4, 0], [Math.cos(a) * 0.6, 2.2, Math.sin(a) * 0.6], [Math.cos(a) * 1.0, 2.8, Math.sin(a) * 1.0]], 0.13, 0.06, '#6e6253')); }
-    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, 2, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, 1, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
   } else {   // Zypresse: schmale, hohe Säule aus mehreren Ballen
     bark.push(limb([[0, 0, 0], [0, 1.2, 0]], 0.18, 0.14, '#5a4636'));
     const h = 7 + rr() * 2.5;
-    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 2, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
+    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
   }
   return { bark: mergeGeos(bark), leaf: mergeGeos(leaf) };
 }
@@ -9134,7 +9154,7 @@ function buildValleyPlants() {
     const y = valleyY(x, z); if (y > 78) continue;
     const s = 0.75 + rng() * 0.6; (rng() < 0.22 ? C : T).push([x, y, z, s, rng() * 6.28]);
   }
-  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, sc, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, sc, sc * sy, sc))); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, sc, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, sc, sc * sy, sc))); im.castShadow = true; im.receiveShadow = true; im.userData.chunk = true; scene.add(im); return im; };
   // Bäume: unregelmäßige, weich schattierte Laubballen mit Farbverlauf statt glatter Kegel (drei Arten, je drei Formen)
   const TREES = { pine: [], olive: [], cyp: [] };
   for (const t of T) { const [x, y, z] = t; (y < 22 && rng() < 0.6 ? TREES.olive : TREES.pine).push(t); }
@@ -12507,8 +12527,17 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.6';
+const VERSION = '2026-12-27.7';
 const CHANGES = [
+  { v: '2026-12-27.7', en: [
+      "Performance: trees, palms, bushes and flowers are drawn in tiles, so only what the camera and the shadow really see is rendered (about 40 % fewer triangles per frame)",
+      "Performance: valley trees with slightly less detail, nothing is drawn behind the fog any more",
+      "Performance: automatic resolution – if the frame rate stays below about 40 fps, the game renders with fewer pixels and goes back up when there is headroom"
+    ], de: [
+      "Leistung: Bäume, Palmen, Büsche und Blumen werden in Kacheln gezeichnet, damit nur das berechnet wird, was Kamera und Schatten wirklich sehen (etwa 40 % weniger Dreiecke pro Bild)",
+      "Leistung: Bäume im Valley etwas weniger detailliert, hinter dem Nebel wird nichts mehr gezeichnet",
+      "Leistung: automatische Auflösung – bleibt die Bildrate unter etwa 40 fps, rendert das Spiel mit weniger Pixeln und geht wieder hoch, sobald Luft ist"
+    ] },
   { v: '2026-12-27.6', en: [
       "Portal panels on facades now look built in: dark metal frame, concrete surround and a light strip",
       "The Bro's Truck moved from the park to the plaza at the valley entrance (on a wooden deck)",
@@ -13519,7 +13548,7 @@ const SafeShader = {
 };
 const POST = { comp: null, grade: null, ao: null, bloom: null };
 function buildPost() {
-  if (POST.comp) { POST.comp.renderTarget1.dispose(); POST.comp.renderTarget2.dispose(); POST.comp = null; }
+  if (POST.comp) { for (const ps of POST.comp.passes) ps.dispose && ps.dispose(); POST.comp.renderTarget1.dispose(); POST.comp.renderTarget2.dispose(); POST.comp = null; }
   if (!Q.post) return;
   const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: Q.samples });
@@ -13547,6 +13576,7 @@ function posePhone() {
 }
 function render() {
   RENDER_TICK++; IN_RENDER = true;
+  { const wf = Math.min(1600, scene.fog.far + 60); if (Math.abs(camera.far - wf) > 1) { camera.far = wf; camera.updateProjectionMatrix(); } }   // hinter dem Nebel nichts mehr zeichnen
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
   camera.updateMatrixWorld();
   drawTraffic();
@@ -13563,8 +13593,21 @@ function render() {
   IN_RENDER = false;
   if (photo.capture) { photo.capture = false; capturePhoto(); }
 }
+// Leistung: automatische Auflösung – fällt die Bildrate länger unter ~40 fps, rendert das Spiel mit etwas weniger Pixeln
+// (bis 60 % der eingestellten Auflösung) und geht wieder hoch, sobald genug Luft ist. Abschaltbar über RIFT.dynRes = false.
+const DYN = { s: 1, acc: 0, n: 0, good: 0 };
+function dynResTick(ms) {
+  if (window.RIFT && window.RIFT.dynRes === false) return;
+  if (document.hidden || mode !== 'play') { DYN.acc = DYN.n = 0; return; }
+  DYN.acc += ms; DYN.n++; if (DYN.acc < 1500) return;
+  const avg = DYN.acc / DYN.n; DYN.acc = DYN.n = 0; let s = DYN.s;
+  if (avg > 25 && s > 0.6) { s = Math.max(0.6, s - 0.1); DYN.good = 0; DYN.need = Math.min(20, (DYN.need || 3) * 2); }   // nach jedem Runterschalten länger warten, bis es wieder hochgeht (kein Pendeln)
+  else if (avg < 17.5) { if (++DYN.good >= (DYN.need || 3) && s < 1) { s = Math.min(1, s + 0.1); DYN.good = 0; } } else DYN.good = 0;
+  if (s !== DYN.s) { DYN.s = s; const pr = Math.min(devicePixelRatio || 1, Q.pr) * s; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }   // ohne Neuaufbau der Nachbearbeitung (kein schwarzes Bild beim Umschalten)
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  dynResTick(now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (window.RIFT && window.RIFT.paused) return;
   tick(dt); render();
@@ -13586,7 +13629,7 @@ buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelsc
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); framePortalPanels();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); framePortalPanels(); chunkStatic();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;

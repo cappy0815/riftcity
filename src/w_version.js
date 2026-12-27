@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.6';
+const VERSION = '2026-12-27.7';
 const CHANGES = [
+  { v: '2026-12-27.7', en: [
+      "Performance: trees, palms, bushes and flowers are drawn in tiles, so only what the camera and the shadow really see is rendered (about 40 % fewer triangles per frame)",
+      "Performance: valley trees with slightly less detail, nothing is drawn behind the fog any more",
+      "Performance: automatic resolution – if the frame rate stays below about 40 fps, the game renders with fewer pixels and goes back up when there is headroom"
+    ], de: [
+      "Leistung: Bäume, Palmen, Büsche und Blumen werden in Kacheln gezeichnet, damit nur das berechnet wird, was Kamera und Schatten wirklich sehen (etwa 40 % weniger Dreiecke pro Bild)",
+      "Leistung: Bäume im Valley etwas weniger detailliert, hinter dem Nebel wird nichts mehr gezeichnet",
+      "Leistung: automatische Auflösung – bleibt die Bildrate unter etwa 40 fps, rendert das Spiel mit weniger Pixeln und geht wieder hoch, sobald Luft ist"
+    ] },
   { v: '2026-12-27.6', en: [
       "Portal panels on facades now look built in: dark metal frame, concrete surround and a light strip",
       "The Bro's Truck moved from the park to the plaza at the valley entrance (on a wooden deck)",

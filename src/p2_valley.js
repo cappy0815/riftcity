@@ -269,15 +269,15 @@ function treeGeo(kind, v) {
     const lean = (rr() - 0.5) * 0.9, h = 5.2 + rr() * 1.4;
     bark.push(limb([[0, 0, 0], [lean * 0.4, h * 0.45, 0.1], [lean, h, -0.1]], 0.26, 0.14, '#6b5442'));
     for (let k = 0; k < 3; k++) { const a = k * 2.1 + rr(); bark.push(limb([[lean, h - 0.4, -0.1], [lean + Math.cos(a) * 1.3, h + 0.5, Math.sin(a) * 1.3]], 0.11, 0.06, '#6b5442')); }
-    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, 2, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
+    for (let k = 0; k < 8; k++) { const a = k * 0.8 + rr() * 0.5, d = k ? 1.3 + rr() * 1.3 : 0, b = blobGeo(1.25 + rr() * 0.5, 1, k * 3 + v, 0.28, '#2c4a26', '#6f8f45'); b.scale(1, 0.5, 1); b.translate(lean + Math.cos(a) * d, h + 0.9 + rr() * 0.5, Math.sin(a) * d); leaf.push(b); }
   } else if (kind === 'olive') {   // Olivenbaum: kurzer knorriger Stamm, der sich teilt, rundliche silbergrüne Krone
     bark.push(limb([[0, 0, 0], [0.2, 0.8, 0.1], [-0.1, 1.5, 0.0]], 0.24, 0.17, '#6e6253'));
     for (let k = 0; k < 3; k++) { const a = k * 2.2 + rr(); bark.push(limb([[-0.1, 1.4, 0], [Math.cos(a) * 0.6, 2.2, Math.sin(a) * 0.6], [Math.cos(a) * 1.0, 2.8, Math.sin(a) * 1.0]], 0.13, 0.06, '#6e6253')); }
-    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, 2, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.1 + rr(), d = k ? 0.8 + rr() * 0.7 : 0, b = blobGeo(0.95 + rr() * 0.35, 1, k * 5 + v + 50, 0.3, '#4f5f3a', '#9aa877'); b.scale(1, 0.75, 1); b.translate(Math.cos(a) * d, 2.9 + rr() * 0.6, Math.sin(a) * d); leaf.push(b); }
   } else {   // Zypresse: schmale, hohe Säule aus mehreren Ballen
     bark.push(limb([[0, 0, 0], [0, 1.2, 0]], 0.18, 0.14, '#5a4636'));
     const h = 7 + rr() * 2.5;
-    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 2, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
+    for (let k = 0; k < 6; k++) { const t = k / 5, b = blobGeo(0.75 * (1 - t * 0.55) + 0.15, 1, k * 7 + v + 90, 0.22, '#1f3a22', '#4f6f3a'); b.scale(1, 1.6, 1); b.translate((rr() - 0.5) * 0.15, 1.3 + t * (h - 2.2), (rr() - 0.5) * 0.15); leaf.push(b); }
   }
   return { bark: mergeGeos(bark), leaf: mergeGeos(leaf) };
 }
@@ -292,7 +292,7 @@ function buildValleyPlants() {
     const y = valleyY(x, z); if (y > 78) continue;
     const s = 0.75 + rng() * 0.6; (rng() < 0.22 ? C : T).push([x, y, z, s, rng() * 6.28]);
   }
-  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, sc, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, sc, sc * sy, sc))); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+  const inst = (geo, mat, list, sy = 1) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, sc, r], i) => im.setMatrixAt(i, M4(x, y - 0.1, z, r, sc, sc * sy, sc))); im.castShadow = true; im.receiveShadow = true; im.userData.chunk = true; scene.add(im); return im; };
   // Bäume: unregelmäßige, weich schattierte Laubballen mit Farbverlauf statt glatter Kegel (drei Arten, je drei Formen)
   const TREES = { pine: [], olive: [], cyp: [] };
   for (const t of T) { const [x, y, z] = t; (y < 22 && rng() < 0.6 ? TREES.olive : TREES.pine).push(t); }
