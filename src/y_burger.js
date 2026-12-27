@@ -157,6 +157,7 @@ function broShop(site) {
     geo('plain', roundedBoxGeo(0.86, 0.05, 0.86, 0.02, 2), u, 0.77, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), u, 0.47, v, 0, '#2a2b30'); geo('metal', new THREE.CylinderGeometry(0.28, 0.3, 0.03, 16), u, 0.2, v, 0, '#2a2b30');
     box(u - 0.42, 0.19, v - 0.42, u + 0.42, 0.8, v + 0.42, null, { visible: false });
     for (const s of [-1, 1]) { const c = (i + (s > 0 ? 1 : 0)) % 2 ? BRO.yellow : RED; geo('plain', roundedBoxGeo(0.46, 0.06, 0.44, 0.03, 2), u, 0.48, v + s * 0.62, 0, c); geo('plain', roundedBoxGeo(0.46, 0.5, 0.06, 0.03, 2), u, 0.75, v + s * 0.84, 0, c); geo('metal', new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), u, 0.33, v + s * 0.62, 0, '#2a2b30'); }
+    if ((i + site.id.length) % 3 === 0) { const sg = (i % 2) ? 1 : -1, [gx, gz] = P(u, v + sg * 0.62); NPC_SPOTS.still.push([gx, gz, Math.atan2(-sg * F[0], -sg * F[1]), 'sit']); }   // Gäste am Tisch
     if (i % 3 === 0) broFlyer(...P(u + 0.12, v - 0.1), 0.8, ry + 0.4 + i);
     if (i % 3 === 1) { geo('plain', new THREE.BoxGeometry(0.4, 0.015, 0.3), u - 0.1, 0.81, v + 0.05, 0.3, RED); geo('plain', new THREE.CylinderGeometry(0.04, 0.035, 0.16, 10), u + 0.15, 0.88, v - 0.1, 0, '#ffffff'); }
   });
@@ -234,8 +235,40 @@ function broVanGfx(G, count) {
   for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
 }
 // ---------- Aufbau ----------
+// ---------- Burger-Truck im Park: Lieferwagen mit Klappe, Markise, Theke, zwei Tischen und Gästen ----------
+const BRO_TRUCK = { x: -68, z: 51.2 };
+function buildBroTruck() {
+  const T = broTextures(), X = BRO_TRUCK.x, Z = BRO_TRUCK.z, zf = Z + VEH.van.W;   // Klappe zeigt nach +z (zum Weg)
+  const van = carMesh('van', '#f6f6f4'); van.position.set(X, 0.15, Z); van.rotation.y = Math.PI; scene.add(van);
+  const dec = new THREE.Mesh(broVanDecal(), new THREE.MeshStandardMaterial({ map: T.van, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  dec.position.copy(van.position); dec.rotation.y = Math.PI; scene.add(dec);
+  addBox(X - VEH.van.L, 0.15, Z - VEH.van.W, X + VEH.van.L, 2.55, Z + VEH.van.W, null, { visible: false });
+  // offene Klappe: warm beleuchteter Innenraum mit Menütafel, Theke, gelbe Markise
+  const inMat = new THREE.MeshStandardMaterial({ color: '#2a1d16', emissive: '#ffb066', emissiveIntensity: 0.35, roughness: 0.9 });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.85), inMat); win.position.set(X - 0.6, 1.62, zf + 0.03); scene.add(win);
+  addSign(T.menu[0] || T.logo, X - 0.1, 1.68, zf + 0.04, 0.9, 0.62, 0, true);
+  addGeo('metal', roundedBoxGeo(2.7, 0.06, 0.42, 0.02, 1), M4(X - 0.6, 1.18, zf + 0.2), '#c9ccd2');
+  addBox(X - 1.95, 0.15, zf, X + 0.75, 1.15, zf + 0.42, null, { visible: false });
+  addGeo('plain', roundedBoxGeo(2.9, 0.05, 0.95, 0.02, 1), M4(X - 0.6, 2.28, zf + 0.42, 0, 1, 1, 1, 0.38), BRO.yellow);
+  for (const dx of [-1.95, 0.75]) addGeo('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.62, 6), M4(X + dx, 1.95, zf + 0.78, 0, 1, 1, 1, -0.55), '#c9ccd2');
+  addSign(T.logo, X - 0.6, 2.95, Z, 1.0, 1.0, 0, true);   // Logo-Schild auf dem Dach
+  broSpot([X - 0.6, zf + 0.95], 1.3, L('Order at the Bro\'s Truck (E)', 'Am Bro\'s Truck bestellen (E)'), 'kiosk');
+  // zwei Tische mit je zwei Stühlen neben dem Wagen, auf einem sitzt jemand
+  for (const [tx, tz, guest] of [[X - 4.6, Z + 1.3, 1], [X + 4.6, Z + 1.3, -1]]) {
+    addGeo('plain', roundedBoxGeo(0.86, 0.05, 0.86, 0.02, 2), M4(tx, 0.77, tz), '#f7f4ee'); addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), M4(tx, 0.47, tz), '#2a2b30');
+    addGeo('metal', new THREE.CylinderGeometry(0.28, 0.3, 0.03, 16), M4(tx, 0.17, tz), '#2a2b30'); addBox(tx - 0.42, 0.15, tz - 0.42, tx + 0.42, 0.8, tz + 0.42, null, { visible: false });
+    for (const sx of [-1, 1]) { const cx = tx + sx * 0.62, c = sx > 0 ? BRO.yellow : BRO.red;
+      addGeo('plain', roundedBoxGeo(0.44, 0.06, 0.46, 0.03, 2), M4(cx, 0.48, tz), c); addGeo('plain', roundedBoxGeo(0.06, 0.5, 0.46, 0.03, 2), M4(cx + sx * 0.2, 0.75, tz), c);
+      for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) addGeo('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.32, 5), M4(cx + lx, 0.31, tz + lz), '#2a2b30');
+      if (sx === guest) NPC_SPOTS.still.push([cx, tz, Math.atan2(sx, 0), 'sit']); }
+  }
+  // Schlange vor der Klappe
+  NPC_SPOTS.still.push([X - 0.9, zf + 1.35, 0, 'wait'], [X + 0.1, zf + 2.25, -0.3, 'phone']);
+  BRO_TRUCK.entry = new Vector3(X - 0.6, 0.15, zf + 1.4);
+}
 function buildBurgers() {
   for (const s of BRO_SITES) broShop(s);
+  buildBroTruck(); BLIP_HOOKS.push(L0 => L0.push({ p: BRO_TRUCK.entry, kind: 'bro', col: BRO.yellow }));
   BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();
 }

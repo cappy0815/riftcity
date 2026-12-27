@@ -17,6 +17,10 @@ const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5)
 // (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
 const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
 const RUN_GOLD = 22, RUN_SILVER = 28;
+// ---------- Parkrunde: zehn Ringe am Rand des Parks (am Burger Bro's und am Teich vorbei) ----------
+const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));
+const PARK_GOLD = 23, PARK_SILVER = 29;
+const hideKids = () => npcs.filter(n => n.hideK);
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
@@ -47,6 +51,11 @@ function buildSideProps() {
   // Ringe für den Stadtlauf
   const ringMat = new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.9, toneMapped: false }), nextMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, toneMapped: false });
   SIDE.ringMat = ringMat; SIDE.nextMat = nextMat;
+  SIDE.prRings = PARK_RINGS.map((p, i) => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.09, 10, 48), ringMat);
+    r.position.copy(p); r.lookAt(PARK_RINGS[Math.min(i + 1, PARK_RINGS.length - 1)]); if (i === PARK_RINGS.length - 1) r.lookAt(PARK_RINGS[0]);
+    r.visible = false; scene.add(r); return r;
+  });
   SIDE.rings = RUN_RINGS.map((p, i) => {
     const r = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.09, 10, 48), ringMat);
     const nx = RUN_RINGS[(i + 1) % RUN_RINGS.length]; r.position.copy(p); r.lookAt(i + 1 < RUN_RINGS.length ? nx : RUN_RINGS[0]);
@@ -195,6 +204,57 @@ const SIDE_MISSIONS = [
     cleanup() { SIDE.rings.forEach(r => r.visible = false); }
   },
   {
+    id: 'parkrun', side: true, giver: 'parkrun', title: ['Park Lap', 'Parkrunde'], sub: ['Ten rings around the park', 'Zehn Ringe rund um den Park'], reward: 1200, time: 70, replay: true,
+    intro: [`Hi, I'm Kim! I do my lap around the park every day: past the Burger Bro's, along the duck pond and back here. My record is ${PARK_GOLD} seconds. Do you think you can beat it?`, `Hi, ich bin Kim! Ich lauf jeden Tag meine Runde um den Park: am Burger Bro's vorbei, am Ententeich entlang und wieder hierher. Mein Rekord sind ${PARK_GOLD} Sekunden. Schaffst du das?`],
+    hint: ['Glowing ring first, the white one is next. Sprint the whole way and cut the corners.', 'Erst der leuchtende Ring, der weiße kommt danach. Durchsprinten und die Kurven schneiden.'],
+    thanks: ['Not bad at all! Talk to me if you want a rematch.', 'Gar nicht schlecht! Sprich mich an, wenn du eine Revanche willst.'],
+    setup() { mstate.ring = 0; SIDE.prRings.forEach(r => r.visible = false); showRingSet(SIDE.prRings, 0); },
+    update(dt) {
+      const i = mstate.ring;
+      if (i >= PARK_RINGS.length) return { done: true };
+      const r = PARK_RINGS[i], b = player.body.pos;
+      if (b.distanceTo(r) < 1.9) {
+        mstate.ring++; sfx.ui('confirm'); burst(r, '#ffcf3a', 18, 3, 0.4);
+        if (mstate.ring >= PARK_RINGS.length) {
+          const secs = (performance.now() - mstate.t0) / 1000, medal = secs < PARK_GOLD ? 'GOLD' : secs < PARK_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
+          setTimeout(() => showBanner(`${medal}!`, L(`Park lap in ${secs.toFixed(1)} s`, `Parkrunde in ${secs.toFixed(1)} s`), 4), 4200);
+          return { done: true };
+        }
+        showRingSet(SIDE.prRings, mstate.ring);
+      }
+      const secs = (performance.now() - mstate.t0) / 1000;
+      return { text: L(`Ring <em>${i + 1}/${PARK_RINGS.length}</em> · ${secs.toFixed(1)} s · Kim's record ${PARK_GOLD} s · ${K('sprint')} sprint`, `Ring <em>${i + 1}/${PARK_RINGS.length}</em> · ${secs.toFixed(1)} s · Kims Rekord ${PARK_GOLD} s · ${K('sprint')} sprinten`) };
+    },
+    pins() { return PARK_RINGS.map((p, i) => [p, i]).filter(([, i]) => i >= mstate.ring).slice(0, 3).map(([p, i]) => ({ p, kind: 'ring', col: i === mstate.ring ? '#ffcf3a' : '#ffffff', label: String(i + 1) })); },
+    cleanup() { SIDE.prRings.forEach(r => r.visible = false); }
+  },
+  {
+    id: 'hide', side: true, giver: 'hide', title: ['Hide and Seek', 'Verstecken'], sub: ['Find three kids in the park', 'Drei Kinder im Park finden'], reward: 800, time: 120, replay: true,
+    intro: ['We\'re playing hide and seek, but I can never find Lotta, Paul and Ella! They\'re hiding somewhere in the park. Will you help me? But no peeking on the map!', 'Wir spielen Verstecken, aber ich finde Lotta, Paul und Ella nie! Die haben sich irgendwo im Park versteckt. Hilfst du mir? Aber nicht auf der Karte schummeln!'],
+    hint: ['Look behind buildings, in the reeds and in the corners of the park. The text tells you if you\'re hot or cold.', 'Schau hinter Häusern, im Schilf und in den Ecken vom Park. Der Text sagt dir, ob es heiß oder kalt ist.'],
+    thanks: ['You found them all! Next time I\'ll hide and you count.', 'Du hast alle gefunden! Nächstes Mal versteck ich mich und du zählst.'],
+    setup() { mstate.found = 0; for (const n of hideKids()) { n.hid = false; n.found = false; } },
+    update(dt) {
+      const b = player.body.pos; let best = 1e9;
+      for (const n of hideKids()) {
+        if (n.found) continue;
+        const d = Math.hypot(n.x - b.x, n.z - b.z);
+        if (d < 2.2) {
+          n.found = true; mstate.found++; sfx.ui('confirm'); burst(new Vector3(n.x, 1.0, n.z), '#ffcf3a', 14, 2.5, 0.4);
+          npcReact(n, { anim: 'cheer', line: rr([L('Oh no, found!', 'Mist, gefunden!'), L('How did you see me?', 'Wie hast du mich gesehen?'), L('Hey! I was well hidden!', 'Hey! Ich war gut versteckt!')]), t: 3, face: true, voice: 'force' });
+          toast(L(`${n.name} found (${mstate.found}/3).`, `${n.name} gefunden (${mstate.found}/3).`));
+          continue;
+        }
+        best = Math.min(best, d);
+      }
+      if (mstate.found >= 3) return { done: true };
+      const w = best < 9 ? L('<em>hot!</em>', '<em>heiß!</em>') : best < 18 ? L('warm', 'warm') : L('cold', 'kalt');
+      return { text: L(`Found <em>${mstate.found}/3</em> · nearest hiding place: ${w}`, `Gefunden: <em>${mstate.found}/3</em> · nächstes Versteck: ${w}`) };
+    },
+    pins() { return []; },
+    cleanup() { for (const n of hideKids()) n.hid = true; }
+  },
+  {
     id: 'drone', side: true, giver: 'drone', item: 'head:bucket', title: ['Crash Landing', 'Bruchlandung'], sub: ['Mrs. Weber\'s drone', 'Frau Webers Drohne'], reward: 2000,
     intro: ['Excuse me! My new drone got away from me and landed on the roof of the Hotel Palmera. I\'ll never get up there. But maybe you can? With your … portal thingy?', 'Entschuldigung! Meine neue Drohne ist mir abgehauen und auf dem Dach vom Hotel Palmera gelandet. Ich komm da nie rauf. Sie vielleicht? Mit Ihrem … Portaldings?'],
     hint: ['The drone is on the hotel roof. One portal on the bright panel at the hotel entrance, the other one up at the penthouse.', 'Die Drohne liegt auf dem Hoteldach. Portal an die helle Platte am Hoteleingang, das andere oben ans Penthouse.'],
@@ -341,6 +401,7 @@ const SIDE_MISSIONS = [
   }
 ];
 const _sd = new Vector3(), _sd2 = new Vector3();
+function showRingSet(set, i) { set.forEach((r, k) => { r.visible = k === i || k === i + 1; r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function showRings(i) {
   SIDE.rings.forEach((r, k) => { r.visible = k === i || k === i + 1; r.material = k === i ? SIDE.ringMat : SIDE.nextMat; });
 }

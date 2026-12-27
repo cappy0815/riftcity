@@ -224,6 +224,8 @@ Leute in der ganzen Stadt haben ein gelbes **!** über dem Kopf (auch auf der Ka
 | **Jo** (Oststrand, Rettungsschwimmerin) | **Eis-Lieferung:** drei Eis von der Strandbar zu den Leuten auf den Liegestühlen bringen, jedes Eis schmilzt nach 25 Sekunden, beliebig oft wiederholbar | 1.800 $ |
 | **Sabine** (Park, Bank am Spielplatz) | **Ball auf dem Dach:** Mias Ball liegt auf dem Dach mit dem Relais; mit den Relais-Portalen hoch, Ball holen, zurückbringen, beliebig oft wiederholbar | 1.600 $ |
 | **Oma Gerda** / Granny Gerda (Park, Bank am Ententeich) | **Enten füttern:** eine Tüte Entenfutter am Kiosk FIZZ! am Platz holen (5 $) und am Ufer die Enten füttern, beliebig oft wiederholbar | 900 $ |
+| **Kim** (Park, Südrand) | **Parkrunde:** zehn Ringe rund um den Park, am Burger Bro's und am Ententeich vorbei; Kims Rekord sind 23 Sekunden, beliebig oft wiederholbar |
+| **Emil** (Park, am Spielplatz) | **Verstecken:** Lotta, Paul und Ella haben sich im Park versteckt – in 2 Minuten alle finden; der Text sagt „kalt“, „warm“ oder „heiß“ |
 
 Wer alle 12 Geldbündel findet, bekommt den Launcher in **Carbon**.
 
@@ -237,7 +239,7 @@ Die meisten Geräusche sind echte Aufnahmen: Schritte klingen je nach Untergrund
 
 ### Burger Bro's
 
-Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`).
+Die Imbisskette **Burger Bro's** hat vier Filialen, über die Stadt verteilt: am Park (Neon Street), zwei an der Flamingo Street im Norden (West und Ost) und am Strand (Bayfront Avenue). Auf der Karte haben sie ein Burger-Symbol, und die **Burger-Bro's-App** im Handy ist ein Filialfinder: Sie zeigt die Entfernung über die Straßen, und „Route“ schickt dich mit dem Navi hin. Man kann hineingehen: Theke mit Kassen, leuchtende Menütafeln, Bestell-Terminals, Getränkeautomat, Küche mit Fritteusen und Grill, Sitzplätze und ein Mitarbeiter hinter der Theke. Kaufen kann man nichts – Terminals, Automat und Personal haben nur Sprüche. Lieferwagen mit Logo fahren im Verkehr mit, und **Bestell-Flyer** liegen in den Filialen, in deiner Wohnung, im Penthouse und sogar in der Bank (anschauen und `E`). Dazu steht im Park (Westteil, am Weg) der kleine **Bro's Truck**: ein Imbisswagen mit offener Klappe, zwei Tischen und Gästen. In allen Läden sitzen jetzt Leute an den Tischen.
 
 ### Palmera Valley
 

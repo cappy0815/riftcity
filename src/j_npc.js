@@ -9,6 +9,10 @@ const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3]
 const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
 // Kinder: rennen auf dem Spielplatz und am Strand im Kreis (Fangen spielen), eins buddelt im Sand; Mama/Papa sitzt auf der Bank
 const KID_SPOTS = [
+  // Verstecken: drei Kinder, die nur während der Aufgabe "Verstecken" zu sehen sind
+  ['Female_Child_02', 'Lotta', { x: -48.3, z: 73.6, yaw: -1.6, anim: 'crouch', home: -1.6, hid: true, hideK: 1 }],   // hinter dem Burger Bro's
+  ['Male_Child_02', 'Paul', { x: -73.9, z: 71.4, yaw: 2.3, anim: 'crouch', home: 2.3, hid: true, hideK: 2 }],         // im Schilf am Teich
+  ['Female_Child_01', 'Ella', { x: -77.3, z: 40.6, yaw: 0.8, anim: 'crouch', home: 0.8, hid: true, hideK: 3 }],       // Südwestecke des Parks
   ['Female_Child_01', 'Mia', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 0 } }],
   ['Male_Child_01', 'Ben', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 2.6 } }],
   ['Male_Child_02', 'Noah', { x: -47.6, z: 47.4, yaw: 0.6, anim: 'crouch', home: 0.6 }],
@@ -32,7 +36,11 @@ const NPC_SPOTS = {
     // Leute am Strand auf Liegestühlen und beim Picknick im Park
     ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
     [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
-    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks']]   // Bank am Ententeich
+    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks'],   // Bank am Ententeich
+    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],                  // Park, Südrand: Läuferin
+    [-39.8, 51.8, 0.62, 'idle', 'Male_Child_01', 'Emil', 'hide', { kid: true }],         // Park, am Spielplatz: will Verstecken spielen
+    // mehr Leben im Park: Plaudernde am Weg, Selfie, Blick auf den Teich
+    [-72.5, 58.6, -1.3, 'talk'], [-71.3, 58.3, 1.9, 'listen'], [-50.5, 53.4, 2.4, 'phone'], [-60.2, 72.2, 1.1, 'look'], [-44.2, 57.9, 0.2, 'talk'], [-43.4, 58.9, 3.3, 'listen']]
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];
@@ -160,7 +168,7 @@ function initNPCs() {
     const dir = i % 2 ? -1 : 1;
     spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
   }
-  for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  for (const [x, z, yaw, anim, model, name, giver, extra] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), Object.assign({ x, z, yaw, anim, name, giver, home: yaw }, extra));
   for (const [model, name, o] of KID_SPOTS) spawnNPC(model, Object.assign({ kid: true, name, speed: 0 }, o));
   // Stadtbummler: laufen um ihren Block und gehen an den Ecken über den Zebrastreifen zum Nachbarblock (bei Fußgängergrün)
   const blocks = TOUR_BLOCKS();
@@ -279,7 +287,7 @@ function updateNPCs(dt) {
     n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
-    n.g.visible = (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
+    n.g.visible = !n.hid && (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
     if (n.mark) { n.mark.visible = sideJobOpen(n.giver); n.mark.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.07; }
     if (n.bubble) {
       if (n.talkT > 0) n.talkT -= dt; else n.bubble.classList.remove('on');

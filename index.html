@@ -2749,7 +2749,7 @@ function park() {
   const cx = -56, cz = 56;
   addBox(cx - 23, -1, cz - 23, cx + 23, 0.15, cz + 23, 'sidewalk', { top: 'grass', topCol: '#ffffff' });
   topQuad('pavers', cx - 20, cz - 1.5, cx + 20, cz + 1.5, 0.155, '#e8d4c0'); topQuad('pavers', cx - 1.5, cz - 20, cx + 1.5, cz + 20, 0.156, '#e8d4c0');
-  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2;   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
+  const freePG = (x, z) => Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) > 9.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2 && Math.hypot(x + 68, z - 52) > 7;   // + Burger-Truck   // Spielplatz und Teich frei halten (Zufallsfolge bleibt gleich)
   for (let k = 0; k < 18; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3 && freePG(x, z)) palm(x, z); }
   for (let k = 0; k < 26; k++) { const x = cx + (rnd() - 0.5) * 38, z = cz + (rnd() - 0.5) * 38; if (Math.abs(x - cx) > 2.5 && Math.abs(z - cz) > 2.5 && Math.hypot(x - cx - 10, z - cz - 10) > 7) { const sc = 0.7 + rnd() * 0.8; if (freePG(x, z)) bush(x, z, sc); } }
   buildPlayground();
@@ -5449,8 +5449,8 @@ let objShowT = 0;
 function setObjective(html) { if (html !== objHTML) { objHTML = html; $('obj').innerHTML = html; noteT = 0; if (html) objShowT = 8; } }
 // ---------- Notizzettel: aktuelle Aufgabe bzw. offene Punkte ----------
 let noteT = 0, noteHTML = '';
-const SIDE_WHERE = { foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
-const SIDE_WHO = { foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
+const SIDE_WHERE = { parkrun: ['park, south edge', 'Park, Südrand'], hide: ['park, at the playground', 'Park, am Spielplatz'], foto: ['harbor promenade', 'Hafenpromenade'], tapes: ['park, at the playground', 'Park, am Spielplatz'], run: ['east beach', 'Oststrand'], drone: ['in front of the Hotel Palmera', 'vor dem Hotel Palmera'], gnomes: ['park, by the duck pond', 'Park, am Ententeich'], ice: ['east beach, at the lifeguard', 'Oststrand, bei der Rettungsschwimmerin'], ball: ['park, bench by the playground', 'Park, Bank am Spielplatz'], ducks: ['park, bench by the duck pond', 'Park, Bank am Ententeich'] };
+const SIDE_WHO = { parkrun: 'Kim', hide: 'Emil', foto: 'Kenji', tapes: 'DJ Ray', run: 'Mo', drone: ['Mrs. Weber', 'Frau Weber'], gnomes: ['Mr. Huber', 'Herr Huber'], ice: 'Jo', ball: 'Sabine', ducks: ['Granny Gerda', 'Oma Gerda'] };
 function noteContent() {
   if (mission) {
     const side = !!mission.side;
@@ -6102,6 +6102,10 @@ const BEACH_CHAIRS = [[77.8, 156.8, Math.PI - 0.3], [84.8, 160.8, Math.PI + 0.3]
 const PICNIC_SEATS = [[-64.6, 59.5, -Math.PI / 2], [-61.4, 59.5, Math.PI / 2]];   // Park, westlich vom Weg (der Burger Bro's steht im Osten)
 // Kinder: rennen auf dem Spielplatz und am Strand im Kreis (Fangen spielen), eins buddelt im Sand; Mama/Papa sitzt auf der Bank
 const KID_SPOTS = [
+  // Verstecken: drei Kinder, die nur während der Aufgabe "Verstecken" zu sehen sind
+  ['Female_Child_02', 'Lotta', { x: -48.3, z: 73.6, yaw: -1.6, anim: 'crouch', home: -1.6, hid: true, hideK: 1 }],   // hinter dem Burger Bro's
+  ['Male_Child_02', 'Paul', { x: -73.9, z: 71.4, yaw: 2.3, anim: 'crouch', home: 2.3, hid: true, hideK: 2 }],         // im Schilf am Teich
+  ['Female_Child_01', 'Ella', { x: -77.3, z: 40.6, yaw: 0.8, anim: 'crouch', home: 0.8, hid: true, hideK: 3 }],       // Südwestecke des Parks
   ['Female_Child_01', 'Mia', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 0 } }],
   ['Male_Child_01', 'Ben', { circle: { x: -45, z: 44.3, r: 2.4, w: 1.0, a: 2.6 } }],
   ['Male_Child_02', 'Noah', { x: -47.6, z: 47.4, yaw: 0.6, anim: 'crouch', home: 0.6 }],
@@ -6125,7 +6129,11 @@ const NPC_SPOTS = {
     // Leute am Strand auf Liegestühlen und beim Picknick im Park
     ...BEACH_CHAIRS.map(([x, z, yaw]) => [x, z, yaw, 'sit']), ...PICNIC_SEATS.map(([x, z, yaw]) => [x, z, yaw, 'sit']),
     [-37.8, 44.9, Math.PI / 2, 'sit', 'Female_Adult_06', 'Sabine', 'ball'],   // Mama auf der Bank am Spielplatz
-    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks']]   // Bank am Ententeich
+    [-69, 74.0, 0, 'sit', 'Female_Adult_14', ['Granny Gerda', 'Oma Gerda'], 'ducks'],   // Bank am Ententeich
+    [-60.5, 39.6, Math.PI, 'idle', 'Female_Adult_09', 'Kim', 'parkrun'],                  // Park, Südrand: Läuferin
+    [-39.8, 51.8, 0.62, 'idle', 'Male_Child_01', 'Emil', 'hide', { kid: true }],         // Park, am Spielplatz: will Verstecken spielen
+    // mehr Leben im Park: Plaudernde am Weg, Selfie, Blick auf den Teich
+    [-72.5, 58.6, -1.3, 'talk'], [-71.3, 58.3, 1.9, 'listen'], [-50.5, 53.4, 2.4, 'phone'], [-60.2, 72.2, 1.1, 'look'], [-44.2, 57.9, 0.2, 'talk'], [-43.4, 58.9, 3.3, 'listen']]
 };
 const NPC_NAMES = { f: ['Jana', 'Mia', 'Sofia', 'Lea', 'Nina', 'Carla', 'Emma', 'Paula', 'Lina', 'Hanna'], m: ['Tom', 'Ben', 'Luca', 'Max', 'Jonas', 'Elias', 'Finn', 'Noah', 'Paul', 'Ali'] };
 const rr = a => a[Math.floor(Math.random() * a.length)];
@@ -6253,7 +6261,7 @@ function initNPCs() {
     const dir = i % 2 ? -1 : 1;
     spawnNPC(pickNpcModel(k++), { ring: [cx, cz], s: (i / count) * 163 + k * 13, dir, speed: 1.05 + ((k * 37) % 10) / 40 });
   }
-  for (const [x, z, yaw, anim, model, name, giver] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), { x, z, yaw, anim, name, giver, home: yaw });
+  for (const [x, z, yaw, anim, model, name, giver, extra] of NPC_SPOTS.still) spawnNPC(model || pickNpcModel(k++), Object.assign({ x, z, yaw, anim, name, giver, home: yaw }, extra));
   for (const [model, name, o] of KID_SPOTS) spawnNPC(model, Object.assign({ kid: true, name, speed: 0 }, o));
   // Stadtbummler: laufen um ihren Block und gehen an den Ecken über den Zebrastreifen zum Nachbarblock (bei Fußgängergrün)
   const blocks = TOUR_BLOCKS();
@@ -6372,7 +6380,7 @@ function updateNPCs(dt) {
     n.g.position.set(n.x, n.gy, n.z); n.g.rotation.y = n.yaw;
     const dist = Math.hypot(n.x - cam.x, n.z - cam.z);
     // nur zeichnen und animieren, wer in Reichweite UND im Blickfeld ist (nah dran immer: Schatten, Rempler)
-    n.g.visible = (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
+    n.g.visible = !n.hid && (dist < (Q.npc || 120) || (!!n.giver && dist < 140)) && (dist < 10 || _npcFrus.intersectsSphere(_npcSph.set(_npcC.set(n.x, 1.0, n.z), 1.8)));
     if (n.mark) { n.mark.visible = sideJobOpen(n.giver); n.mark.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.07; }
     if (n.bubble) {
       if (n.talkT > 0) n.talkT -= dt; else n.bubble.classList.remove('on');
@@ -6558,6 +6566,10 @@ const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5)
 // (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
 const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
 const RUN_GOLD = 22, RUN_SILVER = 28;
+// ---------- Parkrunde: zehn Ringe am Rand des Parks (am Burger Bro's und am Teich vorbei) ----------
+const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));
+const PARK_GOLD = 23, PARK_SILVER = 29;
+const hideKids = () => npcs.filter(n => n.hideK);
 // Die alten Ringplätze rund um den Platz bleiben frei von Parkautos (sonst stünden plötzlich Autos auf den Wegen zum Hotel)
 const PLAZA_KEEP = [[28, 10], [28, -28], [0, -28], [-28, -28], [-28, 28], [0, 28], [19, 6]].map(([x, z]) => new Vector3(x, 1.5, z));   // Ideallinie mit Dauersprint: gut 16 s
 // ---------- Gartenzwerge im Park (der fünfte steht auf einem Relais-Dach, Ort erst zur Laufzeit) ----------
@@ -6588,6 +6600,11 @@ function buildSideProps() {
   // Ringe für den Stadtlauf
   const ringMat = new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.9, toneMapped: false }), nextMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, toneMapped: false });
   SIDE.ringMat = ringMat; SIDE.nextMat = nextMat;
+  SIDE.prRings = PARK_RINGS.map((p, i) => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.09, 10, 48), ringMat);
+    r.position.copy(p); r.lookAt(PARK_RINGS[Math.min(i + 1, PARK_RINGS.length - 1)]); if (i === PARK_RINGS.length - 1) r.lookAt(PARK_RINGS[0]);
+    r.visible = false; scene.add(r); return r;
+  });
   SIDE.rings = RUN_RINGS.map((p, i) => {
     const r = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.09, 10, 48), ringMat);
     const nx = RUN_RINGS[(i + 1) % RUN_RINGS.length]; r.position.copy(p); r.lookAt(i + 1 < RUN_RINGS.length ? nx : RUN_RINGS[0]);
@@ -6736,6 +6753,57 @@ const SIDE_MISSIONS = [
     cleanup() { SIDE.rings.forEach(r => r.visible = false); }
   },
   {
+    id: 'parkrun', side: true, giver: 'parkrun', title: ['Park Lap', 'Parkrunde'], sub: ['Ten rings around the park', 'Zehn Ringe rund um den Park'], reward: 1200, time: 70, replay: true,
+    intro: [`Hi, I'm Kim! I do my lap around the park every day: past the Burger Bro's, along the duck pond and back here. My record is ${PARK_GOLD} seconds. Do you think you can beat it?`, `Hi, ich bin Kim! Ich lauf jeden Tag meine Runde um den Park: am Burger Bro's vorbei, am Ententeich entlang und wieder hierher. Mein Rekord sind ${PARK_GOLD} Sekunden. Schaffst du das?`],
+    hint: ['Glowing ring first, the white one is next. Sprint the whole way and cut the corners.', 'Erst der leuchtende Ring, der weiße kommt danach. Durchsprinten und die Kurven schneiden.'],
+    thanks: ['Not bad at all! Talk to me if you want a rematch.', 'Gar nicht schlecht! Sprich mich an, wenn du eine Revanche willst.'],
+    setup() { mstate.ring = 0; SIDE.prRings.forEach(r => r.visible = false); showRingSet(SIDE.prRings, 0); },
+    update(dt) {
+      const i = mstate.ring;
+      if (i >= PARK_RINGS.length) return { done: true };
+      const r = PARK_RINGS[i], b = player.body.pos;
+      if (b.distanceTo(r) < 1.9) {
+        mstate.ring++; sfx.ui('confirm'); burst(r, '#ffcf3a', 18, 3, 0.4);
+        if (mstate.ring >= PARK_RINGS.length) {
+          const secs = (performance.now() - mstate.t0) / 1000, medal = secs < PARK_GOLD ? 'GOLD' : secs < PARK_SILVER ? L('SILVER', 'SILBER') : 'BRONZE';
+          setTimeout(() => showBanner(`${medal}!`, L(`Park lap in ${secs.toFixed(1)} s`, `Parkrunde in ${secs.toFixed(1)} s`), 4), 4200);
+          return { done: true };
+        }
+        showRingSet(SIDE.prRings, mstate.ring);
+      }
+      const secs = (performance.now() - mstate.t0) / 1000;
+      return { text: L(`Ring <em>${i + 1}/${PARK_RINGS.length}</em> · ${secs.toFixed(1)} s · Kim's record ${PARK_GOLD} s · ${K('sprint')} sprint`, `Ring <em>${i + 1}/${PARK_RINGS.length}</em> · ${secs.toFixed(1)} s · Kims Rekord ${PARK_GOLD} s · ${K('sprint')} sprinten`) };
+    },
+    pins() { return PARK_RINGS.map((p, i) => [p, i]).filter(([, i]) => i >= mstate.ring).slice(0, 3).map(([p, i]) => ({ p, kind: 'ring', col: i === mstate.ring ? '#ffcf3a' : '#ffffff', label: String(i + 1) })); },
+    cleanup() { SIDE.prRings.forEach(r => r.visible = false); }
+  },
+  {
+    id: 'hide', side: true, giver: 'hide', title: ['Hide and Seek', 'Verstecken'], sub: ['Find three kids in the park', 'Drei Kinder im Park finden'], reward: 800, time: 120, replay: true,
+    intro: ['We\'re playing hide and seek, but I can never find Lotta, Paul and Ella! They\'re hiding somewhere in the park. Will you help me? But no peeking on the map!', 'Wir spielen Verstecken, aber ich finde Lotta, Paul und Ella nie! Die haben sich irgendwo im Park versteckt. Hilfst du mir? Aber nicht auf der Karte schummeln!'],
+    hint: ['Look behind buildings, in the reeds and in the corners of the park. The text tells you if you\'re hot or cold.', 'Schau hinter Häusern, im Schilf und in den Ecken vom Park. Der Text sagt dir, ob es heiß oder kalt ist.'],
+    thanks: ['You found them all! Next time I\'ll hide and you count.', 'Du hast alle gefunden! Nächstes Mal versteck ich mich und du zählst.'],
+    setup() { mstate.found = 0; for (const n of hideKids()) { n.hid = false; n.found = false; } },
+    update(dt) {
+      const b = player.body.pos; let best = 1e9;
+      for (const n of hideKids()) {
+        if (n.found) continue;
+        const d = Math.hypot(n.x - b.x, n.z - b.z);
+        if (d < 2.2) {
+          n.found = true; mstate.found++; sfx.ui('confirm'); burst(new Vector3(n.x, 1.0, n.z), '#ffcf3a', 14, 2.5, 0.4);
+          npcReact(n, { anim: 'cheer', line: rr([L('Oh no, found!', 'Mist, gefunden!'), L('How did you see me?', 'Wie hast du mich gesehen?'), L('Hey! I was well hidden!', 'Hey! Ich war gut versteckt!')]), t: 3, face: true, voice: 'force' });
+          toast(L(`${n.name} found (${mstate.found}/3).`, `${n.name} gefunden (${mstate.found}/3).`));
+          continue;
+        }
+        best = Math.min(best, d);
+      }
+      if (mstate.found >= 3) return { done: true };
+      const w = best < 9 ? L('<em>hot!</em>', '<em>heiß!</em>') : best < 18 ? L('warm', 'warm') : L('cold', 'kalt');
+      return { text: L(`Found <em>${mstate.found}/3</em> · nearest hiding place: ${w}`, `Gefunden: <em>${mstate.found}/3</em> · nächstes Versteck: ${w}`) };
+    },
+    pins() { return []; },
+    cleanup() { for (const n of hideKids()) n.hid = true; }
+  },
+  {
     id: 'drone', side: true, giver: 'drone', item: 'head:bucket', title: ['Crash Landing', 'Bruchlandung'], sub: ['Mrs. Weber\'s drone', 'Frau Webers Drohne'], reward: 2000,
     intro: ['Excuse me! My new drone got away from me and landed on the roof of the Hotel Palmera. I\'ll never get up there. But maybe you can? With your … portal thingy?', 'Entschuldigung! Meine neue Drohne ist mir abgehauen und auf dem Dach vom Hotel Palmera gelandet. Ich komm da nie rauf. Sie vielleicht? Mit Ihrem … Portaldings?'],
     hint: ['The drone is on the hotel roof. One portal on the bright panel at the hotel entrance, the other one up at the penthouse.', 'Die Drohne liegt auf dem Hoteldach. Portal an die helle Platte am Hoteleingang, das andere oben ans Penthouse.'],
@@ -6882,6 +6950,7 @@ const SIDE_MISSIONS = [
   }
 ];
 const _sd = new Vector3(), _sd2 = new Vector3();
+function showRingSet(set, i) { set.forEach((r, k) => { r.visible = k === i || k === i + 1; r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function showRings(i) {
   SIDE.rings.forEach((r, k) => { r.visible = k === i || k === i + 1; r.material = k === i ? SIDE.ringMat : SIDE.nextMat; });
 }
@@ -11237,6 +11306,7 @@ function broShop(site) {
     geo('plain', roundedBoxGeo(0.86, 0.05, 0.86, 0.02, 2), u, 0.77, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), u, 0.47, v, 0, '#2a2b30'); geo('metal', new THREE.CylinderGeometry(0.28, 0.3, 0.03, 16), u, 0.2, v, 0, '#2a2b30');
     box(u - 0.42, 0.19, v - 0.42, u + 0.42, 0.8, v + 0.42, null, { visible: false });
     for (const s of [-1, 1]) { const c = (i + (s > 0 ? 1 : 0)) % 2 ? BRO.yellow : RED; geo('plain', roundedBoxGeo(0.46, 0.06, 0.44, 0.03, 2), u, 0.48, v + s * 0.62, 0, c); geo('plain', roundedBoxGeo(0.46, 0.5, 0.06, 0.03, 2), u, 0.75, v + s * 0.84, 0, c); geo('metal', new THREE.CylinderGeometry(0.025, 0.025, 0.3, 8), u, 0.33, v + s * 0.62, 0, '#2a2b30'); }
+    if ((i + site.id.length) % 3 === 0) { const sg = (i % 2) ? 1 : -1, [gx, gz] = P(u, v + sg * 0.62); NPC_SPOTS.still.push([gx, gz, Math.atan2(-sg * F[0], -sg * F[1]), 'sit']); }   // Gäste am Tisch
     if (i % 3 === 0) broFlyer(...P(u + 0.12, v - 0.1), 0.8, ry + 0.4 + i);
     if (i % 3 === 1) { geo('plain', new THREE.BoxGeometry(0.4, 0.015, 0.3), u - 0.1, 0.81, v + 0.05, 0.3, RED); geo('plain', new THREE.CylinderGeometry(0.04, 0.035, 0.16, 10), u + 0.15, 0.88, v - 0.1, 0, '#ffffff'); }
   });
@@ -11314,8 +11384,40 @@ function broVanGfx(G, count) {
   for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
 }
 // ---------- Aufbau ----------
+// ---------- Burger-Truck im Park: Lieferwagen mit Klappe, Markise, Theke, zwei Tischen und Gästen ----------
+const BRO_TRUCK = { x: -68, z: 51.2 };
+function buildBroTruck() {
+  const T = broTextures(), X = BRO_TRUCK.x, Z = BRO_TRUCK.z, zf = Z + VEH.van.W;   // Klappe zeigt nach +z (zum Weg)
+  const van = carMesh('van', '#f6f6f4'); van.position.set(X, 0.15, Z); van.rotation.y = Math.PI; scene.add(van);
+  const dec = new THREE.Mesh(broVanDecal(), new THREE.MeshStandardMaterial({ map: T.van, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  dec.position.copy(van.position); dec.rotation.y = Math.PI; scene.add(dec);
+  addBox(X - VEH.van.L, 0.15, Z - VEH.van.W, X + VEH.van.L, 2.55, Z + VEH.van.W, null, { visible: false });
+  // offene Klappe: warm beleuchteter Innenraum mit Menütafel, Theke, gelbe Markise
+  const inMat = new THREE.MeshStandardMaterial({ color: '#2a1d16', emissive: '#ffb066', emissiveIntensity: 0.35, roughness: 0.9 });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.85), inMat); win.position.set(X - 0.6, 1.62, zf + 0.03); scene.add(win);
+  addSign(T.menu[0] || T.logo, X - 0.1, 1.68, zf + 0.04, 0.9, 0.62, 0, true);
+  addGeo('metal', roundedBoxGeo(2.7, 0.06, 0.42, 0.02, 1), M4(X - 0.6, 1.18, zf + 0.2), '#c9ccd2');
+  addBox(X - 1.95, 0.15, zf, X + 0.75, 1.15, zf + 0.42, null, { visible: false });
+  addGeo('plain', roundedBoxGeo(2.9, 0.05, 0.95, 0.02, 1), M4(X - 0.6, 2.28, zf + 0.42, 0, 1, 1, 1, 0.38), BRO.yellow);
+  for (const dx of [-1.95, 0.75]) addGeo('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.62, 6), M4(X + dx, 1.95, zf + 0.78, 0, 1, 1, 1, -0.55), '#c9ccd2');
+  addSign(T.logo, X - 0.6, 2.95, Z, 1.0, 1.0, 0, true);   // Logo-Schild auf dem Dach
+  broSpot([X - 0.6, zf + 0.95], 1.3, L('Order at the Bro\'s Truck (E)', 'Am Bro\'s Truck bestellen (E)'), 'kiosk');
+  // zwei Tische mit je zwei Stühlen neben dem Wagen, auf einem sitzt jemand
+  for (const [tx, tz, guest] of [[X - 4.6, Z + 1.3, 1], [X + 4.6, Z + 1.3, -1]]) {
+    addGeo('plain', roundedBoxGeo(0.86, 0.05, 0.86, 0.02, 2), M4(tx, 0.77, tz), '#f7f4ee'); addGeo('metal', new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), M4(tx, 0.47, tz), '#2a2b30');
+    addGeo('metal', new THREE.CylinderGeometry(0.28, 0.3, 0.03, 16), M4(tx, 0.17, tz), '#2a2b30'); addBox(tx - 0.42, 0.15, tz - 0.42, tx + 0.42, 0.8, tz + 0.42, null, { visible: false });
+    for (const sx of [-1, 1]) { const cx = tx + sx * 0.62, c = sx > 0 ? BRO.yellow : BRO.red;
+      addGeo('plain', roundedBoxGeo(0.44, 0.06, 0.46, 0.03, 2), M4(cx, 0.48, tz), c); addGeo('plain', roundedBoxGeo(0.06, 0.5, 0.46, 0.03, 2), M4(cx + sx * 0.2, 0.75, tz), c);
+      for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) addGeo('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.32, 5), M4(cx + lx, 0.31, tz + lz), '#2a2b30');
+      if (sx === guest) NPC_SPOTS.still.push([cx, tz, Math.atan2(sx, 0), 'sit']); }
+  }
+  // Schlange vor der Klappe
+  NPC_SPOTS.still.push([X - 0.9, zf + 1.35, 0, 'wait'], [X + 0.1, zf + 2.25, -0.3, 'phone']);
+  BRO_TRUCK.entry = new Vector3(X - 0.6, 0.15, zf + 1.4);
+}
 function buildBurgers() {
   for (const s of BRO_SITES) broShop(s);
+  buildBroTruck(); BLIP_HOOKS.push(L0 => L0.push({ p: BRO_TRUCK.entry, kind: 'bro', col: BRO.yellow }));
   BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();
 }
@@ -12147,8 +12249,19 @@ function updatePower(dt) {
   if ((POWER.saveT -= dt) <= 0) { POWER.saveT = 10; if (state.power !== POWER.saved) { POWER.saved = state.power; saveProgress(); } }
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.3';
+const VERSION = '2026-12-27.4';
 const CHANGES = [
+  { v: '2026-12-27.4', en: [
+      "Bro's Truck: a small burger van with an open hatch, tables and guests in the park (west part, by the path)",
+      "Guests now sit at the tables in every Burger Bro's",
+      "Park: new challenges – Park Lap with Kim (ten rings around the park) and Hide and Seek with Emil (find three kids)",
+      "More people in the park: chatting on the paths, taking selfies, looking at the pond"
+    ], de: [
+      "Bro's Truck: kleiner Burger-Wagen mit offener Klappe, Tischen und Gästen im Park (Westteil, am Weg)",
+      "In jedem Burger Bro's sitzen jetzt Gäste an den Tischen",
+      "Park: neue Aufgaben – Parkrunde mit Kim (zehn Ringe rund um den Park) und Verstecken mit Emil (drei Kinder finden)",
+      "Mehr Leute im Park: Plaudern am Weg, Selfies, Blick auf den Teich"
+    ] },
   { v: '2026-12-27.3', en: [
       "High heels: the spike now sits right under the visible heel of the shoe and moves rigidly with the foot; the toe box no longer flaps",
       "Penthouse window: traffic, passers-by, dogs and birds are now visible outside",

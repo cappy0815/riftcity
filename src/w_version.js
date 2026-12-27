@@ -1,6 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.3';
+const VERSION = '2026-12-27.4';
 const CHANGES = [
+  { v: '2026-12-27.4', en: [
+      "Bro's Truck: a small burger van with an open hatch, tables and guests in the park (west part, by the path)",
+      "Guests now sit at the tables in every Burger Bro's",
+      "Park: new challenges – Park Lap with Kim (ten rings around the park) and Hide and Seek with Emil (find three kids)",
+      "More people in the park: chatting on the paths, taking selfies, looking at the pond"
+    ], de: [
+      "Bro's Truck: kleiner Burger-Wagen mit offener Klappe, Tischen und Gästen im Park (Westteil, am Weg)",
+      "In jedem Burger Bro's sitzen jetzt Gäste an den Tischen",
+      "Park: neue Aufgaben – Parkrunde mit Kim (zehn Ringe rund um den Park) und Verstecken mit Emil (drei Kinder finden)",
+      "Mehr Leute im Park: Plaudern am Weg, Selfies, Blick auf den Teich"
+    ] },
   { v: '2026-12-27.3', en: [
       "High heels: the spike now sits right under the visible heel of the shoe and moves rigidly with the foot; the toe box no longer flaps",
       "Penthouse window: traffic, passers-by, dogs and birds are now visible outside",
