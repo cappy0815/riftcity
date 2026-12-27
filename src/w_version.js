@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-26.20';
+const VERSION = '2026-12-27.1';
 const CHANGES = [
+  { v: '2026-12-27.1', en: [
+      "Palmera Valley redone: umbrella pines, olive groves and a cypress avenue along the road instead of toy-like cones; soft, irregular foliage with shading; hedge-like vine rows, natural rocks; dry and lush patches in the grass and gravel shoulders along the road; driveways now start at the edge of the road instead of in the middle",
+      "Afternoon nap only gives +35 power; a full night's sleep still fills it up"
+    ], de: [
+      "Palmera Valley neu gestaltet: Pinien, Olivenhaine und eine Zypressen-Allee an der Straße statt Spielzeug-Kegeln; weiches, unregelmäßiges Laub mit Schattierung; Weinreben als Hecken, natürliche Felsen; trockene und saftige Flecken im Gras und Schotterbankett an der Straße; Zufahrten beginnen am Straßenrand statt in der Straßenmitte",
+      "Nickerchen am Nachmittag bringt nur noch +35 Kraft; ein Nachtschlaf füllt sie weiter ganz auf"
+    ] },
   { v: '2026-12-26.20', en: [
       "High heels: now closed shoes (the old model was an open flat with the bare foot showing)",
       "Mirror selfies are taken from the character's phone into the mirror (portrait), with the phone held up – no more over-the-shoulder shot",

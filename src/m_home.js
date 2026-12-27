@@ -577,10 +577,11 @@ function sleepInBed() {
   const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
   setTimeout(() => {
     setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
-    state.power = 100; POWER.warnLow = POWER.warnEmpty = false; saveProgress();   // ausgeschlafen: Kraft voll
+    // Nachtschlaf: Kraft voll; Nickerchen: nur +35 (höchstens 100)
+    state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; saveProgress();
     setTimeout(() => {
       f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
-      toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr.`));
+      toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now. Power +35.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr. Kraft +35.`));
     }, 700);
   }, 1200);
 }
