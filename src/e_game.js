@@ -340,6 +340,11 @@ function nearCars(c, R, out) {
   return out;
 }
 // Punkt auf dem eigenen Weg in „dist“ Metern: 0 = Zufahrt, 1 = in der Kreuzung, 2 = dahinter
+function rearPoint(c, dist, out) {   // Punkt hinter dem Auto; vor dem Wegstück geradeaus zurückverlängert (Übergänge sind gerade)
+  const seg = c.conn || c.lane, s = c.s - dist;
+  if (s >= 0) return segAt(seg, s, out);
+  segAt(seg, 0, out); out[0] += Math.cos(out[2]) * s; out[1] -= Math.sin(out[2]) * s; return out;
+}
 function pathPoint(c, dist, out) {
   let s = c.s + dist;
   if (c.conn) { if (s < c.conn.L) { segAt(c.conn, s, out); return 1; } segAt(c.conn.outLane, s - c.conn.L, out); return 2; }
@@ -489,9 +494,16 @@ function stepTraffic(dt, T, peds, honk) {
     if (c.stopT > 30) { if (!respawnCar(c, peds) && c.stopT > 50) { c.ghost = 4; c.stopT = 0; } }
     c.ghost -= dt;
     // Lage, Lenkung, Bremslicht, Blinker
-    segAt(c.conn || c.lane, c.s, _tq); c.x = _tq[0]; c.z = _tq[1]; c.yaw = _tq[2]; c.fx = Math.cos(c.yaw); c.fz = -Math.sin(c.yaw);
-    pathPoint(c, 2.6, _tq); let d = _tq[2] - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    c.steer = lerp(c.steer, clamp(d * 1.6, -0.55, 0.55), Math.min(1, dt * 8));
+    // wie ein echtes Auto: Vorder- und Hinterachse liegen auf der Spur, die Hinterräder schneiden die Kurve etwas,
+    // die Drehung ist dadurch stufenlos (vorher sprang sie an jedem Knick des Weges), der Lenkeinschlag folgt der Spur vorn
+    const S = VEH[c.kind] || VEH.sedan, wf = S.wx[0], wr = -S.wx[1], y0 = c.yaw;
+    pathPoint(c, wf + 0.7, _tq); const ax = _tq[0], az = _tq[1]; pathPoint(c, wf - 0.7, _tq); const fty = Math.atan2(-(az - _tq[1]), ax - _tq[0]);
+    pathPoint(c, wf, _tq); const fxp = _tq[0], fzp = _tq[1]; rearPoint(c, wr, _tq);
+    let dx = fxp - _tq[0], dz = fzp - _tq[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    c.yaw = Math.atan2(-dz, dx); c.x = _tq[0] + dx * wr; c.z = _tq[1] + dz * wr; c.fx = dx; c.fz = dz;
+    let d = fty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    c.steer = lerp(c.steer, clamp(d, -0.6, 0.6), Math.min(1, dt * 12));
+    { let dy = c.yaw - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); carTilt(c, dt, Math.max(-7, c.a), dt > 0 && Math.abs(dy) < 0.3 ? c.v * dy / dt : 0); }
     c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;
     c.brake = c.a < -0.9 || c.v < 0.3 ? 1 : 0;
     const turn = c.conn ? c.conn.kind : (c.next && c.lane.L - c.s < 32 ? c.next.kind : 's');

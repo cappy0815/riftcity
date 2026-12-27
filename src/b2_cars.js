@@ -31,31 +31,31 @@ for (const k of Object.keys(CARMATS)) { MATDEF[k] = { rough: 0.3 }; MATERIALS[k]
 //  top/belt/bot: Stützpunkte [x, y] für Dachlinie, Fensterunterkante, Unterkante (ohne Radläufe)
 //  ws / rw: Frontscheibe / Heckscheibe [x vorn, x hinten]; side: Seitenfenster [x vorn, x hinten]
 const VEH = {
-  sedan: { L: 2.43, W: 0.92, wx: [1.42, -1.43], R: 0.335, pf: 5, pr: 6, tumble: 0.2,
+  sedan: { L: 2.43, W: 0.92, wx: [1.42, -1.43], R: 0.35, pf: 5, pr: 6, tumble: 0.42,
     top: [[2.43, .55], [2.4, .7], [2.3, .78], [1.9, .84], [1.2, .92], [.8, .96], [.45, 1.12], [.05, 1.36], [-.2, 1.44], [-.95, 1.43], [-1.35, 1.32], [-1.75, 1.08], [-1.9, 1.02], [-2.3, 1.0], [-2.4, .92], [-2.43, .64]],
     belt: [[2.43, .95], [.8, .97], [-1.7, 1.04], [-2.43, 1.04]], bot: [[2.43, .36], [2.25, .26], [1.85, .2], [-1.85, .2], [-2.25, .28], [-2.43, .4]],
     ws: [.8, -.05], rw: [-1.0, -1.78], side: [[.72, -.28], [-.38, -1.62]], doors: [.9, -.33, -1.5], grille: 'wide', head: 'slim', tail: 'split', rim: 'twin5' },
-  hatch: { L: 2.13, W: 0.9, wx: [1.3, -1.33], R: 0.32, pf: 5, pr: 7, tumble: 0.2,
+  hatch: { L: 2.13, W: 0.9, wx: [1.3, -1.33], R: 0.335, pf: 5, pr: 7, tumble: 0.4,
     top: [[2.13, .55], [2.1, .7], [2.0, .79], [1.6, .86], [1.05, .94], [.7, .98], [.25, 1.3], [-.05, 1.45], [-1.25, 1.45], [-1.75, 1.4], [-2.0, 1.22], [-2.1, 1.0], [-2.13, .66]],
     belt: [[2.13, .97], [.7, .98], [-1.9, 1.05], [-2.13, 1.05]], bot: [[2.13, .35], [1.9, .25], [1.5, .19], [-1.5, .19], [-1.95, .27], [-2.13, .4]],
     ws: [.7, 0.0], rw: [-1.7, -2.08], side: [[.62, -.38], [-.46, -1.42], [-1.5, -1.8]], doors: [.82, -.42, -1.38], grille: 'slim', head: 'round', tail: 'split', rim: 'mesh' },
-  suv: { L: 2.45, W: 0.98, wx: [1.45, -1.45], R: 0.38, pf: 6, pr: 9, tumble: 0.12, rails: true, clad: true,
+  suv: { L: 2.45, W: 0.98, wx: [1.45, -1.45], R: 0.4, pf: 6, pr: 9, tumble: 0.22, rails: true, clad: true,
     top: [[2.45, .7], [2.42, .88], [2.3, .98], [1.9, 1.06], [1.15, 1.12], [.85, 1.16], [.45, 1.48], [.15, 1.72], [-.2, 1.78], [-2.05, 1.76], [-2.3, 1.68], [-2.4, 1.3], [-2.45, .8]],
     belt: [[2.45, 1.14], [.85, 1.16], [-2.45, 1.21]], bot: [[2.45, .5], [2.2, .38], [1.8, .3], [-1.8, .3], [-2.2, .38], [-2.45, .52]],
     ws: [.85, .1], rw: [-2.22, -2.44], side: [[.75, -.35], [-.45, -1.5], [-1.6, -2.15]], doors: [1.0, -.4, -1.55], grille: 'big', head: 'slim', tail: 'bar', rim: 'multi' },
-  sport: { L: 2.25, W: 0.96, wx: [1.25, -1.22], R: 0.34, pf: 4, pr: 5, tumble: 0.28, spoiler: true, haunch: 0.04,
+  sport: { L: 2.25, W: 0.96, wx: [1.25, -1.22], R: 0.352, pf: 4, pr: 5, tumble: 0.5, spoiler: true, haunch: 0.04,
     top: [[2.25, .48], [2.22, .58], [2.1, .66], [1.6, .74], [.95, .82], [.6, .86], [.15, 1.12], [-.25, 1.26], [-.8, 1.25], [-1.5, 1.05], [-1.95, .96], [-2.2, .92], [-2.25, .6]],
     belt: [[2.25, .82], [.6, .86], [-1.6, .95], [-2.25, .95]], bot: [[2.25, .25], [2.0, .18], [1.6, .14], [-1.6, .14], [-2.0, .2], [-2.25, .3]],
     ws: [.6, -.22], rw: [-.85, -1.5], side: [[.5, -.98]], doors: [.75, -1.05], grille: 'intake', head: 'sharp', tail: 'bar', rim: 'sport' },
-  muscle: { L: 2.4, W: 0.95, wx: [1.45, -1.32], R: 0.35, pf: 7, pr: 8, tumble: 0.24,
+  muscle: { L: 2.4, W: 0.95, wx: [1.45, -1.32], R: 0.362, pf: 7, pr: 8, tumble: 0.42,
     top: [[2.4, .6], [2.37, .76], [2.25, .84], [1.5, .92], [.75, .96], [.35, 1.1], [-.05, 1.3], [-.45, 1.34], [-.85, 1.3], [-1.85, 1.02], [-2.3, 1.0], [-2.4, .72]],
     belt: [[2.4, .95], [.6, .96], [-1.7, 1.0], [-2.4, 1.0]], bot: [[2.4, .33], [2.15, .22], [1.8, .17], [-1.7, .17], [-2.1, .24], [-2.4, .36]],
     ws: [.65, -.12], rw: [-.82, -1.82], side: [[.55, -.78]], doors: [.8, -.9], grille: 'muscle', head: 'round', tail: 'bar', rim: 'twin5' },
-  pickup: { L: 2.9, W: 1.0, wx: [1.85, -1.75], R: 0.4, pf: 8, pr: 12, tumble: 0.1, bed: [-.86, -2.86], clad: true,
+  pickup: { L: 2.9, W: 1.0, wx: [1.85, -1.75], R: 0.42, pf: 8, pr: 12, tumble: 0.2, bed: [-.86, -2.86], clad: true,
     top: [[2.9, .88], [2.86, 1.12], [2.7, 1.22], [2.1, 1.28], [1.3, 1.34], [1.05, 1.38], [.7, 1.7], [.45, 1.9], [.2, 1.94], [-.72, 1.93], [-.8, 1.62], [-.84, 1.36], [-2.85, 1.36], [-2.9, 1.0]],
     belt: [[2.9, 1.32], [1.05, 1.38], [-.8, 1.41], [-2.9, 1.41]], bot: [[2.9, .6], [2.6, .46], [2.2, .4], [-2.2, .4], [-2.6, .46], [-2.9, .6]],
     ws: [1.05, .3], rw: [-.7, -.84], side: [[.95, -.02], [-.1, -.66]], doors: [1.15, -.06, -.74], grille: 'big', head: 'square', tail: 'tall', rim: 'multi' },
-  van: { L: 2.95, W: 1.0, wx: [1.85, -1.8], R: 0.36, pf: 6, pr: 14, tumble: 0.06,
+  van: { L: 2.95, W: 1.0, wx: [1.85, -1.8], R: 0.37, pf: 6, pr: 14, tumble: 0.09,
     top: [[2.95, .75], [2.9, 1.0], [2.7, 1.12], [2.3, 1.18], [1.95, 1.28], [1.55, 1.95], [1.25, 2.38], [.9, 2.52], [-2.8, 2.52], [-2.92, 2.4], [-2.95, .9]],
     belt: [[2.95, 1.18], [1.9, 1.22], [-2.95, 1.28]], bot: [[2.95, .45], [2.6, .34], [2.2, .3], [-2.3, .3], [-2.7, .36], [-2.95, .45]],
     ws: [1.95, 1.0], rw: [-2.88, -2.96], side: [[1.75, 1.02]], doors: [1.9, .95, -.25, -1.9], grille: 'van', head: 'square', tail: 'tall', rim: 'steel' }
@@ -103,7 +103,7 @@ function wheelGeo(R, style) {
   const key = R + style; if (wheelCache.has(key)) return wheelCache.get(key);
   const out = { carRubber: newBuf(), carChrome: newBuf(), carTrim: newBuf() };
   const add = (k, geo, mtx, col) => mergeInto(out[k], geo, mtx, col);
-  const TW = 0.125, ri = R * 0.66;   // halbe Reifenbreite, Felgenradius
+  const TW = 0.125, ri = R * (style === 'steel' ? 0.64 : style === 'multi' ? 0.69 : 0.72);   // halbe Reifenbreite, Felgenradius (große Felgen, flache Reifen)
   const tp = [];   // Reifenprofil (Lathe um die Achse): innen – Flanke – Lauffläche – Flanke – innen
   const d = R - ri;   // geschlossenes Profil: Felgenhorn – Flanke – Schulter – Lauffläche – Schulter – Flanke – Felgenhorn
   for (const [r, y] of [[0, -0.8], [0.12, -0.96], [0.45, -1], [0.82, -0.94], [0.95, -0.74], [1, -0.42], [1.006, 0], [1, 0.42], [0.95, 0.74], [0.82, 0.94], [0.45, 1], [0.12, 0.96], [0, 0.8]]) tp.push(new THREE.Vector2(ri + r * d, y * TW));
@@ -140,7 +140,7 @@ function wheelGeo(R, style) {
 
 // ---------- Karosserie ----------
 function carGeometry(kind, paint, plate = 0, lod = 0) {
-  const S = VEH[kind] || VEH.sedan, { L, W, R } = S, Ra = R + 0.075;
+  const S = VEH[kind] || VEH.sedan, { L, W, R } = S, Ra = R + (S.clad ? 0.06 : 0.045);   // Radlauf eng am Reifen wie beim echten Auto
   const out = { carPaint: newBuf(), carGlass: newBuf(), carChrome: newBuf(), carRubber: newBuf(), carTrim: newBuf(), carLight: newBuf(), carTail: newBuf(), carPlate: newBuf() };
   const add = (k, geo, mtx, col) => mergeInto(out[k], geo, mtx, col);
   const black = '#0c0d0f', dark = '#1a1b1e', chrome = '#dfe3e8', clad = '#202124';
@@ -163,7 +163,7 @@ function carGeometry(kind, paint, plate = 0, lod = 0) {
   const half = x => {
     const w = halfW(x), yb = bottom(x), yt = top(x), ys = Math.min(beltY(x), yt), gh = Math.max(0, yt - ys);
     const k = sEase(0.03, 0.14, gh), body = ys - yb;
-    const P = [[0, yb + 0.02], [0.75 * w, yb], [0.93 * w, yb + Math.min(0.035, body * 0.2)], [0.985 * w, yb + Math.min(0.12, body * 0.35)], [w, yb + 0.45 * body], [0.99 * w, ys - 0.12 * body], [0.957 * w, ys - 0.02], [0.93 * w, ys]];
+    const P = [[0, yb + 0.02], [0.75 * w, yb], [0.93 * w, yb + Math.min(0.035, body * 0.2)], [0.985 * w, yb + Math.min(0.12, body * 0.35)], [w, yb + 0.45 * body], [0.996 * w, ys - 0.07 * body], [0.975 * w, ys - 0.012], [0.93 * w, ys]];   // Schulterlinie als Kante
     const gw = 0.93 * w - S.tumble * gh;
     const cab = [[0.925 * w - 0.01, ys + 0.015], [lerp(0.925 * w, gw, 0.5), ys + 0.5 * gh], [gw, yt - Math.min(0.06, gh * 0.3)], [gw - 0.035, yt - 0.012], [gw * 0.55, yt - 0.002], [0, yt]];
     const hood = [[0.86 * w, ys + 0.008], [0.72 * w, ys + 0.018], [0.56 * w, ys + 0.026], [0.38 * w, ys + 0.032], [0.18 * w, ys + 0.035], [0, ys + 0.036]];
@@ -341,6 +341,19 @@ function wheelMatrix(out, carM, kind, spot, spin, steer) {
   _wq.setFromEuler(new THREE.Euler(0, (sz < 0 ? Math.PI : 0) + (x > 0 ? steer : 0), sz < 0 ? spin : -spin, 'YXZ'));
   out.compose(_wv.set(x, y, z), _wq, _wone);
   return out.premultiply(carM);
+}
+// Federung: Karosserie nickt beim Bremsen/Anfahren und neigt sich in Kurven nach außen (Räder bleiben am Boden)
+const _tiltQ = new Quaternion(), _tiltE = new THREE.Euler(), _tiltM = new Matrix4();
+function carTilt(c, dt, acc, lat) {   // acc: Beschleunigung nach vorn, lat: Querbeschleunigung (Linkskurve positiv), beides m/s²
+  if (!(dt > 0)) return;
+  const k = Math.min(1, dt * 6);
+  c.pitch = lerp(c.pitch || 0, clamp(acc, -7, 4) * 0.0055, k);
+  c.roll = lerp(c.roll || 0, clamp(lat, -7, 7) * 0.0065, k);
+}
+function tiltMatrix(out, pitch, roll, h = 0.55) {
+  _tiltE.set(roll, 0, pitch, 'XYZ'); _tiltQ.setFromEuler(_tiltE); out.makeRotationFromQuaternion(_tiltQ);
+  const e = out.elements; e[12] = -e[4] * h; e[13] = h - e[5] * h; e[14] = -e[6] * h;   // Drehpunkt auf Achshöhe
+  return out;
 }
 // Einzelnes Auto als Gruppe (Tests, Vorschau)
 function carMesh(kind, col) {
@@ -569,7 +582,7 @@ function drawParking() {
   }
 }
 const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Color('#ff2a1c').multiplyScalar(0.35), LAMP_BLINK = new Color('#ffa20a').multiplyScalar(2.6), LAMP_OFF = new Color(0, 0, 0), LAMP_HEAD = new Color('#fff1d6').multiplyScalar(0.7), LAMP_HEAD_N = new Color('#fff1d6').multiplyScalar(2.2);
-const _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
+const _cmb = new Matrix4(), _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
 function drawTraffic() {
   drawParking();
   { const CCf = cullCam(); _tpm.multiplyMatrices(CCf.projectionMatrix, CCf.matrixWorldInverse); } _tfrus.setFromProjectionMatrix(_tpm);
@@ -582,12 +595,13 @@ function drawTraffic() {
       c.mesh.visible = d2 < 260 * 260;
       if (d2 > 220 * 220 || (d2 > 80 * 80 && !_tfrus.intersectsSphere(_tsph.set(_cv.set(c.x, 1, c.z), 3.6)))) continue;
       _cq.setFromAxisAngle(_up3, c.yaw); _cm.compose(_cv.set(c.x, 0, c.z), _cq, _wone);
+      if (c.pitch || c.roll) _cmb.multiplyMatrices(_cm, tiltMatrix(_tiltM, c.pitch || 0, c.roll || 0)); else _cmb.copy(_cm);
       if (d2 < 48 * 48) {
-        for (const im of G.body) im.setMatrixAt(n, _cm);
+        for (const im of G.body) im.setMatrixAt(n, _cmb);
         if (G.paint && G.lastCol[n] !== c) { G.paint.setColorAt(n, c.color); G.lastCol[n] = c; G.paint.instanceColor.needsUpdate = true; }
         n++;
       } else {
-        for (const im of G.bodyLo) im.setMatrixAt(nlo, _cm);
+        for (const im of G.bodyLo) im.setMatrixAt(nlo, _cmb);
         if (G.paintLo && G.lastColLo[nlo] !== c) { G.paintLo.setColorAt(nlo, c.color); G.lastColLo[nlo] = c; G.paintLo.instanceColor.needsUpdate = true; }
         nlo++;
       }
@@ -597,7 +611,7 @@ function drawTraffic() {
           const side = k % 2 === 0 ? -1 : 1, col = k < 2 ? (c.brake ? LAMP_BRAKE : HOME.night ? LAMP_TAIL : LAMP_OFF) : k >= 6 ? (HOME.night ? LAMP_HEAD_N : LAMP_HEAD) : (on && side === c.blink ? LAMP_BLINK : LAMP_OFF);
           if (col === LAMP_OFF && k >= 2) continue;
           if (col === LAMP_OFF) continue;
-          _wmat.multiplyMatrices(_cm, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
+          _wmat.multiplyMatrices(_cmb, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
         }
       }
       const near = d2 < 55 * 55, W = near ? G.wheels : G.wheelsLo, base = near ? nn++ : nf++;

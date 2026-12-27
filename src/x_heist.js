@@ -72,14 +72,15 @@ function carDrive(dt, input) {
     if (input.fwd > 0) { if (v < -0.2) v = Math.min(0, v + CARX.brake * dt); else v = Math.min(CARX.max, v + CARX.acc * dt * (1 - v / (CARX.max * 1.35))); }
     else if (input.fwd < 0) { if (v > 0.3) v = Math.max(0, v - CARX.brake * dt); else v = Math.max(-CARX.rev, v - CARX.acc * 0.6 * dt); }
     else v -= Math.sign(v) * Math.min(Math.abs(v), CARX.drag * dt);
-    lat *= Math.exp(-9 * dt);
+    lat *= Math.exp(-(9 - 3.5 * Math.min(1, Math.abs(v) / 25)) * dt);   // bei Tempo schiebt das Heck in Kurven ein wenig nach
     b.vel.x = fx * v + rx * lat; b.vel.z = fz * v + rz * lat;
   }
   // Lenken: Einschlag nimmt bei Tempo ab, Drehung wie bei einem Auto (Radstand 2,85 m)
   const want = -input.side * 0.6 / (1 + Math.abs(v) / 14);
   c.steer = lerp(c.steer, want, Math.min(1, dt * 6));
-  if (b.onGround) { const yr = v * Math.tan(c.steer) / 2.85; c.yaw += yr * dt; player.yaw += yr * dt; }
-  c.speed = v; c.spin += v * dt / 0.335;
+  let yr = 0; if (b.onGround) { yr = v * Math.tan(c.steer) / 2.85; c.yaw += yr * dt; player.yaw += yr * dt; }
+  carTilt(c, dt, dt > 0 ? (v - (c.vPrev ?? v)) / dt : 0, v * yr); c.vPrev = v;   // Karosserie nickt und neigt sich
+  c.speed = v; c.spin += v * dt / (VEH[c.kind] || VEH.sedan).R;
 }
 function carAfterStep(before) {
   const c = player.car, b = player.body; if (!c) return;
@@ -166,7 +167,7 @@ function updateCops(dt) {
     k.v = k.v < vmax ? Math.min(vmax, k.v + 6 * dt) : Math.max(vmax, k.v - 14 * dt);
     k.yaw += clamp(d, -1, 1) * Math.min(1, dt * 3.2) * clamp(k.v / 4, 0.3, 1);
     k.pos.x += Math.cos(k.yaw) * k.v * dt; k.pos.z -= Math.sin(k.yaw) * k.v * dt;
-    k.steer = lerp(k.steer, clamp(d, -0.5, 0.5), Math.min(1, dt * 6)); k.spin += k.v * dt / 0.335;
+    k.steer = lerp(k.steer, clamp(d, -0.5, 0.5), Math.min(1, dt * 6)); k.spin += k.v * dt / (VEH[k.kind] || VEH.sedan).R;
     // Darstellung: Blaulicht, Räder, Sirene
     const U = k.mesh.userData; k.mesh.position.set(k.pos.x, 0, k.pos.z); k.mesh.rotation.y = k.yaw;
     const on = k.mode !== 'gone'; U.lr.visible = on && flash; U.lb.visible = on && !flash;

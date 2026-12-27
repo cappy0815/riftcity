@@ -14,8 +14,14 @@ const STEAL_LINES = [
   ['I only just washed it …', 'Den hab ich gerade erst gewaschen …'],
   ['Fine, I\'ll take the scooter.', 'Na gut, nehm ich halt den Scooter.']
 ];
+const _bodyT = new Matrix4();
 function placeCarObj(c) {
   c.mesh.position.set(c.pos.x, c.pos.y, c.pos.z); c.mesh.rotation.set(0, c.yaw, 0);
+  // Karosserie (alle Teile außer den Rädern) federt: Nicken beim Bremsen/Gasgeben, Neigen in Kurven
+  if (c.pitch || c.roll || c.tilted) {
+    tiltMatrix(_bodyT, c.pitch || 0, c.roll || 0); c.tilted = !!(c.pitch || c.roll);
+    for (const o of c.mesh.children) if (o.isMesh) { if (!o.userData.base) { o.updateMatrix(); o.userData.base = o.matrix.clone(); o.matrixAutoUpdate = false; } o.matrix.multiplyMatrices(_bodyT, o.userData.base); o.matrixWorldNeedsUpdate = true; }
+  }
   c.spots.forEach((sp, k) => { wheelMatrix(c.wheels[k].matrix, _hI, c.kind, sp, c.spin, c.steer); c.wheels[k].matrixWorldNeedsUpdate = true; });
 }
 function carBoxSet(c) {
@@ -145,8 +151,9 @@ function poseCab(c, dt) {
   // sanft in die Kurve drehen statt an Knicken zu springen
   const want = _cs[2] - Math.atan(dl);
   let dy = want - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw += dt ? dy * Math.min(1, dt * 8) : dy;
+  if (dt) { carTilt(c, dt, (c.v - (c.vPrev ?? c.v)) / dt, c.v * dy * Math.min(1, dt * 8) / dt); c.vPrev = c.v; }
   const y = cabGroundY(x, z), yf = cabGroundY(x + fx * 1.4, z + fz * 1.4), yb = cabGroundY(x - fx * 1.4, z - fz * 1.4);
-  c.pos.set(x, y, z); c.spin += c.v * dt / 0.335; c.steer = clamp(dy * 2, -0.5, 0.5);
+  c.pos.set(x, y, z); c.spin += c.v * dt / VEH.sedan.R; c.steer = clamp(dy * 2, -0.5, 0.5);
   placeCarObj(c); c.mesh.rotation.z = Math.atan2(yf - yb, 2.8);
   carBoxSet(c);
 }

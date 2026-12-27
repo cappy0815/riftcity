@@ -1777,31 +1777,31 @@ for (const k of Object.keys(CARMATS)) { MATDEF[k] = { rough: 0.3 }; MATERIALS[k]
 //  top/belt/bot: Stützpunkte [x, y] für Dachlinie, Fensterunterkante, Unterkante (ohne Radläufe)
 //  ws / rw: Frontscheibe / Heckscheibe [x vorn, x hinten]; side: Seitenfenster [x vorn, x hinten]
 const VEH = {
-  sedan: { L: 2.43, W: 0.92, wx: [1.42, -1.43], R: 0.335, pf: 5, pr: 6, tumble: 0.2,
+  sedan: { L: 2.43, W: 0.92, wx: [1.42, -1.43], R: 0.35, pf: 5, pr: 6, tumble: 0.42,
     top: [[2.43, .55], [2.4, .7], [2.3, .78], [1.9, .84], [1.2, .92], [.8, .96], [.45, 1.12], [.05, 1.36], [-.2, 1.44], [-.95, 1.43], [-1.35, 1.32], [-1.75, 1.08], [-1.9, 1.02], [-2.3, 1.0], [-2.4, .92], [-2.43, .64]],
     belt: [[2.43, .95], [.8, .97], [-1.7, 1.04], [-2.43, 1.04]], bot: [[2.43, .36], [2.25, .26], [1.85, .2], [-1.85, .2], [-2.25, .28], [-2.43, .4]],
     ws: [.8, -.05], rw: [-1.0, -1.78], side: [[.72, -.28], [-.38, -1.62]], doors: [.9, -.33, -1.5], grille: 'wide', head: 'slim', tail: 'split', rim: 'twin5' },
-  hatch: { L: 2.13, W: 0.9, wx: [1.3, -1.33], R: 0.32, pf: 5, pr: 7, tumble: 0.2,
+  hatch: { L: 2.13, W: 0.9, wx: [1.3, -1.33], R: 0.335, pf: 5, pr: 7, tumble: 0.4,
     top: [[2.13, .55], [2.1, .7], [2.0, .79], [1.6, .86], [1.05, .94], [.7, .98], [.25, 1.3], [-.05, 1.45], [-1.25, 1.45], [-1.75, 1.4], [-2.0, 1.22], [-2.1, 1.0], [-2.13, .66]],
     belt: [[2.13, .97], [.7, .98], [-1.9, 1.05], [-2.13, 1.05]], bot: [[2.13, .35], [1.9, .25], [1.5, .19], [-1.5, .19], [-1.95, .27], [-2.13, .4]],
     ws: [.7, 0.0], rw: [-1.7, -2.08], side: [[.62, -.38], [-.46, -1.42], [-1.5, -1.8]], doors: [.82, -.42, -1.38], grille: 'slim', head: 'round', tail: 'split', rim: 'mesh' },
-  suv: { L: 2.45, W: 0.98, wx: [1.45, -1.45], R: 0.38, pf: 6, pr: 9, tumble: 0.12, rails: true, clad: true,
+  suv: { L: 2.45, W: 0.98, wx: [1.45, -1.45], R: 0.4, pf: 6, pr: 9, tumble: 0.22, rails: true, clad: true,
     top: [[2.45, .7], [2.42, .88], [2.3, .98], [1.9, 1.06], [1.15, 1.12], [.85, 1.16], [.45, 1.48], [.15, 1.72], [-.2, 1.78], [-2.05, 1.76], [-2.3, 1.68], [-2.4, 1.3], [-2.45, .8]],
     belt: [[2.45, 1.14], [.85, 1.16], [-2.45, 1.21]], bot: [[2.45, .5], [2.2, .38], [1.8, .3], [-1.8, .3], [-2.2, .38], [-2.45, .52]],
     ws: [.85, .1], rw: [-2.22, -2.44], side: [[.75, -.35], [-.45, -1.5], [-1.6, -2.15]], doors: [1.0, -.4, -1.55], grille: 'big', head: 'slim', tail: 'bar', rim: 'multi' },
-  sport: { L: 2.25, W: 0.96, wx: [1.25, -1.22], R: 0.34, pf: 4, pr: 5, tumble: 0.28, spoiler: true, haunch: 0.04,
+  sport: { L: 2.25, W: 0.96, wx: [1.25, -1.22], R: 0.352, pf: 4, pr: 5, tumble: 0.5, spoiler: true, haunch: 0.04,
     top: [[2.25, .48], [2.22, .58], [2.1, .66], [1.6, .74], [.95, .82], [.6, .86], [.15, 1.12], [-.25, 1.26], [-.8, 1.25], [-1.5, 1.05], [-1.95, .96], [-2.2, .92], [-2.25, .6]],
     belt: [[2.25, .82], [.6, .86], [-1.6, .95], [-2.25, .95]], bot: [[2.25, .25], [2.0, .18], [1.6, .14], [-1.6, .14], [-2.0, .2], [-2.25, .3]],
     ws: [.6, -.22], rw: [-.85, -1.5], side: [[.5, -.98]], doors: [.75, -1.05], grille: 'intake', head: 'sharp', tail: 'bar', rim: 'sport' },
-  muscle: { L: 2.4, W: 0.95, wx: [1.45, -1.32], R: 0.35, pf: 7, pr: 8, tumble: 0.24,
+  muscle: { L: 2.4, W: 0.95, wx: [1.45, -1.32], R: 0.362, pf: 7, pr: 8, tumble: 0.42,
     top: [[2.4, .6], [2.37, .76], [2.25, .84], [1.5, .92], [.75, .96], [.35, 1.1], [-.05, 1.3], [-.45, 1.34], [-.85, 1.3], [-1.85, 1.02], [-2.3, 1.0], [-2.4, .72]],
     belt: [[2.4, .95], [.6, .96], [-1.7, 1.0], [-2.4, 1.0]], bot: [[2.4, .33], [2.15, .22], [1.8, .17], [-1.7, .17], [-2.1, .24], [-2.4, .36]],
     ws: [.65, -.12], rw: [-.82, -1.82], side: [[.55, -.78]], doors: [.8, -.9], grille: 'muscle', head: 'round', tail: 'bar', rim: 'twin5' },
-  pickup: { L: 2.9, W: 1.0, wx: [1.85, -1.75], R: 0.4, pf: 8, pr: 12, tumble: 0.1, bed: [-.86, -2.86], clad: true,
+  pickup: { L: 2.9, W: 1.0, wx: [1.85, -1.75], R: 0.42, pf: 8, pr: 12, tumble: 0.2, bed: [-.86, -2.86], clad: true,
     top: [[2.9, .88], [2.86, 1.12], [2.7, 1.22], [2.1, 1.28], [1.3, 1.34], [1.05, 1.38], [.7, 1.7], [.45, 1.9], [.2, 1.94], [-.72, 1.93], [-.8, 1.62], [-.84, 1.36], [-2.85, 1.36], [-2.9, 1.0]],
     belt: [[2.9, 1.32], [1.05, 1.38], [-.8, 1.41], [-2.9, 1.41]], bot: [[2.9, .6], [2.6, .46], [2.2, .4], [-2.2, .4], [-2.6, .46], [-2.9, .6]],
     ws: [1.05, .3], rw: [-.7, -.84], side: [[.95, -.02], [-.1, -.66]], doors: [1.15, -.06, -.74], grille: 'big', head: 'square', tail: 'tall', rim: 'multi' },
-  van: { L: 2.95, W: 1.0, wx: [1.85, -1.8], R: 0.36, pf: 6, pr: 14, tumble: 0.06,
+  van: { L: 2.95, W: 1.0, wx: [1.85, -1.8], R: 0.37, pf: 6, pr: 14, tumble: 0.09,
     top: [[2.95, .75], [2.9, 1.0], [2.7, 1.12], [2.3, 1.18], [1.95, 1.28], [1.55, 1.95], [1.25, 2.38], [.9, 2.52], [-2.8, 2.52], [-2.92, 2.4], [-2.95, .9]],
     belt: [[2.95, 1.18], [1.9, 1.22], [-2.95, 1.28]], bot: [[2.95, .45], [2.6, .34], [2.2, .3], [-2.3, .3], [-2.7, .36], [-2.95, .45]],
     ws: [1.95, 1.0], rw: [-2.88, -2.96], side: [[1.75, 1.02]], doors: [1.9, .95, -.25, -1.9], grille: 'van', head: 'square', tail: 'tall', rim: 'steel' }
@@ -1849,7 +1849,7 @@ function wheelGeo(R, style) {
   const key = R + style; if (wheelCache.has(key)) return wheelCache.get(key);
   const out = { carRubber: newBuf(), carChrome: newBuf(), carTrim: newBuf() };
   const add = (k, geo, mtx, col) => mergeInto(out[k], geo, mtx, col);
-  const TW = 0.125, ri = R * 0.66;   // halbe Reifenbreite, Felgenradius
+  const TW = 0.125, ri = R * (style === 'steel' ? 0.64 : style === 'multi' ? 0.69 : 0.72);   // halbe Reifenbreite, Felgenradius (große Felgen, flache Reifen)
   const tp = [];   // Reifenprofil (Lathe um die Achse): innen – Flanke – Lauffläche – Flanke – innen
   const d = R - ri;   // geschlossenes Profil: Felgenhorn – Flanke – Schulter – Lauffläche – Schulter – Flanke – Felgenhorn
   for (const [r, y] of [[0, -0.8], [0.12, -0.96], [0.45, -1], [0.82, -0.94], [0.95, -0.74], [1, -0.42], [1.006, 0], [1, 0.42], [0.95, 0.74], [0.82, 0.94], [0.45, 1], [0.12, 0.96], [0, 0.8]]) tp.push(new THREE.Vector2(ri + r * d, y * TW));
@@ -1886,7 +1886,7 @@ function wheelGeo(R, style) {
 
 // ---------- Karosserie ----------
 function carGeometry(kind, paint, plate = 0, lod = 0) {
-  const S = VEH[kind] || VEH.sedan, { L, W, R } = S, Ra = R + 0.075;
+  const S = VEH[kind] || VEH.sedan, { L, W, R } = S, Ra = R + (S.clad ? 0.06 : 0.045);   // Radlauf eng am Reifen wie beim echten Auto
   const out = { carPaint: newBuf(), carGlass: newBuf(), carChrome: newBuf(), carRubber: newBuf(), carTrim: newBuf(), carLight: newBuf(), carTail: newBuf(), carPlate: newBuf() };
   const add = (k, geo, mtx, col) => mergeInto(out[k], geo, mtx, col);
   const black = '#0c0d0f', dark = '#1a1b1e', chrome = '#dfe3e8', clad = '#202124';
@@ -1909,7 +1909,7 @@ function carGeometry(kind, paint, plate = 0, lod = 0) {
   const half = x => {
     const w = halfW(x), yb = bottom(x), yt = top(x), ys = Math.min(beltY(x), yt), gh = Math.max(0, yt - ys);
     const k = sEase(0.03, 0.14, gh), body = ys - yb;
-    const P = [[0, yb + 0.02], [0.75 * w, yb], [0.93 * w, yb + Math.min(0.035, body * 0.2)], [0.985 * w, yb + Math.min(0.12, body * 0.35)], [w, yb + 0.45 * body], [0.99 * w, ys - 0.12 * body], [0.957 * w, ys - 0.02], [0.93 * w, ys]];
+    const P = [[0, yb + 0.02], [0.75 * w, yb], [0.93 * w, yb + Math.min(0.035, body * 0.2)], [0.985 * w, yb + Math.min(0.12, body * 0.35)], [w, yb + 0.45 * body], [0.996 * w, ys - 0.07 * body], [0.975 * w, ys - 0.012], [0.93 * w, ys]];   // Schulterlinie als Kante
     const gw = 0.93 * w - S.tumble * gh;
     const cab = [[0.925 * w - 0.01, ys + 0.015], [lerp(0.925 * w, gw, 0.5), ys + 0.5 * gh], [gw, yt - Math.min(0.06, gh * 0.3)], [gw - 0.035, yt - 0.012], [gw * 0.55, yt - 0.002], [0, yt]];
     const hood = [[0.86 * w, ys + 0.008], [0.72 * w, ys + 0.018], [0.56 * w, ys + 0.026], [0.38 * w, ys + 0.032], [0.18 * w, ys + 0.035], [0, ys + 0.036]];
@@ -2087,6 +2087,19 @@ function wheelMatrix(out, carM, kind, spot, spin, steer) {
   _wq.setFromEuler(new THREE.Euler(0, (sz < 0 ? Math.PI : 0) + (x > 0 ? steer : 0), sz < 0 ? spin : -spin, 'YXZ'));
   out.compose(_wv.set(x, y, z), _wq, _wone);
   return out.premultiply(carM);
+}
+// Federung: Karosserie nickt beim Bremsen/Anfahren und neigt sich in Kurven nach außen (Räder bleiben am Boden)
+const _tiltQ = new Quaternion(), _tiltE = new THREE.Euler(), _tiltM = new Matrix4();
+function carTilt(c, dt, acc, lat) {   // acc: Beschleunigung nach vorn, lat: Querbeschleunigung (Linkskurve positiv), beides m/s²
+  if (!(dt > 0)) return;
+  const k = Math.min(1, dt * 6);
+  c.pitch = lerp(c.pitch || 0, clamp(acc, -7, 4) * 0.0055, k);
+  c.roll = lerp(c.roll || 0, clamp(lat, -7, 7) * 0.0065, k);
+}
+function tiltMatrix(out, pitch, roll, h = 0.55) {
+  _tiltE.set(roll, 0, pitch, 'XYZ'); _tiltQ.setFromEuler(_tiltE); out.makeRotationFromQuaternion(_tiltQ);
+  const e = out.elements; e[12] = -e[4] * h; e[13] = h - e[5] * h; e[14] = -e[6] * h;   // Drehpunkt auf Achshöhe
+  return out;
 }
 // Einzelnes Auto als Gruppe (Tests, Vorschau)
 function carMesh(kind, col) {
@@ -2315,7 +2328,7 @@ function drawParking() {
   }
 }
 const LAMP_BRAKE = new Color('#ff2a1c').multiplyScalar(2.4), LAMP_TAIL = new Color('#ff2a1c').multiplyScalar(0.35), LAMP_BLINK = new Color('#ffa20a').multiplyScalar(2.6), LAMP_OFF = new Color(0, 0, 0), LAMP_HEAD = new Color('#fff1d6').multiplyScalar(0.7), LAMP_HEAD_N = new Color('#fff1d6').multiplyScalar(2.2);
-const _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
+const _cmb = new Matrix4(), _cm = new Matrix4(), _cq = new Quaternion(), _cv = new Vector3(), _wmat = new Matrix4(), _tfrus = new THREE.Frustum(), _tpm = new Matrix4(), _tsph = new THREE.Sphere();
 function drawTraffic() {
   drawParking();
   { const CCf = cullCam(); _tpm.multiplyMatrices(CCf.projectionMatrix, CCf.matrixWorldInverse); } _tfrus.setFromProjectionMatrix(_tpm);
@@ -2328,12 +2341,13 @@ function drawTraffic() {
       c.mesh.visible = d2 < 260 * 260;
       if (d2 > 220 * 220 || (d2 > 80 * 80 && !_tfrus.intersectsSphere(_tsph.set(_cv.set(c.x, 1, c.z), 3.6)))) continue;
       _cq.setFromAxisAngle(_up3, c.yaw); _cm.compose(_cv.set(c.x, 0, c.z), _cq, _wone);
+      if (c.pitch || c.roll) _cmb.multiplyMatrices(_cm, tiltMatrix(_tiltM, c.pitch || 0, c.roll || 0)); else _cmb.copy(_cm);
       if (d2 < 48 * 48) {
-        for (const im of G.body) im.setMatrixAt(n, _cm);
+        for (const im of G.body) im.setMatrixAt(n, _cmb);
         if (G.paint && G.lastCol[n] !== c) { G.paint.setColorAt(n, c.color); G.lastCol[n] = c; G.paint.instanceColor.needsUpdate = true; }
         n++;
       } else {
-        for (const im of G.bodyLo) im.setMatrixAt(nlo, _cm);
+        for (const im of G.bodyLo) im.setMatrixAt(nlo, _cmb);
         if (G.paintLo && G.lastColLo[nlo] !== c) { G.paintLo.setColorAt(nlo, c.color); G.lastColLo[nlo] = c; G.paintLo.instanceColor.needsUpdate = true; }
         nlo++;
       }
@@ -2343,7 +2357,7 @@ function drawTraffic() {
           const side = k % 2 === 0 ? -1 : 1, col = k < 2 ? (c.brake ? LAMP_BRAKE : HOME.night ? LAMP_TAIL : LAMP_OFF) : k >= 6 ? (HOME.night ? LAMP_HEAD_N : LAMP_HEAD) : (on && side === c.blink ? LAMP_BLINK : LAMP_OFF);
           if (col === LAMP_OFF && k >= 2) continue;
           if (col === LAMP_OFF) continue;
-          _wmat.multiplyMatrices(_cm, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
+          _wmat.multiplyMatrices(_cmb, G.lampM[k]); lampFX.setMatrixAt(nl, _wmat); lampFX.setColorAt(nl, col); nl++;
         }
       }
       const near = d2 < 55 * 55, W = near ? G.wheels : G.wheelsLo, base = near ? nn++ : nf++;
@@ -3670,6 +3684,11 @@ function nearCars(c, R, out) {
   return out;
 }
 // Punkt auf dem eigenen Weg in „dist“ Metern: 0 = Zufahrt, 1 = in der Kreuzung, 2 = dahinter
+function rearPoint(c, dist, out) {   // Punkt hinter dem Auto; vor dem Wegstück geradeaus zurückverlängert (Übergänge sind gerade)
+  const seg = c.conn || c.lane, s = c.s - dist;
+  if (s >= 0) return segAt(seg, s, out);
+  segAt(seg, 0, out); out[0] += Math.cos(out[2]) * s; out[1] -= Math.sin(out[2]) * s; return out;
+}
 function pathPoint(c, dist, out) {
   let s = c.s + dist;
   if (c.conn) { if (s < c.conn.L) { segAt(c.conn, s, out); return 1; } segAt(c.conn.outLane, s - c.conn.L, out); return 2; }
@@ -3819,9 +3838,16 @@ function stepTraffic(dt, T, peds, honk) {
     if (c.stopT > 30) { if (!respawnCar(c, peds) && c.stopT > 50) { c.ghost = 4; c.stopT = 0; } }
     c.ghost -= dt;
     // Lage, Lenkung, Bremslicht, Blinker
-    segAt(c.conn || c.lane, c.s, _tq); c.x = _tq[0]; c.z = _tq[1]; c.yaw = _tq[2]; c.fx = Math.cos(c.yaw); c.fz = -Math.sin(c.yaw);
-    pathPoint(c, 2.6, _tq); let d = _tq[2] - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    c.steer = lerp(c.steer, clamp(d * 1.6, -0.55, 0.55), Math.min(1, dt * 8));
+    // wie ein echtes Auto: Vorder- und Hinterachse liegen auf der Spur, die Hinterräder schneiden die Kurve etwas,
+    // die Drehung ist dadurch stufenlos (vorher sprang sie an jedem Knick des Weges), der Lenkeinschlag folgt der Spur vorn
+    const S = VEH[c.kind] || VEH.sedan, wf = S.wx[0], wr = -S.wx[1], y0 = c.yaw;
+    pathPoint(c, wf + 0.7, _tq); const ax = _tq[0], az = _tq[1]; pathPoint(c, wf - 0.7, _tq); const fty = Math.atan2(-(az - _tq[1]), ax - _tq[0]);
+    pathPoint(c, wf, _tq); const fxp = _tq[0], fzp = _tq[1]; rearPoint(c, wr, _tq);
+    let dx = fxp - _tq[0], dz = fzp - _tq[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    c.yaw = Math.atan2(-dz, dx); c.x = _tq[0] + dx * wr; c.z = _tq[1] + dz * wr; c.fx = dx; c.fz = dz;
+    let d = fty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    c.steer = lerp(c.steer, clamp(d, -0.6, 0.6), Math.min(1, dt * 12));
+    { let dy = c.yaw - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); carTilt(c, dt, Math.max(-7, c.a), dt > 0 && Math.abs(dy) < 0.3 ? c.v * dy / dt : 0); }
     c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;
     c.brake = c.a < -0.9 || c.v < 0.3 ? 1 : 0;
     const turn = c.conn ? c.conn.kind : (c.next && c.lane.L - c.s < 32 ? c.next.kind : 's');
@@ -11069,14 +11095,15 @@ function carDrive(dt, input) {
     if (input.fwd > 0) { if (v < -0.2) v = Math.min(0, v + CARX.brake * dt); else v = Math.min(CARX.max, v + CARX.acc * dt * (1 - v / (CARX.max * 1.35))); }
     else if (input.fwd < 0) { if (v > 0.3) v = Math.max(0, v - CARX.brake * dt); else v = Math.max(-CARX.rev, v - CARX.acc * 0.6 * dt); }
     else v -= Math.sign(v) * Math.min(Math.abs(v), CARX.drag * dt);
-    lat *= Math.exp(-9 * dt);
+    lat *= Math.exp(-(9 - 3.5 * Math.min(1, Math.abs(v) / 25)) * dt);   // bei Tempo schiebt das Heck in Kurven ein wenig nach
     b.vel.x = fx * v + rx * lat; b.vel.z = fz * v + rz * lat;
   }
   // Lenken: Einschlag nimmt bei Tempo ab, Drehung wie bei einem Auto (Radstand 2,85 m)
   const want = -input.side * 0.6 / (1 + Math.abs(v) / 14);
   c.steer = lerp(c.steer, want, Math.min(1, dt * 6));
-  if (b.onGround) { const yr = v * Math.tan(c.steer) / 2.85; c.yaw += yr * dt; player.yaw += yr * dt; }
-  c.speed = v; c.spin += v * dt / 0.335;
+  let yr = 0; if (b.onGround) { yr = v * Math.tan(c.steer) / 2.85; c.yaw += yr * dt; player.yaw += yr * dt; }
+  carTilt(c, dt, dt > 0 ? (v - (c.vPrev ?? v)) / dt : 0, v * yr); c.vPrev = v;   // Karosserie nickt und neigt sich
+  c.speed = v; c.spin += v * dt / (VEH[c.kind] || VEH.sedan).R;
 }
 function carAfterStep(before) {
   const c = player.car, b = player.body; if (!c) return;
@@ -11163,7 +11190,7 @@ function updateCops(dt) {
     k.v = k.v < vmax ? Math.min(vmax, k.v + 6 * dt) : Math.max(vmax, k.v - 14 * dt);
     k.yaw += clamp(d, -1, 1) * Math.min(1, dt * 3.2) * clamp(k.v / 4, 0.3, 1);
     k.pos.x += Math.cos(k.yaw) * k.v * dt; k.pos.z -= Math.sin(k.yaw) * k.v * dt;
-    k.steer = lerp(k.steer, clamp(d, -0.5, 0.5), Math.min(1, dt * 6)); k.spin += k.v * dt / 0.335;
+    k.steer = lerp(k.steer, clamp(d, -0.5, 0.5), Math.min(1, dt * 6)); k.spin += k.v * dt / (VEH[k.kind] || VEH.sedan).R;
     // Darstellung: Blaulicht, Räder, Sirene
     const U = k.mesh.userData; k.mesh.position.set(k.pos.x, 0, k.pos.z); k.mesh.rotation.y = k.yaw;
     const on = k.mode !== 'gone'; U.lr.visible = on && flash; U.lb.visible = on && !flash;
@@ -11229,8 +11256,14 @@ const STEAL_LINES = [
   ['I only just washed it …', 'Den hab ich gerade erst gewaschen …'],
   ['Fine, I\'ll take the scooter.', 'Na gut, nehm ich halt den Scooter.']
 ];
+const _bodyT = new Matrix4();
 function placeCarObj(c) {
   c.mesh.position.set(c.pos.x, c.pos.y, c.pos.z); c.mesh.rotation.set(0, c.yaw, 0);
+  // Karosserie (alle Teile außer den Rädern) federt: Nicken beim Bremsen/Gasgeben, Neigen in Kurven
+  if (c.pitch || c.roll || c.tilted) {
+    tiltMatrix(_bodyT, c.pitch || 0, c.roll || 0); c.tilted = !!(c.pitch || c.roll);
+    for (const o of c.mesh.children) if (o.isMesh) { if (!o.userData.base) { o.updateMatrix(); o.userData.base = o.matrix.clone(); o.matrixAutoUpdate = false; } o.matrix.multiplyMatrices(_bodyT, o.userData.base); o.matrixWorldNeedsUpdate = true; }
+  }
   c.spots.forEach((sp, k) => { wheelMatrix(c.wheels[k].matrix, _hI, c.kind, sp, c.spin, c.steer); c.wheels[k].matrixWorldNeedsUpdate = true; });
 }
 function carBoxSet(c) {
@@ -11360,8 +11393,9 @@ function poseCab(c, dt) {
   // sanft in die Kurve drehen statt an Knicken zu springen
   const want = _cs[2] - Math.atan(dl);
   let dy = want - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw += dt ? dy * Math.min(1, dt * 8) : dy;
+  if (dt) { carTilt(c, dt, (c.v - (c.vPrev ?? c.v)) / dt, c.v * dy * Math.min(1, dt * 8) / dt); c.vPrev = c.v; }
   const y = cabGroundY(x, z), yf = cabGroundY(x + fx * 1.4, z + fz * 1.4), yb = cabGroundY(x - fx * 1.4, z - fz * 1.4);
-  c.pos.set(x, y, z); c.spin += c.v * dt / 0.335; c.steer = clamp(dy * 2, -0.5, 0.5);
+  c.pos.set(x, y, z); c.spin += c.v * dt / VEH.sedan.R; c.steer = clamp(dy * 2, -0.5, 0.5);
   placeCarObj(c); c.mesh.rotation.z = Math.atan2(yf - yb, 2.8);
   carBoxSet(c);
 }
@@ -12708,8 +12742,17 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.10';
+const VERSION = '2026-12-28.1';
 const CHANGES = [
+  { v: '2026-12-28.1', en: [
+      "Cars look less toy-like: narrower cabins that taper like real cars, larger wheels with low-profile tyres, tighter wheel arches, a crisper shoulder line",
+      "Cars drive more realistically: front and rear axles follow the lane (no more jerky turning), the steering follows the road, the body dips when braking, squats when accelerating and leans out in corners – traffic, your own car and the UNDER taxi",
+      "Your own car: at speed the rear slides out a little in corners instead of gripping like on rails"
+    ], de: [
+      "Autos wirken weniger wie Spielzeug: schmalere Fahrgastzellen, die sich wie bei echten Autos nach oben verjüngen, größere Räder mit flachen Reifen, engere Radläufe, schärfere Schulterlinie",
+      "Autos fahren echter: Vorder- und Hinterachse folgen der Spur (kein ruckartiges Abbiegen mehr), der Lenkeinschlag folgt der Straße, die Karosserie nickt beim Bremsen, geht beim Anfahren hinten in die Knie und neigt sich in Kurven nach außen – im Verkehr, beim eigenen Auto und beim UNDER-Taxi",
+      "Eigenes Auto: Bei Tempo schiebt das Heck in Kurven ein wenig nach, statt wie auf Schienen zu kleben"
+    ] },
   { v: '2026-12-27.10', en: [
       "Five new characters to choose from: Nia, Jule and Sofia, Malik and Jonas (eleven in total)",
       "Scooter app: the Buy button for your own e-scooter is visible again",

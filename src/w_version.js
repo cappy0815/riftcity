@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.10';
+const VERSION = '2026-12-28.1';
 const CHANGES = [
+  { v: '2026-12-28.1', en: [
+      "Cars look less toy-like: narrower cabins that taper like real cars, larger wheels with low-profile tyres, tighter wheel arches, a crisper shoulder line",
+      "Cars drive more realistically: front and rear axles follow the lane (no more jerky turning), the steering follows the road, the body dips when braking, squats when accelerating and leans out in corners – traffic, your own car and the UNDER taxi",
+      "Your own car: at speed the rear slides out a little in corners instead of gripping like on rails"
+    ], de: [
+      "Autos wirken weniger wie Spielzeug: schmalere Fahrgastzellen, die sich wie bei echten Autos nach oben verjüngen, größere Räder mit flachen Reifen, engere Radläufe, schärfere Schulterlinie",
+      "Autos fahren echter: Vorder- und Hinterachse folgen der Spur (kein ruckartiges Abbiegen mehr), der Lenkeinschlag folgt der Straße, die Karosserie nickt beim Bremsen, geht beim Anfahren hinten in die Knie und neigt sich in Kurven nach außen – im Verkehr, beim eigenen Auto und beim UNDER-Taxi",
+      "Eigenes Auto: Bei Tempo schiebt das Heck in Kurven ein wenig nach, statt wie auf Schienen zu kleben"
+    ] },
   { v: '2026-12-27.10', en: [
       "Five new characters to choose from: Nia, Jule and Sofia, Malik and Jonas (eleven in total)",
       "Scooter app: the Buy button for your own e-scooter is visible again",
