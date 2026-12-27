@@ -671,6 +671,7 @@ function render() {
   RENDER_TICK++; IN_RENDER = true;
   { const wf = Math.min(1600, scene.fog.far + 60); if (Math.abs(camera.far - wf) > 1) { camera.far = wf; camera.updateProjectionMatrix(); } }   // hinter dem Nebel nichts mehr zeichnen
   if (Q.shadow) renderer.shadowMap.needsUpdate = true;
+  if (window.RIFT && RIFT.camOverride) { const o = RIFT.camOverride; camera.position.copy(o.pos); camera.lookAt(o.look); if (o.fov && camera.fov !== o.fov) { camera.fov = o.fov; camera.updateProjectionMatrix(); } viewModel.visible = false; myAvatar.visible = o.avatar !== false; }   // Kamerafahrten (Trailer)
   camera.updateMatrixWorld();
   drawTraffic();
   // Instanz-Netze ohne Instanzen kosten trotzdem je einen Zeichenaufruf (auch im Schattendurchgang): für dieses Bild ausblenden

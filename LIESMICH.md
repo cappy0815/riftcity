@@ -265,6 +265,10 @@ Steht oder rollt ein Auto aus dem Verkehr neben dir, übernimmst du es mit `E` (
 
 Links über der Karte zeigt ein Balken mit Blitz deine **Kraft** (Idee von Linus). Sprinten und Springen kosten Kraft, normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten, kein Springen. Auftanken: bei **Burger Bro's** (Bestell-Terminal: Bro-Menü 9 $, Getränkeautomat: Rift-Cola 3 $, oder Puck-Nuggets an der Theke für 9 $) oder **zu Hause** (Snack aus dem Kühlschrank oder schlafen). In Aufgaben bleibt immer ein Rest von 15 %, damit man nicht mitten im Parcours festsitzt. Unter „Einstellungen“ lässt sich der Kraft-Pegel abschalten.
 
+### Trailer
+
+Ein 38-Sekunden-Trailer aus echten Spielszenen liegt unter https://cappy0815.github.io/riftcity/download/RiftCity-Trailer.mp4 (Musik: „Cyber Runner“ von ansimuz, CC0, OpenGameArt.org – derselbe Titel wie im Spielradio).
+
 ### Leistung
 
 Das Spiel passt die Auflösung selbst an: Bleibt die Bildrate länger unter etwa 40 fps, rendert es mit weniger Pixeln (bis 60 %) und geht wieder hoch, sobald Luft ist. Ruckelt es trotzdem, hilft die Grafikstufe „niedrig“ oder „mittel“ in den Einstellungen. Auf Laptops mit zwei Grafikchips lohnt sich in Windows unter *Einstellungen → System → Anzeige → Grafik* für Chrome bzw. die Rift-City-EXE „Hohe Leistung“.

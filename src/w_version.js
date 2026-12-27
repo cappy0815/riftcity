@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-27.8';
+const VERSION = '2026-12-27.9';
 const CHANGES = [
+  { v: '2026-12-27.9', en: [
+      "Trailer: 38 seconds of real game scenes with music from the game radio (download/RiftCity-Trailer.mp4)"
+    ], de: [
+      "Trailer: 38 Sekunden echte Spielszenen mit Musik aus dem Spielradio (download/RiftCity-Trailer.mp4)"
+    ] },
   { v: '2026-12-27.8', en: [
       "Beach: the sand now runs flat into the sea with wet sand and a foam line instead of a concrete edge and a railing; beach grass along the promenade",
       "Palmera Valley: tufts of grass on the meadows and along the roads, hay bales, warmer Tuscan colours on the slopes",
