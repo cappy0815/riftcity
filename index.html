@@ -3631,6 +3631,7 @@ const _w = new Vector3(), _f = new Vector3(), _r = new Vector3();
 function playerStep(dt, input) {
   const b = player.body;
   if (player.dead > 0) { b.vel.set(0, 0, 0); return; }
+  if (SOFA.on) { sofaStep(b, input, dt); return; }
   const riding = !!player.ride, driving = !!player.car, hs0 = Math.hypot(b.vel.x, b.vel.z);
   if (riding) scooterDrive(dt, input);
   else if (driving) carDrive(dt, input);
@@ -3751,6 +3752,7 @@ function lookTarget() {
   return best;
 }
 function useAction() {
+  if (SOFA.on) { sofaStand(); return; }
   if (player.ride) { dismountScooter(); return; }
   if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }
@@ -5827,6 +5829,39 @@ function modelPoseReset() {   // Pose beendet: gedrehte Knochen, die keine Anima
   for (const b of MP_BONES) { const u = b.userData; if (u.mpAfter && b.quaternion.equals(u.mpAfter)) b.quaternion.copy(u.mpBefore); u.mpAfter = null; }
   MP_BONES.clear();
 }
+// Sitzen auf dem Sofa (auf die Sitz-Animation): Frauen schlagen das rechte Bein über das linke, Männer sitzen breitbeinig,
+// zurückgelehnt, den rechten Arm auf der Lehne. Winkel in Bogenmaß um die Achsen der Figur (_mpF vorne, _mpR rechts, _mpU oben):
+// Oberschenkel [Hochachse (+ = nach links), anheben (+ = Knie hoch)], Unterschenkel [vor (+) / zurück, seitlich (+ = nach links)]
+const SOFA_POSE = {
+  sofaF: { lean: 0.2, thighR: [0.42, 0.36], calfR: [-0.32, 0.1], thighL: [0.06, 0], calfL: [0.42, 0], head: -0.1 },
+  sofaM: { lean: 0.3, thighR: [-0.24, 0.02], thighL: [0.24, 0.02], calfR: [0.26, 0.05], calfL: [0.26, -0.05], head: 0.02 }
+};
+const _sfT = new Vector3(), _sfA = new Vector3(), _sfP = new Vector3();
+function sofaPose(av, B, kind, tilt) {
+  const P = SOFA_POSE[kind];
+  tilt(B.Bip01_Spine1, _mpR, P.lean * 0.5); tilt(B.Bip01_Spine2, _mpR, P.lean * 0.5);
+  for (const S of ['R', 'L']) {
+    const th = P['thigh' + S], ca = P['calf' + S], T = B[`Bip01_${S}_Thigh`], C = B[`Bip01_${S}_Calf`];
+    if (th && T) { tilt(T, _mpU, th[0]); tilt(T, _mpR, th[1]); }
+    if (ca && C) { tilt(C, _mpR, -ca[0]); tilt(C, _mpF, ca[1]); }
+  }
+  tilt(B.Bip01_Head, _mpR, P.head);
+  av.updateMatrixWorld(true);
+  const arm = (S, t, pr, pu, pf) => { _sfP.set(0, 0, 0).addScaledVector(_mpR, pr).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize(); ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], t.clone(), _sfP.clone()); };
+  if (kind === 'sofaF' && B.Bip01_R_Calf && B.Bip01_R_Thigh) {   // Hände locker auf dem oberen Bein: rechts aufs Knie, links auf den Oberschenkel
+    B.Bip01_R_Calf.getWorldPosition(_sfT); B.Bip01_R_Thigh.getWorldPosition(_sfA);
+    arm('R', _sfP.copy(_sfT).lerp(_sfA, 0.12).addScaledVector(_mpU, 0.07).addScaledVector(_mpR, 0.03).clone(), 0.7, -0.6, 0.2);
+    arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.42).addScaledVector(_mpU, 0.08).addScaledVector(_mpR, -0.02).clone(), -0.7, -0.6, 0.2);
+  } else if (kind === 'sofaM' && B.Bip01_Spine2) {   // rechter Unterarm auf der Lehne, linke Hand auf dem Oberschenkel
+    const O = SOFA.on;
+    if (O && av === myAvatar) {   // Lehnenoberkante aus der Sofa-Geometrie: 0,87 m hoch, Mitte 0,38 m hinter der Sofamitte
+      const f = _sfA.set(Math.sin(O.S.ry), 0, Math.cos(O.S.ry)), back = O.lz + 0.38;
+      _sfT.set(O.seat.x, 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
+      arm('R', _sfT, 1, 0.1, -0.7);
+    }
+    if (B.Bip01_L_Calf && B.Bip01_L_Thigh) { B.Bip01_L_Calf.getWorldPosition(_sfT); B.Bip01_L_Thigh.getWorldPosition(_sfA); arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.3).addScaledVector(_mpU, 0.08).clone(), -0.7, -0.6, 0.2); }
+  }
+}
 function modelPose(av, B, kind) {
   if (!B.Bip01_Pelvis || !B.Bip01_R_UpperArm || !B.Bip01_L_UpperArm || !B.Bip01_Spine2 || !B.Bip01_Head) return;
   av.updateMatrixWorld(true);
@@ -5860,6 +5895,7 @@ function modelPose(av, B, kind) {
   else if (kind === 'cross') {   // Arme verschränkt
     hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
   }
+  else if (kind === 'sofaF' || kind === 'sofaM') sofaPose(av, B, kind, tilt);
   else if (kind === 'glasses') {   // Hand an die Brille, Kopf leicht geneigt
     tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
   }
@@ -8141,6 +8177,7 @@ function fSofa(H, x, z, ry, col, w = 2.3) {
   for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.5, 0.05, col);
   H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.68, -0.22, '#ffc93c');
   solid(x, z, w, 0.95, 0.5, ry);
+  sofaRegister(x, z, ry, w);
 }
 function fTable(H, x, z, w, d, h, top, legs = '#2b2d33') {
   const b = M4(x, 0, z);
@@ -8949,6 +8986,50 @@ function updateHome(dt) {
   const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
+// ===================================================================
+// Teil M2: Aufs Sofa setzen (Wohnung, Penthouse, Villa) – einfach so.
+// E am Sofa setzt die Figur auf den nächsten Platz, die Kamera wechselt in die Außenansicht.
+// Frauen schlagen die Beine übereinander, Männer sitzen breitbeinig mit dem Arm auf der Lehne.
+// Aufstehen: E, Springen oder losgehen.
+// ===================================================================
+const SOFA = { list: [], on: null };
+const SOFA_LZ = 0.06;   // Sitzplatz 6 cm vor der Sofamitte (Lehne vorne bei -0,26)
+// Sitzplätze eines Sofas (fSofa: Sitzfläche oben bei 0,57 m, Lehne hinten bei z -0,38, Blick der Sitzenden nach +z)
+function sofaRegister(x, z, ry, w) {
+  // zwei Plätze genau auf den beiden Sitzkissen (fSofa: Kissenmitte bei ±(w/2 − 0,3) · 0,65); dazwischen fehlt das Polster
+  const S = { x, z, ry, w, seats: [] }, c = Math.cos(ry), s = Math.sin(ry), lz = SOFA_LZ;
+  for (const sx of [-1, 1]) { const lx = sx * (w / 2 - 0.3) * 0.65; S.seats.push(new Vector3(x + lx * c + lz * s, 0, z - lx * s + lz * c)); }
+  SOFA.list.push(S);
+  hotspot(new Vector3(x + 0.3 * s, 0.75, z + 0.3 * c), () => SOFA.on ? '' : L('Sit on the sofa', 'Aufs Sofa setzen'), () => sofaSit(S));
+}
+function sofaSit(S) {
+  if (SOFA.on || player.ride || player.car || SHOWER.on) return;
+  if (player.held) dropCrate();
+  const me = player.body.pos, d = p => Math.hypot(p.x - me.x, p.z - me.z);
+  const seat = S.seats.reduce((a, p) => d(p) < d(a) ? p : a, S.seats[0]);
+  fadeTo(() => {
+    SOFA.on = { S, seat, lz: SOFA_LZ, yaw: S.ry + Math.PI, y0: player.body.pos.y, prevThird: settings.third, t: 0 };
+    if (!settings.third) setThird(true, true);
+    player.yaw = S.ry; player.pitch = -0.15;   // Kamera vor dem Sofa, Blick auf die Sitzende / den Sitzenden
+    player.body.vel.set(0, 0, 0);
+    toast(L(`Comfy. ${bindLabel('use')}, jump or walk to get up.`, `Gemütlich. ${bindLabel('use')}, Springen oder Losgehen zum Aufstehen.`));
+  });
+}
+function sofaStand() {
+  const O = SOFA.on; if (!O) return; SOFA.on = null;
+  const b = player.body, s = Math.sin(O.S.ry), c = Math.cos(O.S.ry);
+  b.pos.set(O.seat.x + s * 0.72, O.y0, O.seat.z + c * 0.72); b.vel.set(0, 0, 0);
+  player.yaw = O.S.ry + Math.PI;   // Blick vom Sofa weg in den Raum
+  if (!O.prevThird) setThird(false, true);
+}
+// statt des normalen Physikschritts: auf dem Platz bleiben, Bewegung oder Springen = aufstehen
+const SOFA_DY = 0.12;   // Körpermitte über der Stehhöhe, damit das Becken der Sitz-Animation auf dem Polster liegt
+function sofaStep(b, input, dt) {
+  const O = SOFA.on; O.t += dt;
+  if (input.jump || (O.t > 0.6 && (input.fwd || input.side))) { sofaStand(); return; }
+  b.pos.set(O.seat.x, O.y0 + SOFA_DY, O.seat.z); b.vel.set(0, 0, 0); b.onGround = true;
+}
+function sofaPoseKind() { return heroGender(PEOPLE.HEROES[state.char] ? state.char : 'f') === 'm' ? 'sofaM' : 'sofaF'; }
 
 // ===================================================================
 // Teil N: Sungate-Testzentrum – wächst auf der Baustelle mit jeder
@@ -12296,8 +12377,8 @@ const HELP_TOPICS = () => [
     `${K('use')} neben einem geparkten Auto steigt ein. Fahren: ${K('forward')} Gas, ${K('back')} Bremse/rückwärts, ${K('left')}${K('right')} lenken. UNDER im Handy ruft einen Fahrdienst. Wer Autos klaut, bekommt es mit der Palmera Bay Police zu tun.`)],
   [['Power and sleep', 'Kraft und Schlaf'], L('The power bar at the bottom left drops slowly. Snacks from the fridge, swimming in the villa pool and sleeping refill it. You can go to bed from 8 pm.',
     'Der Kraftbalken unten links sinkt langsam. Snacks aus dem Kühlschrank, Schwimmen im Villa-Pool und Schlafen füllen ihn auf. Ins Bett geht es ab 20 Uhr.')],
-  [['Home', 'Zuhause'], L('Your apartment is opposite the plaza (green house on the map): bed, fridge, wardrobe, mirror and a photo wall. Saved photos from the album can hang there.',
-    'Deine Wohnung liegt gegenüber vom Platz (grünes Haus auf der Karte): Bett, Kühlschrank, Kleiderschrank, Spiegel und eine Fotowand. Gespeicherte Fotos aus dem Album können dort hängen.')],
+  [['Home', 'Zuhause'], L('Your apartment is opposite the plaza (green house on the map): bed, fridge, wardrobe, mirror and a photo wall. Saved photos from the album can hang there. Sit on the sofa with E (apartment, penthouse, villa); E, jump or walking gets you up again.',
+    'Deine Wohnung liegt gegenüber vom Platz (grünes Haus auf der Karte): Bett, Kühlschrank, Kleiderschrank, Spiegel und eine Fotowand. Gespeicherte Fotos aus dem Album können dort hängen. Mit E setzt du dich aufs Sofa (Wohnung, Penthouse, Villa); E, Springen oder Losgehen lässt dich wieder aufstehen.')],
   [['Real estate', 'Immobilien'], L('In the Real estate app you buy the penthouse ($150,000) or the villa Casa Palmera in the valley ($240,000), sell the apartment or turn it into an office that pays rent. The villa gets a pool, solar panels, a wallbox and an e-car as upgrades.',
     'In der Immobilien-App kaufst du das Penthouse (150.000 $) oder die Villa Casa Palmera im Valley (240.000 $), verkaufst die Wohnung oder baust sie zum Büro um, das Miete bringt. Die Villa bekommt Pool, Solaranlage, Wallbox und E-Auto als Ausbau.')],
   [['Wardrobe', 'Kleiderschrank'], L('In the boutique opposite the plaza (ground floor next to your apartment; step onto the podium in front of the mirror) or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
@@ -15007,8 +15088,13 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.16';
+const VERSION = '2026-12-28.17';
 const CHANGES = [
+  { v: '2026-12-28.17', en: [
+      "Sit on the sofa at home (apartment, penthouse, villa): look at the sofa and press E. The view switches to the outside camera; women cross their legs, men lean back with their legs apart and an arm on the backrest. E, jump or walking gets you up"
+    ], de: [
+      "Zu Hause aufs Sofa setzen (Wohnung, Penthouse, Villa): Sofa anschauen und E drücken. Die Kamera geht in die Außenansicht; Frauen schlagen die Beine übereinander, Männer lehnen sich breitbeinig zurück, einen Arm auf der Lehne. E, Springen oder Losgehen lässt dich wieder aufstehen"
+    ] },
   { v: '2026-12-28.16', en: [
       "New phone app “SUNNY Chat”: ask questions about the game in your own words – what to do next, help with the current mission, where a side job or the sun coins are, how to earn money, how portals, cars or scooters work. SUNNY answers from your save game and the game's help, word by word, with buttons for follow-up questions and “Route there”. A simulated AI: offline and free"
     ], de: [
@@ -16130,9 +16216,10 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
+    if (SOFA.on) animateAvatar(myAvatar, b.pos, SOFA.on.yaw, 0, 0, false, dt, { anim: 'sit', relaxed: true, mpose: sofaPoseKind() });   // auf dem Sofa: fester Platz, Launcher weg
+    else animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
-    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on;   // unter der Dusche: nur die Figur für die Außenansicht
+    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on && !SOFA.on;   // unter der Dusche: nur die Figur für die Außenansicht
     if (fpBody) fpBody.visible = !!fpOn;
     if (viewHand) for (const c of viewHand.children) if (c.userData.fpArm) c.visible = !fpOn;
     if (fpOn) {
@@ -16330,7 +16417,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

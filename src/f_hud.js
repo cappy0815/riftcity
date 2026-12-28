@@ -168,6 +168,39 @@ function modelPoseReset() {   // Pose beendet: gedrehte Knochen, die keine Anima
   for (const b of MP_BONES) { const u = b.userData; if (u.mpAfter && b.quaternion.equals(u.mpAfter)) b.quaternion.copy(u.mpBefore); u.mpAfter = null; }
   MP_BONES.clear();
 }
+// Sitzen auf dem Sofa (auf die Sitz-Animation): Frauen schlagen das rechte Bein über das linke, Männer sitzen breitbeinig,
+// zurückgelehnt, den rechten Arm auf der Lehne. Winkel in Bogenmaß um die Achsen der Figur (_mpF vorne, _mpR rechts, _mpU oben):
+// Oberschenkel [Hochachse (+ = nach links), anheben (+ = Knie hoch)], Unterschenkel [vor (+) / zurück, seitlich (+ = nach links)]
+const SOFA_POSE = {
+  sofaF: { lean: 0.2, thighR: [0.42, 0.36], calfR: [-0.32, 0.1], thighL: [0.06, 0], calfL: [0.42, 0], head: -0.1 },
+  sofaM: { lean: 0.3, thighR: [-0.24, 0.02], thighL: [0.24, 0.02], calfR: [0.26, 0.05], calfL: [0.26, -0.05], head: 0.02 }
+};
+const _sfT = new Vector3(), _sfA = new Vector3(), _sfP = new Vector3();
+function sofaPose(av, B, kind, tilt) {
+  const P = SOFA_POSE[kind];
+  tilt(B.Bip01_Spine1, _mpR, P.lean * 0.5); tilt(B.Bip01_Spine2, _mpR, P.lean * 0.5);
+  for (const S of ['R', 'L']) {
+    const th = P['thigh' + S], ca = P['calf' + S], T = B[`Bip01_${S}_Thigh`], C = B[`Bip01_${S}_Calf`];
+    if (th && T) { tilt(T, _mpU, th[0]); tilt(T, _mpR, th[1]); }
+    if (ca && C) { tilt(C, _mpR, -ca[0]); tilt(C, _mpF, ca[1]); }
+  }
+  tilt(B.Bip01_Head, _mpR, P.head);
+  av.updateMatrixWorld(true);
+  const arm = (S, t, pr, pu, pf) => { _sfP.set(0, 0, 0).addScaledVector(_mpR, pr).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize(); ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], t.clone(), _sfP.clone()); };
+  if (kind === 'sofaF' && B.Bip01_R_Calf && B.Bip01_R_Thigh) {   // Hände locker auf dem oberen Bein: rechts aufs Knie, links auf den Oberschenkel
+    B.Bip01_R_Calf.getWorldPosition(_sfT); B.Bip01_R_Thigh.getWorldPosition(_sfA);
+    arm('R', _sfP.copy(_sfT).lerp(_sfA, 0.12).addScaledVector(_mpU, 0.07).addScaledVector(_mpR, 0.03).clone(), 0.7, -0.6, 0.2);
+    arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.42).addScaledVector(_mpU, 0.08).addScaledVector(_mpR, -0.02).clone(), -0.7, -0.6, 0.2);
+  } else if (kind === 'sofaM' && B.Bip01_Spine2) {   // rechter Unterarm auf der Lehne, linke Hand auf dem Oberschenkel
+    const O = SOFA.on;
+    if (O && av === myAvatar) {   // Lehnenoberkante aus der Sofa-Geometrie: 0,87 m hoch, Mitte 0,38 m hinter der Sofamitte
+      const f = _sfA.set(Math.sin(O.S.ry), 0, Math.cos(O.S.ry)), back = O.lz + 0.38;
+      _sfT.set(O.seat.x, 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
+      arm('R', _sfT, 1, 0.1, -0.7);
+    }
+    if (B.Bip01_L_Calf && B.Bip01_L_Thigh) { B.Bip01_L_Calf.getWorldPosition(_sfT); B.Bip01_L_Thigh.getWorldPosition(_sfA); arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.3).addScaledVector(_mpU, 0.08).clone(), -0.7, -0.6, 0.2); }
+  }
+}
 function modelPose(av, B, kind) {
   if (!B.Bip01_Pelvis || !B.Bip01_R_UpperArm || !B.Bip01_L_UpperArm || !B.Bip01_Spine2 || !B.Bip01_Head) return;
   av.updateMatrixWorld(true);
@@ -201,6 +234,7 @@ function modelPose(av, B, kind) {
   else if (kind === 'cross') {   // Arme verschränkt
     hand(1, B.Bip01_Spine2, -0.11, -0.12, 0.2, 0.6, -0.8, 0.2); hand(-1, B.Bip01_Spine2, -0.1, -0.17, 0.17, 0.6, -0.8, 0.2);
   }
+  else if (kind === 'sofaF' || kind === 'sofaM') sofaPose(av, B, kind, tilt);
   else if (kind === 'glasses') {   // Hand an die Brille, Kopf leicht geneigt
     tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
   }

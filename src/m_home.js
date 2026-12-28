@@ -52,6 +52,7 @@ function fSofa(H, x, z, ry, col, w = 2.3) {
   for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.5, 0.05, col);
   H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.68, -0.22, '#ffc93c');
   solid(x, z, w, 0.95, 0.5, ry);
+  sofaRegister(x, z, ry, w);
 }
 function fTable(H, x, z, w, d, h, top, legs = '#2b2d33') {
   const b = M4(x, 0, z);

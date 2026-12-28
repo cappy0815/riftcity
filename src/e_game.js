@@ -32,6 +32,7 @@ const _w = new Vector3(), _f = new Vector3(), _r = new Vector3();
 function playerStep(dt, input) {
   const b = player.body;
   if (player.dead > 0) { b.vel.set(0, 0, 0); return; }
+  if (SOFA.on) { sofaStep(b, input, dt); return; }
   const riding = !!player.ride, driving = !!player.car, hs0 = Math.hypot(b.vel.x, b.vel.z);
   if (riding) scooterDrive(dt, input);
   else if (driving) carDrive(dt, input);
@@ -152,6 +153,7 @@ function lookTarget() {
   return best;
 }
 function useAction() {
+  if (SOFA.on) { sofaStand(); return; }
   if (player.ride) { dismountScooter(); return; }
   if (player.car) { if (player.car.own) { exitOwnCar(); return; } toast(L('No getting out now – the police are after you!', 'Jetzt nicht aussteigen – die Polizei ist hinter dir her!')); return; }
   if (FUN.fish.on) { fishUse(); return; }

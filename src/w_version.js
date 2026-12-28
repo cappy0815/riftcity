@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.16';
+const VERSION = '2026-12-28.17';
 const CHANGES = [
+  { v: '2026-12-28.17', en: [
+      "Sit on the sofa at home (apartment, penthouse, villa): look at the sofa and press E. The view switches to the outside camera; women cross their legs, men lean back with their legs apart and an arm on the backrest. E, jump or walking gets you up"
+    ], de: [
+      "Zu Hause aufs Sofa setzen (Wohnung, Penthouse, Villa): Sofa anschauen und E drücken. Die Kamera geht in die Außenansicht; Frauen schlagen die Beine übereinander, Männer lehnen sich breitbeinig zurück, einen Arm auf der Lehne. E, Springen oder Losgehen lässt dich wieder aufstehen"
+    ] },
   { v: '2026-12-28.16', en: [
       "New phone app “SUNNY Chat”: ask questions about the game in your own words – what to do next, help with the current mission, where a side job or the sun coins are, how to earn money, how portals, cars or scooters work. SUNNY answers from your save game and the game's help, word by word, with buttons for follow-up questions and “Route there”. A simulated AI: offline and free"
     ], de: [
