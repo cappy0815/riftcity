@@ -33,7 +33,7 @@ function buildMyVilla(q) {
   box(-4.6, y + 3.8, 4.0, 6.6, y + 6.5, 4.06, 'glass', { solid: false });
   box(-5.4, y + 6.8, -4.4, 7.4, y + 7.15, 4.4, 'plain', { col: '#3a3f45', top: 'roof' });
   box(-7.8, y + 3.5, -4.8, -5, y + 3.75, 5.2, 'plain', { col: '#3a3f45', solid: false });
-  box(-7.5, y + 0.02, 4.5, 7.0, y + 0.12, 10.5, 'wood', { solid: false });   // Terrasse
+  box(-7.5, y + 0.02, 4.5, 7.0, y + 0.12, 10.5, 'wood');   // Terrasse (begehbar: man steht auf den Dielen, nicht 12 cm darin)
   // Carport am Stellplatz (Zufahrt endet bei u = 9.5, v = 2)
   for (const [u, v] of [[7.8, -1.2], [11.6, -1.2], [7.8, 5.2], [11.6, 5.2]]) box(u - 0.08, y, v - 0.08, u + 0.08, y + 2.6, v + 0.08, 'metal', { col: '#2b2d33' });
   box(7.4, y + 2.6, -1.6, 12.0, y + 2.75, 5.6, 'metal', { col: '#3a3f45', solid: false });

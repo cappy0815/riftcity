@@ -64,12 +64,15 @@ function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
-  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
-    const q = OWN_SC.s;
-    el.innerHTML = !state.ownSc
-      ? `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, charges for free at home and at every scooter station. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, lädt kostenlos zu Hause und an jeder Roller-Station. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`
-      : `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td>${q ? Math.round(q.bat * 100) : 100} %</td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td>${q && q.rider ? esc(L('under you', 'unter dir')) : q ? `${Math.round(q.pos.distanceTo(player.body.pos))} m` : '–'}</td></tr></table><button class="chip" data-msc="call" style="margin:6px 0">${esc(L('Call it to me', 'Zu mir holen'))}</button><button class="chip" data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><small>${esc(L('Charges at home and at every scooter station.', 'Lädt zu Hause und an jeder Roller-Station.'))}</small>`;
-    return;
+  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
+    const q = OWN_SC.s, S = state.ownSc || {};
+    if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
+    const sw = (k, cur, def) => SC_COLS.map(([id, hex, nm]) => `<button class="chip sw${(cur || def) === id ? ' on' : ''}" data-msc="${k}:${id}" title="${esc(L(nm[0], nm[1]))}" aria-label="${esc(L(nm[0], nm[1]))}" style="background:${hex}"></button>`).join('');
+    el.innerHTML = `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td data-sc="bat"></td></tr><tr><td>${esc(L('Charging', 'Laden'))}</td><td data-sc="full"></td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td data-sc="where"></td></tr></table>`
+      + `<div class="phBtns"><button data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><button data-msc="call">${esc(L('Call it to me', 'Zu mir holen'))}</button></div>`
+      + `<div class="scCol"><span>${esc(L('Frame', 'Rahmen'))}</span>${sw('cf', S.cf, 'black')}</div><div class="scCol"><span>${esc(L('Accents', 'Akzente'))}</span>${sw('ca', S.ca, 'gold')}</div>`
+      + `<small>${esc(L('Charging: park it at any scooter station (it plugs in by itself) or take it inside at home – just stand next to it with the scooter when you go in.', 'Laden: an einer Roller-Station abstellen (steckt sich selbst an) oder zu Hause mit reinnehmen – einfach mit dem Roller neben dir reingehen.'))}</small>`;
+    ownAppRefresh(); return;
   }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
@@ -146,7 +149,8 @@ $('note').addEventListener('click', e => {
   if (msc) {
     const v = msc.dataset.msc;
     if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
-    else if (v === 'route' && OWN_SC.s) { PHONE.dest = { pos: OWN_SC.s.pos.clone(), label: L('My scooter', 'Mein Roller') }; phoneOpen('navi'); return; }
+    else if (v === 'route' && OWN_SC.s) { ownScooterRoute(); return; }
+    else if (/^c[fa]:/.test(v) && state.ownSc) { const [k, c] = v.split(':'); state.ownSc[k] = c; ownScooterPaint(); saveProgress(); sfx.ui('click'); }
     phoneAppView('myscoot'); return;
   }
   const ph = e.target.closest('[data-ph]');

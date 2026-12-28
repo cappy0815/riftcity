@@ -39,6 +39,11 @@ function terrainStep(body, v, ox, oz) {
     }
     p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box;
   } else if (rise > -0.3 && body.wasGround && v.y <= 0.5 && body.kind !== 'crateHeld') {
+    // Steht man auf einer Platte oder einem Gehweg über dem Gelände, bleibt man oben (sonst zog es einen ins Pflaster: Roller versank 15 cm)
+    if (body.groundBox && body.groundBox !== VAL.box) return;
+    const h = body.half, L = queryBoxes(p.x - h.x, p.z - h.z, p.x + h.x, p.z + h.z); let top = null, tb = null;
+    for (const b of L) if (blocks(body, b) && b.max.y > g + 0.005 && b.max.y <= foot + 0.05 && b.max.y > foot - 0.3 && b.min.y < b.max.y - 0.02 && p.x + h.x > b.min.x && p.x - h.x < b.max.x && p.z + h.z > b.min.z && p.z - h.z < b.max.z && (top === null || b.max.y > top)) { top = b.max.y; tb = b; }
+    if (top !== null) { p.y = top + h.y + 1e-4; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = tb; return; }
     p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = VAL.box;
   }
 }
@@ -160,7 +165,7 @@ function buildValleyHeights() {
   }
   VAL.pads = pads;
   // Bauplatz der kaufbaren Villa (Casa Palmera, q2_estate.js): der flachste, größer eingeebnet für Haus, Terrasse und Carport
-  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; } }
+  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; vp.y -= 2; } }   // etwas tiefer gelegt: kürzere, flachere Zufahrt von der Straße
   // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
   VAL.drives = [];
   for (const q of pads) {
@@ -168,6 +173,10 @@ function buildValleyHeights() {
     const ex = q.x + Rt[0] * 9.5 + F[0] * 2, ez = q.z + Rt[1] * 9.5 + F[1] * 2;
     const sp = roadProj(VAL.road, ex, ez), a = VAL.road[Math.min(VAL.road.length - 1, sp.i + 1)];
     const D = polyRoad([[a.x, a.z], [ex + F[0] * 6, ez + F[1] * 6], [ex, ez]], a.y, q.y, 7);
+    // Auf dem Grundstück (innerhalb r − 4) liegt die Zufahrt eben auf Platzhöhe, davor steigt sie gleichmäßig an
+    // (sonst zog sie Carport, Terrasse und Pool der Villa bis zu 1,9 m mit nach unten)
+    const rIn = q.r - 4, k1 = D.findIndex(p => Math.hypot(p.x - q.x, p.z - q.z) < rIn);
+    if (k1 > 0) { let k0 = 0; while (k0 + 1 < k1 && D[k0 + 1].y === D[0].y) k0++; for (let k = k1; k < D.length; k++) D[k].y = q.y; for (let k = k0 + 1; k < k1; k++) D[k].y = D[k0].y + (q.y - D[k0].y) * (k - k0) / (k1 - k0); }
     q.drive = D; VAL.drives.push(D); VAL.roads.push(D);
   }
   const side = VAL.roads.filter(R => R !== VAL.road), E = VAL.road[VAL.road.length - 1];
@@ -180,6 +189,7 @@ function buildValleyHeights() {
     { let near = null; for (const D of side) { const rp = roadProj(D, x, z); if (rp.d < 9 && (!near || rp.d < near.d)) near = rp; }
       if (near) { const mp = roadProj(VAL.road, x, z), k = smooth01((mp.d - 4.6) / 3);   // an der Einmündung behält die Valley Road ihre Höhe
         h = h + (near.y + (h - near.y) * smooth01((near.d - 3) / 6) - h) * k; } }
+    for (const q of pads) if (q.mine) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) h = q.y + (h - q.y) * smooth01((d - (q.r - 4)) / 4); }   // Villa-Grundstück bleibt eben
     { const d = Math.hypot(x - E.x, z - E.z); if (d < 19) { const mp = roadProj(VAL.road, x, z), ty = mp.d < 6 ? mp.y + (E.y - mp.y) * smooth01((mp.d - 3) / 3) : E.y; h = ty + (h - ty) * smooth01((d - 9) / 10); } }   // Wendeplatz am Ende der Valley Road (vorher stand dort eine Kante)
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
     H[j * nx + i] = h;
@@ -542,14 +552,35 @@ function updateValley(dt) {
 // Straßenname im Tal (Navi)
 function valleyStreet(x, z) { if (!VAL.road.length || z > -147 || x < VAL.x0 || x > VAL.x1) return null; return roadNear(x, z).d < 6 ? 'Valley Road' : ''; }
 // Route ins Tal: Stadtteil bis zum Tor, dann die Valley Road entlang
+// Weg von einem Punkt im Tal bis auf die Valley Road: über Zufahrt oder Stichstraße bzw. den Seeweg, wenn die näher liegen
+function valleyAccess(p) {
+  const m = roadNear(p.x, p.z); let best = { pts: [], i: m.i, d: m.d };
+  for (const R of VAL.roads) {
+    if (R === VAL.road || R === VAL.lakeLoop) continue;
+    const q = roadProj(R, p.x, p.z); if (q.d > best.d - 2 || q.d > 30) continue;
+    const pts = []; for (let k = q.i; k > 0; k -= 3) pts.push(R[k]); pts.push(R[0]);
+    best = { pts, i: roadNear(R[0].x, R[0].z).i, d: q.d };
+  }
+  const O = VAL.lakeLoop, S = VAL.lakeSpur;
+  if (O && S) { const q = roadProj(O, p.x, p.z); if (q.d < best.d - 2 && q.d < 30) {   // Ring bis zum Zubringer (Anfang = Ende des Rings), dann zurück zur Valley Road
+    const n = O.length - 1, pts = [];
+    if (q.i < n / 2) for (let k = q.i; k > 0; k -= 3) pts.push(O[k]); else for (let k = q.i + 1; k < n; k += 3) pts.push(O[k]);
+    for (let k = S.length - 1; k > 0; k -= 3) pts.push(S[k]); pts.push(S[0]);
+    best = { pts, i: roadNear(S[0].x, S[0].z).i, d: q.d };
+  } }
+  return best;
+}
 function valleyRoute(from, to, cityRoute) {
-  const gate = new Vector3(-28, 0, -140), pts = [];
-  const fIn = inValley(from), tIn = inValley(to), a = fIn ? roadNear(from.x, from.z).i : 0, b = tIn ? roadNear(to.x, to.z).i : 0;
-  if (fIn) pts.push(new Vector3(from.x, 0, from.z)); else pts.push(...cityRoute(from, gate));
-  const st = a <= b ? 4 : -4; for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(new Vector3(VAL.road[i].x, 0, VAL.road[i].z));
-  if (!fIn || !tIn) pts.push(gate.clone());
-  if (tIn) pts.push(new Vector3(to.x, 0, to.z)); else pts.push(...cityRoute(gate, to).slice(1));
-  // Doppelte Punkte am Tor weg
+  const gate = new Vector3(-28, 0, -140), V = r => new Vector3(r.x, 0, r.z), pts = [];
+  const fIn = inValley(from), tIn = inValley(to);
+  if (fIn && tIn && Math.hypot(to.x - from.x, to.z - from.z) < 30) return [V(from), V(to)];   // gleich nebenan
+  const A = fIn ? valleyAccess(from) : { pts: [], i: 0 }, B = tIn ? valleyAccess(to) : { pts: [], i: 0 };
+  if (fIn) { pts.push(V(from)); for (const r of A.pts) pts.push(V(r)); } else pts.push(...cityRoute(from, gate));   // endet am Tor
+  const a = A.i, b = B.i, st = a <= b ? 4 : -4;
+  for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(V(VAL.road[i]));
+  if (tIn) { pts.push(V(VAL.road[b])); for (let k = B.pts.length - 1; k >= 0; k--) pts.push(V(B.pts[k])); pts.push(V(to)); }
+  else { pts.push(gate.clone()); pts.push(...cityRoute(gate, to).slice(1)); }   // raus aus dem Tal: übers Tor in die Stadt
+  // Doppelte Punkte weg
   for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
   return pts;
 }

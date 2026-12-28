@@ -1,6 +1,21 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.5';
+const VERSION = '2026-12-28.6';
 const CHANGES = [
+  { v: '2026-12-28.6', en: [
+      "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",
+      "Fix: in Palmera Valley you (and your scooter) sank about 15 cm into paved areas; the navigation route to your scooter no longer jumps back to the valley gate and now follows the driveways",
+      "Casa Palmera: the plot is now level (terrace, pool and carport no longer float above the slope) with a gentler driveway",
+      "Wardrobe: High heels are classic black pumps now (the pointed ones are “Ankle boots”); bare legs under skirts and shorts no longer show stripes or old sock edges",
+      "Rename your character in the wardrobe (✎ next to the names)",
+      "Voices: all passer-by lines are recorded; in Chrome the Google voices are preferred for anything missing"
+    ], de: [
+      "Eigener Roller: Rahmen- und Akzentfarbe in der App wählen; an jeder Roller-Station abstellen, er steckt sich selbst an (Display blinkt grün, die App zeigt Station, Akku und „voll in …“); oder zu Hause mit reinnehmen und dort laden",
+      "Fehler behoben: Im Palmera Valley sank man (und der Roller) auf gepflasterten Flächen etwa 15 cm ein; die Route zum Roller springt nicht mehr zum Talausgang zurück und folgt jetzt den Zufahrten",
+      "Casa Palmera: Das Grundstück ist jetzt eben (Terrasse, Pool und Carport schweben nicht mehr über dem Hang), die Zufahrt flacher",
+      "Kleiderschrank: High Heels sind jetzt klassische schwarze Pumps (die spitzen heißen „Stiefeletten“); nackte Beine unter Rock und Shorts zeigen keine Striche oder alten Sockenränder mehr",
+      "Figuren umbenennen: im Kleiderschrank über ✎ neben den Namen",
+      "Stimmen: Alle Sätze der Passanten sind aufgenommen; fehlt doch etwas, nimmt Chrome bevorzugt die Google-Stimmen"
+    ] },
   { v: '2026-12-28.5', en: [
       "Fix: on Medium and High the picture could turn completely black or white (when the automatic performance mode switched ambient occlusion off, nothing drew the scene any more)"
     ], de: [

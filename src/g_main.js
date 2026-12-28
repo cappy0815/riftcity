@@ -215,7 +215,7 @@ function play() {
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
-  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
+  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${esc(charName(state.char))}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${esc(charName(state.char))}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
   lockPointer(); canvas.focus();
 }
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }

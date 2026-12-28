@@ -108,7 +108,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
 #note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
-#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp,#note[data-v=myscoot] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
 #phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
 #phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
@@ -122,7 +122,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phApp .broOrder{all:unset;cursor:pointer;margin-top:4px;padding:9px 18px;border-radius:22px;background:#ffc72c;color:#5a0a12;font:800 14px system-ui,Arial}#phApp .broOrder.wig{animation:wig .5s}#phApp .broFoot{font-size:11px;opacity:.75}
 #note.dark[data-v=weather] .scr{background:linear-gradient(180deg,#3aa0ff,#7fd0ff)}#note.dark[data-v=stats] .scr{background:#0f2a22}#note.dark[data-v=flash] .scr{background:#fff}#note.dark[data-v=flash] .sb,#note.dark[data-v=flash] .nbar{color:#555}#note[data-v=flash] #phApp{color:#555}
 #phApp .big{font:300 54px/1 system-ui,Arial;letter-spacing:-1px}#phApp .sun{width:70px;height:70px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 10px rgba(255,210,63,.35),0 0 40px #ffd23f}
-#phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
+#phApp .scCol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%}#phApp .scCol span{width:100%;text-align:left;font:700 12px system-ui,Arial;opacity:.75}#phApp .scCol .chip.sw{width:22px;height:22px;min-height:0}#phApp .phBtns{margin:2px 0}#phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
 #phHome button.off i{filter:saturate(.85)}#phHome button.wig i{animation:wig .45s}@keyframes wig{20%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 #phHint{display:none;text-align:center;font:600 11px var(--ui);color:#8a8b92;padding:3px 0 0}#note:not(.hand) #phHint{display:block}
 #phBar{display:flex;justify-content:center;padding:6px 0 8px}#phBar i{width:84px;height:5px;border-radius:3px;background:#c8c8cf}#note.hand #phBar{cursor:pointer}#note.hand #phBar:hover i{background:#e0a500}
@@ -238,7 +238,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;max-height:calc(100vh - 40px);width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:14px 18px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 #ward h2{font:400 30px var(--title);margin:0 0 8px;color:#ff7ae6;letter-spacing:1px}
 #ward h4{font:700 15px var(--ui);margin:14px 0 6px;color:#ddd;letter-spacing:.5px}
-#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#wchars input{grid-column:span 4;min-width:0;background:#16121f;color:#fff;border:2px solid var(--gold);border-radius:8px;padding:6px 8px;font:600 15px system-ui,Arial,sans-serif}#wchars .wc.ren{font-size:16px}#wchars .wc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:4px 2px;font:700 15px var(--ui);min-height:34px}
 #wtabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 10px;border-bottom:1px solid #3a3150;padding-bottom:8px}
 .wt{background:none;color:#bbb;border:0;border-bottom:3px solid transparent;padding:4px 7px;font:700 14px var(--ui);letter-spacing:.3px}
@@ -4202,7 +4202,8 @@ const PEOPLE = (() => {
   // (der wirkte geknickt und unecht). native: Schuh unverändert übernehmen, kein Strecken, kein Anheben.
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'street', native: true, name: ['High heels', 'High Heels'], noBlue: true },   // spitze Pumps mit schmalem Absatz, ohne Jeanssaum
+      heels: { from: 'gemuetlich', native: true, name: ['High heels', 'High Heels'] },   // klassische schwarze Pumps (das Modell trägt sie zu nackten Beinen: Schuh komplett)
+      booties: { from: 'street', native: true, name: ['Ankle boots', 'Stiefeletten'], noBlue: true },   // spitze Stiefeletten mit Pfennigabsatz, ohne Jeanssaum
       sandals: { from: 'party', native: true, name: ['Heeled sandals', 'Riemchen-Sandaletten'] },
       hboots: { from: 'entdecker', native: true, boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit Absatz'] },
       wboots: { from: 'festival', native: true, boots: true, top: 0.43, name: ['White heeled boots', 'Weiße Stiefel mit Absatz'] }
@@ -4456,18 +4457,21 @@ const PEOPLE = (() => {
   const PROF = new Map();
   function legProfile(list, key) {
     if (key && PROF.has(key)) return PROF.get(key);
-    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1;
+    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1; const cloth = [];
     const bins = Array.from({ length: 60 }, () => [0, 0, 0, 0]);   // Hautfarbe (Lab) je Zentimeter Höhe 0,15 bis 0,75 m
     for (const [m, mm] of list) scanTris(m, mm, (T, a, b, c, RP) => {
       if (T.b + T.c >= 0.5 && T.ym > 0.15 && T.ym < 0.75 && T.skin()) { const q = bins[Math.floor((T.ym - 0.15) * 100)], L = T.lab(); q[0] += L[0]; q[1] += L[1]; q[2] += L[2]; q[3]++; }
       if (T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.36) { lowN++; if (T.skin()) lowS++; }
       if (T.b + T.c >= 0.5 && T.ym > 0.47 && T.ym < 0.58) { kneeN++; if (T.skin()) kneeS++; }
       if (T.c + T.f >= 0.5 && T.ym > 0.15 && T.ym < 0.6 && T.ym < top && T.skin()) top = T.ym;
+      if (T.b + T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.95 && !T.skin()) cloth.push(T.ym);   // Stoff am Bein: daraus der Saum über nackter Haut
       if (T.c + T.f >= 0.5 && T.ym > 0.27 && T.ym < 0.31) { const x = (RP[a * 3] + RP[b * 3] + RP[c * 3]) / 3; if (x > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
     });
     const low = lowN ? lowS / lowN : 1, knee = kneeN ? kneeS / kneeN : 1;
     const labAt = (y0, y1) => { const t = [0, 0, 0, 0]; for (let i = Math.max(0, Math.floor((y0 - 0.15) * 100)); i < Math.min(60, Math.ceil((y1 - 0.15) * 100)); i++) for (let k = 0; k < 4; k++) t[k] += bins[i][k]; return t[3] > 3 ? [t[0] / t[3], t[1] / t[3], t[2] / t[3]] : null; };
-    const r = { labAt, low, knee, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
+    // Saum: unterste Stoffkante über der nackten Wade (Rock, Kleid, Shorts) – darunter ist Haut zu sehen
+    const above = top < 1 ? top + 0.02 : 0.2; let hem = null; for (const y of cloth) if (y > above && (hem === null || y < hem)) hem = y;
+    const r = { labAt, low, knee, hem, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
     if (key) PROF.set(key, r); return r;
   }
   const LEG_DONOR = { f: 'party', m: 'strand' };   // Outfit mit nackten Unterschenkeln (Haut unter abgenommenen Stiefeln)
@@ -4496,15 +4500,26 @@ const PEOPLE = (() => {
       if (PL.covered && PL.width > PS.width + 0.012) mode = 'over';
     }
     // Trägt das Unterteil selbst Stiefel (Rock und Stiefel), kommt der Unterschenkel darunter als Haut vom Spender-Outfit
-    let fillTop = 0, donor = null;
+    let fillTop = 0, donor = null, fillHem = 0;
+    // Auch bei nackten Beinen (Rock, Shorts) mit Schuhen von einem Outfit mit nackten Beinen (Pumps, Sandaletten): Beine samt
+    // Knöchel von dort bis unter den Saum – sonst blieben Sockenrand oder Riemchen des alten Schuhs am Knöchel stehen
+    const PSh = takeS ? await profile(parts.shoes) : null;
     // (ragt der eigene Strumpf nur ein Stück über die neuen Stiefel, bleibt er stehen: das sieht aus wie Socken im Schaft)
-    if (takeS && PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) {
-      const d = LEG_DONOR[o.body || 'f'];
-      const PD = d && d !== lower ? await profile(d) : null;
+    if (takeS && ((PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) || (mode === 'low' && PL.bare && PSh.bare && PL.top && PL.hem))) {
+      // Spender: der Schuh-Spender selbst, wenn seine nackten Beine mindestens bis zum Saum reichen, sonst das Ausgeh-Outfit
+      // (Minirock: Beine bis weit hoch). Reicht auch das nicht, keine Füllung (sonst sähe man dessen Rocksaum unter dem Kleid).
+      const reach = Q => !PL.hem || (Q.hem || 1) >= PL.hem - 0.01;
+      let d = null, PD = null;
+      for (const c of [mode !== 'tuck' && PSh.bare && parts.shoes !== lower ? parts.shoes : null, LEG_DONOR[o.body || 'f']]) {
+        if (!c || c === lower) continue; const Q = await profile(c); if (Q.bare && reach(Q)) { d = c; PD = Q; break; }
+      }
       if (PD && PD.bare) {
-        donor = d; fillTop = PL.top + 0.02;
-        // Hautton der angesetzten Waden an den Oberschenkel direkt über der Naht angleichen
-        const src = PD.labAt(fillTop - 0.12, fillTop), tgt = PL.labAt(fillTop + 0.005, fillTop + 0.08);
+        // Nackte Beine vom Spender bis unter den Saum (Rock/Kleid): die Naht liegt dann unter dem Stoff statt quer über
+        // der Wade (dort zeichneten die gezackten Dreieckskanten beider Netze helle und dunkle Striche)
+        const hem = PL.hem && PL.hem > PL.top + 0.04 && PL.hem < 0.75 ? PL.hem : null;
+        donor = d; fillHem = hem || 0; fillTop = hem ? Math.min(hem + 0.06, (PD.hem || 1) - 0.01) : PL.top + 0.02;   // etwas über die tiefste Saumstelle: seitlich sitzt der Saum höher
+        // Hautton der angesetzten Beine an die eigene Haut zwischen Stiefelrand und Saum angleichen (gleiche Höhe beim Spender)
+        const y0 = PL.top + 0.005, y1 = hem ? hem - 0.004 : PL.top + 0.08, src = PD.labAt(y0, y1), tgt = PL.labAt(y0, y1);
         if (src && tgt) P.skinMatch = { lk: d, src, tgt, base: parts.look === lower ? null : lower };
       }
     }
@@ -4515,7 +4530,7 @@ const PEOPLE = (() => {
     // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
     const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
     const legs = T => T.b + T.c + T.f >= 0.6;
-    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop);
+    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop && !(fillHem && T.ym >= fillHem - 0.004 && !T.skin()));   // Rocksaum selbst bleibt
     const baseKeep = takeB ? (takeS ? T => !legs(T) : T => !legs(T) || (T.f >= 0.5 && T.y1 < 0.11)) : T => !gone(T);
     for (const m of base) m.geometry = cutGeometry(m, baseKeep, false, rootInv);
     const jobs = [];
@@ -4524,10 +4539,17 @@ const PEOPLE = (() => {
       else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015) && !(T.f >= 0.5 && T.skin())]);
       else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
     }
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.style && parts.style.noBlue]);
+    if (takeS && parts.shoes !== parts.bottom) {
+      // Schuhe von einem Outfit mit langer Hose zu nackten Beinen: dessen Hosensaum hängt am Fuß mit dran – weglassen
+      // (Stoff in Hosenfarbe, der über den Schuh hinaus nach oben reicht)
+      const GS = mode === 'low' && PSh.covered && !PL.covered ? garmentLab(await modelList(parts.shoes), o.body + ':' + parts.shoes) : null;
+      const hemOff = GS ? T => T.skin() || !(T.c >= 0.15 && T.y0 > 0.03) : null;   // an der Wade mitgewichteter Stoff überm Schuh: Hosensaum, nicht Schuh
+      jobs.push([parts.shoes, hemOff ? T => shoeR(T) && hemOff(T) : shoeR, parts.style && parts.style.noBlue]);
+    }
     if (donor) {
       const lo = mode === 'tuck' ? BT - 0.015 : -1;
-      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09)]);
+      // Beine vom Spender: nur Haut am Knöchel (Riemchen der Spender-Sandalen nicht), außer der Spender liefert auch die Schuhe
+      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09) && (donor === parts.shoes || !(T.ym < 0.2 && !T.skin()))]);
     }
     // Hemdsaum/Shirt des Unterteil-Spenders, der unter dem neuen Oberteil hervorschaut, in Hosenfarbe umfärben
     // (Löcher entstünden beim Weglassen: unter dem Saum gibt es keine Hose im Netz)
@@ -5270,6 +5292,8 @@ const OUTFIT_DEF = { f: { body: 'f', who: 'f', look: 'freizeit', glasses: 'keine
 const HERO_KEYS = Object.keys(PEOPLE.HEROES);
 const heroGender = k => PEOPLE.heroOf(k).g;
 const CHAR_NAMES = Object.fromEntries(HERO_KEYS.map(k => [k, PEOPLE.HEROES[k].name]));
+// Eigene Namen für die Figuren (Kleiderschrank → ✎): leer = Standardname
+const charName = k => { const n = state.names && state.names[k]; return typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : CHAR_NAMES[k] || CHAR_NAMES.f; };
 function sanitizeOutfit(o) {
   const b = o && o.body === 'm' ? 'm' : 'f', r = Object.assign({}, OUTFIT_DEF[b]);
   if (!o || typeof o !== 'object') return r;
@@ -6173,7 +6197,9 @@ function browserSay(text, who, vol) {
   const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE();
   const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang));
   const pool = lv.filter(v => who.gender === 'm' ? !FEMALE_VOICE.test(v.name) || MALE_VOICE.test(v.name) : !MALE_VOICE.test(v.name) || FEMALE_VOICE.test(v.name));
-  const list = pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
+  // Chrome: die Google-Stimmen (aus dem Netz) klingen deutlich natürlicher als die alten Windows-Stimmen (Hedda, Stefan …)
+  const good = v => /google|natural|neural|online/i.test(v.name), best = pool.filter(good);
+  const list = best.length ? best : pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
   u.rate = 1.04; u.volume = clamp(vol * settings.volume * 1.2, 0, 1);
   speechSynthesis.speak(u);
 }
@@ -6249,7 +6275,9 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', tab = ward.tab || 'look';
-  $('wchars').innerHTML = HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${CHAR_NAMES[c]}</button>`).join('');
+  $('wchars').innerHTML = ward.ren
+    ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
+    : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
   $('wtabs').innerHTML = WARD_TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
   // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
   const chip = (cat, id, label, on, lockKey) => {
@@ -6284,7 +6312,15 @@ function buildWardUI() {
   $('wbody').innerHTML = `<div class="chips">${html}</div><p class="note" id="whint" aria-live="polite">${esc(note)}</p>`;
   const total = Object.keys(UNLOCK).length, have = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
   $('wcount').textContent = L(`Extras unlocked: ${have}/${total} (rewards for missions and hidden outfit packages).`, `Extras freigeschaltet: ${have}/${total} (Belohnungen für Aufgaben und versteckte Outfit-Pakete).`);
-  $('wchars').querySelectorAll('.wc').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  $('wchars').querySelectorAll('.wc[data-c]').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  // Umbenennen: Feld statt der Namensleiste, Enter oder OK speichert, Standard setzt den ursprünglichen Namen zurück
+  const renSave = v => { state.names = state.names || {}; const n = String(v ?? '').replace(/[<>]/g, '').trim().slice(0, 16); if (n && n !== CHAR_NAMES[me]) state.names[me] = n; else delete state.names[me]; ward.ren = false; saveProgress(); buildWardUI(); if (n) toast(L(`Your character is now called ${charName(me)}.`, `Deine Figur heißt jetzt ${charName(me)}.`)); };
+  $('wchars').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
+    const v = b.dataset.ren;
+    if (v === 'edit') { ward.ren = true; buildWardUI(); const i = $('wren'); if (i) { i.focus(); i.select(); } }
+    else if (v === 'ok') renSave($('wren')?.value); else renSave('');
+  });
+  { const i = $('wren'); if (i) i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') renSave(i.value); else if (e.key === 'Escape') { ward.ren = false; buildWardUI(); } }; }
   $('wtabs').querySelectorAll('.wt').forEach(b => b.onclick = () => { ward.tab = b.dataset.tab; ward.showL = ward.tab === 'launcher'; buildWardUI(); sfx.ui('select'); });
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
@@ -6334,7 +6370,7 @@ function closeWardrobe(toPause = false) {
   mode = 'play';
   if (toPause) { $('hud').classList.remove('hide'); pause(); return; }
   $('hud').classList.remove('hide'); lockPointer(); canvas.focus();
-  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
+  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${esc(charName(state.char))}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${esc(charName(state.char))}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
 }
 $('wDone').onclick = () => closeWardrobe(false);
 $('poseDone').onclick = () => endPose();
@@ -8197,19 +8233,20 @@ function enterHome(kind) {
   if (kind === 'apt' && state.aptSold) kind = state.pent ? 'pent' : state.villa ? 'villa' : 'apt';
   if (kind === 'apt' && state.aptOffice && HOME.rooms.office) kind = 'office';   // umgebaut: Büro statt Wohnung
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
-  const R = HOME.rooms[kind];
+  const R = HOME.rooms[kind], takeSc = ownScooterNear();   // eigener Roller steht vor der Tür: kommt mit rein und lädt
   fadeTo(() => {
     closeMyPortals(); dropCrate();
-    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome();
+    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome(); state.lastHome = kind;
     if (R.viewNight !== HOME.nightK) renderView(R);
     player.checkpoint = { pos: R.S.door.clone().setY(0), yaw: 0 }; respawn();
     $('map').style.visibility = 'hidden';
     toast(R.name);
+    if (takeSc) ownScooterIn(kind);
   });
 }
-function leaveHome() {
+function leaveHome(after) {
   const R = HOME.in; if (!R) return;
-  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; if (after) after(); });
 }
 // ---------- Nickerchen auf der Dachterrasse: tagsüber nur im Schatten, abends und nachts kürzer als im Bett ----------
 const TERR = { umb: false, wx: -1e9 };
@@ -9164,6 +9201,11 @@ function terrainStep(body, v, ox, oz) {
     }
     p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = body.wasGround = true; body.groundBox = VAL.box;
   } else if (rise > -0.3 && body.wasGround && v.y <= 0.5 && body.kind !== 'crateHeld') {
+    // Steht man auf einer Platte oder einem Gehweg über dem Gelände, bleibt man oben (sonst zog es einen ins Pflaster: Roller versank 15 cm)
+    if (body.groundBox && body.groundBox !== VAL.box) return;
+    const h = body.half, L = queryBoxes(p.x - h.x, p.z - h.z, p.x + h.x, p.z + h.z); let top = null, tb = null;
+    for (const b of L) if (blocks(body, b) && b.max.y > g + 0.005 && b.max.y <= foot + 0.05 && b.max.y > foot - 0.3 && b.min.y < b.max.y - 0.02 && p.x + h.x > b.min.x && p.x - h.x < b.max.x && p.z + h.z > b.min.z && p.z - h.z < b.max.z && (top === null || b.max.y > top)) { top = b.max.y; tb = b; }
+    if (top !== null) { p.y = top + h.y + 1e-4; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = tb; return; }
     p.y = g + body.half.y; if (v.y < 0) v.y = 0; body.onGround = true; body.groundBox = VAL.box;
   }
 }
@@ -9285,7 +9327,7 @@ function buildValleyHeights() {
   }
   VAL.pads = pads;
   // Bauplatz der kaufbaren Villa (Casa Palmera, q2_estate.js): der flachste, größer eingeebnet für Haus, Terrasse und Carport
-  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; } }
+  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; vp.y -= 2; } }   // etwas tiefer gelegt: kürzere, flachere Zufahrt von der Straße
   // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
   VAL.drives = [];
   for (const q of pads) {
@@ -9293,6 +9335,10 @@ function buildValleyHeights() {
     const ex = q.x + Rt[0] * 9.5 + F[0] * 2, ez = q.z + Rt[1] * 9.5 + F[1] * 2;
     const sp = roadProj(VAL.road, ex, ez), a = VAL.road[Math.min(VAL.road.length - 1, sp.i + 1)];
     const D = polyRoad([[a.x, a.z], [ex + F[0] * 6, ez + F[1] * 6], [ex, ez]], a.y, q.y, 7);
+    // Auf dem Grundstück (innerhalb r − 4) liegt die Zufahrt eben auf Platzhöhe, davor steigt sie gleichmäßig an
+    // (sonst zog sie Carport, Terrasse und Pool der Villa bis zu 1,9 m mit nach unten)
+    const rIn = q.r - 4, k1 = D.findIndex(p => Math.hypot(p.x - q.x, p.z - q.z) < rIn);
+    if (k1 > 0) { let k0 = 0; while (k0 + 1 < k1 && D[k0 + 1].y === D[0].y) k0++; for (let k = k1; k < D.length; k++) D[k].y = q.y; for (let k = k0 + 1; k < k1; k++) D[k].y = D[k0].y + (q.y - D[k0].y) * (k - k0) / (k1 - k0); }
     q.drive = D; VAL.drives.push(D); VAL.roads.push(D);
   }
   const side = VAL.roads.filter(R => R !== VAL.road), E = VAL.road[VAL.road.length - 1];
@@ -9305,6 +9351,7 @@ function buildValleyHeights() {
     { let near = null; for (const D of side) { const rp = roadProj(D, x, z); if (rp.d < 9 && (!near || rp.d < near.d)) near = rp; }
       if (near) { const mp = roadProj(VAL.road, x, z), k = smooth01((mp.d - 4.6) / 3);   // an der Einmündung behält die Valley Road ihre Höhe
         h = h + (near.y + (h - near.y) * smooth01((near.d - 3) / 6) - h) * k; } }
+    for (const q of pads) if (q.mine) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) h = q.y + (h - q.y) * smooth01((d - (q.r - 4)) / 4); }   // Villa-Grundstück bleibt eben
     { const d = Math.hypot(x - E.x, z - E.z); if (d < 19) { const mp = roadProj(VAL.road, x, z), ty = mp.d < 6 ? mp.y + (E.y - mp.y) * smooth01((mp.d - 3) / 3) : E.y; h = ty + (h - ty) * smooth01((d - 9) / 10); } }   // Wendeplatz am Ende der Valley Road (vorher stand dort eine Kante)
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
     H[j * nx + i] = h;
@@ -9667,14 +9714,35 @@ function updateValley(dt) {
 // Straßenname im Tal (Navi)
 function valleyStreet(x, z) { if (!VAL.road.length || z > -147 || x < VAL.x0 || x > VAL.x1) return null; return roadNear(x, z).d < 6 ? 'Valley Road' : ''; }
 // Route ins Tal: Stadtteil bis zum Tor, dann die Valley Road entlang
+// Weg von einem Punkt im Tal bis auf die Valley Road: über Zufahrt oder Stichstraße bzw. den Seeweg, wenn die näher liegen
+function valleyAccess(p) {
+  const m = roadNear(p.x, p.z); let best = { pts: [], i: m.i, d: m.d };
+  for (const R of VAL.roads) {
+    if (R === VAL.road || R === VAL.lakeLoop) continue;
+    const q = roadProj(R, p.x, p.z); if (q.d > best.d - 2 || q.d > 30) continue;
+    const pts = []; for (let k = q.i; k > 0; k -= 3) pts.push(R[k]); pts.push(R[0]);
+    best = { pts, i: roadNear(R[0].x, R[0].z).i, d: q.d };
+  }
+  const O = VAL.lakeLoop, S = VAL.lakeSpur;
+  if (O && S) { const q = roadProj(O, p.x, p.z); if (q.d < best.d - 2 && q.d < 30) {   // Ring bis zum Zubringer (Anfang = Ende des Rings), dann zurück zur Valley Road
+    const n = O.length - 1, pts = [];
+    if (q.i < n / 2) for (let k = q.i; k > 0; k -= 3) pts.push(O[k]); else for (let k = q.i + 1; k < n; k += 3) pts.push(O[k]);
+    for (let k = S.length - 1; k > 0; k -= 3) pts.push(S[k]); pts.push(S[0]);
+    best = { pts, i: roadNear(S[0].x, S[0].z).i, d: q.d };
+  } }
+  return best;
+}
 function valleyRoute(from, to, cityRoute) {
-  const gate = new Vector3(-28, 0, -140), pts = [];
-  const fIn = inValley(from), tIn = inValley(to), a = fIn ? roadNear(from.x, from.z).i : 0, b = tIn ? roadNear(to.x, to.z).i : 0;
-  if (fIn) pts.push(new Vector3(from.x, 0, from.z)); else pts.push(...cityRoute(from, gate));
-  const st = a <= b ? 4 : -4; for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(new Vector3(VAL.road[i].x, 0, VAL.road[i].z));
-  if (!fIn || !tIn) pts.push(gate.clone());
-  if (tIn) pts.push(new Vector3(to.x, 0, to.z)); else pts.push(...cityRoute(gate, to).slice(1));
-  // Doppelte Punkte am Tor weg
+  const gate = new Vector3(-28, 0, -140), V = r => new Vector3(r.x, 0, r.z), pts = [];
+  const fIn = inValley(from), tIn = inValley(to);
+  if (fIn && tIn && Math.hypot(to.x - from.x, to.z - from.z) < 30) return [V(from), V(to)];   // gleich nebenan
+  const A = fIn ? valleyAccess(from) : { pts: [], i: 0 }, B = tIn ? valleyAccess(to) : { pts: [], i: 0 };
+  if (fIn) { pts.push(V(from)); for (const r of A.pts) pts.push(V(r)); } else pts.push(...cityRoute(from, gate));   // endet am Tor
+  const a = A.i, b = B.i, st = a <= b ? 4 : -4;
+  for (let i = a; st > 0 ? i < b : i > b; i += st) pts.push(V(VAL.road[i]));
+  if (tIn) { pts.push(V(VAL.road[b])); for (let k = B.pts.length - 1; k >= 0; k--) pts.push(V(B.pts[k])); pts.push(V(to)); }
+  else { pts.push(gate.clone()); pts.push(...cityRoute(gate, to).slice(1)); }   // raus aus dem Tal: übers Tor in die Stadt
+  // Doppelte Punkte weg
   for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
   return pts;
 }
@@ -9856,7 +9924,7 @@ function buildMyVilla(q) {
   box(-4.6, y + 3.8, 4.0, 6.6, y + 6.5, 4.06, 'glass', { solid: false });
   box(-5.4, y + 6.8, -4.4, 7.4, y + 7.15, 4.4, 'plain', { col: '#3a3f45', top: 'roof' });
   box(-7.8, y + 3.5, -4.8, -5, y + 3.75, 5.2, 'plain', { col: '#3a3f45', solid: false });
-  box(-7.5, y + 0.02, 4.5, 7.0, y + 0.12, 10.5, 'wood', { solid: false });   // Terrasse
+  box(-7.5, y + 0.02, 4.5, 7.0, y + 0.12, 10.5, 'wood');   // Terrasse (begehbar: man steht auf den Dielen, nicht 12 cm darin)
   // Carport am Stellplatz (Zufahrt endet bei u = 9.5, v = 2)
   for (const [u, v] of [[7.8, -1.2], [11.6, -1.2], [7.8, 5.2], [11.6, 5.2]]) box(u - 0.08, y, v - 0.08, u + 0.08, y + 2.6, v + 0.08, 'metal', { col: '#2b2d33' });
   box(7.4, y + 2.6, -1.6, 12.0, y + 2.75, 5.6, 'metal', { col: '#3a3f45', solid: false });
@@ -10331,15 +10399,17 @@ function placeScooter(s) {
   s.spot.pos.set(s.pos.x - Math.sin(s.yaw) * -0.15, s.pos.y + (s.fallen ? 0.25 : 0.75), s.pos.z - Math.cos(s.yaw) * -0.15);
 }
 // freie Stelle in der Nähe suchen (Boden waagerecht, nichts im Weg)
-function freeSpot(x, z, w, d, ry, search = 6, minY = -1) {
+const spotBase = (x, z) => VAL.h && inValley({ x, z }) ? valleyY(x, z) : 0;   // im Valley liegt der Boden höher als in der Stadt
+function freeSpot(x, z, w, d, ry, search = 6, minY = -1, base = null, top = 6) {   // top: Strahl beginnt so hoch über dem Boden (drinnen unter der Decke)
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hx = (w * c + d * sn) / 2, hz = (w * sn + d * c) / 2;
   for (let r = 0; r <= search; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
     const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    const g = raycast(new Vector3(px, 6, pz), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
-    if (!g || g.point.y > 0.5 || g.point.y < minY) continue;
+    const b0 = base ?? spotBase(px, pz);
+    const g = raycast(new Vector3(px, b0 + top, pz), new Vector3(0, -1, 0), top + 2, { skip: b => !b.solid });
+    if (!g || g.point.y > b0 + 0.5 || g.point.y < minY) continue;
     const y = g.point.y; let ok = true;
     if (minY > -1) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {   // ganze Fläche erhöht (nicht halb auf der Fahrbahn)
-      const q = raycast(new Vector3(px + sx * (hx + 0.2), 6, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
+      const q = raycast(new Vector3(px + sx * (hx + 0.2), b0 + top, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), top + 2, { skip: b => !b.solid });
       if (!q || q.point.y < minY || Math.abs(q.point.y - y) > 0.06) { ok = false; break; }
     }
     if (!ok) continue;
@@ -10454,6 +10524,7 @@ function dismountScooter(how = '') {
   if (how === 'crash' || how === 'thrown') s.fallen = 1;
   if (how === 'lost' && s.dock) { s.pos.copy(s.dock.pos); s.yaw = s.dock.yaw; s.fallen = 0; }
   if (how === 'lost' && s.own) { s.pos.copy(ownHomeSpot()); s.yaw = 0; s.fallen = 0; }
+  if (s.own && how === '' && !s.fallen) ownDock(s, true);
   if (s.own) setTimeout(() => { ownScooterSave(); saveProgress(); }, 50);
   // neben den Scooter treten
   if (how === '' || how === 'crash') {
@@ -10536,7 +10607,7 @@ function scHum(on) {
   if (!on && scHumNodes) { const t = c.currentTime; scHumNodes.g.gain.setTargetAtTime(0, t, 0.05); scHumNodes.ng.gain.setTargetAtTime(0, t, 0.05); }
 }
 const _scq = new Vector3();
-let scLodT = 0, scChargeT = 0, scSpeedHTML = '';
+let scLodT = 0, scChargeT = 0, scSpeedHTML = '', scBlink = false;
 function updateScooters(dt) {
   const b = player.body, s = player.ride;
   // Detailstufen: weiter weg nur Rahmen und Reifen, ganz weit weg gar nicht (jeder Scooter sind sonst 11 Zeichenaufrufe)
@@ -10579,7 +10650,7 @@ function updateScooters(dt) {
   scChargeT -= dt; const cdt = scChargeT <= 0 ? 0.5 : 0; if (cdt) scChargeT = 0.5;
   if (state.ownSc && !OWN_SC.s && HOME.doors.length) ownScooterSpawn();
   if (OWN_SC.callT > 0) OWN_SC.callT -= dt;
-  { const q = OWN_SC.s; if (cdt && q && !q.rider && q.bat < 1 && (stations.some(st => st.pos.distanceTo(q.pos) < 6) || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8))) { q.bat = Math.min(1, q.bat + cdt * 0.02); q.lowWarn = q.emptyWarn = false; } }
+  ownScooterTick(dt, cdt);
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
@@ -10589,7 +10660,7 @@ function updateScooters(dt) {
     if (q.away > (empty ? 25 : 90)) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
   }
   // Display am Lenker zeigt den Akkustand
-  if (cdt) for (const q of scooters) { const m = q.mesh.userData.screenMat, c = q.bat <= 0 ? 0xff3040 : q.bat < 0.15 ? 0xff9a3d : q.bat < 0.4 ? 0xffd23f : 0x26e6ff; if (m.userData.c !== c) { m.userData.c = c; m.emissive.setHex(c); } }
+  if (cdt) for (const q of scooters) { const m = q.mesh.userData.screenMat, c = q.charging ? ((scBlink = !scBlink) ? 0x3dff7a : 0x0c4a22) : q.bat <= 0 ? 0xff3040 : q.bat < 0.15 ? 0xff9a3d : q.bat < 0.4 ? 0xffd23f : 0x26e6ff; if (m.userData.c !== c) { m.userData.c = c; m.emissive.setHex(c); } }   // lädt: blinkt grün
   // Mitspieler auf Scootern
   for (const r of net.players.values()) {
     if (r.sc != null && r.body) {
@@ -10601,23 +10672,54 @@ function updateScooters(dt) {
 }
 function netScooter() { if (net.connected) net.sendT = 0; }
 // ---------- Eigener E-Scooter „Palmera Glide“: in der Handy-App „Mein Roller“ kaufen (1.500 $) ----------
-// Goldene Akzente, doppelte Reichweite, lädt an jeder Verleihstation und zu Hause, lässt sich per App herholen
-const OWN_SC = { price: 1500, s: null, callT: 0 };
+// Doppelte Reichweite, Farbe frei wählbar, lädt an jeder Roller-Station (dort abstellen = andocken) und zu Hause
+// (mit reinnehmen), lässt sich per App herholen
+const OWN_SC = { price: 1500, s: null, callT: 0, rate: 0.015, appT: 0 };   // laden: 1,5 % pro Sekunde
 const OWN_MAT = new THREE.MeshStandardMaterial({ color: '#ffc72c', roughness: 0.35, metalness: 0.35 });
+const OWN_FRAME = SCMAT.frame.clone();
+const SC_COLS = [['gold', '#ffc72c', ['Gold', 'Gold']], ['black', '#2a2d34', ['Black', 'Schwarz']], ['white', '#ecebe6', ['White', 'Weiß']], ['silver', '#a9aeb6', ['Silver', 'Silber']],
+  ['red', '#d42a32', ['Red', 'Rot']], ['orange', '#ff7f24', ['Orange', 'Orange']], ['pink', '#ff4f9a', ['Pink', 'Pink']], ['violet', '#8657ff', ['Violet', 'Violett']],
+  ['blue', '#2e6fe6', ['Blue', 'Blau']], ['turq', '#1fc8d6', ['Turquoise', 'Türkis']], ['green', '#3aa84c', ['Green', 'Grün']], ['olive', '#6b7442', ['Olive', 'Oliv']]];
+const ST_NAMES = { valley: ['Valley', 'Valley'], plaza: ['Plaza', 'Plaza'], north: ['North', 'Nord'], west: ['West', 'West'], east: ['East', 'Ost'], nw: ['North-West', 'Nordwest'], ne: ['North-East', 'Nordost'],
+  sw: ['South-West', 'Südwest'], se: ['South-East', 'Südost'], south: ['South', 'Süd'], farnw: ['Far North-West', 'Weit Nordwest'], farne: ['Far North-East', 'Weit Nordost'], harbor: ['Harbour', 'Hafen'],
+  beach: ['Beach', 'Strand'], sunset: ['Sunset Point', 'Sunset Point'], track: ['Portal track', 'Portal-Übungsplatz'] };
+const stName = n => { const t = ST_NAMES[n]; return L(`Scooter station ${t ? t[0] : n}`, `Roller-Station ${t ? t[1] : n}`); };
+function ownScooterPaint() {
+  const S = state.ownSc || {}, col = k => (SC_COLS.find(q => q[0] === k) || [])[1];
+  OWN_MAT.color.set(col(S.ca) || '#ffc72c');
+  OWN_FRAME.color.set(col(S.cf) || '#2a2d34');
+  const metal = !S.cf || S.cf === 'black' || S.cf === 'silver';   // farbig lackiert statt Metall
+  OWN_FRAME.metalness = metal ? 0.65 : 0.25; OWN_FRAME.roughness = metal ? 0.38 : 0.32;
+}
+const homeKind = () => state.lastHome && HOME.rooms[state.lastHome] ? state.lastHome : state.villa ? 'villa' : state.pent ? 'pent' : 'apt';
 function ownHomeSpot() {
-  const d = HOME.doors.find(q => q.kind === (state.pent ? 'pent' : 'apt')) || HOME.doors[0];
+  const k = homeKind(), dk = k === 'office' ? 'apt' : k;
+  const d = HOME.doors.find(q => q.kind === dk) || HOME.doors[0];
   return (d && freeSpot(d.pos.x, d.pos.z, 0.5, 1.2, 0, 6)) || new Vector3(-15, 0.15, 21.5);
 }
 function ownScooterSpawn(at) {
   if (OWN_SC.s || !state.ownSc) return OWN_SC.s;
   const P = state.ownSc.pos, pos = at || (P ? new Vector3(P[0], P[1], P[2]) : ownHomeSpot());
   const s = spawnScooter(pos, P ? P[3] : 0, null); s.own = true; s.bat = state.ownSc.bat ?? 1;
-  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; });
-  s.spot.label = () => L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; else if (m.isMesh && m.material === SCMAT.frame) m.material = OWN_FRAME; });
+  ownScooterPaint();
+  s.spot.label = () => {
+    const S = state.ownSc || {};
+    if (S.home && HOME.in) return L(`Take your scooter outside (battery ${Math.round(s.bat * 100)} %)`, `Roller mit rausnehmen (Akku ${Math.round(s.bat * 100)} %)`);
+    return L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  };
+  s.spot.onUse = () => { if (state.ownSc?.home && HOME.in) ownTakeOut(); else mountScooter(s); };
   OWN_SC.s = s; return s;
 }
 function ownScooterSave() { const s = OWN_SC.s; if (!s || !state.ownSc) return; state.ownSc.pos = [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2), +s.yaw.toFixed(2)]; state.ownSc.bat = +s.bat.toFixed(3); }
-function nearPlayerSpot() { const b = player.body.pos; return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4); }
+function nearPlayerSpot() {   // vor dem Spieler, sonst ringsum – aber nie in ihm drin
+  const b = player.body.pos;
+  for (const r of [1.6, 2.2, 3]) for (let k = 0; k < 12; k++) {
+    const a = player.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6;
+    const p = freeSpot(b.x - Math.sin(a) * r, b.z - Math.cos(a) * r, 0.5, 1.2, player.yaw, 0); if (p) return p;
+  }
+  return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4);
+}
 function buyScooter() {
   if (state.ownSc) return;
   if (state.money < OWN_SC.price) { sfx.ui('error'); toast(L(`The Palmera Glide costs $${OWN_SC.price.toLocaleString('en')} – you don't have enough money yet.`, `Der Palmera Glide kostet ${OWN_SC.price.toLocaleString('de')} $ – so viel Geld hast du noch nicht.`)); return; }
@@ -10631,11 +10733,78 @@ function callScooter() {
   if (HOME.in || player.car) { toast(L('Go outside first.', 'Geh erst nach draußen.')); return; }
   if (OWN_SC.callT > 0) { toast(L(`It's on its way – ${Math.ceil(OWN_SC.callT)} s.`, `Er ist unterwegs – noch ${Math.ceil(OWN_SC.callT)} s.`)); return; }
   const p = nearPlayerSpot(); if (!p) { sfx.ui('error'); toast(L('No room here for the scooter.', 'Hier ist kein Platz für den Roller.')); return; }
-  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
+  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; s.mesh.visible = true; placeScooter(s); state.ownSc.home = state.ownSc.st = null;
+  OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
   toast(L('Your scooter rolled over to you.', 'Dein Roller ist zu dir gerollt.'));
 }
+// An einer Station abgestellt: in den Ladeplatz neben der Reihe (auf der Seite ohne Schildmast) und laden
+function ownDock(s, say) {
+  const S = state.ownSc; if (!S) return null;
+  const st = stations.find(q => q.pos.distanceTo(s.pos) < 5 && Math.abs(q.pos.y - s.pos.y) < 1.5); if (!st) { S.st = null; return null; }
+  const side = new Vector3(Math.cos(st.yaw), 0, -Math.sin(st.yaw)), n = st.list.length;
+  s.pos.copy(st.pos).addScaledVector(side, -((n - 1) / 2 + 1) * 0.75); s.yaw = st.yaw; s.fallen = 0; placeScooter(s);
+  S.st = st.name; S.home = null;
+  if (say) toast(s.bat >= 0.995 ? L(`Parked at ${stName(st.name)} – the battery is full.`, `An der ${stName(st.name)} abgestellt – der Akku ist voll.`)
+    : L(`Plugged in at ${stName(st.name)} – charging (${Math.round(s.bat * 100)} %). The app shows when it's full; just get back on to pick it up.`, `An der ${stName(st.name)} angesteckt – lädt (${Math.round(s.bat * 100)} %). Die App zeigt, wann er voll ist; zum Abholen einfach wieder aufsteigen.`));
+  return st;
+}
+// Mit nach Hause nehmen: steht er (nicht gefahren) bis 6 m entfernt, kommt er beim Reingehen mit und lädt drinnen
+function ownScooterNear() { const s = OWN_SC.s, S = state.ownSc; return !!(s && S && !s.rider && !S.home && s.pos.distanceTo(player.body.pos) < 6); }
+function ownScooterIn(kind) {
+  const s = OWN_SC.s, S = state.ownSc, R = HOME.rooms[kind]; if (!s || !S || !R) return;
+  const D = R.S.door; let p = null;
+  for (const r of [1.4, 1.9, 2.5]) { for (let k = 0; k < 8 && !p; k++) { const a = k / 8 * Math.PI * 2; p = freeSpot(D.x + Math.cos(a) * r, D.z + Math.sin(a) * r, 0.5, 1.2, 0, 0, -1, 0, 1.6); if (p && p.y > 0.12) p = null; } if (p) break; }   // nur auf dem Fußboden (nicht aufs Sofa)
+  if (!p) return;
+  s.pos.copy(p); s.yaw = Math.atan2(p.x - D.x, p.z - D.z) + Math.PI / 2; s.fallen = 0; placeScooter(s);
+  S.home = kind; S.st = null; ownScooterSave(); saveProgress();
+  toast(L('You took your scooter inside – it\'s charging here. To ride again: E at the scooter takes it outside with you.', 'Roller mit reingenommen – er lädt hier. Zum Weiterfahren: E am Roller nimmt ihn mit raus.'));
+}
+function ownTakeOut() { const R = HOME.in; if (!R) return; leaveHome(() => ownScooterOut(R)); }
+function ownScooterOut(R) {
+  const s = OWN_SC.s, S = state.ownSc; if (!s || !S) return;
+  const p = nearPlayerSpot() || freeSpot(R.out.pos.x, R.out.pos.z, 0.5, 1.2, 0, 5);
+  if (p) { s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); }
+  S.home = null; ownScooterSave(); saveProgress();
+}
+// Laden und App aktuell halten
+function ownScooterTick(dt, cdt) {
+  const q = OWN_SC.s, S = state.ownSc; if (!q || !S) return;
+  if (S.st) { const st = stations.find(x => x.name === S.st); if (q.rider || !st || st.pos.distanceTo(q.pos) > 3) S.st = null; }   // abgeholt
+  if (S.home && (q.rider || q.pos.x < 500)) S.home = null;
+  const was = q.charging; q.charging = !q.rider && q.bat < 1 && !!(S.st || S.home || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8));
+  if (cdt && q.charging) {
+    q.bat = Math.min(1, q.bat + cdt * OWN_SC.rate); q.lowWarn = q.emptyWarn = false;
+    if (q.bat >= 1) { q.charging = false; ownScooterSave(); if (S.st || S.home) toast(S.st ? L(`Your scooter is fully charged – pick it up at ${stName(S.st)}.`, `Dein Roller ist voll geladen – abholen an der ${stName(S.st)}.`) : L('Your scooter is fully charged.', 'Dein Roller ist voll geladen.')); }
+  }
+  if (was && !q.charging) ownScooterSave();
+  if (PHONE.hand && PHONE.view === 'myscoot' && (OWN_SC.appT -= dt) <= 0) { OWN_SC.appT = 1; ownAppRefresh(); }
+}
+function ownWhere() {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!q) return '–';
+  if (q.rider) return L('under you', 'unter dir');
+  if (S.home) return S.home === HOME.in?.key || (HOME.in && HOME.rooms[S.home] === HOME.in) ? L('here, inside', 'hier drinnen') : L('at home', 'zu Hause');
+  const d = `${Math.round(q.pos.distanceTo(player.body.pos))} m`;
+  return S.st ? `${stName(S.st)} · ${d}` : d;
+}
+function ownFullIn() {
+  const q = OWN_SC.s; if (!q) return '';
+  if (q.bat >= 0.995) return L('full', 'voll');
+  if (!q.charging) return L('not charging', 'lädt nicht');
+  const t = (1 - q.bat) / OWN_SC.rate; return L(`full in ${t < 60 ? Math.ceil(t) + ' s' : Math.ceil(t / 60) + ' min'}`, `voll in ${t < 60 ? Math.ceil(t) + ' s' : Math.ceil(t / 60) + ' min'}`);
+}
+function ownAppRefresh() {
+  const el = $('phApp'), q = OWN_SC.s; if (!el || !q) return;
+  const set = (k, v) => { const e = el.querySelector(`[data-sc="${k}"]`); if (e && e.textContent !== v) e.textContent = v; };
+  set('bat', `${Math.round(q.bat * 100)} %${q.charging ? ' ⚡' : ''}`); set('where', ownWhere()); set('full', ownFullIn());
+}
+function ownScooterRoute() {
+  const S = state.ownSc || {}, q = OWN_SC.s; if (!q) return;
+  if (S.home) { const R = HOME.rooms[S.home]; if (R) PHONE.dest = { pos: R.out.pos.clone(), label: L('My scooter (at home)', 'Mein Roller (zu Hause)') }; }
+  else PHONE.dest = { pos: q.pos.clone(), label: S.st ? stName(S.st) : L('My scooter', 'Mein Roller') };
+  phoneOpen('navi');
+}
 // Karte
-BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
+BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider && !state.ownSc?.home) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
 BLIP_HOOKS.push(Lst => {
   for (const st of stations) Lst.push({ p: st.pos, kind: 'scooter', col: '#ff9a3d' });
   const mine = scooters.find(q => !q.rider && !q.dock?.pos.equals(q.pos) && q.pos.distanceTo(q.dock ? q.dock.pos : q.pos) > 3 && q.lastMine);
@@ -11210,12 +11379,15 @@ function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
-  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
-    const q = OWN_SC.s;
-    el.innerHTML = !state.ownSc
-      ? `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, charges for free at home and at every scooter station. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, lädt kostenlos zu Hause und an jeder Roller-Station. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`
-      : `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td>${q ? Math.round(q.bat * 100) : 100} %</td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td>${q && q.rider ? esc(L('under you', 'unter dir')) : q ? `${Math.round(q.pos.distanceTo(player.body.pos))} m` : '–'}</td></tr></table><button class="chip" data-msc="call" style="margin:6px 0">${esc(L('Call it to me', 'Zu mir holen'))}</button><button class="chip" data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><small>${esc(L('Charges at home and at every scooter station.', 'Lädt zu Hause und an jeder Roller-Station.'))}</small>`;
-    return;
+  if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
+    const q = OWN_SC.s, S = state.ownSc || {};
+    if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
+    const sw = (k, cur, def) => SC_COLS.map(([id, hex, nm]) => `<button class="chip sw${(cur || def) === id ? ' on' : ''}" data-msc="${k}:${id}" title="${esc(L(nm[0], nm[1]))}" aria-label="${esc(L(nm[0], nm[1]))}" style="background:${hex}"></button>`).join('');
+    el.innerHTML = `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td data-sc="bat"></td></tr><tr><td>${esc(L('Charging', 'Laden'))}</td><td data-sc="full"></td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td data-sc="where"></td></tr></table>`
+      + `<div class="phBtns"><button data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><button data-msc="call">${esc(L('Call it to me', 'Zu mir holen'))}</button></div>`
+      + `<div class="scCol"><span>${esc(L('Frame', 'Rahmen'))}</span>${sw('cf', S.cf, 'black')}</div><div class="scCol"><span>${esc(L('Accents', 'Akzente'))}</span>${sw('ca', S.ca, 'gold')}</div>`
+      + `<small>${esc(L('Charging: park it at any scooter station (it plugs in by itself) or take it inside at home – just stand next to it with the scooter when you go in.', 'Laden: an einer Roller-Station abstellen (steckt sich selbst an) oder zu Hause mit reinnehmen – einfach mit dem Roller neben dir reingehen.'))}</small>`;
+    ownAppRefresh(); return;
   }
   if (app === 'album') {   // Fotoalbum: Raster, antippen = groß, dort speichern
     const A = album.list;
@@ -11292,7 +11464,8 @@ $('note').addEventListener('click', e => {
   if (msc) {
     const v = msc.dataset.msc;
     if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
-    else if (v === 'route' && OWN_SC.s) { PHONE.dest = { pos: OWN_SC.s.pos.clone(), label: L('My scooter', 'Mein Roller') }; phoneOpen('navi'); return; }
+    else if (v === 'route' && OWN_SC.s) { ownScooterRoute(); return; }
+    else if (/^c[fa]:/.test(v) && state.ownSc) { const [k, c] = v.split(':'); state.ownSc[k] = c; ownScooterPaint(); saveProgress(); sfx.ui('click'); }
     phoneAppView('myscoot'); return;
   }
   const ph = e.target.closest('[data-ph]');
@@ -13167,8 +13340,23 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.5';
+const VERSION = '2026-12-28.6';
 const CHANGES = [
+  { v: '2026-12-28.6', en: [
+      "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",
+      "Fix: in Palmera Valley you (and your scooter) sank about 15 cm into paved areas; the navigation route to your scooter no longer jumps back to the valley gate and now follows the driveways",
+      "Casa Palmera: the plot is now level (terrace, pool and carport no longer float above the slope) with a gentler driveway",
+      "Wardrobe: High heels are classic black pumps now (the pointed ones are “Ankle boots”); bare legs under skirts and shorts no longer show stripes or old sock edges",
+      "Rename your character in the wardrobe (✎ next to the names)",
+      "Voices: all passer-by lines are recorded; in Chrome the Google voices are preferred for anything missing"
+    ], de: [
+      "Eigener Roller: Rahmen- und Akzentfarbe in der App wählen; an jeder Roller-Station abstellen, er steckt sich selbst an (Display blinkt grün, die App zeigt Station, Akku und „voll in …“); oder zu Hause mit reinnehmen und dort laden",
+      "Fehler behoben: Im Palmera Valley sank man (und der Roller) auf gepflasterten Flächen etwa 15 cm ein; die Route zum Roller springt nicht mehr zum Talausgang zurück und folgt jetzt den Zufahrten",
+      "Casa Palmera: Das Grundstück ist jetzt eben (Terrasse, Pool und Carport schweben nicht mehr über dem Hang), die Zufahrt flacher",
+      "Kleiderschrank: High Heels sind jetzt klassische schwarze Pumps (die spitzen heißen „Stiefeletten“); nackte Beine unter Rock und Shorts zeigen keine Striche oder alten Sockenränder mehr",
+      "Figuren umbenennen: im Kleiderschrank über ✎ neben den Namen",
+      "Stimmen: Alle Sätze der Passanten sind aufgenommen; fehlt doch etwas, nimmt Chrome bevorzugt die Google-Stimmen"
+    ] },
   { v: '2026-12-28.5', en: [
       "Fix: on Medium and High the picture could turn completely black or white (when the automatic performance mode switched ambient occlusion off, nothing drew the scene any more)"
     ], de: [
@@ -13834,7 +14022,7 @@ function play() {
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
   if (!state.outfitChosen) { openWardrobe(); return; }
-  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
+  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${esc(charName(state.char))}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${esc(charName(state.char))}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
   lockPointer(); canvas.focus();
 }
 function resume() { hideMenu(); mode = 'play'; lockPointer(); canvas.focus(); }

@@ -36,6 +36,8 @@ const OUTFIT_DEF = { f: { body: 'f', who: 'f', look: 'freizeit', glasses: 'keine
 const HERO_KEYS = Object.keys(PEOPLE.HEROES);
 const heroGender = k => PEOPLE.heroOf(k).g;
 const CHAR_NAMES = Object.fromEntries(HERO_KEYS.map(k => [k, PEOPLE.HEROES[k].name]));
+// Eigene Namen für die Figuren (Kleiderschrank → ✎): leer = Standardname
+const charName = k => { const n = state.names && state.names[k]; return typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : CHAR_NAMES[k] || CHAR_NAMES.f; };
 function sanitizeOutfit(o) {
   const b = o && o.body === 'm' ? 'm' : 'f', r = Object.assign({}, OUTFIT_DEF[b]);
   if (!o || typeof o !== 'object') return r;
@@ -939,7 +941,9 @@ function browserSay(text, who, vol) {
   const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE();
   const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang));
   const pool = lv.filter(v => who.gender === 'm' ? !FEMALE_VOICE.test(v.name) || MALE_VOICE.test(v.name) : !MALE_VOICE.test(v.name) || FEMALE_VOICE.test(v.name));
-  const list = pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
+  // Chrome: die Google-Stimmen (aus dem Netz) klingen deutlich natürlicher als die alten Windows-Stimmen (Hedda, Stefan …)
+  const good = v => /google|natural|neural|online/i.test(v.name), best = pool.filter(good);
+  const list = best.length ? best : pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
   u.rate = 1.04; u.volume = clamp(vol * settings.volume * 1.2, 0, 1);
   speechSynthesis.speak(u);
 }

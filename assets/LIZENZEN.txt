@@ -50,6 +50,8 @@ Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/
   Deutsch:  de_DE-kerstin-medium (CC0), de_DE-thorsten-high und de_DE-thorsten_emotional-medium
             (Thorsten-Voice, CC0), de_DE-ramona-low und de_DE-karlsson-low (M-AILABS Speech Dataset,
             Aufnahmen von LibriVox, gemeinfrei; https://github.com/imdatceleste/m-ailabs-dataset)
+            de_DE-mls-medium, Sprecher 135 (Multilingual LibriSpeech, CC BY 4.0, http://openslr.org/94/ –
+            Pratap et al., „MLS: A Large-Scale Multilingual Dataset for Speech Research“, 2020)
   SUNNY (die Labor-KI) nutzt en_US-kristin-medium bzw. de_DE-kerstin-medium, im Spiel mit Klangeffekt.
   Wenn die Aufnahmen nicht laden, spricht ersatzweise die Sprachausgabe des Browsers.
 

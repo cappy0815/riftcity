@@ -555,19 +555,20 @@ function enterHome(kind) {
   if (kind === 'apt' && state.aptSold) kind = state.pent ? 'pent' : state.villa ? 'villa' : 'apt';
   if (kind === 'apt' && state.aptOffice && HOME.rooms.office) kind = 'office';   // umgebaut: Büro statt Wohnung
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
-  const R = HOME.rooms[kind];
+  const R = HOME.rooms[kind], takeSc = ownScooterNear();   // eigener Roller steht vor der Tür: kommt mit rein und lädt
   fadeTo(() => {
     closeMyPortals(); dropCrate();
-    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome();
+    HOME.in = R; fillFrames(R); fillTrophies(R); lightsHome(); state.lastHome = kind;
     if (R.viewNight !== HOME.nightK) renderView(R);
     player.checkpoint = { pos: R.S.door.clone().setY(0), yaw: 0 }; respawn();
     $('map').style.visibility = 'hidden';
     toast(R.name);
+    if (takeSc) ownScooterIn(kind);
   });
 }
-function leaveHome() {
+function leaveHome(after) {
   const R = HOME.in; if (!R) return;
-  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; });
+  fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: R.out.pos.clone(), yaw: R.out.yaw }; respawn(); $('map').style.visibility = ''; if (after) after(); });
 }
 // ---------- Nickerchen auf der Dachterrasse: tagsüber nur im Schatten, abends und nachts kürzer als im Bett ----------
 const TERR = { umb: false, wx: -1e9 };

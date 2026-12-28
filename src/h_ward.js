@@ -17,7 +17,9 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', tab = ward.tab || 'look';
-  $('wchars').innerHTML = HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${CHAR_NAMES[c]}</button>`).join('');
+  $('wchars').innerHTML = ward.ren
+    ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
+    : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
   $('wtabs').innerHTML = WARD_TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
   // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
   const chip = (cat, id, label, on, lockKey) => {
@@ -52,7 +54,15 @@ function buildWardUI() {
   $('wbody').innerHTML = `<div class="chips">${html}</div><p class="note" id="whint" aria-live="polite">${esc(note)}</p>`;
   const total = Object.keys(UNLOCK).length, have = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
   $('wcount').textContent = L(`Extras unlocked: ${have}/${total} (rewards for missions and hidden outfit packages).`, `Extras freigeschaltet: ${have}/${total} (Belohnungen für Aufgaben und versteckte Outfit-Pakete).`);
-  $('wchars').querySelectorAll('.wc').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  $('wchars').querySelectorAll('.wc[data-c]').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  // Umbenennen: Feld statt der Namensleiste, Enter oder OK speichert, Standard setzt den ursprünglichen Namen zurück
+  const renSave = v => { state.names = state.names || {}; const n = String(v ?? '').replace(/[<>]/g, '').trim().slice(0, 16); if (n && n !== CHAR_NAMES[me]) state.names[me] = n; else delete state.names[me]; ward.ren = false; saveProgress(); buildWardUI(); if (n) toast(L(`Your character is now called ${charName(me)}.`, `Deine Figur heißt jetzt ${charName(me)}.`)); };
+  $('wchars').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
+    const v = b.dataset.ren;
+    if (v === 'edit') { ward.ren = true; buildWardUI(); const i = $('wren'); if (i) { i.focus(); i.select(); } }
+    else if (v === 'ok') renSave($('wren')?.value); else renSave('');
+  });
+  { const i = $('wren'); if (i) i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') renSave(i.value); else if (e.key === 'Escape') { ward.ren = false; buildWardUI(); } }; }
   $('wtabs').querySelectorAll('.wt').forEach(b => b.onclick = () => { ward.tab = b.dataset.tab; ward.showL = ward.tab === 'launcher'; buildWardUI(); sfx.ui('select'); });
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
@@ -102,7 +112,7 @@ function closeWardrobe(toPause = false) {
   mode = 'play';
   if (toPause) { $('hud').classList.remove('hide'); pause(); return; }
   $('hud').classList.remove('hide'); lockPointer(); canvas.focus();
-  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${CHAR_NAMES[state.char]}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
+  if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${esc(charName(state.char))}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${esc(charName(state.char))}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
 }
 $('wDone').onclick = () => closeWardrobe(false);
 $('poseDone').onclick = () => endPose();

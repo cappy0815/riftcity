@@ -76,15 +76,17 @@ function placeScooter(s) {
   s.spot.pos.set(s.pos.x - Math.sin(s.yaw) * -0.15, s.pos.y + (s.fallen ? 0.25 : 0.75), s.pos.z - Math.cos(s.yaw) * -0.15);
 }
 // freie Stelle in der Nähe suchen (Boden waagerecht, nichts im Weg)
-function freeSpot(x, z, w, d, ry, search = 6, minY = -1) {
+const spotBase = (x, z) => VAL.h && inValley({ x, z }) ? valleyY(x, z) : 0;   // im Valley liegt der Boden höher als in der Stadt
+function freeSpot(x, z, w, d, ry, search = 6, minY = -1, base = null, top = 6) {   // top: Strahl beginnt so hoch über dem Boden (drinnen unter der Decke)
   const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hx = (w * c + d * sn) / 2, hz = (w * sn + d * c) / 2;
   for (let r = 0; r <= search; r += 0.5) for (let k = 0; k < (r ? 12 : 1); k++) {
     const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    const g = raycast(new Vector3(px, 6, pz), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
-    if (!g || g.point.y > 0.5 || g.point.y < minY) continue;
+    const b0 = base ?? spotBase(px, pz);
+    const g = raycast(new Vector3(px, b0 + top, pz), new Vector3(0, -1, 0), top + 2, { skip: b => !b.solid });
+    if (!g || g.point.y > b0 + 0.5 || g.point.y < minY) continue;
     const y = g.point.y; let ok = true;
     if (minY > -1) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {   // ganze Fläche erhöht (nicht halb auf der Fahrbahn)
-      const q = raycast(new Vector3(px + sx * (hx + 0.2), 6, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), 8, { skip: b => !b.solid });
+      const q = raycast(new Vector3(px + sx * (hx + 0.2), b0 + top, pz + sz * (hz + 0.2)), new Vector3(0, -1, 0), top + 2, { skip: b => !b.solid });
       if (!q || q.point.y < minY || Math.abs(q.point.y - y) > 0.06) { ok = false; break; }
     }
     if (!ok) continue;
@@ -199,6 +201,7 @@ function dismountScooter(how = '') {
   if (how === 'crash' || how === 'thrown') s.fallen = 1;
   if (how === 'lost' && s.dock) { s.pos.copy(s.dock.pos); s.yaw = s.dock.yaw; s.fallen = 0; }
   if (how === 'lost' && s.own) { s.pos.copy(ownHomeSpot()); s.yaw = 0; s.fallen = 0; }
+  if (s.own && how === '' && !s.fallen) ownDock(s, true);
   if (s.own) setTimeout(() => { ownScooterSave(); saveProgress(); }, 50);
   // neben den Scooter treten
   if (how === '' || how === 'crash') {
@@ -281,7 +284,7 @@ function scHum(on) {
   if (!on && scHumNodes) { const t = c.currentTime; scHumNodes.g.gain.setTargetAtTime(0, t, 0.05); scHumNodes.ng.gain.setTargetAtTime(0, t, 0.05); }
 }
 const _scq = new Vector3();
-let scLodT = 0, scChargeT = 0, scSpeedHTML = '';
+let scLodT = 0, scChargeT = 0, scSpeedHTML = '', scBlink = false;
 function updateScooters(dt) {
   const b = player.body, s = player.ride;
   // Detailstufen: weiter weg nur Rahmen und Reifen, ganz weit weg gar nicht (jeder Scooter sind sonst 11 Zeichenaufrufe)
@@ -324,7 +327,7 @@ function updateScooters(dt) {
   scChargeT -= dt; const cdt = scChargeT <= 0 ? 0.5 : 0; if (cdt) scChargeT = 0.5;
   if (state.ownSc && !OWN_SC.s && HOME.doors.length) ownScooterSpawn();
   if (OWN_SC.callT > 0) OWN_SC.callT -= dt;
-  { const q = OWN_SC.s; if (cdt && q && !q.rider && q.bat < 1 && (stations.some(st => st.pos.distanceTo(q.pos) < 6) || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8))) { q.bat = Math.min(1, q.bat + cdt * 0.02); q.lowWarn = q.emptyWarn = false; } }
+  ownScooterTick(dt, cdt);
   for (const q of scooters) {
     if (!cdt || q.rider || !q.dock) continue;
     const pd = q.pos.distanceTo(b.pos), atDock = q.pos.distanceTo(q.dock.pos) < 0.6;
@@ -334,7 +337,7 @@ function updateScooters(dt) {
     if (q.away > (empty ? 25 : 90)) { q.away = 0; q.pos.copy(q.dock.pos); q.yaw = q.dock.yaw; q.fallen = 0; placeScooter(q); }
   }
   // Display am Lenker zeigt den Akkustand
-  if (cdt) for (const q of scooters) { const m = q.mesh.userData.screenMat, c = q.bat <= 0 ? 0xff3040 : q.bat < 0.15 ? 0xff9a3d : q.bat < 0.4 ? 0xffd23f : 0x26e6ff; if (m.userData.c !== c) { m.userData.c = c; m.emissive.setHex(c); } }
+  if (cdt) for (const q of scooters) { const m = q.mesh.userData.screenMat, c = q.charging ? ((scBlink = !scBlink) ? 0x3dff7a : 0x0c4a22) : q.bat <= 0 ? 0xff3040 : q.bat < 0.15 ? 0xff9a3d : q.bat < 0.4 ? 0xffd23f : 0x26e6ff; if (m.userData.c !== c) { m.userData.c = c; m.emissive.setHex(c); } }   // lädt: blinkt grün
   // Mitspieler auf Scootern
   for (const r of net.players.values()) {
     if (r.sc != null && r.body) {
@@ -346,23 +349,54 @@ function updateScooters(dt) {
 }
 function netScooter() { if (net.connected) net.sendT = 0; }
 // ---------- Eigener E-Scooter „Palmera Glide“: in der Handy-App „Mein Roller“ kaufen (1.500 $) ----------
-// Goldene Akzente, doppelte Reichweite, lädt an jeder Verleihstation und zu Hause, lässt sich per App herholen
-const OWN_SC = { price: 1500, s: null, callT: 0 };
+// Doppelte Reichweite, Farbe frei wählbar, lädt an jeder Roller-Station (dort abstellen = andocken) und zu Hause
+// (mit reinnehmen), lässt sich per App herholen
+const OWN_SC = { price: 1500, s: null, callT: 0, rate: 0.015, appT: 0 };   // laden: 1,5 % pro Sekunde
 const OWN_MAT = new THREE.MeshStandardMaterial({ color: '#ffc72c', roughness: 0.35, metalness: 0.35 });
+const OWN_FRAME = SCMAT.frame.clone();
+const SC_COLS = [['gold', '#ffc72c', ['Gold', 'Gold']], ['black', '#2a2d34', ['Black', 'Schwarz']], ['white', '#ecebe6', ['White', 'Weiß']], ['silver', '#a9aeb6', ['Silver', 'Silber']],
+  ['red', '#d42a32', ['Red', 'Rot']], ['orange', '#ff7f24', ['Orange', 'Orange']], ['pink', '#ff4f9a', ['Pink', 'Pink']], ['violet', '#8657ff', ['Violet', 'Violett']],
+  ['blue', '#2e6fe6', ['Blue', 'Blau']], ['turq', '#1fc8d6', ['Turquoise', 'Türkis']], ['green', '#3aa84c', ['Green', 'Grün']], ['olive', '#6b7442', ['Olive', 'Oliv']]];
+const ST_NAMES = { valley: ['Valley', 'Valley'], plaza: ['Plaza', 'Plaza'], north: ['North', 'Nord'], west: ['West', 'West'], east: ['East', 'Ost'], nw: ['North-West', 'Nordwest'], ne: ['North-East', 'Nordost'],
+  sw: ['South-West', 'Südwest'], se: ['South-East', 'Südost'], south: ['South', 'Süd'], farnw: ['Far North-West', 'Weit Nordwest'], farne: ['Far North-East', 'Weit Nordost'], harbor: ['Harbour', 'Hafen'],
+  beach: ['Beach', 'Strand'], sunset: ['Sunset Point', 'Sunset Point'], track: ['Portal track', 'Portal-Übungsplatz'] };
+const stName = n => { const t = ST_NAMES[n]; return L(`Scooter station ${t ? t[0] : n}`, `Roller-Station ${t ? t[1] : n}`); };
+function ownScooterPaint() {
+  const S = state.ownSc || {}, col = k => (SC_COLS.find(q => q[0] === k) || [])[1];
+  OWN_MAT.color.set(col(S.ca) || '#ffc72c');
+  OWN_FRAME.color.set(col(S.cf) || '#2a2d34');
+  const metal = !S.cf || S.cf === 'black' || S.cf === 'silver';   // farbig lackiert statt Metall
+  OWN_FRAME.metalness = metal ? 0.65 : 0.25; OWN_FRAME.roughness = metal ? 0.38 : 0.32;
+}
+const homeKind = () => state.lastHome && HOME.rooms[state.lastHome] ? state.lastHome : state.villa ? 'villa' : state.pent ? 'pent' : 'apt';
 function ownHomeSpot() {
-  const d = HOME.doors.find(q => q.kind === (state.pent ? 'pent' : 'apt')) || HOME.doors[0];
+  const k = homeKind(), dk = k === 'office' ? 'apt' : k;
+  const d = HOME.doors.find(q => q.kind === dk) || HOME.doors[0];
   return (d && freeSpot(d.pos.x, d.pos.z, 0.5, 1.2, 0, 6)) || new Vector3(-15, 0.15, 21.5);
 }
 function ownScooterSpawn(at) {
   if (OWN_SC.s || !state.ownSc) return OWN_SC.s;
   const P = state.ownSc.pos, pos = at || (P ? new Vector3(P[0], P[1], P[2]) : ownHomeSpot());
   const s = spawnScooter(pos, P ? P[3] : 0, null); s.own = true; s.bat = state.ownSc.bat ?? 1;
-  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; });
-  s.spot.label = () => L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  s.mesh.traverse(m => { if (m.isMesh && m.material === SCMAT.accent) m.material = OWN_MAT; else if (m.isMesh && m.material === SCMAT.frame) m.material = OWN_FRAME; });
+  ownScooterPaint();
+  s.spot.label = () => {
+    const S = state.ownSc || {};
+    if (S.home && HOME.in) return L(`Take your scooter outside (battery ${Math.round(s.bat * 100)} %)`, `Roller mit rausnehmen (Akku ${Math.round(s.bat * 100)} %)`);
+    return L(player.ride ? 'Get off (E)' : 'Ride your own e-scooter (E)', player.ride ? 'Absteigen (E)' : 'Deinen E-Scooter fahren (E)');
+  };
+  s.spot.onUse = () => { if (state.ownSc?.home && HOME.in) ownTakeOut(); else mountScooter(s); };
   OWN_SC.s = s; return s;
 }
 function ownScooterSave() { const s = OWN_SC.s; if (!s || !state.ownSc) return; state.ownSc.pos = [+s.pos.x.toFixed(2), +s.pos.y.toFixed(2), +s.pos.z.toFixed(2), +s.yaw.toFixed(2)]; state.ownSc.bat = +s.bat.toFixed(3); }
-function nearPlayerSpot() { const b = player.body.pos; return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4); }
+function nearPlayerSpot() {   // vor dem Spieler, sonst ringsum – aber nie in ihm drin
+  const b = player.body.pos;
+  for (const r of [1.6, 2.2, 3]) for (let k = 0; k < 12; k++) {
+    const a = player.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6;
+    const p = freeSpot(b.x - Math.sin(a) * r, b.z - Math.cos(a) * r, 0.5, 1.2, player.yaw, 0); if (p) return p;
+  }
+  return freeSpot(b.x - Math.sin(player.yaw) * 1.6, b.z - Math.cos(player.yaw) * 1.6, 0.5, 1.2, player.yaw, 4);
+}
 function buyScooter() {
   if (state.ownSc) return;
   if (state.money < OWN_SC.price) { sfx.ui('error'); toast(L(`The Palmera Glide costs $${OWN_SC.price.toLocaleString('en')} – you don't have enough money yet.`, `Der Palmera Glide kostet ${OWN_SC.price.toLocaleString('de')} $ – so viel Geld hast du noch nicht.`)); return; }
@@ -376,11 +410,78 @@ function callScooter() {
   if (HOME.in || player.car) { toast(L('Go outside first.', 'Geh erst nach draußen.')); return; }
   if (OWN_SC.callT > 0) { toast(L(`It's on its way – ${Math.ceil(OWN_SC.callT)} s.`, `Er ist unterwegs – noch ${Math.ceil(OWN_SC.callT)} s.`)); return; }
   const p = nearPlayerSpot(); if (!p) { sfx.ui('error'); toast(L('No room here for the scooter.', 'Hier ist kein Platz für den Roller.')); return; }
-  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
+  s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; s.mesh.visible = true; placeScooter(s); state.ownSc.home = state.ownSc.st = null;
+  OWN_SC.callT = 20; ownScooterSave(); saveProgress(); sfx.ui('confirm');
   toast(L('Your scooter rolled over to you.', 'Dein Roller ist zu dir gerollt.'));
 }
+// An einer Station abgestellt: in den Ladeplatz neben der Reihe (auf der Seite ohne Schildmast) und laden
+function ownDock(s, say) {
+  const S = state.ownSc; if (!S) return null;
+  const st = stations.find(q => q.pos.distanceTo(s.pos) < 5 && Math.abs(q.pos.y - s.pos.y) < 1.5); if (!st) { S.st = null; return null; }
+  const side = new Vector3(Math.cos(st.yaw), 0, -Math.sin(st.yaw)), n = st.list.length;
+  s.pos.copy(st.pos).addScaledVector(side, -((n - 1) / 2 + 1) * 0.75); s.yaw = st.yaw; s.fallen = 0; placeScooter(s);
+  S.st = st.name; S.home = null;
+  if (say) toast(s.bat >= 0.995 ? L(`Parked at ${stName(st.name)} – the battery is full.`, `An der ${stName(st.name)} abgestellt – der Akku ist voll.`)
+    : L(`Plugged in at ${stName(st.name)} – charging (${Math.round(s.bat * 100)} %). The app shows when it's full; just get back on to pick it up.`, `An der ${stName(st.name)} angesteckt – lädt (${Math.round(s.bat * 100)} %). Die App zeigt, wann er voll ist; zum Abholen einfach wieder aufsteigen.`));
+  return st;
+}
+// Mit nach Hause nehmen: steht er (nicht gefahren) bis 6 m entfernt, kommt er beim Reingehen mit und lädt drinnen
+function ownScooterNear() { const s = OWN_SC.s, S = state.ownSc; return !!(s && S && !s.rider && !S.home && s.pos.distanceTo(player.body.pos) < 6); }
+function ownScooterIn(kind) {
+  const s = OWN_SC.s, S = state.ownSc, R = HOME.rooms[kind]; if (!s || !S || !R) return;
+  const D = R.S.door; let p = null;
+  for (const r of [1.4, 1.9, 2.5]) { for (let k = 0; k < 8 && !p; k++) { const a = k / 8 * Math.PI * 2; p = freeSpot(D.x + Math.cos(a) * r, D.z + Math.sin(a) * r, 0.5, 1.2, 0, 0, -1, 0, 1.6); if (p && p.y > 0.12) p = null; } if (p) break; }   // nur auf dem Fußboden (nicht aufs Sofa)
+  if (!p) return;
+  s.pos.copy(p); s.yaw = Math.atan2(p.x - D.x, p.z - D.z) + Math.PI / 2; s.fallen = 0; placeScooter(s);
+  S.home = kind; S.st = null; ownScooterSave(); saveProgress();
+  toast(L('You took your scooter inside – it\'s charging here. To ride again: E at the scooter takes it outside with you.', 'Roller mit reingenommen – er lädt hier. Zum Weiterfahren: E am Roller nimmt ihn mit raus.'));
+}
+function ownTakeOut() { const R = HOME.in; if (!R) return; leaveHome(() => ownScooterOut(R)); }
+function ownScooterOut(R) {
+  const s = OWN_SC.s, S = state.ownSc; if (!s || !S) return;
+  const p = nearPlayerSpot() || freeSpot(R.out.pos.x, R.out.pos.z, 0.5, 1.2, 0, 5);
+  if (p) { s.pos.copy(p); s.yaw = player.yaw; s.fallen = 0; placeScooter(s); }
+  S.home = null; ownScooterSave(); saveProgress();
+}
+// Laden und App aktuell halten
+function ownScooterTick(dt, cdt) {
+  const q = OWN_SC.s, S = state.ownSc; if (!q || !S) return;
+  if (S.st) { const st = stations.find(x => x.name === S.st); if (q.rider || !st || st.pos.distanceTo(q.pos) > 3) S.st = null; }   // abgeholt
+  if (S.home && (q.rider || q.pos.x < 500)) S.home = null;
+  const was = q.charging; q.charging = !q.rider && q.bat < 1 && !!(S.st || S.home || HOME.doors.some(d => d.pos.distanceTo(q.pos) < 8));
+  if (cdt && q.charging) {
+    q.bat = Math.min(1, q.bat + cdt * OWN_SC.rate); q.lowWarn = q.emptyWarn = false;
+    if (q.bat >= 1) { q.charging = false; ownScooterSave(); if (S.st || S.home) toast(S.st ? L(`Your scooter is fully charged – pick it up at ${stName(S.st)}.`, `Dein Roller ist voll geladen – abholen an der ${stName(S.st)}.`) : L('Your scooter is fully charged.', 'Dein Roller ist voll geladen.')); }
+  }
+  if (was && !q.charging) ownScooterSave();
+  if (PHONE.hand && PHONE.view === 'myscoot' && (OWN_SC.appT -= dt) <= 0) { OWN_SC.appT = 1; ownAppRefresh(); }
+}
+function ownWhere() {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!q) return '–';
+  if (q.rider) return L('under you', 'unter dir');
+  if (S.home) return S.home === HOME.in?.key || (HOME.in && HOME.rooms[S.home] === HOME.in) ? L('here, inside', 'hier drinnen') : L('at home', 'zu Hause');
+  const d = `${Math.round(q.pos.distanceTo(player.body.pos))} m`;
+  return S.st ? `${stName(S.st)} · ${d}` : d;
+}
+function ownFullIn() {
+  const q = OWN_SC.s; if (!q) return '';
+  if (q.bat >= 0.995) return L('full', 'voll');
+  if (!q.charging) return L('not charging', 'lädt nicht');
+  const t = (1 - q.bat) / OWN_SC.rate; return L(`full in ${t < 60 ? Math.ceil(t) + ' s' : Math.ceil(t / 60) + ' min'}`, `voll in ${t < 60 ? Math.ceil(t) + ' s' : Math.ceil(t / 60) + ' min'}`);
+}
+function ownAppRefresh() {
+  const el = $('phApp'), q = OWN_SC.s; if (!el || !q) return;
+  const set = (k, v) => { const e = el.querySelector(`[data-sc="${k}"]`); if (e && e.textContent !== v) e.textContent = v; };
+  set('bat', `${Math.round(q.bat * 100)} %${q.charging ? ' ⚡' : ''}`); set('where', ownWhere()); set('full', ownFullIn());
+}
+function ownScooterRoute() {
+  const S = state.ownSc || {}, q = OWN_SC.s; if (!q) return;
+  if (S.home) { const R = HOME.rooms[S.home]; if (R) PHONE.dest = { pos: R.out.pos.clone(), label: L('My scooter (at home)', 'Mein Roller (zu Hause)') }; }
+  else PHONE.dest = { pos: q.pos.clone(), label: S.st ? stName(S.st) : L('My scooter', 'Mein Roller') };
+  phoneOpen('navi');
+}
 // Karte
-BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
+BLIP_HOOKS.push(Lst => { if (OWN_SC.s && !OWN_SC.s.rider && !state.ownSc?.home) Lst.push({ p: OWN_SC.s.pos, kind: 'scooter', col: '#ffc72c' }); });
 BLIP_HOOKS.push(Lst => {
   for (const st of stations) Lst.push({ p: st.pos, kind: 'scooter', col: '#ff9a3d' });
   const mine = scooters.find(q => !q.rider && !q.dock?.pos.equals(q.pos) && q.pos.distanceTo(q.dock ? q.dock.pos : q.pos) > 3 && q.lastMine);

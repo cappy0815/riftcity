@@ -91,7 +91,8 @@ const PEOPLE = (() => {
   // (der wirkte geknickt und unecht). native: Schuh unverändert übernehmen, kein Strecken, kein Anheben.
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'street', native: true, name: ['High heels', 'High Heels'], noBlue: true },   // spitze Pumps mit schmalem Absatz, ohne Jeanssaum
+      heels: { from: 'gemuetlich', native: true, name: ['High heels', 'High Heels'] },   // klassische schwarze Pumps (das Modell trägt sie zu nackten Beinen: Schuh komplett)
+      booties: { from: 'street', native: true, name: ['Ankle boots', 'Stiefeletten'], noBlue: true },   // spitze Stiefeletten mit Pfennigabsatz, ohne Jeanssaum
       sandals: { from: 'party', native: true, name: ['Heeled sandals', 'Riemchen-Sandaletten'] },
       hboots: { from: 'entdecker', native: true, boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit Absatz'] },
       wboots: { from: 'festival', native: true, boots: true, top: 0.43, name: ['White heeled boots', 'Weiße Stiefel mit Absatz'] }
@@ -345,18 +346,21 @@ const PEOPLE = (() => {
   const PROF = new Map();
   function legProfile(list, key) {
     if (key && PROF.has(key)) return PROF.get(key);
-    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1;
+    let lowN = 0, lowS = 0, kneeN = 0, kneeS = 0, top = 1, x0 = 1, x1 = -1; const cloth = [];
     const bins = Array.from({ length: 60 }, () => [0, 0, 0, 0]);   // Hautfarbe (Lab) je Zentimeter Höhe 0,15 bis 0,75 m
     for (const [m, mm] of list) scanTris(m, mm, (T, a, b, c, RP) => {
       if (T.b + T.c >= 0.5 && T.ym > 0.15 && T.ym < 0.75 && T.skin()) { const q = bins[Math.floor((T.ym - 0.15) * 100)], L = T.lab(); q[0] += L[0]; q[1] += L[1]; q[2] += L[2]; q[3]++; }
       if (T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.36) { lowN++; if (T.skin()) lowS++; }
       if (T.b + T.c >= 0.5 && T.ym > 0.47 && T.ym < 0.58) { kneeN++; if (T.skin()) kneeS++; }
       if (T.c + T.f >= 0.5 && T.ym > 0.15 && T.ym < 0.6 && T.ym < top && T.skin()) top = T.ym;
+      if (T.b + T.c >= 0.5 && T.ym > 0.2 && T.ym < 0.95 && !T.skin()) cloth.push(T.ym);   // Stoff am Bein: daraus der Saum über nackter Haut
       if (T.c + T.f >= 0.5 && T.ym > 0.27 && T.ym < 0.31) { const x = (RP[a * 3] + RP[b * 3] + RP[c * 3]) / 3; if (x > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
     });
     const low = lowN ? lowS / lowN : 1, knee = kneeN ? kneeS / kneeN : 1;
     const labAt = (y0, y1) => { const t = [0, 0, 0, 0]; for (let i = Math.max(0, Math.floor((y0 - 0.15) * 100)); i < Math.min(60, Math.ceil((y1 - 0.15) * 100)); i++) for (let k = 0; k < 4; k++) t[k] += bins[i][k]; return t[3] > 3 ? [t[0] / t[3], t[1] / t[3], t[2] / t[3]] : null; };
-    const r = { labAt, low, knee, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
+    // Saum: unterste Stoffkante über der nackten Wade (Rock, Kleid, Shorts) – darunter ist Haut zu sehen
+    const above = top < 1 ? top + 0.02 : 0.2; let hem = null; for (const y of cloth) if (y > above && (hem === null || y < hem)) hem = y;
+    const r = { labAt, low, knee, hem, top: top < 1 ? top : null, width: x1 > x0 ? x1 - x0 : 0, bare: low > 0.7, boots: low < 0.3 && top < 1 && top > 0.25, covered: low < 0.3 && !(top < 1 && top > 0.25) };
     if (key) PROF.set(key, r); return r;
   }
   const LEG_DONOR = { f: 'party', m: 'strand' };   // Outfit mit nackten Unterschenkeln (Haut unter abgenommenen Stiefeln)
@@ -385,15 +389,26 @@ const PEOPLE = (() => {
       if (PL.covered && PL.width > PS.width + 0.012) mode = 'over';
     }
     // Trägt das Unterteil selbst Stiefel (Rock und Stiefel), kommt der Unterschenkel darunter als Haut vom Spender-Outfit
-    let fillTop = 0, donor = null;
+    let fillTop = 0, donor = null, fillHem = 0;
+    // Auch bei nackten Beinen (Rock, Shorts) mit Schuhen von einem Outfit mit nackten Beinen (Pumps, Sandaletten): Beine samt
+    // Knöchel von dort bis unter den Saum – sonst blieben Sockenrand oder Riemchen des alten Schuhs am Knöchel stehen
+    const PSh = takeS ? await profile(parts.shoes) : null;
     // (ragt der eigene Strumpf nur ein Stück über die neuen Stiefel, bleibt er stehen: das sieht aus wie Socken im Schaft)
-    if (takeS && PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) {
-      const d = LEG_DONOR[o.body || 'f'];
-      const PD = d && d !== lower ? await profile(d) : null;
+    if (takeS && ((PL.boots && PL.top && (mode !== 'tuck' || PL.top > BT + 0.06)) || (mode === 'low' && PL.bare && PSh.bare && PL.top && PL.hem))) {
+      // Spender: der Schuh-Spender selbst, wenn seine nackten Beine mindestens bis zum Saum reichen, sonst das Ausgeh-Outfit
+      // (Minirock: Beine bis weit hoch). Reicht auch das nicht, keine Füllung (sonst sähe man dessen Rocksaum unter dem Kleid).
+      const reach = Q => !PL.hem || (Q.hem || 1) >= PL.hem - 0.01;
+      let d = null, PD = null;
+      for (const c of [mode !== 'tuck' && PSh.bare && parts.shoes !== lower ? parts.shoes : null, LEG_DONOR[o.body || 'f']]) {
+        if (!c || c === lower) continue; const Q = await profile(c); if (Q.bare && reach(Q)) { d = c; PD = Q; break; }
+      }
       if (PD && PD.bare) {
-        donor = d; fillTop = PL.top + 0.02;
-        // Hautton der angesetzten Waden an den Oberschenkel direkt über der Naht angleichen
-        const src = PD.labAt(fillTop - 0.12, fillTop), tgt = PL.labAt(fillTop + 0.005, fillTop + 0.08);
+        // Nackte Beine vom Spender bis unter den Saum (Rock/Kleid): die Naht liegt dann unter dem Stoff statt quer über
+        // der Wade (dort zeichneten die gezackten Dreieckskanten beider Netze helle und dunkle Striche)
+        const hem = PL.hem && PL.hem > PL.top + 0.04 && PL.hem < 0.75 ? PL.hem : null;
+        donor = d; fillHem = hem || 0; fillTop = hem ? Math.min(hem + 0.06, (PD.hem || 1) - 0.01) : PL.top + 0.02;   // etwas über die tiefste Saumstelle: seitlich sitzt der Saum höher
+        // Hautton der angesetzten Beine an die eigene Haut zwischen Stiefelrand und Saum angleichen (gleiche Höhe beim Spender)
+        const y0 = PL.top + 0.005, y1 = hem ? hem - 0.004 : PL.top + 0.08, src = PD.labAt(y0, y1), tgt = PL.labAt(y0, y1);
         if (src && tgt) P.skinMatch = { lk: d, src, tgt, base: parts.look === lower ? null : lower };
       }
     }
@@ -404,7 +419,7 @@ const PEOPLE = (() => {
     // Haut im Schaft etwas tiefer stehen lassen, damit man von oben keine Schnittkante sieht (der Schaft ist weiter als das Bein)
     const cutAt = BT + (PL && !PL.covered ? -0.03 : 0.01);
     const legs = T => T.b + T.c + T.f >= 0.6;
-    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop);
+    const gone = T => (mode === 'tuck' ? T.f >= 0.5 || (legs(T) && T.ym < cutAt) : T.f >= 0.5 && T.y1 < 0.11) || (fillTop > 0 && legs(T) && T.ym < fillTop && !(fillHem && T.ym >= fillHem - 0.004 && !T.skin()));   // Rocksaum selbst bleibt
     const baseKeep = takeB ? (takeS ? T => !legs(T) : T => !legs(T) || (T.f >= 0.5 && T.y1 < 0.11)) : T => !gone(T);
     for (const m of base) m.geometry = cutGeometry(m, baseKeep, false, rootInv);
     const jobs = [];
@@ -413,10 +428,17 @@ const PEOPLE = (() => {
       else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015) && !(T.f >= 0.5 && T.skin())]);
       else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
     }
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.style && parts.style.noBlue]);
+    if (takeS && parts.shoes !== parts.bottom) {
+      // Schuhe von einem Outfit mit langer Hose zu nackten Beinen: dessen Hosensaum hängt am Fuß mit dran – weglassen
+      // (Stoff in Hosenfarbe, der über den Schuh hinaus nach oben reicht)
+      const GS = mode === 'low' && PSh.covered && !PL.covered ? garmentLab(await modelList(parts.shoes), o.body + ':' + parts.shoes) : null;
+      const hemOff = GS ? T => T.skin() || !(T.c >= 0.15 && T.y0 > 0.03) : null;   // an der Wade mitgewichteter Stoff überm Schuh: Hosensaum, nicht Schuh
+      jobs.push([parts.shoes, hemOff ? T => shoeR(T) && hemOff(T) : shoeR, parts.style && parts.style.noBlue]);
+    }
     if (donor) {
       const lo = mode === 'tuck' ? BT - 0.015 : -1;
-      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09)]);
+      // Beine vom Spender: nur Haut am Knöchel (Riemchen der Spender-Sandalen nicht), außer der Spender liefert auch die Schuhe
+      jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09) && (donor === parts.shoes || !(T.ym < 0.2 && !T.skin()))]);
     }
     // Hemdsaum/Shirt des Unterteil-Spenders, der unter dem neuen Oberteil hervorschaut, in Hosenfarbe umfärben
     // (Löcher entstünden beim Weglassen: unter dem Saum gibt es keine Hose im Netz)
