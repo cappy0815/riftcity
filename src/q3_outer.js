@@ -24,22 +24,49 @@ function outerGroundTex() {
   });
 }
 function buildOuter() {
-  const pr = mulberry32(90210), pk = a => a[Math.floor(pr() * a.length)];
+  const pr = mulberry32(90210), pr2 = mulberry32(31337), pk = a => a[Math.floor(pr() * a.length)];
   // Fernboden: Straßenraster in Weltkoordinaten (Straßenmitten bei 28 + 56·k wie in der Stadt)
   const tex = outerGroundTex();
   farGround.material.map = tex; farGround.material.color.set('#e9e4dc'); farGround.material.needsUpdate = true;
+  // Küste: statt gerader Kanten im Westen (z = 167) und Osten (z = 92) eine Linie mit Landzungen und Buchten, mit Strand
+  const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const coastW = x => { const u = (-150 - x) / 60; return 167 + sm((-150 - x) / 50) * Math.max(2, 18 + 10 * Math.sin(u * 0.9) + 6 * Math.sin(u * 2.3 + 1.7) + 22 * Math.max(0, Math.sin(u * 0.35 + 0.4))); };
+  const coastE = x => { const u = (x - 292) / 60; return 92 + sm((x - 292) / 50) * Math.max(2, 16 + 9 * Math.sin(u * 1.1 + 0.6) + 6 * Math.sin(u * 2.7) + 18 * Math.max(0, Math.sin(u * 0.4 + 2.2))); };
+  OUTER.coastW = coastW; OUTER.coastE = coastE;
+  const W = [[150, -1073], [150, 167], [-150, 167]]; for (let x = -165; x >= -1200; x -= 15) W.push([x, coastW(x)]); W.push([-1200, -1073]);
+  const E = [[150, -1071]]; E.push([1200, -1071]); for (let x = 1200; x >= 292; x -= 15) E.push([x, coastE(x)]); E.push([292, 92], [150, 92]);
+  const polyGeo = (P, y) => {
+    const idx = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), pos = [], uv = [], I = [];
+    for (const [x, z] of P) { pos.push(x, y, z); uv.push((x - 28) / 56, (z - 28) / 56); }
+    for (const [a, b, c] of idx) { const ax = P[a], bx = P[b], cx = P[c], cr = (bx[0] - ax[0]) * (cx[1] - ax[1]) - (bx[1] - ax[1]) * (cx[0] - ax[0]); if (cr > 0) I.push(a, c, b); else I.push(a, b, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
   scene.traverse(o => {
     if (!o.isMesh || o.material !== farGround.material) return;
-    const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, (o.position.x + p.getX(i) - 28) / 56, (o.position.z - p.getY(i) - 28) / 56);
-    uv.needsUpdate = true; o.receiveShadow = true;
+    o.geometry.dispose(); o.geometry = polyGeo(o.position.x < 0 ? W : E, 0); o.rotation.set(0, 0, 0); o.position.set(0, -0.06, 0); o.receiveShadow = true;
   });
+  // Strand entlang der neuen Küste: Sandstreifen an Land, flacher Sandhang ins Wasser
+  const beach = (pts, inl) => {   // pts: Küstenpunkte, inl: Richtung landeinwärts (−1 = Norden)
+    const P = [], U = [], I = [], S = [], SU = [], SI = [];
+    pts.forEach(([x, z], k) => {
+      P.push(x, -0.035, z + inl * 13, x, -0.035, z); U.push(x / 6, (z + inl * 13) / 6, x / 6, z / 6);
+      S.push(x, -0.04, z, x, -1.5, z - inl * 9); SU.push(x / 6, z / 6, x / 6, (z - inl * 9) / 6);
+      if (k) { const a = (k - 1) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); SI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    });
+    for (const [pp, uu, ii] of [[P, U, I], [S, SU, SI]]) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); g.setIndex(ii); g.computeVertexNormals();
+      { const n = g.attributes.normal; if (n.getY(0) < 0) { const ix = g.index.array; for (let t = 0; t < ix.length; t += 3) { const q = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = q; } g.computeVertexNormals(); } }
+      addGeo('sand', g, new Matrix4(), '#efdcb4');
+    }
+  };
+  { const pw = []; for (let x = -153; x >= -1200; x -= 12) pw.push([x, coastW(x)]); beach(pw, -1); }
+  { const pe = []; for (let x = 296; x <= 1200; x += 12) pe.push([x, coastE(x)]); beach(pe, -1); }
   const hit = (a, r) => a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1];
   const keepOut = [[-151, -151, 151, 172], [VAL.x0 - 14, VAL.z0 - 14, VAL.x1 + 14, VAL.z1 + 6], [138, -154, 268, 22]];   // Stadt, Tal, Duo-Labor
   const roofCol = ['#8d8a86', '#9a948c', '#7f8288', '#a39a90'];
   for (let i = -9; i <= 9; i++) for (let j = -10; j <= 3; j++) {
     const bx = i * 56, bz = j * 56, d = Math.hypot(bx, bz + 20);
-    if (d > 560) continue;
+    if (d > 820) continue;
     const sp = pr(), sp2 = pr();
     const lots = sp < 0.6 ? [[-20, -20, -1, -1], [1, -20, 20, -1], [-20, 1, -1, 20], [1, 1, 20, 20]]
       : sp2 < 0.5 ? [[-20, -20, 20, -2], [-20, 2, -2, 20], [2, 2, 20, 20]] : [[-20, -20, -4, 20], [-2, -20, 20, -2], [-2, 2, 20, 20]];
@@ -51,7 +78,8 @@ function buildOuter() {
       const C = keepOut[0];
       if (hit(L, C)) { if (L[2] > C[0] && L[0] < C[0] && C[0] - L[0] >= 9) L[2] = C[0] - 1; else if (L[0] < C[2] && L[2] > C[2] && L[2] - C[2] >= 9) L[0] = C[2] + 1; }
       if (keepOut.some(r => hit(L, r))) continue;
-      if (L[3] > (bx < 150 ? 165 : 86)) continue;   // nur auf festem Boden, nicht im Meer
+      if (L[3] > (bx < -150 ? Math.min(coastW(L[0]), coastW(L[2])) - 15 : bx < 150 ? 165 : bx > 292 ? Math.min(coastE(L[0]), coastE(L[2])) - 15 : 86)) continue;   // nur auf festem Boden, nicht im Meer und nicht auf dem Strand
+      if (d > 560 && pr2() < (d - 560) / 330) continue;   // weiter draußen lockerer bebaut
       if (OUTER_TOWERS.some(t => hit(L, [t[0] - 2.5, t[1] - 2.5, t[2] + 2.5, t[3] + 2.5]))) continue;
       if (rUse < 0.06) { addBox(L[0], -0.05, L[1], L[2], 0.04, L[3], 'asphalt', { col: '#c8c8c8', solid: false, skip: 'b' }); continue; }   // Parkplatz
       if (rUse < 0.1) { addBox(L[0], -0.05, L[1], L[2], 0.06, L[3], 'grass', { col: '#d8e8c0', solid: false, skip: 'b' }); continue; }   // kleiner Park

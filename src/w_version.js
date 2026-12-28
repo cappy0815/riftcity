@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.24';
+const VERSION = '2026-12-28.25';
 const CHANGES = [
+  { v: '2026-12-28.25', en: [
+      "Coast: west of the city and east of Sunset Point the land no longer ends in a straight edge – the coastline now has headlands and bays with a sandy beach that runs down into the water; the outskirts reach further out (less built up towards the horizon)"
+    ], de: [
+      "Küste: Westlich der Stadt und östlich von Sunset Point endet das Land nicht mehr an einer geraden Kante – die Küste hat jetzt Landzungen und Buchten mit Sandstrand, der ins Wasser ausläuft; das Umland reicht weiter hinaus (zum Horizont hin lockerer bebaut)"
+    ] },
   { v: '2026-12-28.24', en: [
       "Burger Bro's branches: sides and back are no longer bare brick boxes – the red band and the yellow roof edge run all round, the sides get windows and the logo, at the back there is a staff door with canopy and lamp, a vent, and on the roof an AC unit and the kitchen exhaust",
       "Harbour: the free-standing piece of quay wall on the promenade (the return panel from pier B is on its sea side) now has a plinth, coping and a \"Palmera Harbor · Pier B\" sign"
