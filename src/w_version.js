@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.11';
+const VERSION = '2026-12-28.12';
 const CHANGES = [
+  { v: '2026-12-28.12', en: [
+      "Help app: the phone topic lists the new apps (My car, driving for UNDER)"
+    ], de: [
+      "Hilfe-App: Das Thema „Handy“ nennt die neuen Apps (Mein Auto, selbst für UNDER fahren)"
+    ] },
   { v: '2026-12-28.11', en: [
       "Second MakeHuman test figure: Test Finn (T-shirt, jeans, sneakers) walks up and down the pavement in front of the boutique and waves when you come close",
       "Smaller download: the textures of both test figures are now WebP (Lina 2.1 MB instead of 5 MB)"
