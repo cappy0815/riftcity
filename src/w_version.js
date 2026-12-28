@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.15';
+const VERSION = '2026-12-28.16';
 const CHANGES = [
+  { v: '2026-12-28.16', en: [
+      "New phone app “SUNNY Chat”: ask questions about the game in your own words – what to do next, help with the current mission, where a side job or the sun coins are, how to earn money, how portals, cars or scooters work. SUNNY answers from your save game and the game's help, word by word, with buttons for follow-up questions and “Route there”. A simulated AI: offline and free"
+    ], de: [
+      "Neue Handy-App „SUNNY Chat“: Fragen zum Spiel in eigenen Worten stellen – was als Nächstes dran ist, Hilfe bei der laufenden Aufgabe, wo ein Nebenjob oder die Sonnenmünzen sind, wie man Geld verdient, wie Portale, Autos oder Roller funktionieren. SUNNY antwortet aus deinem Spielstand und der Spielhilfe, Wort für Wort, mit Knöpfen für Folgefragen und „Route dorthin“. Eine simulierte KI: offline und kostenlos"
+    ] },
   { v: '2026-12-28.15', en: [
       "Office: the chairs were all facing away from the desks – now every chair faces its desk or the meeting table",
       "Beta: new characters made with MakeHuman. Settings → “New characters (MakeHuman, beta)”: Lina and Finn are then played as the new figures (aiming, launcher grip, first person, walking). All other characters stay as before for now",

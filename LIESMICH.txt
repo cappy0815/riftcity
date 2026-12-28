@@ -167,6 +167,8 @@ Die **Navi-App** wählt den Weg nach Fortbewegung: **zu Fuß** auch durch die sc
 
 Die **Hilfe-App** zeigt oben die laufende Aufgabe mit dem aktuellen Hinweis und allen Schritten, darunter die offenen Aufgaben (antippen: Schritte und „Route dorthin“) und Hilfethemen von Steuerung bis Speichern. Das Suchfeld durchsucht Aufgaben und Themen, z. B. „Portal“, „Geld“ oder „Roller“.
 
+**SUNNY Chat** ist eine Chat-App im Handy: Du schreibst eine Frage („Was soll ich als Nächstes machen?“, „Wo sind die Sonnenmünzen?“, „Wo finde ich Nele?“, „Wie kaufe ich ein Auto?“), und SUNNY antwortet aus deinem Spielstand und der Spielhilfe: laufende Aufgabe mit allen Schritten, nächste Hauptaufgabe mit Belohnung, offene Nebenaufgaben, Sammelstand, Geld, Kraft, Uhrzeit, Standort. Unter vielen Antworten stehen Knöpfe für Folgefragen oder „Route dorthin“. Das ist eine **simulierte KI**: Sie erkennt Stichwörter, läuft komplett im Spiel, braucht kein Internet und kostet nichts. Was sie nicht weiß, sagt sie, statt zu raten.
+
 ### Testfigur: Lina als MakeHuman-Modell
 
 In der Boutique läuft eine **Test-Lina** zwischen Schaufenster und Kasse hin und her, gebaut mit MakeHuman (freie CC0-Teile), in schwarzen Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket (CC0, echte Pumps gibt es dort nicht) – zum Vergleich mit den heutigen Figuren. Sie bewegt sich mit den Bewegungen der bisherigen Figuren (Gehen, Stehen, Umschauen, Winken, wenn du in ihrer Nähe bist); das Spiel überträgt sie beim Laden auf ihr MakeHuman-Skelett. Das Schild „TEST“ steht im rechten Schaufenster. Vor der Boutique läuft außerdem ein **Test-Finn** (MakeHuman, T-Shirt, Jeans, Turnschuhe) auf dem Gehweg hin und her. Das ist der erste Schritt des Umbaus auf MakeHuman.
