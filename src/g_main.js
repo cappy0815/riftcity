@@ -643,14 +643,18 @@ const SafeShader = {
   vertexShader: GradeShader.vertexShader,
   fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = vec3(0.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 24.0), 1.0); }`
 };
-const POST = { comp: null, grade: null, ao: null, bloom: null };
+const POST = { comp: null, grade: null, ao: null, bloom: null, rp: null };
 function buildPost() {
   if (POST.comp) { for (const ps of POST.comp.passes) ps.dispose && ps.dispose(); POST.comp.renderTarget1.dispose(); POST.comp.renderTarget2.dispose(); POST.comp = null; }
+  POST.ao = POST.bloom = POST.grade = POST.rp = null;
   if (!Q.post) return;
   const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
   const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: Q.samples });
   const comp = new ADD.EffectComposer(renderer, rt);
   comp.setPixelRatio(pr); comp.setSize(w, h);
+  // Der AO-Pass zeichnet die Szene selbst. Schaltet die Leistungsautomatik AO ab, übernimmt dieser einfache
+  // Szenen-Pass – sonst bliebe das Bild schwarz oder weiß (Fehler bis 2026-12-28.4)
+  const rp = new ADD.RenderPass(scene, camera); rp.enabled = false; comp.addPass(rp); POST.rp = rp;
   const ao = new ADD.N8AOPass(scene, camera, w, h);
   Object.assign(ao.configuration, { aoRadius: 1.4, distanceFalloff: 0.8, intensity: 2.6, aoSamples: Q.post > 1 ? 16 : 8, denoiseSamples: Q.post > 1 ? 8 : 4, denoiseRadius: 10, halfRes: Q.post < 2, gammaCorrection: false, color: new THREE.Color('#1a1020') });
   comp.addPass(ao);
@@ -704,7 +708,7 @@ const DYN = { lvl: 0, buf: [], t: 0, good: 0, need: 3, noBoost: false };
 const dynCanBoost = () => !DYN.noBoost && Q === QUALITY.mittel && (devicePixelRatio || 1) > Q.pr + 0.05;
 function dynApply() {
   const L = DYN.lvl, base = L < 0 ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, Q.pr), pr = base * (L >= 4 ? 0.85 : L >= 3 ? 0.92 : 1);
-  if (POST.ao) POST.ao.enabled = L < 1;
+  if (POST.ao) { POST.ao.enabled = L < 1; if (POST.rp) POST.rp.enabled = !POST.ao.enabled; }
   if (POST.bloom) POST.bloom.enabled = L < 2;
   if (Math.abs(renderer.getPixelRatio() - pr) > 1e-3) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (POST.comp) { POST.comp.setPixelRatio(pr); POST.comp.setSize(innerWidth, innerHeight); } }
 }
@@ -764,7 +768,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  DYN, dynResTick, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.4';
+const VERSION = '2026-12-28.5';
 const CHANGES = [
+  { v: '2026-12-28.5', en: [
+      "Fix: on Medium and High the picture could turn completely black or white (when the automatic performance mode switched ambient occlusion off, nothing drew the scene any more)"
+    ], de: [
+      "Fehler behoben: Auf Mittel und Hoch konnte das Bild komplett schwarz oder weiß werden (schaltete die Leistungsautomatik die Umgebungsverdeckung ab, zeichnete nichts mehr die Szene)"
+    ] },
   { v: '2026-12-28.4', en: [
       "New real estate app: buy, sell and convert property from your phone",
       "Casa Palmera: a villa in Palmera Valley for $240,000 with pool, solar panels, wallbox and the e-car Volta One as paid upgrades",
