@@ -494,7 +494,7 @@ const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
-  if (settings.third || mode === 'wardrobe' || mode === 'pose') camera.layers.enable(2); else camera.layers.disable(2);
+  if (settings.third || mode === 'wardrobe' || mode === 'pose' || SHOWER.on) camera.layers.enable(2); else camera.layers.disable(2);
   if (viewHand) viewHand.rotation.x = lerp(viewHand.rotation.x, 0, Math.min(1, dt * 10));
   const inAir = !player.body.onGround && Math.abs(player.body.vel.y) > 2;
   if (mode === 'title') {
@@ -573,7 +573,7 @@ function updateCamera(dt) {
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
     animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
-    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
+    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on;   // unter der Dusche: nur die Figur für die Außenansicht
     if (fpBody) fpBody.visible = !!fpOn;
     if (viewHand) for (const c of viewHand.children) if (c.userData.fpArm) c.visible = !fpOn;
     if (fpOn) {

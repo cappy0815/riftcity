@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.13';
+const VERSION = '2026-12-28.14';
 const CHANGES = [
+  { v: '2026-12-28.14', en: [
+      "Fix shower: in first person the outline behind the frosted glass still showed your clothes (the body for the first-person view was in the picture). Now you see a blurred, skin-coloured outline, warmly lit"
+    ], de: [
+      "Dusche repariert: In der Ich-Ansicht zeigte der Umriss hinter dem Milchglas noch die Kleidung (der Körper für die Ich-Ansicht stand mit im Bild). Jetzt sieht man einen verschwommenen, hautfarbenen Umriss, warm beleuchtet"
+    ] },
   { v: '2026-12-28.13', en: [
       "New: jobs to earn money. The laptop at home (apartment, penthouse, villa) and the computer at your own desk in the office open the job board “Palmera Jobs”: courier runs, vehicle transfers and detective jobs for an insurance company (photograph a “sick” person while they are active, without being noticed)",
       "Office refurnished: the entrance is free, a desk island with wide aisles, a meeting table in front of the TV, your own desk with the job computer at the west wall",

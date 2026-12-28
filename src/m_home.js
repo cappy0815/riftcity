@@ -279,13 +279,19 @@ function showerSkin(on) {
     const o = A.userData.outfit || {}; let sk = '#c99a7e';
     try { sk = PEOPLE.fpColors(o.body || 'f', o.look || 'freizeit', o.who || o.body || 'f')[0]; } catch (e) {}
     SHOWER.saved = [];
+    // warmes Licht in der Kabine: der Umriss hinter dem Milchglas soll klar hautfarben wirken, nicht wie ein dunkles Kleid
+    if (!SHOWER.light) { SHOWER.light = new THREE.PointLight('#ffe4cc', 0, 3.2, 2); scene.add(SHOWER.light); }
+    const D = SHOWER.D; if (D) { SHOWER.light.position.set(D.c.x + 0.25, 2.1, D.c.z + 0.25); SHOWER.light.intensity = 5; }
     A.traverse(m => {
       if (!m.isMesh) return;
-      if (m.isSkinnedMesh && /_body$/.test(m.material?.name || '')) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.5 }); }
+      const mn = (Array.isArray(m.material) ? m.material[0]?.name : m.material?.name) || '';
+      // alles am Körper außer Kopf, Haaren, Augen und Wimpern bekommt Hautfarbe (Kleidung kann aus mehreren Teilen bestehen, auch ohne Namen)
+      if (m.isSkinnedMesh && m.visible && !m.userData.ident && !/_head$|_opacity|eye|lash|brow|hair|teeth|tongue/i.test(mn)) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.42, emissive: sk, emissiveIntensity: 0.32 }); }
       else if (!m.isSkinnedMesh && m.visible) { SHOWER.saved.push([m, 'visible', true]); m.visible = false; }
     });
   } else {
     for (const [m, k, v] of SHOWER.saved || []) { if (k === 'material') { m.material.dispose(); m.material = v; } else m.visible = v; }
+    if (SHOWER.light) SHOWER.light.intensity = 0;
     SHOWER.saved = null;
   }
 }

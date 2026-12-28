@@ -8197,13 +8197,19 @@ function showerSkin(on) {
     const o = A.userData.outfit || {}; let sk = '#c99a7e';
     try { sk = PEOPLE.fpColors(o.body || 'f', o.look || 'freizeit', o.who || o.body || 'f')[0]; } catch (e) {}
     SHOWER.saved = [];
+    // warmes Licht in der Kabine: der Umriss hinter dem Milchglas soll klar hautfarben wirken, nicht wie ein dunkles Kleid
+    if (!SHOWER.light) { SHOWER.light = new THREE.PointLight('#ffe4cc', 0, 3.2, 2); scene.add(SHOWER.light); }
+    const D = SHOWER.D; if (D) { SHOWER.light.position.set(D.c.x + 0.25, 2.1, D.c.z + 0.25); SHOWER.light.intensity = 5; }
     A.traverse(m => {
       if (!m.isMesh) return;
-      if (m.isSkinnedMesh && /_body$/.test(m.material?.name || '')) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.5 }); }
+      const mn = (Array.isArray(m.material) ? m.material[0]?.name : m.material?.name) || '';
+      // alles am Körper außer Kopf, Haaren, Augen und Wimpern bekommt Hautfarbe (Kleidung kann aus mehreren Teilen bestehen, auch ohne Namen)
+      if (m.isSkinnedMesh && m.visible && !m.userData.ident && !/_head$|_opacity|eye|lash|brow|hair|teeth|tongue/i.test(mn)) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.42, emissive: sk, emissiveIntensity: 0.32 }); }
       else if (!m.isSkinnedMesh && m.visible) { SHOWER.saved.push([m, 'visible', true]); m.visible = false; }
     });
   } else {
     for (const [m, k, v] of SHOWER.saved || []) { if (k === 'material') { m.material.dispose(); m.material = v; } else m.visible = v; }
+    if (SHOWER.light) SHOWER.light.intensity = 0;
     SHOWER.saved = null;
   }
 }
@@ -14681,8 +14687,13 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.13';
+const VERSION = '2026-12-28.14';
 const CHANGES = [
+  { v: '2026-12-28.14', en: [
+      "Fix shower: in first person the outline behind the frosted glass still showed your clothes (the body for the first-person view was in the picture). Now you see a blurred, skin-coloured outline, warmly lit"
+    ], de: [
+      "Dusche repariert: In der Ich-Ansicht zeigte der Umriss hinter dem Milchglas noch die Kleidung (der Körper für die Ich-Ansicht stand mit im Bild). Jetzt sieht man einen verschwommenen, hautfarbenen Umriss, warm beleuchtet"
+    ] },
   { v: '2026-12-28.13', en: [
       "New: jobs to earn money. The laptop at home (apartment, penthouse, villa) and the computer at your own desk in the office open the job board “Palmera Jobs”: courier runs, vehicle transfers and detective jobs for an insurance company (photograph a “sick” person while they are active, without being noticed)",
       "Office refurnished: the entrance is free, a desk island with wide aisles, a meeting table in front of the TV, your own desk with the job computer at the west wall",
@@ -15707,7 +15718,7 @@ const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
-  if (settings.third || mode === 'wardrobe' || mode === 'pose') camera.layers.enable(2); else camera.layers.disable(2);
+  if (settings.third || mode === 'wardrobe' || mode === 'pose' || SHOWER.on) camera.layers.enable(2); else camera.layers.disable(2);
   if (viewHand) viewHand.rotation.x = lerp(viewHand.rotation.x, 0, Math.min(1, dt * 10));
   const inAir = !player.body.onGround && Math.abs(player.body.vel.y) > 2;
   if (mode === 'title') {
@@ -15786,7 +15797,7 @@ function updateCamera(dt) {
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
     animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
-    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car;
+    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on;   // unter der Dusche: nur die Figur für die Außenansicht
     if (fpBody) fpBody.visible = !!fpOn;
     if (viewHand) for (const c of viewHand.children) if (c.userData.fpArm) c.visible = !fpOn;
     if (fpOn) {
