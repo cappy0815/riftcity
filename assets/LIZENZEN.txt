@@ -46,7 +46,8 @@ Radio RIFT FM (assets/sfx/radio1-4.mp3) – Musik von OpenGameArt.org, CC0:
 Testfigur „Lina (MakeHuman)“ (assets/people/test/lina_makehuman.glb): gebaut mit MakeHuman/MPFB
   (https://static.makehumancommunity.org) aus den Paketen „MakeHuman system assets“ (CC0): Körper, Haut,
   Augen, Zähne, Zunge, Augenbrauen, Wimpern, Frisur „bob02“ (blond umgefärbt) und Kostüm „female_elegantsuit01“.
-  Die Pumps sind selbst gebaut.
+  Schuhe: „Booties_stiletto“ (toigo_stiletto_booties) von MRT aus dem MakeHuman-Paket „shoes01“ (CC0), schwarz umgefärbt.
+  Bewegungen: die der Rocketbox-Figuren, beim Laden auf das MakeHuman-Skelett übertragen.
 
 Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/rhasspy/piper).
   Verwendete Stimmmodelle (https://huggingface.co/rhasspy/piper-voices):

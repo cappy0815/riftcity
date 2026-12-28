@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.8';
+const VERSION = '2026-12-28.9';
 const CHANGES = [
+  { v: '2026-12-28.9', en: [
+      "Test Lina (MakeHuman) wears black stiletto ankle boots from the free MakeHuman shoe pack (CC0) instead of the self-made pumps",
+      "Test Lina moves: she stands, looks around and waves when you are in front of the shop window – the animations of today's characters are transferred to her MakeHuman skeleton while loading (first step of the switch to MakeHuman)",
+      "Shower: behind the frosted glass you see a skin-coloured outline without clothes (no glasses, hat or launcher)"
+    ], de: [
+      "Test-Lina (MakeHuman) trägt schwarze Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket (CC0) statt der selbst gebauten Pumps",
+      "Test-Lina bewegt sich: Sie steht, schaut sich um und winkt, wenn du vor dem Schaufenster stehst – die Bewegungen der heutigen Figuren werden beim Laden auf ihr MakeHuman-Skelett übertragen (erster Schritt des Umbaus auf MakeHuman)",
+      "Dusche: Hinter dem Milchglas sieht man einen hautfarbenen Umriss ohne Kleidung (ohne Brille, Hut und Launcher)"
+    ] },
   { v: '2026-12-28.8', en: [
       "The boutique is now a real shop on the ground floor of the house opposite the plaza (next to your apartment): shop windows with dress forms, sliding door, clothes rails, shelves, shoe wall, till and fitting rooms; step onto the podium in front of the mirror for the wardrobe. Test Lina stands in the right shop window",
       "New: Delgado Motors, a used-car dealer at the west end of the harbor (corner of Bayfront Avenue): seven cars from $8,900 to $46,000, press E twice at a car to buy it; your car stays where you park it, trade-in at 55 %",
