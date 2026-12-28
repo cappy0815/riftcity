@@ -245,6 +245,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .wt.on{color:#ff9ae9;border-bottom-color:#ff4fd8}
 .wt:hover{color:#fff}
 .csep{flex-basis:100%;height:2px}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex-basis:100%;margin:2px 0 6px}.clab{min-width:78px;font:700 13px var(--ui);color:#ddd}
+.chip.sw{width:26px;height:26px;min-width:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35)}.chip.sw.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .wc.on{border-color:#ff4fd8;background:#2a1430;color:#ff9ae9}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:#16121f;color:#eee;border:2px solid #3a3150;border-radius:20px;padding:4px 10px;font:600 13.5px system-ui,Arial,sans-serif;min-height:32px}
@@ -4195,10 +4197,14 @@ const PEOPLE = (() => {
   // Voreinstellung je Outfit, wenn nichts eigenes gewählt ist (Business: geschlossene Pumps statt Peeptoes)
   const PART_DEF = { f: { business: { shoes: 'smart' } }, m: {} };
   // Schuhe mit hohem Absatz: Schuh aus einem Outfit, Fuß im Spann gestreckt, Figur angehoben, dazu ein Pfennigabsatz
+  // Seit 2026-12-28: echte, mitmodellierte Absatzschuhe aus den Figuren-Dateien statt gestrecktem Fuß mit angesetztem Absatz
+  // (der wirkte geknickt und unecht). native: Schuh unverändert übernehmen, kein Strecken, kein Anheben.
   const SHOE_STYLES = {
     f: {
-      heels: { from: 'bluse', ang: 0.5, r: [0.015, 0.0055], col: '#0b0b0e', name: ['High heels', 'High Heels'], noBlue: true },   // ohne Jeanssaum
-      hboots: { from: 'kleid', ang: 0.46, r: [0.019, 0.0095], col: '#2a1a12', boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit hohem Absatz'] }
+      heels: { from: 'street', native: true, name: ['High heels', 'High Heels'], noBlue: true },   // spitze Pumps mit schmalem Absatz, ohne Jeanssaum
+      sandals: { from: 'party', native: true, name: ['Heeled sandals', 'Riemchen-Sandaletten'] },
+      hboots: { from: 'entdecker', native: true, boots: true, top: 0.43, name: ['High-heel boots', 'Stiefel mit Absatz'] },
+      wboots: { from: 'festival', native: true, boots: true, top: 0.43, name: ['White heeled boots', 'Weiße Stiefel mit Absatz'] }
     }, m: {}
   };
   const validLook = (g, id) => OUTFITS[g].some(e => e[0] === id);
@@ -4206,7 +4212,7 @@ const PEOPLE = (() => {
     const g = o.body || 'f', look = validLook(g, o.look) ? o.look : OUTFITS[g][0][0], d = PART_DEF[g][look] || {};
     const pick = (k) => validLook(g, o[k]) ? o[k] : (d[k] || look);
     const st = SHOE_STYLES[g][o.shoes] || null;
-    return { look, bottom: pick('bottom'), shoes: st ? st.from : pick('shoes'), heel: st, boots: !!(st && st.boots) };
+    return { look, bottom: pick('bottom'), shoes: st ? st.from : pick('shoes'), heel: st && !st.native ? st : null, style: st, boots: !!(st && st.boots) };
   };
   const SKIN_FP = { f: '#d9a184', m: '#6e4634' };
   const outfitEntry = (g, id) => OUTFITS[g].find(e => e[0] === id) || OUTFITS[g][0];
@@ -4409,12 +4415,38 @@ const PEOPLE = (() => {
       fn(_T, a, b, c, RP);
     }
   }
-  function cutGeometry(m, keep, noBlue, mm) {
+  // Kleidungsfarben eines Outfits: Hose/Rock (Oberschenkel) und Oberteil (Bauch), jeweils Median in Lab, ohne Haut
+  const GARM = new Map();
+  function garmentLab(list, key) {
+    if (key && GARM.has(key)) return GARM.get(key);
+    const P = [], P2 = [], Tp = [], Sh = [];
+    for (const [m, mm] of list) scanTris(m, mm, T => {
+      if (T.skin() || !T.lab()) return;
+      if (T.f >= 0.6 && T.ym < 0.14) { Sh.push(T.lab().slice()); return; }
+      if (T.f > 0.1) return;
+      const sh = T.b + T.c + T.f;
+      if (sh >= 0.9 && T.ym > 0.55 && T.ym < 0.85) P.push(T.lab().slice());
+      else if (sh >= 0.8 && T.ym >= 0.85 && T.ym < 0.95) P2.push(T.lab().slice());
+      else if (sh < 0.05 && T.ym > 1.0 && T.ym < 1.3) Tp.push(T.lab().slice());
+    });
+    const med = L => { if (L.length < 6) return null; return [0, 1, 2].map(k => { const v = L.map(x => x[k]).sort((a, b) => a - b); return v[v.length >> 1]; }); };
+    const r = { pants: med(P.length >= 6 ? P : P2), top: med(Tp), shoes: med(Sh) };
+    if (key) GARM.set(key, r); return r;
+  }
+  const labDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  function cutGeometry(m, keep, noBlue, mm, paint) {
     const g = m.geometry, out = [], uv = g.attributes.uv, map = m.material.map;
     // Farbfilter: blaue Flächen (Jeanssaum über dem Schuh) weglassen
     const blue = (a, b, c) => { if (!noBlue || !uv || !map) return false; const col = sampleTex(map, (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3, 256, true); return !!col && col[2] > col[0] * 1.2 && col[2] > 0.03; };
-    scanTris(m, mm, (T, a, b, c) => { if (keep(T) && !blue(a, b, c)) out.push(a, b, c); });
+    let PA = null;   // umfärben: je Eckpunkt Ziel-Lab + Gewicht (Hemdsaum des Unterteil-Spenders -> Hosenfarbe)
+    scanTris(m, mm, (T, a, b, c) => {
+      if (!keep(T) || blue(a, b, c)) return; out.push(a, b, c);
+      const d = paint && paint(T); if (!d) return;
+      PA = PA || new Float32Array(g.attributes.position.count * 4);
+      for (const v of [a, b, c]) { PA[v * 4] = d[0]; PA[v * 4 + 1] = d[1]; PA[v * 4 + 2] = d[2]; PA[v * 4 + 3] = 1; }
+    });
     const ng = new THREE.BufferGeometry(); for (const k in g.attributes) ng.setAttribute(k, g.attributes[k]);
+    if (PA) ng.setAttribute('rcPaint', new THREE.BufferAttribute(PA, 4));
     ng.setIndex(g.attributes.position.count > 65535 ? new THREE.Uint32BufferAttribute(out, 1) : new THREE.Uint16BufferAttribute(out, 1));
     ng.userData.cut = true; return ng;
   }
@@ -4459,7 +4491,7 @@ const PEOPLE = (() => {
     let mode = takeS ? (parts.boots ? 'tuck' : 'low') : 'none', BT = 0;
     if (parts.boots && takeS) {
       // Stiefel: Schaftkante dort, wo am Unterschenkel des Stiefelmodells die Haut beginnt. Weite Hose: Stiefel darunter.
-      const PS = await profile(parts.shoes); BT = Math.min(0.5, Math.max(0.3, PS.top || parts.heel.top));
+      const PS = await profile(parts.shoes); BT = Math.min(0.5, Math.max(0.3, PS.top || (parts.style && parts.style.top) || 0.43));
       if (PL.covered && PL.width > PS.width + 0.012) mode = 'over';
     }
     // Trägt das Unterteil selbst Stiefel (Rock und Stiefel), kommt der Unterschenkel darunter als Haut vom Spender-Outfit
@@ -4491,16 +4523,31 @@ const PEOPLE = (() => {
       else if (takeS) jobs.push([parts.bottom, T => T.b + T.c + T.f >= 0.3 && !gone(T) && !(mode === 'tuck' && T.ym < BT - 0.015) && !(T.f >= 0.5 && T.skin())]);
       else jobs.push([parts.bottom, T => T.b + T.c >= 0.3 && T.f < 0.6 && !(T.f >= 0.5 && T.y1 < 0.11)]);
     }
-    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.heel && parts.heel.noBlue]);
+    if (takeS && parts.shoes !== parts.bottom) jobs.push([parts.shoes, shoeR, parts.style && parts.style.noBlue]);
     if (donor) {
       const lo = mode === 'tuck' ? BT - 0.015 : -1;
       jobs.push([donor, T => T.b + T.c + T.f >= 0.5 && T.ym < fillTop + 0.012 && T.ym > lo && !(mode !== 'tuck' && T.f >= 0.3 && T.y0 < 0.09)]);
+    }
+    // Hemdsaum/Shirt des Unterteil-Spenders, der unter dem neuen Oberteil hervorschaut, in Hosenfarbe umfärben
+    // (Löcher entstünden beim Weglassen: unter dem Saum gibt es keine Hose im Netz)
+    let paintB = null;
+    if (takeB) {
+      const GL = garmentLab(await modelList(parts.bottom), o.body + ':' + parts.bottom);
+      if (GL.pants) {
+        const P = GL.pants, dl = !!GL.top;
+        paintB = T => {
+          if (T.ym < 0.78 || T.f > 0.3 || T.skin()) return null; const L = T.lab(); if (!L) return null;
+          const dp = labDist(L, P), dt = GL.top ? labDist(L, GL.top) : 1e9;
+          // Stoff des Spender-Oberteils oder Zierstreifen: auf Hosenfarbe ziehen (Helligkeitsverlauf bleibt zum Teil, Falten sichtbar)
+          return (dl && dt < dp && dp > 14) || dp > 30 ? P : null;
+        };
+      }
     }
     const used = [];
     for (const [lk, keep, nb] of jobs) {
       const name = outfitModel(o.body, lk); used.push(name);
       for (const [m, sInv] of await modelList(lk)) {
-        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, nb, sInv), m.material.clone());
+        const c = new THREE.SkinnedMesh(cutGeometry(m, keep, nb, sInv, lk === parts.bottom && lk !== parts.shoes ? paintB : lk === parts.bottom ? paintB : null), m.material.clone());
         c.material.polygonOffset = true; c.material.polygonOffsetFactor = 1; c.material.polygonOffsetUnits = 2;
         c.name = m.name + '_' + lk; c.userData.part = lk; c.userData.ownMat = true; baseMat.set(c, m.material);
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale);
@@ -4921,6 +4968,15 @@ const PEOPLE = (() => {
     grau: '#9d9b97', pink: '#e0629e', blau: '#3e6fd8', violett: '#7e51c9', gruen: '#3aa06a'
   };
   const TONES = [0, 60, 120, 180, 240, 300];
+  // Farben je Kleidungsstück (Oberteil, Unterteil, Schuhe): Ziel in Lab, die Falten und Muster des Stoffs bleiben erhalten
+  const CLOTH_COLORS = [
+    ['schwarz', '#1d1d20', ['Black', 'Schwarz']], ['anthrazit', '#3c3f44', ['Charcoal', 'Anthrazit']], ['grau', '#8b8e93', ['Grey', 'Grau']], ['weiss', '#eeeeea', ['White', 'Weiß']],
+    ['beige', '#d4c09b', ['Beige', 'Beige']], ['braun', '#6a4630', ['Brown', 'Braun']], ['oliv', '#5f6136', ['Olive', 'Oliv']], ['gruen', '#2e7d48', ['Green', 'Grün']],
+    ['tuerkis', '#2aa3a3', ['Teal', 'Türkis']], ['hellblau', '#8fc3e6', ['Light blue', 'Hellblau']], ['blau', '#2c5fc4', ['Blue', 'Blau']], ['navy', '#1d2a52', ['Navy', 'Marine']],
+    ['violett', '#6d46b8', ['Purple', 'Violett']], ['pink', '#e0629e', ['Pink', 'Pink']], ['rot', '#c0262d', ['Red', 'Rot']], ['bordeaux', '#651a27', ['Burgundy', 'Bordeaux']],
+    ['orange', '#ef7a2b', ['Orange', 'Orange']], ['gelb', '#e8c13a', ['Yellow', 'Gelb']]
+  ];
+  const clothLab = id => { const e = CLOTH_COLORS.find(c => c[0] === id); if (!e) return null; const c = new Color(e[1]); return rgbToLab([c.r, c.g, c.b]); };
   // Haarflächen in den Kopftexturen (Atlas hairmask.png, 3×2 Felder): [Feld, mittlere Helligkeit]
   const HAIRHEAD = { f: [0, 0.0118], f2: [1, 0.0095], f3: [2, 0.3022], m: [3, 0.0058], m2: [4, 0.0234], m3: [5, 0.0147] };
   let hairTex = null;
@@ -4938,22 +4994,33 @@ const PEOPLE = (() => {
     return max(mat3(3.2404542, -0.9692660, 0.0556434, -1.5371385, 1.8760108, -0.2040259, -0.4985314, 0.0415560, 1.0572252) * x, 0.0);
   }
 `;
-  function bodyShader(mat, U) {
+  function bodyShader(mat, U, paint, col) {
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LAB_GLSL + 'uniform sampler2D rcMask; uniform vec4 rcRect; uniform vec3 rcSrc, rcTgt, rcScale; uniform float rcSkin, rcHue, rcSat;\n')
+      if (paint) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rcPaint; varying vec4 vRcPaint;\n').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRcPaint = rcPaint;');
+      if (col) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rcReg; varying vec3 vRcReg;\n').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRcReg = rcReg;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LAB_GLSL + 'uniform sampler2D rcMask; uniform vec4 rcRect; uniform vec3 rcSrc, rcTgt, rcScale; uniform float rcSkin, rcHue, rcSat;\n' + (paint ? 'varying vec4 vRcPaint;\n' : '')
+        + (col ? 'varying vec3 vRcReg; uniform vec3 rcC0, rcC1, rcC2, rcM0, rcM1, rcM2, rcOn; uniform float rcHasMask;\n' : ''))
         .replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   {
     float sk = rcSkin * texture2D(rcMask, rcRect.xy + vMapUv * rcRect.zw).r;
-    vec3 lab = rcLab(diffuseColor.rgb), cl = lab;
+    vec3 lab = rcLab(diffuseColor.rgb);${paint ? ' lab = mix(lab, vRcPaint.xyz + (lab - vRcPaint.xyz) * vec3(0.35, 0.12, 0.12), vRcPaint.w);' : ''}${col ? `
+    {   // Farbe je Kleidungsstück; Haut bleibt (Hautmaske, sonst Farbtest)
+      float mk = texture2D(rcMask, rcRect.xy + vMapUv * rcRect.zw).r;
+      float skT = rcHasMask > 0.5 ? mk : step(35.0, lab.x) * step(8.0, lab.y) * step(8.0, lab.z) * step(lab.z, 42.0);
+      vec3 w = vRcReg * rcOn * (1.0 - skT), k = vec3(0.8, 0.3, 0.3);
+      vec3 t = lab;
+      t = mix(t, rcC0 + (lab - rcM0) * k, w.x); t = mix(t, rcC1 + (lab - rcM1) * k, w.y); t = mix(t, rcC2 + (lab - rcM2) * k, w.z);
+      lab = vec3(clamp(t.x, 0.0, 100.0), t.yz);
+    }` : ''} vec3 cl = lab;
     if (rcHue != 0.0) { float c = cos(rcHue), s = sin(rcHue); cl.yz = mat2(c, s, -s, c) * cl.yz * rcSat; }
     vec3 sl = (lab - rcSrc) * rcScale + rcTgt;
     diffuseColor.rgb = rcRgb(mix(cl, sl, sk));
   }
 #endif`);
     };
-    mat.customProgramCacheKey = () => 'rc-body';
+    mat.customProgramCacheKey = () => 'rc-body' + (paint ? '-paint' : '') + (col ? '-col' : '');
   }
   function hairShader(mat, U, masked) {
     mat.onBeforeCompile = sh => {
@@ -4999,10 +5066,55 @@ const PEOPLE = (() => {
       }
       cache.set(lk, U); return U;
     };
+    // Farben je Kleidungsstück: Ziel-Lab je Bereich, Stoff-Mittelwert je Quell-Outfit, Bereich je Eckpunkt (rcReg)
+    const COLS = [clothLab(o.cTop), clothLab(o.cBot), clothLab(o.cShoe)], anyCol = COLS.some(Boolean);
+    const parts = partsOf(o), meshesOf = new Map();
+    P.root.updateMatrixWorld(true); const rootInv = new Matrix4().copy(P.root.matrixWorld).invert();
+    if (anyCol) P.root.traverse(m => { if (m.isSkinnedMesh && !m.userData.ident && /_body$/.test(m.material.name)) { const lk = m.userData.part || parts.look; if (!meshesOf.has(lk)) meshesOf.set(lk, []); meshesOf.get(lk).push([m, rootInv]); } });
+    const GLs = new Map(), glOf = lk => GLs.get(lk) || (GLs.set(lk, garmentLab(meshesOf.get(lk) || [], null)), GLs.get(lk));
+    const colU = (U, lk) => {
+      const G = glOf(lk), means = [G.top, G.pants, G.shoes], rec = SKIN.outfits[o.body + ':' + lk];
+      U.rcOn = { value: new Vector3(...COLS.map((c, i) => c && means[i] ? 1 : 0)) };
+      for (let i = 0; i < 3; i++) { U['rcC' + i] = { value: new Vector3(...(COLS[i] || [0, 0, 0])) }; U['rcM' + i] = { value: new Vector3(...(means[i] || [0, 0, 0])) }; }
+      U.rcHasMask = { value: rec && rec[7] ? 1 : 0 };
+      if (rec && rec[7] && !U.rcRect.value.z) U.rcRect.value.set((rec[0] % SKIN.cols) / SKIN.cols, Math.floor(rec[0] / SKIN.cols) / SKIN.rows, 1 / SKIN.cols, 1 / SKIN.rows);
+      return U;
+    };
+    // Bereich je Dreieck: Schuhe (Fuß), Unterteil (Becken/Beine), Oberteil; lange Oberteile (Kleid, Mantel) nach Stofffarbe
+    const regionGeo = (m, lk) => {
+      const G = glOf(lk), role = m.userData.part ? (lk === parts.shoes && lk !== parts.bottom ? 2 : 1) : 0;
+      const PR = legProfile(meshesOf.get(lk) || [], null), shaft = PR.boots ? (PR.top || 0.45) + 0.02 : 0;   // Stiefelschaft bis hier
+      const g0 = m.geometry, g = g0.userData.cut ? g0 : new THREE.BufferGeometry();
+      if (g !== g0) { for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); g.userData.cut = true; g.boundingSphere = g0.boundingSphere; }
+      const R = new Float32Array(g0.attributes.position.count * 3);
+      scanTris(m, rootInv, (T, a, b, c) => {
+        let r; const L = !T.skin() && T.lab();
+        if (role === 2) r = 2;
+        else if (T.f >= 0.5) {   // Fuß: Schuh oder Hosensaum?
+          if (role === 1 && lk !== parts.shoes) r = 1;   // angesetztes Unterteil: seine Schuhe sind schon abgeschnitten
+          else if (shaft) r = 2;
+          else if (T.y1 > 0.17) r = 1;
+          else { const dp = L && G.pants ? labDist(L, G.pants) : 1e9, ds = L && G.shoes ? labDist(L, G.shoes) : 1e9; r = dp + 4 < ds || (Math.abs(dp - ds) < 6 && T.ym > 0.09) ? 1 : 2; }
+        }
+        else if (T.b + T.c >= 0.5) {
+          if (shaft && T.c >= 0.4 && T.ym < shaft) r = 2;   // Stiefelschaft gehört zu den Schuhen
+          else {
+            r = 1;
+            if (L && role === 0 && G.top && G.pants && labDist(L, G.top) + 6 < labDist(L, G.pants) && labDist(L, G.top) < 22) r = 0;   // langes Oberteil
+          }
+        } else r = role === 1 ? 1 : 0;
+        for (const v of [a, b, c]) R[v * 3 + r] = 1;
+      });
+      g.setAttribute('rcReg', new THREE.BufferAttribute(R, 3)); m.geometry = g;
+    };
+    const neutralU = () => ({ rcMask: { value: skinMask() }, rcRect: { value: new THREE.Vector4(0, 0, 0, 0) }, rcSkin: { value: 0 }, rcHue: { value: 0 }, rcSat: { value: 1 }, rcSrc: { value: new Vector3() }, rcTgt: { value: new Vector3() }, rcScale: { value: new Vector3(1, 1, 1) } });
     P.root.traverse(m => {
       if (!m.isMesh || m.userData.ident || !/_body$/.test(m.material.name)) return;
-      const U = uniformsFor(m.userData.part || o.look); if (!U) return;
-      const keep = m.material; m.material = m.material.clone(); bodyShader(m.material, U); m.userData.ownMat = true;
+      const paint = !!m.geometry.attributes.rcPaint, lk = m.userData.part || o.look;
+      let U = uniformsFor(lk); if (!U && !paint && !anyCol) return;
+      if (anyCol) { U = colU(Object.assign({}, U || neutralU()), lk); regionGeo(m, lk); }
+      else if (!U) U = neutralU();
+      const keep = m.material; m.material = m.material.clone(); bodyShader(m.material, U, paint, anyCol); m.userData.ownMat = true;
       if (m.userData.part && keep !== baseMat.get(m)) keep.dispose();
     });
     const hc = HAIR[o.hair], hh = HAIRHEAD[key];
@@ -5085,7 +5197,7 @@ const PEOPLE = (() => {
       }
     }
   }
-  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, placeHeels, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
+  return { OUTFITS, IDENT, HEROES, heroOf, HAIR, TONES, CLOTH_COLORS, SKIN, HAT, NPC, PART_DEF, SHOE_STYLES, placeHeels, partsOf, outfitEntry, outfitModel, fpColors, instance, character, releaseCharacter, attachAccessories, loadModel, loadAnims, genderOf, precompile };
 })();
 
 // ---------- Knochen in Weltkoordinaten drehen (für Zielen und Greifen) ----------
@@ -5164,6 +5276,7 @@ function sanitizeOutfit(o) {
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
   for (const k of ['bottom', 'shoes']) if (o[k] && (wardItems('look', b).some(([id]) => id === String(o[k])) || (k === 'shoes' && PEOPLE.SHOE_STYLES[b][o[k]]))) r[k] = String(o[k]);
+  for (const k of ['cTop', 'cBot', 'cShoe']) if (o[k] && PEOPLE.CLOTH_COLORS.some(([id]) => id === String(o[k]))) r[k] = String(o[k]);   // Farbe je Kleidungsstück
   return r;
 }
 
@@ -6130,7 +6243,7 @@ function setOutfit(o) {
 // Reiter statt langer Liste: alles passt ohne Scrollen auf den Bildschirm
 const WARD_TABS = [
   ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']],
-  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['tone', ['Colour', 'Farbe']], ['launcher', ['Launcher', 'Launcher']]
+  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['color', ['Colours', 'Farben']], ['launcher', ['Launcher', 'Launcher']]
 ];
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
@@ -6156,6 +6269,12 @@ function buildWardUI() {
     const styles = tab === 'shoes' ? Object.entries(PEOPLE.SHOE_STYLES[g]).map(([id, st]) => chip('shoes', id, st.name, o.shoes === id)).join('') : '';
     html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + styles + sep + lookChips(tab, id => o[tab] === id);
     note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
+  } else if (tab === 'color') {
+    // je Kleidungsstück eine Reihe Farbfelder; „Original“ lässt den Stoff, wie er ist
+    const sw = (cat, id, hex, label) => `<button class="chip${hex ? " sw" : ""}${(o[cat] || '') === id ? ' on' : ''}" data-cat="${cat}" data-id="${id}" title="${esc(tx(label))}" aria-label="${esc(tx(label))}"${hex ? ` style="background:${hex}"` : ''}>${hex ? '' : esc(tx(label))}</button>`;
+    html = [['cTop', ['Top', 'Oberteil']], ['cBot', ['Bottoms', 'Unterteil']], ['cShoe', ['Shoes', 'Schuhe']]].map(([cat, l]) =>
+      `<div class="crow"><span class="clab">${esc(tx(l))}</span>${sw(cat, '', null, ['Original', 'Original'])}${PEOPLE.CLOTH_COLORS.map(([id, hex, n]) => sw(cat, id, hex, n)).join('')}</div>`).join('');
+    note = L('Each piece gets its own colour; folds and patterns of the fabric stay visible.', 'Jedes Teil bekommt seine eigene Farbe; Falten und Muster des Stoffs bleiben sichtbar.');
   } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
     note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
   } else {
@@ -6171,7 +6290,7 @@ function buildWardUI() {
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
-    else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
+    else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
     else n[cat] = id;
     ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');
   });
@@ -6184,7 +6303,7 @@ function randomOutfit() {
     if (cat === 'hair' && Math.random() < 0.5) { o.hair = 'natur'; continue; }
     o[cat] = ok[Math.floor(Math.random() * ok.length)][0];
   }
-  delete o.bottom; delete o.shoes;
+  delete o.bottom; delete o.shoes; delete o.cTop; delete o.cBot; delete o.cShoe;
   setOutfit(o);
 }
 function openWardrobe() {
@@ -12757,8 +12876,17 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.2';
+const VERSION = '2026-12-28.3';
 const CHANGES = [
+  { v: '2026-12-28.3', en: [
+      "Wardrobe: separate colours for top, bottoms and shoes (18 colours each or original); folds and patterns stay visible",
+      "Wardrobe: mixed pieces fit better – the shirt hem of the trousers' outfit no longer peeks out under the new top",
+      "High heels are now the real modelled heeled shoes (pointed pumps, strappy sandals, two heeled boots) instead of a stretched foot with an added heel"
+    ], de: [
+      "Kleiderschrank: eigene Farbe für Oberteil, Unterteil und Schuhe (je 18 Farben oder Original); Falten und Muster bleiben sichtbar",
+      "Kleiderschrank: kombinierte Teile passen besser – der Hemdsaum aus dem Hosen-Outfit schaut nicht mehr unter dem neuen Oberteil hervor",
+      "High Heels sind jetzt die echten, mitmodellierten Absatzschuhe (spitze Pumps, Riemchen-Sandaletten, zwei Stiefel mit Absatz) statt gestrecktem Fuß mit angesetztem Absatz"
+    ] },
   { v: '2026-12-28.2', en: [
       "Performance: distant trees in Palmera Valley are drawn as a simplified version (same shape, about a quarter of the triangles); nearby trees stay detailed"
     ], de: [

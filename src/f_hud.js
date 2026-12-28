@@ -43,6 +43,7 @@ function sanitizeOutfit(o) {
   for (const k of ['look', 'glasses', 'head', 'hair', 'tone', 'launcher']) if (wardItems(k, b).some(([id]) => id === String(o[k]))) r[k] = String(o[k]);
   // Unterteil und Schuhe aus einem anderen Outfit ('' = wie das Oberteil bzw. dessen Voreinstellung)
   for (const k of ['bottom', 'shoes']) if (o[k] && (wardItems('look', b).some(([id]) => id === String(o[k])) || (k === 'shoes' && PEOPLE.SHOE_STYLES[b][o[k]]))) r[k] = String(o[k]);
+  for (const k of ['cTop', 'cBot', 'cShoe']) if (o[k] && PEOPLE.CLOTH_COLORS.some(([id]) => id === String(o[k]))) r[k] = String(o[k]);   // Farbe je Kleidungsstück
   return r;
 }
 

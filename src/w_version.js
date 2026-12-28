@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.2';
+const VERSION = '2026-12-28.3';
 const CHANGES = [
+  { v: '2026-12-28.3', en: [
+      "Wardrobe: separate colours for top, bottoms and shoes (18 colours each or original); folds and patterns stay visible",
+      "Wardrobe: mixed pieces fit better – the shirt hem of the trousers' outfit no longer peeks out under the new top",
+      "High heels are now the real modelled heeled shoes (pointed pumps, strappy sandals, two heeled boots) instead of a stretched foot with an added heel"
+    ], de: [
+      "Kleiderschrank: eigene Farbe für Oberteil, Unterteil und Schuhe (je 18 Farben oder Original); Falten und Muster bleiben sichtbar",
+      "Kleiderschrank: kombinierte Teile passen besser – der Hemdsaum aus dem Hosen-Outfit schaut nicht mehr unter dem neuen Oberteil hervor",
+      "High Heels sind jetzt die echten, mitmodellierten Absatzschuhe (spitze Pumps, Riemchen-Sandaletten, zwei Stiefel mit Absatz) statt gestrecktem Fuß mit angesetztem Absatz"
+    ] },
   { v: '2026-12-28.2', en: [
       "Performance: distant trees in Palmera Valley are drawn as a simplified version (same shape, about a quarter of the triangles); nearby trees stay detailed"
     ], de: [

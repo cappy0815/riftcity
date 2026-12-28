@@ -12,7 +12,7 @@ function setOutfit(o) {
 // Reiter statt langer Liste: alles passt ohne Scrollen auf den Bildschirm
 const WARD_TABS = [
   ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']],
-  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['tone', ['Colour', 'Farbe']], ['launcher', ['Launcher', 'Launcher']]
+  ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['color', ['Colours', 'Farben']], ['launcher', ['Launcher', 'Launcher']]
 ];
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
@@ -38,6 +38,12 @@ function buildWardUI() {
     const styles = tab === 'shoes' ? Object.entries(PEOPLE.SHOE_STYLES[g]).map(([id, st]) => chip('shoes', id, st.name, o.shoes === id)).join('') : '';
     html = chip(tab, '', ['Like the top', 'Wie Oberteil'], !o[tab]) + styles + sep + lookChips(tab, id => o[tab] === id);
     note = tab === 'bottom' ? L('Trousers, skirt or shorts from this outfit.', 'Hose, Rock oder Shorts aus diesem Outfit.') : L('Shoes from this outfit.', 'Schuhe aus diesem Outfit.');
+  } else if (tab === 'color') {
+    // je Kleidungsstück eine Reihe Farbfelder; „Original“ lässt den Stoff, wie er ist
+    const sw = (cat, id, hex, label) => `<button class="chip${hex ? " sw" : ""}${(o[cat] || '') === id ? ' on' : ''}" data-cat="${cat}" data-id="${id}" title="${esc(tx(label))}" aria-label="${esc(tx(label))}"${hex ? ` style="background:${hex}"` : ''}>${hex ? '' : esc(tx(label))}</button>`;
+    html = [['cTop', ['Top', 'Oberteil']], ['cBot', ['Bottoms', 'Unterteil']], ['cShoe', ['Shoes', 'Schuhe']]].map(([cat, l]) =>
+      `<div class="crow"><span class="clab">${esc(tx(l))}</span>${sw(cat, '', null, ['Original', 'Original'])}${PEOPLE.CLOTH_COLORS.map(([id, hex, n]) => sw(cat, id, hex, n)).join('')}</div>`).join('');
+    note = L('Each piece gets its own colour; folds and patterns of the fabric stay visible.', 'Jedes Teil bekommt seine eigene Farbe; Falten und Muster des Stoffs bleiben sichtbar.');
   } else if (tab === 'head' && PEOPLE.HAT[g].has(o.look)) {
     note = L('This top already comes with its own headwear.', 'Dieses Oberteil hat schon eine eigene Kopfbedeckung.');
   } else {
@@ -53,7 +59,7 @@ function buildWardUI() {
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
-    else if (cat === 'bottom' || cat === 'shoes') { if (id) n[cat] = id; else delete n[cat]; }
+    else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
     else n[cat] = id;
     ward.showL = cat === 'launcher'; setOutfit(n); sfx.ui('select');
   });
@@ -66,7 +72,7 @@ function randomOutfit() {
     if (cat === 'hair' && Math.random() < 0.5) { o.hair = 'natur'; continue; }
     o[cat] = ok[Math.floor(Math.random() * ok.length)][0];
   }
-  delete o.bottom; delete o.shoes;
+  delete o.bottom; delete o.shoes; delete o.cTop; delete o.cBot; delete o.cShoe;
   setOutfit(o);
 }
 function openWardrobe() {
