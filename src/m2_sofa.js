@@ -5,8 +5,8 @@
 // Aufstehen: E, Springen oder losgehen.
 // ===================================================================
 const SOFA = { list: [], on: null };
-const SOFA_LZ = 0.06;   // Sitzplatz 6 cm vor der Sofamitte (Lehne vorne bei -0,26)
-// Sitzplätze eines Sofas (fSofa: Sitzfläche oben bei 0,57 m, Lehne hinten bei z -0,38, Blick der Sitzenden nach +z)
+const SOFA_LZ = 0.06;   // Sitzplatz 6 cm vor der Sofamitte (Rückenkissen vorne bei -0,08)
+// Sitzplätze eines Sofas (fSofa: Sitzfläche oben bei 0,48 m, Rückenkissen vorne bei z -0,08, Blick der Sitzenden nach +z)
 function sofaRegister(x, z, ry, w) {
   // zwei Plätze genau auf den beiden Sitzkissen (fSofa: Kissenmitte bei ±(w/2 − 0,3) · 0,65); dazwischen fehlt das Polster
   const S = { x, z, ry, w, seats: [] }, c = Math.cos(ry), s = Math.sin(ry), lz = SOFA_LZ;

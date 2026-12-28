@@ -260,6 +260,19 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
+// Augenhöhe über der Körpermitte (Füße + 0,9): alte Figuren 0,7 (Kamera 1,60 m). Neue Figuren (MakeHuman) sind je nach Person und Absatz
+// 1,25–1,68 m bis zum Hals groß: Kamera wie bei den alten Figuren 14,5 cm über dem Hals, gemessen einmal im Stehen, höchstens 1,78 m.
+function eyeStand() {
+  const U = myAvatar && myAvatar.userData;
+  if (!U || !U.mh || !U.ready || !U.bones || !U.bones.Bip01_Neck) return 0.7;
+  if (U.eyeH == null) {
+    const b = player.body;
+    if (player.crouch || SOFA.on || player.ride || player.car || !b.onGround || Math.hypot(b.vel.x, b.vel.z) > 0.3) return player.eye > 0.4 && !player.crouch ? player.eye : 0.7;
+    myAvatar.updateMatrixWorld(true); U.eyeH = clamp(U.bones.Bip01_Neck.getWorldPosition(_eyeV).y - myAvatar.position.y + 0.145, 1.35, 1.78);
+  }
+  return U.eyeH - 0.9;
+}
+const _eyeV = new Vector3();
 function loadSetUI() { $('sMhBeta').checked = !!settings.mhBeta; $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
@@ -533,7 +546,8 @@ function updateCamera(dt) {
     camera.lookAt(_cp);
     if (innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   } else {
-    player.eye = lerp(player.eye, player.crouch ? 0.35 : 0.7, Math.min(1, dt * 14));
+    const eyeB = eyeStand();
+    player.eye = lerp(player.eye, player.crouch ? eyeB - 0.35 : eyeB, Math.min(1, dt * 14));
     const hs = player.ride || player.car ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : player.car ? 0.25 : 0;
     if (b.onGround && hs > 0.5) player.bob += dt * hs * 1.35;
     const bob = settings.bob && b.onGround ? Math.sin(player.bob * 2) * 0.035 * Math.min(1, hs / 5) : 0;
@@ -583,7 +597,7 @@ function updateCamera(dt) {
       camera.updateMatrixWorld(); viewModel.updateMatrixWorld(true);
       // beim Runterschauen den Körper nach hinten schieben: Kamera vor der Brust, Beine und Füße sichtbar statt Blick in den Körper
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
-      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
+      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - eyeB + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
       if (RD) animateAvatar(fpBody, _rp.copy(b.pos).setY(b.pos.y + up), player.ride.yaw, 0, 0, false, dt, { fp: true, ride: RD });   // Fahren: Hände am Lenker
       else if (away) animateAvatar(fpBody, _cp, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, fp: true, relaxed: true });   // weggesteckt: Arme frei
       else animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });

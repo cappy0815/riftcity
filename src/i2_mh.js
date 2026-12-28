@@ -188,6 +188,8 @@ async function mhCharacter(o, holder, file) {
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
+  // Pumps: die Haut über der Pumps-Kante hat beim Bau die Texturkoordinaten der Körperhaut bekommen und trägt jetzt das Hautmaterial des Körpers
+  root.traverse(m => { if (m.isSkinnedMesh && /pumpskin/.test(m.material.name || '')) { m.material = body.material; m.userData.skinPatch = true; } });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
   const mixer = new THREE.AnimationMixer(root), actions = {};

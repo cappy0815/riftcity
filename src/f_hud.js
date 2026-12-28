@@ -188,6 +188,7 @@ function sofaPose(av, B, kind, tilt) {
     if (ca && C) { tilt(C, _mpR, -ca[0]); tilt(C, _mpF, ca[1]); }
   }
   tilt(B.Bip01_Head, _mpR, P.head);
+  if (av.userData.sofaPos) sofaFit(av, B, av.userData.sofaPos, kind);   // Hüfte aufs Polster, Standbein auf den Boden (vor den Händen)
   av.updateMatrixWorld(true);
   const arm = (S, t, pr, pu, pf) => { _sfP.set(0, 0, 0).addScaledVector(_mpR, pr).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize(); ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], t.clone(), _sfP.clone()); };
   if (kind === 'sofaF' && B.Bip01_R_Calf && B.Bip01_R_Thigh) {   // Hände locker auf dem oberen Bein: rechts aufs Knie, links auf den Oberschenkel
@@ -198,10 +199,34 @@ function sofaPose(av, B, kind, tilt) {
     const O = SOFA.on;
     if (O && av === myAvatar) {   // Lehnenoberkante aus der Sofa-Geometrie: 0,87 m hoch, Mitte 0,38 m hinter der Sofamitte
       const f = _sfA.set(Math.sin(O.S.ry), 0, Math.cos(O.S.ry)), back = O.lz + 0.38;
-      _sfT.set(O.seat.x, 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
+      _sfT.set(O.seat.x, O.y0 - 0.9 + 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
       arm('R', _sfT, 1, 0.1, -0.7);
     }
     if (B.Bip01_L_Calf && B.Bip01_L_Thigh) { B.Bip01_L_Calf.getWorldPosition(_sfT); B.Bip01_L_Thigh.getWorldPosition(_sfA); arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.3).addScaledVector(_mpU, 0.08).clone(), -0.7, -0.6, 0.2); }
+  }
+}
+// Auf dem Sofa: die Figur so verschieben, dass die Hüftgelenke auf dem Polster vor der Lehne liegen (für jede Figur und Absatzhöhe gleich),
+// dann das Standbein so beugen, dass der Fuß den Boden erreicht. Maße aus fSofa: Polster oben 0,48 m, Rückenkissen vorne 0,08 hinter der Sofamitte,
+// der Sitzplatz (pos) liegt SOFA_LZ vor der Sofamitte, pos.y = Boden + 0,9 + SOFA_DY.
+const SOFA_FIT = { hipUp: 0.09, hipBack: 0.13, seat: 0.48, cushion: 0.08 };   // Polster oben, Rückenkissen vorne (hinter der Sofamitte)
+const _sfH = new Vector3(), _sfL = new Vector3(), _sfK = new Vector3(), _sfF = new Vector3(), _sfQ = new Quaternion();
+function sofaFit(av, B, pos, kind) {
+  const TL = B.Bip01_L_Thigh, TR = B.Bip01_R_Thigh; if (!TL || !TR) return;
+  av.updateMatrixWorld(true);
+  TL.getWorldPosition(_sfH); TR.getWorldPosition(_sfL); _sfH.add(_sfL).multiplyScalar(0.5);
+  const floor = pos.y - 0.9 - SOFA_DY, back = SOFA_LZ + SOFA_FIT.cushion - SOFA_FIT.hipBack;   // vom Sitzplatz zurück bis vors Rückenkissen
+  _sfK.set(pos.x, floor + SOFA_FIT.seat + SOFA_FIT.hipUp, pos.z).addScaledVector(_mpF, -back);
+  av.position.add(_sfK.sub(_sfH)); av.updateMatrixWorld(true);
+  // Standbein (Frauen: links, Männer: beide): Fuß per Bein-IK auf den Boden stellen (Knöchel 8 cm über dem Boden plus Absatz), Knie zeigt nach vorn
+  const U = av.userData, lift = U.mh && U.root ? U.root.position.y : U.heel ? U.heel.lift : 0, want = floor + 0.08 + lift;
+  for (const S of kind === 'sofaF' ? ['L'] : ['L', 'R']) {
+    const T = B[`Bip01_${S}_Thigh`], C = B[`Bip01_${S}_Calf`], F = B[`Bip01_${S}_Foot`]; if (!T || !C || !F) continue;
+    F.getWorldPosition(_sfF); if (Math.abs(_sfF.y - want) < 0.01) continue;
+    _sfF.y = want;
+    for (const bn of [T, C]) if (!bn.userData.mpBefore) bn.userData.mpBefore = bn.quaternion.clone();
+    ikArm(T, C, F, _sfF.clone(), _sfL.copy(_mpF).addScaledVector(_mpU, 0.25).normalize());
+    for (const bn of [T, C]) { (bn.userData.mpAfter || (bn.userData.mpAfter = new Quaternion())).copy(bn.quaternion); MP_BONES.add(bn); }
+    av.updateMatrixWorld(true);
   }
 }
 function modelPose(av, B, kind) {
@@ -340,7 +365,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
-    if (opt.mpose) modelPose(av, B, opt.mpose); else if (MP_BONES.size && av === myAvatar) modelPoseReset();
+    if (opt.mpose) { U.sofaPos = pos; modelPose(av, B, opt.mpose); } else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }

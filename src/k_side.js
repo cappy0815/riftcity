@@ -14,8 +14,8 @@ const FOTO_SPOTS = [
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
 // ---------- Strandlauf: Ringe am Oststrand, zwischen Sonnenschirmen, Leuchtturm und Strandbar ----------
-// (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
-const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
+// (Burger Bro's am Strand steht bei x 92–108, z 151–163: die Runde führt hinten am Wasser daran vorbei)
+const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [111, 166], [96, 166.3], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
 const RUN_GOLD = 22, RUN_SILVER = 28;
 // ---------- Parkrunde: zehn Ringe am Rand des Parks (am Burger Bro's und am Teich vorbei) ----------
 const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));

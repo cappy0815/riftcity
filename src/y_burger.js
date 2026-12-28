@@ -9,7 +9,7 @@ const BRO_SITES = [
   { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
   { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
   { id: 'valley', x0: -58, z0: -178, x1: -46, z1: -162, front: 'e', name: "Burger Bro's Valley", street: 'Valley Road' },   // Palmera Valley, am Taleingang
-  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
+  { id: 'beach', x0: 92, z0: 151, x1: 108, z1: 163, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue', plaza: [90.5, 145, 109.5, 151] }   // Strand: 6 m Terrasse bis zur Fahrbahn (Bayfront Avenue endet bei z 145)
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
 let broTex = null;
@@ -300,7 +300,7 @@ function buildBroTruck() {
   BRO_TRUCK.entry = new Vector3(X - 0.6, 0.15, zf + 1.4);
 }
 function buildBurgers() {
-  for (const s of BRO_SITES) broShop(s);
+  for (const s of BRO_SITES) { if (s.plaza) { const [a, b, c, d] = s.plaza; addBox(a, -0.6, b, c, 0.16, d, 'pavers'); } broShop(s); }   // gepflasterter Vorplatz (Strandfiliale)
   buildBroTruck(); BLIP_HOOKS.push(L0 => L0.push({ p: BRO_TRUCK.entry, kind: 'bro', col: BRO.yellow }));
   BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();

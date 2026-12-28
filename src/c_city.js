@@ -387,7 +387,10 @@ function harbor() {
   for (let k = 0; k < 3; k++) addGeo('plain', new THREE.CylinderGeometry(2.0 - k * 0.15, 2.1 - k * 0.15, 1.5, 16), M4(130, 3 + k * 4.5, 160), '#d7263d');
   addGeo('glow', new THREE.CylinderGeometry(1.2, 1.2, 1.6, 12), M4(130, 16.8, 160), '#fff2b0');
   addBox(127.8, 0.15, 157.8, 132.2, 16, 162.2, null, { visible: false });
-  for (let k = 0; k < 9; k++) { const x = 70 + k * 7, z = 152 + (k % 3) * 4; addGeo('plain', new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), M4(x, 1.35, z), '#ddd'); addGeo('plain', new THREE.ConeGeometry(1.5, 0.6, 10), M4(x, 2.6, z), pick(['#ff70a6', '#3a86ff', '#f4d35e', '#1b998b'])); }
+  for (let k = 0; k < 9; k++) {   // Strandschirme (pick verbraucht die Zufallszahl auch für Schirme, die an der Burger-Filiale wegfallen)
+    const x = 70 + k * 7, z = 152 + (k % 3) * 4, col = pick(['#ff70a6', '#3a86ff', '#f4d35e', '#1b998b']);
+    if (BRO_SITES.some(q => x > q.x0 - 1.7 && x < q.x1 + 1.7 && z > q.z0 - 1.7 && z < q.z1 + 1.7)) continue;
+    addGeo('plain', new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), M4(x, 1.35, z), '#ddd'); addGeo('plain', new THREE.ConeGeometry(1.5, 0.6, 10), M4(x, 2.6, z), col); }
   for (let k = 0; k < 8; k++) palm(-140 + k * 9, 158 + (k % 2) * 4);
   for (let x = -130; x <= 50; x += 22) if (x < -40 || x > 20) lamp(x, 165.5, 0);
   for (let k = 0; k < 6; k++) parkedCar(-120 + k * 6.5, 148.5, Math.PI / 2, null, null, 0.15);

@@ -46,11 +46,14 @@ function fWardrobe(H, x, z, ry, col = '#efe9df') {
 }
 function fSofa(H, x, z, ry, col, w = 2.3) {
   const b = M4(x, 0, z, ry);
-  H.part('cloth', rb(w, 0.42, 0.95, 0.1), b, 0, 0.24, 0, col);
+  // Sitzfläche 0,48 m hoch (Polster), Rückenkissen vor der Lehne: Sitztiefe bis zum Kissen 0,56 m
+  H.part('cloth', rb(w, 0.32, 0.95, 0.1), b, 0, 0.19, 0, col);
   H.part('cloth', rb(w, 0.5, 0.24, 0.1), b, 0, 0.62, -0.38, col);
   for (const sx of [-1, 1]) H.part('cloth', rb(0.22, 0.6, 0.95, 0.09), b, sx * (w / 2 - 0.08), 0.32, 0, col);
-  for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.5, 0.05, col);
-  H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.68, -0.22, '#ffc93c');
+  for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.41, 0.05, col);
+  const bw = (w - 0.44) / 2 - 0.02;
+  for (const sx of [-1, 1]) H.part('cloth', rb(bw, 0.44, 0.18, 0.08), b, sx * (w - 0.44) / 4, 0.68, -0.17, col);
+  H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.62, -0.02, '#ffc93c');
   solid(x, z, w, 0.95, 0.5, ry);
   sofaRegister(x, z, ry, w);
 }

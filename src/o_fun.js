@@ -333,7 +333,7 @@ function buildBeachLife() {
     addGeo('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), M4(x, 1.12, z), '#8a8a8a'); addGeo('cloth', new THREE.PlaneGeometry(0.16, 0.1), M4(x + 0.08, 1.22, z), '#e8373c');
     addGeo('plain', new THREE.CylinderGeometry(0.1, 0.075, 0.15, 12), M4(x + 0.9, 0.23, z - 0.5), '#2fa8e0'); addGeo('plain', new THREE.BoxGeometry(0.06, 0.02, 0.3), M4(x + 1.05, 0.17, z - 0.2, 0.7), '#f2b632'); }
   // Strandtücher und ein Wasserball bei den Kindern
-  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [93.5, 161.8, 0.1, '#7ad151', '#ffffff']]) {
+  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [88.6, 161.8, 0.1, '#7ad151', '#ffffff']]) {
     for (let k = 0; k < 5; k++) addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.36), M4(x + Math.cos(ry) * 0, 0.162, z - 0.72 + k * 0.36, ry, 1, 1, 1, -Math.PI / 2), k % 2 ? c2 : c1); }
   { const tx = canvasTex(128, 64, g => { const cs = ['#e8373c', '#ffffff', '#2f7fd6', '#ffffff', '#f2b632', '#ffffff']; for (let k = 0; k < 6; k++) { g.fillStyle = cs[k]; g.fillRect(k * 128 / 6, 0, 128 / 6 + 1, 64); } });
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5 })); b.position.set(114.4, 0.37, 159.3); b.castShadow = true; scene.add(b); }

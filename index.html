@@ -2858,7 +2858,10 @@ function harbor() {
   for (let k = 0; k < 3; k++) addGeo('plain', new THREE.CylinderGeometry(2.0 - k * 0.15, 2.1 - k * 0.15, 1.5, 16), M4(130, 3 + k * 4.5, 160), '#d7263d');
   addGeo('glow', new THREE.CylinderGeometry(1.2, 1.2, 1.6, 12), M4(130, 16.8, 160), '#fff2b0');
   addBox(127.8, 0.15, 157.8, 132.2, 16, 162.2, null, { visible: false });
-  for (let k = 0; k < 9; k++) { const x = 70 + k * 7, z = 152 + (k % 3) * 4; addGeo('plain', new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), M4(x, 1.35, z), '#ddd'); addGeo('plain', new THREE.ConeGeometry(1.5, 0.6, 10), M4(x, 2.6, z), pick(['#ff70a6', '#3a86ff', '#f4d35e', '#1b998b'])); }
+  for (let k = 0; k < 9; k++) {   // Strandschirme (pick verbraucht die Zufallszahl auch für Schirme, die an der Burger-Filiale wegfallen)
+    const x = 70 + k * 7, z = 152 + (k % 3) * 4, col = pick(['#ff70a6', '#3a86ff', '#f4d35e', '#1b998b']);
+    if (BRO_SITES.some(q => x > q.x0 - 1.7 && x < q.x1 + 1.7 && z > q.z0 - 1.7 && z < q.z1 + 1.7)) continue;
+    addGeo('plain', new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), M4(x, 1.35, z), '#ddd'); addGeo('plain', new THREE.ConeGeometry(1.5, 0.6, 10), M4(x, 2.6, z), col); }
   for (let k = 0; k < 8; k++) palm(-140 + k * 9, 158 + (k % 2) * 4);
   for (let x = -130; x <= 50; x += 22) if (x < -40 || x > 20) lamp(x, 165.5, 0);
   for (let k = 0; k < 6; k++) parkedCar(-120 + k * 6.5, 148.5, Math.PI / 2, null, null, 0.15);
@@ -5539,7 +5542,8 @@ const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0046, "wedge": 0.1185}, "f3": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0047, "wedge": 0.1185}, "f3": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
 // ersetzen: Bewegungen werden beim Laden von einer Rocketbox-Figur übertragen, die Knochen bekommen
@@ -5730,6 +5734,8 @@ async function mhCharacter(o, holder, file) {
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
+  // Pumps: die Haut über der Pumps-Kante hat beim Bau die Texturkoordinaten der Körperhaut bekommen und trägt jetzt das Hautmaterial des Körpers
+  root.traverse(m => { if (m.isSkinnedMesh && /pumpskin/.test(m.material.name || '')) { m.material = body.material; m.userData.skinPatch = true; } });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
   const mixer = new THREE.AnimationMixer(root), actions = {};
@@ -6090,6 +6096,7 @@ function sofaPose(av, B, kind, tilt) {
     if (ca && C) { tilt(C, _mpR, -ca[0]); tilt(C, _mpF, ca[1]); }
   }
   tilt(B.Bip01_Head, _mpR, P.head);
+  if (av.userData.sofaPos) sofaFit(av, B, av.userData.sofaPos, kind);   // Hüfte aufs Polster, Standbein auf den Boden (vor den Händen)
   av.updateMatrixWorld(true);
   const arm = (S, t, pr, pu, pf) => { _sfP.set(0, 0, 0).addScaledVector(_mpR, pr).addScaledVector(_mpU, pu).addScaledVector(_mpF, pf).normalize(); ikArm(B[`Bip01_${S}_UpperArm`], B[`Bip01_${S}_Forearm`], B[`Bip01_${S}_Hand`], t.clone(), _sfP.clone()); };
   if (kind === 'sofaF' && B.Bip01_R_Calf && B.Bip01_R_Thigh) {   // Hände locker auf dem oberen Bein: rechts aufs Knie, links auf den Oberschenkel
@@ -6100,10 +6107,34 @@ function sofaPose(av, B, kind, tilt) {
     const O = SOFA.on;
     if (O && av === myAvatar) {   // Lehnenoberkante aus der Sofa-Geometrie: 0,87 m hoch, Mitte 0,38 m hinter der Sofamitte
       const f = _sfA.set(Math.sin(O.S.ry), 0, Math.cos(O.S.ry)), back = O.lz + 0.38;
-      _sfT.set(O.seat.x, 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
+      _sfT.set(O.seat.x, O.y0 - 0.9 + 0.95, O.seat.z).addScaledVector(f, -back).addScaledVector(_mpR, 0.5);
       arm('R', _sfT, 1, 0.1, -0.7);
     }
     if (B.Bip01_L_Calf && B.Bip01_L_Thigh) { B.Bip01_L_Calf.getWorldPosition(_sfT); B.Bip01_L_Thigh.getWorldPosition(_sfA); arm('L', _sfP.copy(_sfT).lerp(_sfA, 0.3).addScaledVector(_mpU, 0.08).clone(), -0.7, -0.6, 0.2); }
+  }
+}
+// Auf dem Sofa: die Figur so verschieben, dass die Hüftgelenke auf dem Polster vor der Lehne liegen (für jede Figur und Absatzhöhe gleich),
+// dann das Standbein so beugen, dass der Fuß den Boden erreicht. Maße aus fSofa: Polster oben 0,48 m, Rückenkissen vorne 0,08 hinter der Sofamitte,
+// der Sitzplatz (pos) liegt SOFA_LZ vor der Sofamitte, pos.y = Boden + 0,9 + SOFA_DY.
+const SOFA_FIT = { hipUp: 0.09, hipBack: 0.13, seat: 0.48, cushion: 0.08 };   // Polster oben, Rückenkissen vorne (hinter der Sofamitte)
+const _sfH = new Vector3(), _sfL = new Vector3(), _sfK = new Vector3(), _sfF = new Vector3(), _sfQ = new Quaternion();
+function sofaFit(av, B, pos, kind) {
+  const TL = B.Bip01_L_Thigh, TR = B.Bip01_R_Thigh; if (!TL || !TR) return;
+  av.updateMatrixWorld(true);
+  TL.getWorldPosition(_sfH); TR.getWorldPosition(_sfL); _sfH.add(_sfL).multiplyScalar(0.5);
+  const floor = pos.y - 0.9 - SOFA_DY, back = SOFA_LZ + SOFA_FIT.cushion - SOFA_FIT.hipBack;   // vom Sitzplatz zurück bis vors Rückenkissen
+  _sfK.set(pos.x, floor + SOFA_FIT.seat + SOFA_FIT.hipUp, pos.z).addScaledVector(_mpF, -back);
+  av.position.add(_sfK.sub(_sfH)); av.updateMatrixWorld(true);
+  // Standbein (Frauen: links, Männer: beide): Fuß per Bein-IK auf den Boden stellen (Knöchel 8 cm über dem Boden plus Absatz), Knie zeigt nach vorn
+  const U = av.userData, lift = U.mh && U.root ? U.root.position.y : U.heel ? U.heel.lift : 0, want = floor + 0.08 + lift;
+  for (const S of kind === 'sofaF' ? ['L'] : ['L', 'R']) {
+    const T = B[`Bip01_${S}_Thigh`], C = B[`Bip01_${S}_Calf`], F = B[`Bip01_${S}_Foot`]; if (!T || !C || !F) continue;
+    F.getWorldPosition(_sfF); if (Math.abs(_sfF.y - want) < 0.01) continue;
+    _sfF.y = want;
+    for (const bn of [T, C]) if (!bn.userData.mpBefore) bn.userData.mpBefore = bn.quaternion.clone();
+    ikArm(T, C, F, _sfF.clone(), _sfL.copy(_mpF).addScaledVector(_mpU, 0.25).normalize());
+    for (const bn of [T, C]) { (bn.userData.mpAfter || (bn.userData.mpAfter = new Quaternion())).copy(bn.quaternion); MP_BONES.add(bn); }
+    av.updateMatrixWorld(true);
   }
 }
 function modelPose(av, B, kind) {
@@ -6242,7 +6273,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
-    if (opt.mpose) modelPose(av, B, opt.mpose); else if (MP_BONES.size && av === myAvatar) modelPoseReset();
+    if (opt.mpose) { U.sofaPos = pos; modelPose(av, B, opt.mpose); } else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }
@@ -7592,8 +7623,8 @@ const FOTO_SPOTS = [
 // ---------- Mixtape: drei Kassetten für DJ Ray ----------
 const TAPES = [new Vector3(-69.5, 5.45, -10.5), new Vector3(-29.5, 17.95, 154.5), new Vector3(-66, 0.5, 44)];
 // ---------- Strandlauf: Ringe am Oststrand, zwischen Sonnenschirmen, Leuchtturm und Strandbar ----------
-// (Burger Bro's am Strand steht bei x 92–108, z 146–159: die Runde führt vorne am Wasser daran vorbei)
-const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [110, 162.5], [96, 163], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
+// (Burger Bro's am Strand steht bei x 92–108, z 151–163: die Runde führt hinten am Wasser daran vorbei)
+const RUN_RINGS = [[118, 153], [132, 152], [142, 156], [140, 165], [124, 165.5], [111, 166], [96, 166.3], [80, 161], [66, 156], [78, 152.5], [88, 151.5]].map(([x, z]) => new Vector3(x, 1.5, z));
 const RUN_GOLD = 22, RUN_SILVER = 28;
 // ---------- Parkrunde: zehn Ringe am Rand des Parks (am Burger Bro's und am Teich vorbei) ----------
 const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5, 59], [-50.5, 77], [-63, 77.5], [-77, 75], [-77, 58], [-74, 40]].map(([x, z]) => new Vector3(x, 1.5, z));
@@ -8452,11 +8483,14 @@ function fWardrobe(H, x, z, ry, col = '#efe9df') {
 }
 function fSofa(H, x, z, ry, col, w = 2.3) {
   const b = M4(x, 0, z, ry);
-  H.part('cloth', rb(w, 0.42, 0.95, 0.1), b, 0, 0.24, 0, col);
+  // Sitzfläche 0,48 m hoch (Polster), Rückenkissen vor der Lehne: Sitztiefe bis zum Kissen 0,56 m
+  H.part('cloth', rb(w, 0.32, 0.95, 0.1), b, 0, 0.19, 0, col);
   H.part('cloth', rb(w, 0.5, 0.24, 0.1), b, 0, 0.62, -0.38, col);
   for (const sx of [-1, 1]) H.part('cloth', rb(0.22, 0.6, 0.95, 0.09), b, sx * (w / 2 - 0.08), 0.32, 0, col);
-  for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.5, 0.05, col);
-  H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.68, -0.22, '#ffc93c');
+  for (const sx of [-0.5, 0.5]) H.part('cloth', rb(0.5, 0.14, 0.7, 0.07), b, sx * (w / 2 - 0.3) * 1.3, 0.41, 0.05, col);
+  const bw = (w - 0.44) / 2 - 0.02;
+  for (const sx of [-1, 1]) H.part('cloth', rb(bw, 0.44, 0.18, 0.08), b, sx * (w - 0.44) / 4, 0.68, -0.17, col);
+  H.part('cloth', rb(0.4, 0.36, 0.12, 0.06), b, -w / 2 + 0.45, 0.62, -0.02, '#ffc93c');
   solid(x, z, w, 0.95, 0.5, ry);
   sofaRegister(x, z, ry, w);
 }
@@ -9274,8 +9308,8 @@ function updateHome(dt) {
 // Aufstehen: E, Springen oder losgehen.
 // ===================================================================
 const SOFA = { list: [], on: null };
-const SOFA_LZ = 0.06;   // Sitzplatz 6 cm vor der Sofamitte (Lehne vorne bei -0,26)
-// Sitzplätze eines Sofas (fSofa: Sitzfläche oben bei 0,57 m, Lehne hinten bei z -0,38, Blick der Sitzenden nach +z)
+const SOFA_LZ = 0.06;   // Sitzplatz 6 cm vor der Sofamitte (Rückenkissen vorne bei -0,08)
+// Sitzplätze eines Sofas (fSofa: Sitzfläche oben bei 0,48 m, Rückenkissen vorne bei z -0,08, Blick der Sitzenden nach +z)
 function sofaRegister(x, z, ry, w) {
   // zwei Plätze genau auf den beiden Sitzkissen (fSofa: Kissenmitte bei ±(w/2 − 0,3) · 0,65); dazwischen fehlt das Polster
   const S = { x, z, ry, w, seats: [] }, c = Math.cos(ry), s = Math.sin(ry), lz = SOFA_LZ;
@@ -10013,7 +10047,7 @@ function buildBeachLife() {
     addGeo('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), M4(x, 1.12, z), '#8a8a8a'); addGeo('cloth', new THREE.PlaneGeometry(0.16, 0.1), M4(x + 0.08, 1.22, z), '#e8373c');
     addGeo('plain', new THREE.CylinderGeometry(0.1, 0.075, 0.15, 12), M4(x + 0.9, 0.23, z - 0.5), '#2fa8e0'); addGeo('plain', new THREE.BoxGeometry(0.06, 0.02, 0.3), M4(x + 1.05, 0.17, z - 0.2, 0.7), '#f2b632'); }
   // Strandtücher und ein Wasserball bei den Kindern
-  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [93.5, 161.8, 0.1, '#7ad151', '#ffffff']]) {
+  for (const [x, z, ry, c1, c2] of [[113.2, 158.4, 0.3, '#ff4fa0', '#ffffff'], [120.4, 159.6, -0.2, '#2fd6f0', '#f2b632'], [88.6, 161.8, 0.1, '#7ad151', '#ffffff']]) {
     for (let k = 0; k < 5; k++) addGeo('cloth', new THREE.PlaneGeometry(0.9, 0.36), M4(x + Math.cos(ry) * 0, 0.162, z - 0.72 + k * 0.36, ry, 1, 1, 1, -Math.PI / 2), k % 2 ? c2 : c1); }
   { const tx = canvasTex(128, 64, g => { const cs = ['#e8373c', '#ffffff', '#2f7fd6', '#ffffff', '#f2b632', '#ffffff']; for (let k = 0; k < 6; k++) { g.fillStyle = cs[k]; g.fillRect(k * 128 / 6, 0, 128 / 6 + 1, 64); } });
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.5 })); b.position.set(114.4, 0.37, 159.3); b.castShadow = true; scene.add(b); }
@@ -14534,7 +14568,7 @@ const BRO_SITES = [
   { id: 'north', x0: -109.5, z0: -73.5, x1: -93.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo West", street: 'Flamingo Street' },  // Flamingo Street, Nordwesten (freigehaltenes Grundstück)
   { id: 'east', x0: 93.5, z0: -73.5, x1: 109.5, z1: -61.5, front: 'n', name: "Burger Bro's Flamingo East", street: 'Flamingo Street' },     // Flamingo Street, Nordosten (freigehaltenes Grundstück)
   { id: 'valley', x0: -58, z0: -178, x1: -46, z1: -162, front: 'e', name: "Burger Bro's Valley", street: 'Valley Road' },   // Palmera Valley, am Taleingang
-  { id: 'beach', x0: 92, z0: 146.5, x1: 108, z1: 158.5, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue' }   // Strand
+  { id: 'beach', x0: 92, z0: 151, x1: 108, z1: 163, front: 'n', name: "Burger Bro's Beach", street: 'Bayfront Avenue', plaza: [90.5, 145, 109.5, 151] }   // Strand: 6 m Terrasse bis zur Fahrbahn (Bayfront Avenue endet bei z 145)
 ];
 const BRO_SPOTS = [], BRO_FLYERS = [], BRO_LATE = [];
 let broTex = null;
@@ -14825,7 +14859,7 @@ function buildBroTruck() {
   BRO_TRUCK.entry = new Vector3(X - 0.6, 0.15, zf + 1.4);
 }
 function buildBurgers() {
-  for (const s of BRO_SITES) broShop(s);
+  for (const s of BRO_SITES) { if (s.plaza) { const [a, b, c, d] = s.plaza; addBox(a, -0.6, b, c, 0.16, d, 'pavers'); } broShop(s); }   // gepflasterter Vorplatz (Strandfiliale)
   buildBroTruck(); BLIP_HOOKS.push(L0 => L0.push({ p: BRO_TRUCK.entry, kind: 'bro', col: BRO.yellow }));
   BLIP_HOOKS.push(L0 => { for (const s of BRO_SITES) L0.push({ p: s.entry, kind: 'bro', col: BRO.yellow }); });
   for (const f of BRO_LATE.splice(0)) f();
@@ -15789,14 +15823,25 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.27';
+const VERSION = '2026-12-28.28';
 const CHANGES = [
+  { v: '2026-12-28.28', en: [
+      "Beta characters: the women have their slim, sporty figure back (a little more bust); the pumps no longer look stuck on, the skin above them matches the leg",
+      "First-person view: the eye height follows the character's size and heels – no more looking into your own chest",
+      "Sofa: you now sit on the cushion and lean against new back cushions, the foot stands on the floor (seat a little lower)",
+      "Burger Bro's Beach moved back from Bayfront Avenue onto a paved terrace – tables, parasols and the sign no longer stand on the road"
+    ], de: [
+      "Beta-Figuren: Die Frauen haben wieder ihre schlanke, sportliche Figur (etwas mehr Busen); die Pumps wirken nicht mehr angesetzt, die Haut darüber passt zum Bein",
+      "Ich-Ansicht: Die Augenhöhe richtet sich nach Größe und Absätzen der Figur – kein Blick mehr in den eigenen Oberkörper",
+      "Sofa: Man sitzt jetzt auf dem Polster und lehnt an neuen Rückenkissen, der Fuß steht auf dem Boden (Sitz etwas niedriger)",
+      "Burger Bro's Beach ist von der Bayfront Avenue zurückgesetzt und steht auf einer gepflasterten Terrasse – Tische, Schirme und Mast stehen nicht mehr auf der Straße"
+    ] },
   { v: '2026-12-28.27', en: [
       "Sungate test center: three new chambers – 04 Countdown (a switch opens the door for 8 seconds), 05 Redirection (guide a laser through your portals onto the receiver) and 06 Catapult (a catapult plate throws you at the wall, your portals decide where you land). Each one pays out and puts a trophy on your shelf",
-      "Beta characters: the women have a more feminine figure – slimmer waist, rounder hips and bust; all clothes were rebuilt to fit"
+      "Beta characters: the women got a more feminine figure (taken back in 28.28)"
     ], de: [
       "Sungate-Testzentrum: drei neue Kammern – 04 Countdown (ein Schalter öffnet die Tür für 8 Sekunden), 05 Umlenkung (einen Laser durch deine Portale auf den Empfänger lenken) und 06 Katapult (eine Katapultplatte wirft dich gegen die Wand, deine Portale entscheiden, wo du landest). Jede bringt Geld und einen Pokal fürs Regal",
-      "Beta-Figuren: Die Frauen haben eine weiblichere Figur – schmalere Taille, rundere Hüfte und Büste; alle Kleidungsteile wurden passend neu gebaut"
+      "Beta-Figuren: Die Frauen bekamen eine weiblichere Figur (in 28.28 zurückgenommen)"
     ] },
   { v: '2026-12-28.26', en: [
       "Beta characters, women: 9 new hairstyles – long waves, long layers, very long, curly mane, shoulder-length waves, bob with fringe, a long braid, a French braid and a braided bun; every woman can switch her hairstyle in the wardrobe",
@@ -16681,6 +16726,19 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
+// Augenhöhe über der Körpermitte (Füße + 0,9): alte Figuren 0,7 (Kamera 1,60 m). Neue Figuren (MakeHuman) sind je nach Person und Absatz
+// 1,25–1,68 m bis zum Hals groß: Kamera wie bei den alten Figuren 14,5 cm über dem Hals, gemessen einmal im Stehen, höchstens 1,78 m.
+function eyeStand() {
+  const U = myAvatar && myAvatar.userData;
+  if (!U || !U.mh || !U.ready || !U.bones || !U.bones.Bip01_Neck) return 0.7;
+  if (U.eyeH == null) {
+    const b = player.body;
+    if (player.crouch || SOFA.on || player.ride || player.car || !b.onGround || Math.hypot(b.vel.x, b.vel.z) > 0.3) return player.eye > 0.4 && !player.crouch ? player.eye : 0.7;
+    myAvatar.updateMatrixWorld(true); U.eyeH = clamp(U.bones.Bip01_Neck.getWorldPosition(_eyeV).y - myAvatar.position.y + 0.145, 1.35, 1.78);
+  }
+  return U.eyeH - 0.9;
+}
+const _eyeV = new Vector3();
 function loadSetUI() { $('sMhBeta').checked = !!settings.mhBeta; $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
@@ -16954,7 +17012,8 @@ function updateCamera(dt) {
     camera.lookAt(_cp);
     if (innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17, 0, innerWidth, innerHeight); else camera.clearViewOffset();
   } else {
-    player.eye = lerp(player.eye, player.crouch ? 0.35 : 0.7, Math.min(1, dt * 14));
+    const eyeB = eyeStand();
+    player.eye = lerp(player.eye, player.crouch ? eyeB - 0.35 : eyeB, Math.min(1, dt * 14));
     const hs = player.ride || player.car ? 0 : Math.hypot(b.vel.x, b.vel.z), up = player.ride ? 0.14 : player.car ? 0.25 : 0;
     if (b.onGround && hs > 0.5) player.bob += dt * hs * 1.35;
     const bob = settings.bob && b.onGround ? Math.sin(player.bob * 2) * 0.035 * Math.min(1, hs / 5) : 0;
@@ -17004,7 +17063,7 @@ function updateCamera(dt) {
       camera.updateMatrixWorld(); viewModel.updateMatrixWorld(true);
       // beim Runterschauen den Körper nach hinten schieben: Kamera vor der Brust, Beine und Füße sichtbar statt Blick in den Körper
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
-      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - 0.7 + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
+      _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - eyeB + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
       if (RD) animateAvatar(fpBody, _rp.copy(b.pos).setY(b.pos.y + up), player.ride.yaw, 0, 0, false, dt, { fp: true, ride: RD });   // Fahren: Hände am Lenker
       else if (away) animateAvatar(fpBody, _cp, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, fp: true, relaxed: true });   // weggesteckt: Arme frei
       else animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
