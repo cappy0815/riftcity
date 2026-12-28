@@ -17,7 +17,7 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
-  const MH_TABS = ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
+  const MH_TABS = MH_LAYERS ? ['look', 'top', 'bottom', 'shoes', 'hair', 'color', 'launcher'] : ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
   if (mhL && ward.tab && !MH_TABS.includes(ward.tab)) ward.tab = 'look';
   const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS;
   $('wchars').innerHTML = ward.ren
@@ -33,9 +33,16 @@ function buildWardUI() {
   const lookChips = (cat, isOn) => looks.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('')
     + sep + looks.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('');
   let html = '', note = '';
+  const mhEx = mhL && ['mhTop', 'mhBot', 'mhDress', 'mhShoe'].some(k => k in o), MP = mhL && MH_LAYERS ? mhParts(o) : null, MI = MH_IT[g === 'm' ? 'm' : 'f'];
   if (tab === 'look' && mhL) {
-    html = mhL.map(([id, l]) => chip('mh', id, l, (o.mh || mhL[0][0]) === id)).join('');
+    html = mhL.map(([id, l]) => chip('mh', id, l, !mhEx && (o.mh || mhL[0][0]) === id)).join('');
     note = L('New characters (beta): complete outfits made with MakeHuman. Under Colours each piece gets its own colour.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Unter Farben bekommt jedes Teil seine eigene Farbe.');
+  } else if (MP && (tab === 'top' || tab === 'bottom' || tab === 'shoes')) {
+    if (tab === 'top') {
+      html = MI.top.map(([id, l]) => chip('mhTop', id, l, MP.top === id)).join('') + (MI.dress.length ? sep + MI.dress.map(([id, l]) => chip('mhDress', id, l, MP.dress === id)).join('') : '');
+      note = MI.dress.length ? L('Tops and, after the line, dresses – a dress replaces top and bottoms.', 'Oberteile und hinter dem Strich Kleider – ein Kleid ersetzt Ober- und Unterteil.') : L('Tops.', 'Oberteile.');
+    } else if (tab === 'bottom') { html = MI.bottom.map(([id, l]) => chip('mhBot', id, l, MP.bottom === id)).join(''); note = L('Trousers, skirts and shorts.', 'Hosen, Röcke und Shorts.'); }
+    else { html = MI.shoes.map(([id, l]) => chip('mhShoe', id, l, MP.shoes === id)).join(''); note = L('Shoes; heels lift the character.', 'Schuhe; Absätze heben die Figur an.'); }
   } else if (tab === 'hair' && mhL) {
     const H = MH_HAIRS[me] || [], cur = (mhHairOf(o) || [])[0];
     html = H.map(([id, l]) => chip('mhHair', id, l, cur === id)).join('');
@@ -77,8 +84,15 @@ function buildWardUI() {
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
-    if (cat === 'mh') n.mh = id;
+    if (cat === 'mh') { n.mh = id; for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) delete n[k]; }
     else if (cat === 'mhHair') n.mhHair = id;
+    else if (cat === 'mhTop' || cat === 'mhBot' || cat === 'mhDress' || cat === 'mhShoe') {   // einzelnes Teil: Rest aus der aktuellen Auswahl festhalten
+      const P = mhParts(cur), D = MH_IT[cur.body === 'm' ? 'm' : 'f'];
+      Object.assign(n, { mhTop: P.top || '', mhBot: P.bottom || '', mhDress: P.dress || '', mhShoe: P.shoes || '' });
+      if (cat === 'mhDress') { n.mhDress = id; n.mhTop = n.mhBot = ''; }
+      else if (cat === 'mhShoe') n.mhShoe = id;
+      else { n[cat] = id; n.mhDress = ''; if (!n.mhTop) n.mhTop = D.top[0][0]; if (!n.mhBot) n.mhBot = D.bottom[0][0]; }
+    }
     else if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
@@ -99,6 +113,10 @@ function randomOutfit() {
   if (mL) {   // neue Figuren: Outfit, Frisur und meist auch Farben auswürfeln
     const pick = a => a[Math.floor(Math.random() * a.length)];
     o.mh = pick(mL)[0]; o.mhHair = pick(MH_HAIRS[me])[0];
+    if (MH_LAYERS) {   // Lagen: Teile frei kombinieren, bei Frauen manchmal ein Kleid
+      const D = MH_IT[o.body === 'm' ? 'm' : 'f'], dress = D.dress.length && Math.random() < 0.3;
+      Object.assign(o, { mhDress: dress ? pick(D.dress)[0] : '', mhTop: dress ? '' : pick(D.top)[0], mhBot: dress ? '' : pick(D.bottom)[0], mhShoe: pick(D.shoes)[0] });
+    }
     for (const k of ['cTop', 'cBot', 'cShoe']) if (Math.random() < 0.6) o[k] = pick(PEOPLE.CLOTH_COLORS)[0];
   }
   setOutfit(o);

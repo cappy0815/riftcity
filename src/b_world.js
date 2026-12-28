@@ -757,10 +757,13 @@ function chunkStatic(cell = 120) {
   }
   return made;
 }
-// Portalplatten an Hauswänden einbinden: Rahmen aus dunklem Metall, eine Betonfläche dahinter (deckt angeschnittene
-// Fenster ordentlich ab) und oben ein schmaler Lichtstreifen – so wirken sie wie eingebaut statt aufgeklebt (nur Optik)
+// Portalplatten an Hauswänden einbinden: eine Laibung in der Farbe des Hauses rund um die Platte (die Platte liegt 5 cm
+// zurück, wie in die Wand eingelassen), innen eine schmale dunkle Metallkante, unten eine Fensterbank (wenn die Platte nicht
+// am Boden beginnt) und oben ein schmaler Lichtstreifen. Nur Optik: Kollision und Portalflächen bleiben, wie sie sind.
+const PANEL_WALLS = [];   // Bereiche an Wänden mit Portalplatte (für den Detailpass: dort keine Klimageräte)
 function framePortalPanels() {
   const G = (mat, w, h, d, x, y, z, col) => addGeo(mat, new THREE.BoxGeometry(w, h, d), M4(x, y, z), col);
+  const shade = (hex, k) => { const c = new Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); };
   for (const b of colliders) {
     if (!b.portal || b.dyn || b.visible === false) continue;
     const dx = b.max.x - b.min.x, dz = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -768,20 +771,38 @@ function framePortalPanels() {
     const ax = dx < dz ? 'x' : 'z', cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, cy = (b.min.y + b.max.y) / 2;
     // Wandseite suchen: auf welcher Seite der Platte ist es fest?
     const probe = sg => new Vector3(ax === 'x' ? (sg > 0 ? b.max.x : b.min.x) + sg * 0.3 : cx, cy, ax === 'z' ? (sg > 0 ? b.max.z : b.min.z) + sg * 0.3 : cz);
-    const wallP = pointSolid(probe(1), b), wallN = pointSolid(probe(-1), b); if (wallP === wallN) continue;
+    const wp = probe(1), wn = probe(-1), wallP = pointSolid(wp, b), wallN = pointSolid(wn, b); if (wallP === wallN) continue;
     const out = wallP ? -1 : 1, face = ax === 'x' ? (out > 0 ? b.min.x : b.max.x) : (out > 0 ? b.min.z : b.max.z), outer = face + out * (ax === 'x' ? dx : dz);
-    const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, m = 0.32, low = y0 < 0.5;
+    const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, low = y0 < 0.5;
     const place = (wU, hY, dD, u, y, dc, mat, col) => ax === 'x' ? G(mat, dD, hY, wU, dc, y, u, col) : G(mat, wU, hY, dD, u, y, dc, col);
-    // Betonfläche hinter der Platte
-    const by0 = low ? y0 - 0.04 : y0 - m, by1 = y1 + m + 0.1;
-    place(len + 2 * m, by1 - by0, 0.06, uc, (by0 + by1) / 2, face + out * 0.03, 'concrete', '#9aa0a8');
-    // Rahmen
-    const fd = Math.abs(outer - face) + 0.05, fc = face + out * fd / 2, fw = 0.12;
-    place(len + 2 * fw, fw, fd, uc, y1 + fw / 2, fc, 'metal', '#2f343b');
-    if (!low) place(len + 2 * fw, fw, fd, uc, y0 - fw / 2, fc, 'metal', '#2f343b');
-    for (const sg of [-1, 1]) place(fw, y1 - y0 + (low ? fw : 2 * fw), fd, uc + sg * (len / 2 + fw / 2), (low ? y0 + (y1 - y0 + fw) / 2 : cy), fc, 'metal', '#2f343b');
-    // Lichtstreifen über dem Rahmen
-    place(len * 0.8, 0.045, 0.04, uc, y1 + fw + 0.08, face + out * (fd - 0.02), 'glow', '#7ff3ff');
+    const wq = wallP ? wp : wn, B = BUILDINGS.find(q => wq.x > q.x0 - 0.05 && wq.x < q.x1 + 0.05 && wq.z > q.z0 - 0.05 && wq.z < q.z1 + 0.05);
+    const wall = B && B.col ? B.col : '#b9b2a8', lai = shade(wall, 0.9), lai2 = shade(wall, 0.97);
+    const T = Math.abs(outer - face), sw = 0.26, d = T + 0.05, dc = face + out * d / 2;
+    // Laibung: Seiten und Sturz, dahinter eine zweite, breitere Stufe (wirkt wie ein Gesims statt wie ein aufgesetzter Kasten)
+    const yb = low ? y0 - 0.02 : y0 - 0.12, side = y1 + sw - yb;
+    for (const [w, dd, c] of [[sw, d, lai], [sw + 0.1, d - 0.03, lai2]]) {
+      const dcc = face + out * dd / 2;
+      place(len + 2 * w, w, dd, uc, y1 + w / 2, dcc, 'plain', c);
+      for (const sg of [-1, 1]) place(w, side, dd, uc + sg * (len / 2 + w / 2), yb + side / 2, dcc, 'plain', c);
+    }
+    // Fensterbank unter der Platte (steht etwas vor)
+    if (!low) place(len + 2 * sw + 0.12, 0.12, d + 0.07, uc, y0 - 0.06, face + out * (d + 0.07) / 2, 'concrete', '#c9c4bb');
+    // schmale dunkle Metallkante innen an der Laibung
+    const mk = 0.035, md = T + 0.02, mc = face + out * md / 2;
+    place(len + 2 * mk, mk, md, uc, y1 + mk / 2, mc, 'metal', '#2f343b');
+    for (const sg of [-1, 1]) place(mk, y1 - y0 + mk, md, uc + sg * (len / 2 + mk / 2), y0 + (y1 - y0 + mk) / 2, mc, 'metal', '#2f343b');
+    // Lichtstreifen vorn im Sturz
+    place(len * 0.7, 0.035, 0.02, uc, y1 + sw * 0.5, face + out * (d + 0.005), 'glow', '#7ff3ff');
+    PANEL_WALLS.push({ ax, u0: uc - len / 2 - sw - 0.6, u1: uc + len / 2 + sw + 0.6, y0: yb - 0.6, y1: y1 + sw + 0.6, w: face });
+  }
+  // Klimageräte und Satellitenschüsseln, die auf oder dicht an einer Platte hängen, ausblenden (Instanz auf Größe 0)
+  const zero = new Matrix4().makeScale(0, 0, 0);
+  for (const [im, L] of (typeof WALL_DETAILS !== 'undefined' ? WALL_DETAILS : [])) {
+    let k = 0;
+    L.forEach(([x, y, z], i) => {
+      if (PANEL_WALLS.some(P => Math.abs((P.ax === 'x' ? x : z) - P.w) < 0.8 && y > P.y0 && y < P.y1 && (P.ax === 'x' ? z : x) > P.u0 && (P.ax === 'x' ? z : x) < P.u1)) { im.setMatrixAt(i, zero); k++; }
+    });
+    if (k) im.instanceMatrix.needsUpdate = true;
   }
 }
 // Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)

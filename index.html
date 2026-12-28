@@ -1557,10 +1557,13 @@ function chunkStatic(cell = 120) {
   }
   return made;
 }
-// Portalplatten an Hauswänden einbinden: Rahmen aus dunklem Metall, eine Betonfläche dahinter (deckt angeschnittene
-// Fenster ordentlich ab) und oben ein schmaler Lichtstreifen – so wirken sie wie eingebaut statt aufgeklebt (nur Optik)
+// Portalplatten an Hauswänden einbinden: eine Laibung in der Farbe des Hauses rund um die Platte (die Platte liegt 5 cm
+// zurück, wie in die Wand eingelassen), innen eine schmale dunkle Metallkante, unten eine Fensterbank (wenn die Platte nicht
+// am Boden beginnt) und oben ein schmaler Lichtstreifen. Nur Optik: Kollision und Portalflächen bleiben, wie sie sind.
+const PANEL_WALLS = [];   // Bereiche an Wänden mit Portalplatte (für den Detailpass: dort keine Klimageräte)
 function framePortalPanels() {
   const G = (mat, w, h, d, x, y, z, col) => addGeo(mat, new THREE.BoxGeometry(w, h, d), M4(x, y, z), col);
+  const shade = (hex, k) => { const c = new Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); };
   for (const b of colliders) {
     if (!b.portal || b.dyn || b.visible === false) continue;
     const dx = b.max.x - b.min.x, dz = b.max.z - b.min.z, h = b.max.y - b.min.y;
@@ -1568,20 +1571,38 @@ function framePortalPanels() {
     const ax = dx < dz ? 'x' : 'z', cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, cy = (b.min.y + b.max.y) / 2;
     // Wandseite suchen: auf welcher Seite der Platte ist es fest?
     const probe = sg => new Vector3(ax === 'x' ? (sg > 0 ? b.max.x : b.min.x) + sg * 0.3 : cx, cy, ax === 'z' ? (sg > 0 ? b.max.z : b.min.z) + sg * 0.3 : cz);
-    const wallP = pointSolid(probe(1), b), wallN = pointSolid(probe(-1), b); if (wallP === wallN) continue;
+    const wp = probe(1), wn = probe(-1), wallP = pointSolid(wp, b), wallN = pointSolid(wn, b); if (wallP === wallN) continue;
     const out = wallP ? -1 : 1, face = ax === 'x' ? (out > 0 ? b.min.x : b.max.x) : (out > 0 ? b.min.z : b.max.z), outer = face + out * (ax === 'x' ? dx : dz);
-    const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, m = 0.32, low = y0 < 0.5;
+    const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, low = y0 < 0.5;
     const place = (wU, hY, dD, u, y, dc, mat, col) => ax === 'x' ? G(mat, dD, hY, wU, dc, y, u, col) : G(mat, wU, hY, dD, u, y, dc, col);
-    // Betonfläche hinter der Platte
-    const by0 = low ? y0 - 0.04 : y0 - m, by1 = y1 + m + 0.1;
-    place(len + 2 * m, by1 - by0, 0.06, uc, (by0 + by1) / 2, face + out * 0.03, 'concrete', '#9aa0a8');
-    // Rahmen
-    const fd = Math.abs(outer - face) + 0.05, fc = face + out * fd / 2, fw = 0.12;
-    place(len + 2 * fw, fw, fd, uc, y1 + fw / 2, fc, 'metal', '#2f343b');
-    if (!low) place(len + 2 * fw, fw, fd, uc, y0 - fw / 2, fc, 'metal', '#2f343b');
-    for (const sg of [-1, 1]) place(fw, y1 - y0 + (low ? fw : 2 * fw), fd, uc + sg * (len / 2 + fw / 2), (low ? y0 + (y1 - y0 + fw) / 2 : cy), fc, 'metal', '#2f343b');
-    // Lichtstreifen über dem Rahmen
-    place(len * 0.8, 0.045, 0.04, uc, y1 + fw + 0.08, face + out * (fd - 0.02), 'glow', '#7ff3ff');
+    const wq = wallP ? wp : wn, B = BUILDINGS.find(q => wq.x > q.x0 - 0.05 && wq.x < q.x1 + 0.05 && wq.z > q.z0 - 0.05 && wq.z < q.z1 + 0.05);
+    const wall = B && B.col ? B.col : '#b9b2a8', lai = shade(wall, 0.9), lai2 = shade(wall, 0.97);
+    const T = Math.abs(outer - face), sw = 0.26, d = T + 0.05, dc = face + out * d / 2;
+    // Laibung: Seiten und Sturz, dahinter eine zweite, breitere Stufe (wirkt wie ein Gesims statt wie ein aufgesetzter Kasten)
+    const yb = low ? y0 - 0.02 : y0 - 0.12, side = y1 + sw - yb;
+    for (const [w, dd, c] of [[sw, d, lai], [sw + 0.1, d - 0.03, lai2]]) {
+      const dcc = face + out * dd / 2;
+      place(len + 2 * w, w, dd, uc, y1 + w / 2, dcc, 'plain', c);
+      for (const sg of [-1, 1]) place(w, side, dd, uc + sg * (len / 2 + w / 2), yb + side / 2, dcc, 'plain', c);
+    }
+    // Fensterbank unter der Platte (steht etwas vor)
+    if (!low) place(len + 2 * sw + 0.12, 0.12, d + 0.07, uc, y0 - 0.06, face + out * (d + 0.07) / 2, 'concrete', '#c9c4bb');
+    // schmale dunkle Metallkante innen an der Laibung
+    const mk = 0.035, md = T + 0.02, mc = face + out * md / 2;
+    place(len + 2 * mk, mk, md, uc, y1 + mk / 2, mc, 'metal', '#2f343b');
+    for (const sg of [-1, 1]) place(mk, y1 - y0 + mk, md, uc + sg * (len / 2 + mk / 2), y0 + (y1 - y0 + mk) / 2, mc, 'metal', '#2f343b');
+    // Lichtstreifen vorn im Sturz
+    place(len * 0.7, 0.035, 0.02, uc, y1 + sw * 0.5, face + out * (d + 0.005), 'glow', '#7ff3ff');
+    PANEL_WALLS.push({ ax, u0: uc - len / 2 - sw - 0.6, u1: uc + len / 2 + sw + 0.6, y0: yb - 0.6, y1: y1 + sw + 0.6, w: face });
+  }
+  // Klimageräte und Satellitenschüsseln, die auf oder dicht an einer Platte hängen, ausblenden (Instanz auf Größe 0)
+  const zero = new Matrix4().makeScale(0, 0, 0);
+  for (const [im, L] of (typeof WALL_DETAILS !== 'undefined' ? WALL_DETAILS : [])) {
+    let k = 0;
+    L.forEach(([x, y, z], i) => {
+      if (PANEL_WALLS.some(P => Math.abs((P.ax === 'x' ? x : z) - P.w) < 0.8 && y > P.y0 && y < P.y1 && (P.ax === 'x' ? z : x) > P.u0 && (P.ax === 'x' ? z : x) < P.u1)) { im.setMatrixAt(i, zero); k++; }
+    });
+    if (k) im.instanceMatrix.needsUpdate = true;
   }
 }
 // Straßennamen-Schilder an einem Ampelmast je Kreuzung (grüne Schilder wie in amerikanischen Städten)
@@ -5504,6 +5525,10 @@ function ikArm(up, fo, ha, target, pole) {
 }
 // Erzeugt beim Bau der MakeHuman-Figuren (run2.py): Höhe der Schuhe/Absätze je Outfit in Metern
 const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_kostuem": 0.0653, "f2_rock": 0.0534, "f2_sommer": 0.0653, "f3_abend": 0.0674, "f3_jeans": 0.0766, "f3_kleid": 0.1833, "f3_kostuem": 0.0674, "f3_rock": 0.0548, "f3_sommer": 0.0674, "f4_abend": 0.0638, "f4_jeans": 0.0723, "f4_kleid": 0.1741, "f4_kostuem": 0.0638, "f4_rock": 0.0523, "f4_sommer": 0.0638, "f5_abend": 0.0605, "f5_jeans": 0.0695, "f5_kleid": 0.1657, "f5_kostuem": 0.0605, "f5_rock": 0.0505, "f5_sommer": 0.0605, "f6_abend": 0.0674, "f6_jeans": 0.0766, "f6_kleid": 0.1833, "f6_kostuem": 0.0674, "f6_rock": 0.0548, "f6_sommer": 0.0674, "f_abend": 0.0632, "f_jeans": 0.0722, "f_kleid": 0.1741, "f_kostuem": 0.0632, "f_rock": 0.0522, "f_sommer": 0.0632, "m2_cargo": 0.0278, "m2_casual": 0.0181, "m2_jeans": 0.0278, "m2_polo": 0.0181, "m3_cargo": 0.0228, "m3_casual": 0.0156, "m3_jeans": 0.0228, "m3_polo": 0.0156, "m4_cargo": 0.0283, "m4_casual": 0.0184, "m4_jeans": 0.0283, "m4_polo": 0.0184, "m5_cargo": 0.0283, "m5_casual": 0.0184, "m5_jeans": 0.0283, "m5_polo": 0.0184, "m_cargo": 0.0331, "m_casual": 0.0204, "m_jeans": 0.0331, "m_polo": 0.0204};
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+const MH_SLIFT = {"f": {"booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632}, "f2": {"booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653}, "f3": {"booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674}, "f4": {"booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638}, "f5": {"booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605}, "f6": {"booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
 // ersetzen: Bewegungen werden beim Laden von einer Rocketbox-Figur übertragen, die Knochen bekommen
@@ -5525,6 +5550,40 @@ const MH_HAIR_DEF = { f: 'bob01', f2: 'afro01', f3: 'long01', f4: 'ponytail01', 
 const MH_KEYS = ['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'];
 const MH_LOOKS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh2/${k}_${id}.glb`, MH_LIFT[`${k}_${id}`] || 0])]));
 const MH_HAIRS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_HF : MH_HM).map(([id, n]) => [id, n, `mh2/${k}_h_${id}.glb`])]));
+// Kleiderschrank mit Lagen (ab 28.22): je Figur ein Körper mh3/<Figur>_base.glb (Punktkennung _MHID) und je Teil eine Datei
+// mh3/<Figur>_i_<Art>_<Teil>.glb. Unter jedem Teil blendet das Spiel die Körperstellen aus, die MakeHuman dafür vorsieht
+// (Listen in mh3/masks_<f|m>.json, gleich für alle Figuren). Ein Kleid ersetzt Ober- und Unterteil.
+const MH_IT = {
+  f: { top: [['vneck', ['V-neck top', 'V-Top']], ['tank', ['Strappy top', 'Trägertop']], ['crop', ['Crop top', 'Crop-Top']], ['retro', ['Puff-sleeve top', 'Top mit Puffärmeln']], ['halter', ['Halter top', 'Neckholder-Top']]],
+    bottom: [['jeans', ['Skinny jeans', 'Skinny-Jeans']], ['shorts', ['Denim shorts', 'Jeans-Shorts']], ['mini', ['Plaid mini skirt', 'Karo-Minirock']], ['tiered', ['Tiered mini skirt', 'Stufen-Minirock']], ['long', ['Long skirt', 'Langer Rock']]],
+    dress: [['halter', ['Halter dress', 'Neckholderkleid']], ['shift', ['Little black dress', 'Kleines Schwarzes']], ['cutout', ['Leopard dress', 'Leo-Kleid']], ['suit', ['Suit', 'Kostüm']]],
+    shoes: [['halfboots', ['Heeled ankle boots', 'Absatz-Stiefeletten']], ['heelboots', ['High heeled boots', 'Hohe Absatzstiefel']], ['kneeboots', ['Knee boots', 'Kniestiefel']],
+      ['booties', ['Stiletto booties', 'Stiletto-Stiefeletten']], ['pumps', ['Pumps', 'Pumps']], ['flats', ['Ballet flats', 'Ballerinas']]] },
+  m: { top: [['tee', ['T-shirt', 'T-Shirt']], ['tank', ['Tank top', 'Tanktop']], ['polo', ['Polo shirt', 'Poloshirt']], ['sweater', ['Knit sweater', 'Strickpulli']]],
+    bottom: [['jeans', ['Classic jeans', 'Jeans klassisch']], ['straight', ['Straight jeans', 'Jeans gerade']], ['cargo', ['Cargo trousers', 'Cargohose']], ['trousers', ['Trousers', 'Stoffhose']]],
+    dress: [], shoes: [['sneakers', ['Sneakers', 'Turnschuhe']], ['biker', ['Biker boots', 'Bikerboots']]] }
+};
+// Outfit-Vorlagen = Kombinationen der Teile (gleiche Namen wie die bisherigen kompletten Outfits)
+const MH_PRESET = {
+  f: { jeans: { top: 'vneck', bottom: 'jeans', shoes: 'halfboots' }, kleid: { dress: 'halter', shoes: 'heelboots' }, rock: { top: 'crop', bottom: 'mini', shoes: 'kneeboots' },
+    sommer: { top: 'tank', bottom: 'shorts', shoes: 'booties' }, abend: { dress: 'shift', shoes: 'pumps' }, kostuem: { dress: 'suit', shoes: 'booties' } },
+  m: { casual: { top: 'tee', bottom: 'straight', shoes: 'sneakers' }, jeans: { top: 'tank', bottom: 'jeans', shoes: 'biker' }, cargo: { top: 'tee', bottom: 'cargo', shoes: 'biker' }, polo: { top: 'polo', bottom: 'trousers', shoes: 'sneakers' } }
+};
+const MH_LAYERS = typeof MH_SLIFT !== 'undefined' && Object.keys(MH_SLIFT).length > 0;   // Lagen-Dateien vorhanden
+// gewählte Teile: ausdrücklich gewählte Teile (mhTop/mhBot/mhDress/mhShoe) oder die der Vorlage
+function mhParts(o) {
+  const g = o.body === 'm' ? 'm' : 'f', P = MH_PRESET[g], pre = P[o.mh] || P[Object.keys(P)[0]], has = (c, id) => !!id && MH_IT[g][c].some(x => x[0] === id);
+  const ex = ['mhTop', 'mhBot', 'mhDress', 'mhShoe'].some(k => k in o);
+  const r = ex ? { top: o.mhTop, bottom: o.mhBot, dress: o.mhDress, shoes: o.mhShoe } : { top: pre.top, bottom: pre.bottom, dress: pre.dress, shoes: pre.shoes };
+  if (!has('dress', r.dress)) r.dress = ''; if (r.dress) r.top = r.bottom = '';
+  if (!r.dress) { if (!has('top', r.top)) r.top = pre.top || MH_IT[g].top[0][0]; if (!has('bottom', r.bottom)) r.bottom = pre.bottom || MH_IT[g].bottom[0][0]; }
+  if (!has('shoes', r.shoes)) r.shoes = pre.shoes || MH_IT[g].shoes[0][0];
+  return r;
+}
+const MHM = {};   // Masken je Geschlecht (Promise)
+const mhMasks = g => MHM[g] || (MHM[g] = fetch((window.ASSET_URLS && window.ASSET_URLS[`mh3/masks_${g}.json`]) || `assets/people/mh3/masks_${g}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+// Lauflängen [Start, Anzahl, ...] -> Menge
+const mhRuns = a => { const s = new Set(); for (let i = 0; i + 1 < (a || []).length; i += 2) for (let k = 0; k < a[i + 1]; k++) s.add(a[i] + k); return s; };
 const MH_FILES = {};   // feste Datei je Figur (nur für Tests, mit eingebauten Haaren)
 const mhLooksOf = k => settings.mhBeta ? MH_LOOKS[k] || null : null;
 const MH_SRC = { f: 'Female_Adult_03', m: 'Male_Adult_08' };
@@ -5534,6 +5593,7 @@ const mhHairOf = o => { const k = o.who || o.body, H = MH_HAIRS[k]; return H ? H
 function mhFileFor(o) {
   if (!settings.mhBeta) return null;
   const k = o.who || o.body; if (MH_FILES[k]) return MH_FILES[k];
+  if (MH_LAYERS && MH_SLIFT[k]) return `mh3/${k}_base.glb`;
   const L = mhLookOf(o); return L ? L[2] : null;
 }
 const mhMats = gl => gl.scene.traverse(o => {
@@ -5602,19 +5662,51 @@ function mhTint(mat, hex) {
 }
 async function mhCharacter(o, holder, file) {
   holder.visible = false;
-  const split = !MH_FILES[o.who || o.body] && /^mh2\//.test(file), look = split ? mhLookOf(o) : null, hairE = split ? mhHairOf(o) : null;
-  const [{ gl, clips }, hairGl] = await Promise.all([mhLoadShared(file, o.body), hairE ? mhLoadPlain(hairE[2]).catch(() => null) : null]);
+  const k = o.who || o.body, g = o.body === 'm' ? 'm' : 'f', layered = /^mh3\//.test(file);
+  const split = layered || (!MH_FILES[k] && /^mh2\//.test(file)), look = split && !layered ? mhLookOf(o) : null, hairE = split ? mhHairOf(o) : null;
+  const parts = layered ? mhParts(o) : null;
+  const itemFiles = parts ? ['top', 'bottom', 'dress', 'shoes'].filter(c => parts[c]).map(c => [c, `mh3/${k}_i_${c}_${parts[c]}.glb`]) : [];
+  const [{ gl, clips }, hairGl, masks, ...items] = await Promise.all([mhLoadShared(file, o.body), hairE ? mhLoadPlain(hairE[2]).catch(() => null) : null,
+    layered ? mhMasks(g) : null, ...itemFiles.map(([c, f]) => mhLoadPlain(f).then(gl => [c, gl]).catch(() => null))]);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
   if (look) root.position.y = look[3];   // Absätze: Figur anheben
+  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes] || 0;
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
-  if (hairGl) {   // Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
-    let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
-    const hs = ADD.SkeletonUtils.clone(hairGl.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
-    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); body.parent.add(m); }
+  let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
+  // Lagen und Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
+  const attach = (src, cat) => {
+    const hs = ADD.SkeletonUtils.clone(src.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
+    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); m.userData.mhCat = cat; m.userData.mhId = parts && parts[cat] ? `${cat}:${parts[cat]}` : ''; body.parent.add(m); }
+  };
+  if (hairGl) attach(hairGl, 'hair');
+  for (const it of items) if (it) attach(it[1], it[0]);
+  const MHID = body.geometry.attributes._MHID || body.geometry.attributes._mhid;   // der Blender-Export schreibt eigene Attribute groß
+  if (layered && masks && MHID) {   // Körper unter der Kleidung ausblenden (Dreiecke mit ausgeblendeten Punkten)
+    const hide = new Set(); for (const c of ['top', 'bottom', 'dress', 'shoes']) if (parts[c]) for (const v of mhRuns(masks[`${c}:${parts[c]}`])) hide.add(v);
+    const g0 = body.geometry, ix = g0.index.array, keep = [], hid = new Uint8Array(MHID.count);   // Attribut kann verschachtelt gespeichert sein: getX statt .array
+    for (let i = 0; i < MHID.count; i++) hid[i] = hide.has(Math.round(MHID.getX(i))) ? 1 : 0;
+    for (let i = 0; i < ix.length; i += 3) if (!hid[ix[i]] && !hid[ix[i + 1]] && !hid[ix[i + 2]]) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+    g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.boundingBox = g0.boundingBox; body.geometry = g1;
+  }
+  // Teil über Teil: Dreiecke des inneren Teils ausblenden, die ganz unter dem äußeren liegen (z. B. Hosenbund unter dem Shirt)
+  if (layered && masks) {
+    const worn = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) worn[m.userData.mhId] = m; });
+    for (const key in masks) {
+      const j = key.indexOf('>'); if (j < 0) continue;
+      const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
+      const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
+      const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
+      const g0 = inner.geometry, ix = g0.index.array, keep = [];
+      for (let i = 0; i < ix.length; i += 3) if (!(c[ix[i]] && c[ix[i + 1]] && c[ix[i + 2]])) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+      const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+      g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups; inner.geometry = g1;
+    }
   }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
-  if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const k = mhCat(m.name || m.material.name); if (k >= 0 && cols[k]) m.material = mhTint(m.material, cols[k]); });
+  const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
+  if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
   const mixer = new THREE.AnimationMixer(root), actions = {};
@@ -5785,6 +5877,7 @@ function sanitizeOutfit(o) {
   for (const k of ['cTop', 'cBot', 'cShoe']) if (o[k] && PEOPLE.CLOTH_COLORS.some(([id]) => id === String(o[k]))) r[k] = String(o[k]);   // Farbe je Kleidungsstück
   if (o.mh && /^[a-z0-9_]{1,24}$/.test(String(o.mh))) r.mh = String(o.mh);   // Outfit der neuen MakeHuman-Figuren
   if (o.mhHair && /^[a-z0-9_]{1,24}$/.test(String(o.mhHair))) r.mhHair = String(o.mhHair);   // und ihre Frisur
+  for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) if (k in o && /^[a-z0-9_]{0,24}$/.test(String(o[k]))) r[k] = String(o[k]);   // einzeln gewählte Teile
   return r;
 }
 
@@ -6798,7 +6891,7 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
-  const MH_TABS = ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
+  const MH_TABS = MH_LAYERS ? ['look', 'top', 'bottom', 'shoes', 'hair', 'color', 'launcher'] : ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
   if (mhL && ward.tab && !MH_TABS.includes(ward.tab)) ward.tab = 'look';
   const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS;
   $('wchars').innerHTML = ward.ren
@@ -6814,9 +6907,16 @@ function buildWardUI() {
   const lookChips = (cat, isOn) => looks.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('')
     + sep + looks.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('');
   let html = '', note = '';
+  const mhEx = mhL && ['mhTop', 'mhBot', 'mhDress', 'mhShoe'].some(k => k in o), MP = mhL && MH_LAYERS ? mhParts(o) : null, MI = MH_IT[g === 'm' ? 'm' : 'f'];
   if (tab === 'look' && mhL) {
-    html = mhL.map(([id, l]) => chip('mh', id, l, (o.mh || mhL[0][0]) === id)).join('');
+    html = mhL.map(([id, l]) => chip('mh', id, l, !mhEx && (o.mh || mhL[0][0]) === id)).join('');
     note = L('New characters (beta): complete outfits made with MakeHuman. Under Colours each piece gets its own colour.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Unter Farben bekommt jedes Teil seine eigene Farbe.');
+  } else if (MP && (tab === 'top' || tab === 'bottom' || tab === 'shoes')) {
+    if (tab === 'top') {
+      html = MI.top.map(([id, l]) => chip('mhTop', id, l, MP.top === id)).join('') + (MI.dress.length ? sep + MI.dress.map(([id, l]) => chip('mhDress', id, l, MP.dress === id)).join('') : '');
+      note = MI.dress.length ? L('Tops and, after the line, dresses – a dress replaces top and bottoms.', 'Oberteile und hinter dem Strich Kleider – ein Kleid ersetzt Ober- und Unterteil.') : L('Tops.', 'Oberteile.');
+    } else if (tab === 'bottom') { html = MI.bottom.map(([id, l]) => chip('mhBot', id, l, MP.bottom === id)).join(''); note = L('Trousers, skirts and shorts.', 'Hosen, Röcke und Shorts.'); }
+    else { html = MI.shoes.map(([id, l]) => chip('mhShoe', id, l, MP.shoes === id)).join(''); note = L('Shoes; heels lift the character.', 'Schuhe; Absätze heben die Figur an.'); }
   } else if (tab === 'hair' && mhL) {
     const H = MH_HAIRS[me] || [], cur = (mhHairOf(o) || [])[0];
     html = H.map(([id, l]) => chip('mhHair', id, l, cur === id)).join('');
@@ -6858,8 +6958,15 @@ function buildWardUI() {
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
-    if (cat === 'mh') n.mh = id;
+    if (cat === 'mh') { n.mh = id; for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) delete n[k]; }
     else if (cat === 'mhHair') n.mhHair = id;
+    else if (cat === 'mhTop' || cat === 'mhBot' || cat === 'mhDress' || cat === 'mhShoe') {   // einzelnes Teil: Rest aus der aktuellen Auswahl festhalten
+      const P = mhParts(cur), D = MH_IT[cur.body === 'm' ? 'm' : 'f'];
+      Object.assign(n, { mhTop: P.top || '', mhBot: P.bottom || '', mhDress: P.dress || '', mhShoe: P.shoes || '' });
+      if (cat === 'mhDress') { n.mhDress = id; n.mhTop = n.mhBot = ''; }
+      else if (cat === 'mhShoe') n.mhShoe = id;
+      else { n[cat] = id; n.mhDress = ''; if (!n.mhTop) n.mhTop = D.top[0][0]; if (!n.mhBot) n.mhBot = D.bottom[0][0]; }
+    }
     else if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
@@ -6880,6 +6987,10 @@ function randomOutfit() {
   if (mL) {   // neue Figuren: Outfit, Frisur und meist auch Farben auswürfeln
     const pick = a => a[Math.floor(Math.random() * a.length)];
     o.mh = pick(mL)[0]; o.mhHair = pick(MH_HAIRS[me])[0];
+    if (MH_LAYERS) {   // Lagen: Teile frei kombinieren, bei Frauen manchmal ein Kleid
+      const D = MH_IT[o.body === 'm' ? 'm' : 'f'], dress = D.dress.length && Math.random() < 0.3;
+      Object.assign(o, { mhDress: dress ? pick(D.dress)[0] : '', mhTop: dress ? '' : pick(D.top)[0], mhBot: dress ? '' : pick(D.bottom)[0], mhShoe: pick(D.shoes)[0] });
+    }
     for (const k of ['cTop', 'cBot', 'cShoe']) if (Math.random() < 0.6) o[k] = pick(PEOPLE.CLOTH_COLORS)[0];
   }
   setOutfit(o);
@@ -10871,6 +10982,7 @@ function immoClick(v) {
 // an den Fassaden, Feuertreppen an Altbauten, Flicken, Ölflecken und
 // Gullys auf den Straßen, Blumenkübel an den Ecken. Alles als Instanzen.
 // ===================================================================
+const WALL_DETAILS = [];   // [Instanzen, Positionen] der Klimageräte/Schüsseln: framePortalPanels räumt sie von den Portalplatten weg
 function buildDetails() {
   const ac = [], dish = [], R = mulberry32(4711);
   const faces = b => [['n', b.x0, b.z0, b.x1, b.z0], ['s', b.x0, b.z1, b.x1, b.z1], ['w', b.x0, b.z0, b.x0, b.z1], ['e', b.x1, b.z0, b.x1, b.z1]];
@@ -10894,11 +11006,12 @@ function buildDetails() {
   const acMats = [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(i === 4 ? { map: acTex, roughness: 0.6 } : { color: '#c8ccd0', roughness: 0.6 }));
   const im = new THREE.InstancedMesh(acGeo, acMats, ac.length); im.castShadow = true; im.receiveShadow = true;
   ac.forEach(([x, y, z, ry], i) => im.setMatrixAt(i, M4(x, y, z, ry)));
-  scene.add(im);
+  scene.add(im); WALL_DETAILS.push([im, ac]);
   // Satellitenschüssel
   const dg = new THREE.SphereGeometry(0.38, 14, 6, 0, Math.PI * 2, 0, 0.9); dg.rotateX(Math.PI / 2 + 0.5); dg.translate(0, 0.15, 0.18);
   const dm = new THREE.InstancedMesh(dg, new THREE.MeshStandardMaterial({ color: '#eceef0', roughness: 0.5, side: THREE.DoubleSide }), dish.length); dm.castShadow = true;
   dish.forEach(([x, y, z, ry], i) => dm.setMatrixAt(i, M4(x, y + 0.2, z, ry + (i % 3 - 1) * 0.4)));
+  WALL_DETAILS.push([dm, dish]);
   scene.add(dm);
   // Feuertreppen an einigen Altbauten (Zickzack aus Podesten und Treppen)
   let fe = 0;
@@ -15184,8 +15297,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.21';
+const VERSION = '2026-12-28.22';
 const CHANGES = [
+  { v: '2026-12-28.22', en: [
+      "Beta characters: mix and match – choose top (or a dress), bottoms and shoes separately in the wardrobe. Women: 5 tops, 4 dresses, 5 bottoms (jeans, shorts, two mini skirts, long skirt), 6 shoes (heeled ankle boots, high heeled boots, knee boots, stiletto booties, pumps, ballet flats); men: 4 tops, 4 trousers, 2 shoes. The body and inner layers are hidden under each piece, heels lift the character; “Outfit” keeps ready-made combinations",
+      "Portal panels on house walls now sit in a reveal in the house colour (the panel is set back like a window) with a slim metal edge and a sill – no more grey plate stuck on the facade; air conditioners and satellite dishes no longer hang on the panels"
+    ], de: [
+      "Beta-Figuren: frei kombinieren – Oberteil (oder Kleid), Unterteil und Schuhe einzeln im Kleiderschrank wählen. Frauen: 5 Oberteile, 4 Kleider, 5 Unterteile (Jeans, Shorts, zwei Miniröcke, langer Rock), 6 Schuhe (Absatz-Stiefeletten, hohe Absatzstiefel, Kniestiefel, Stiletto-Stiefeletten, Pumps, Ballerinas); Männer: 4 Oberteile, 4 Hosen, 2 Schuhe. Unter jedem Teil werden Körper und innere Lagen ausgeblendet, Absätze heben die Figur an; „Outfit“ bietet fertige Kombinationen",
+      "Portalplatten an Hauswänden sitzen jetzt in einer Laibung in der Hausfarbe (die Platte liegt zurück wie ein Fenster), mit schmaler Metallkante und Fensterbank – keine graue aufgesetzte Platte mehr; Klimageräte und Satellitenschüsseln hängen nicht mehr auf den Platten"
+    ] },
   { v: '2026-12-28.21', en: [
       "Wardrobe “Random” for the beta characters: rolls outfit, hairstyle and usually colours too",
       "Multiplayer: teammates now also see you sitting on the sofa (legs crossed or leaning back)"

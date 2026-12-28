@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.21';
+const VERSION = '2026-12-28.22';
 const CHANGES = [
+  { v: '2026-12-28.22', en: [
+      "Beta characters: mix and match – choose top (or a dress), bottoms and shoes separately in the wardrobe. Women: 5 tops, 4 dresses, 5 bottoms (jeans, shorts, two mini skirts, long skirt), 6 shoes (heeled ankle boots, high heeled boots, knee boots, stiletto booties, pumps, ballet flats); men: 4 tops, 4 trousers, 2 shoes. The body and inner layers are hidden under each piece, heels lift the character; “Outfit” keeps ready-made combinations",
+      "Portal panels on house walls now sit in a reveal in the house colour (the panel is set back like a window) with a slim metal edge and a sill – no more grey plate stuck on the facade; air conditioners and satellite dishes no longer hang on the panels"
+    ], de: [
+      "Beta-Figuren: frei kombinieren – Oberteil (oder Kleid), Unterteil und Schuhe einzeln im Kleiderschrank wählen. Frauen: 5 Oberteile, 4 Kleider, 5 Unterteile (Jeans, Shorts, zwei Miniröcke, langer Rock), 6 Schuhe (Absatz-Stiefeletten, hohe Absatzstiefel, Kniestiefel, Stiletto-Stiefeletten, Pumps, Ballerinas); Männer: 4 Oberteile, 4 Hosen, 2 Schuhe. Unter jedem Teil werden Körper und innere Lagen ausgeblendet, Absätze heben die Figur an; „Outfit“ bietet fertige Kombinationen",
+      "Portalplatten an Hauswänden sitzen jetzt in einer Laibung in der Hausfarbe (die Platte liegt zurück wie ein Fenster), mit schmaler Metallkante und Fensterbank – keine graue aufgesetzte Platte mehr; Klimageräte und Satellitenschüsseln hängen nicht mehr auf den Platten"
+    ] },
   { v: '2026-12-28.21', en: [
       "Wardrobe “Random” for the beta characters: rolls outfit, hairstyle and usually colours too",
       "Multiplayer: teammates now also see you sitting on the sofa (legs crossed or leaning back)"

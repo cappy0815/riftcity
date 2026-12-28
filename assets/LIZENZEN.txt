@@ -43,7 +43,8 @@ Geräusche (assets/sfx/*.mp3) – alle CC0 (gemeinfrei), geschnitten und lautst�
 Radio RIFT FM (assets/sfx/radio1-4.mp3) – Musik von OpenGameArt.org, CC0:
   „Synthwave 421k“ und „Synthwave 15k“ von The Cynic Project (cynicmusic) · „Cyber Runner“ von ansimuz · „Chill Lofi Inspired“ von omfgdude
 
-Neue Figuren (MakeHuman, Beta) in assets/people/mh2/ (je Figur eine Datei je Outfit und je Frisur): gebaut mit MakeHuman/MPFB
+Neue Figuren (MakeHuman, Beta) in assets/people/mh3/ (je Figur ein Körper und je Kleidungsteil eine Datei) und
+  assets/people/mh2/ (Frisuren je Figur): gebaut mit MakeHuman/MPFB
   (https://static.makehumancommunity.org, Assets: https://static.makehumancommunity.org/assets/assetpacks/).
   Körper, Häute, Augen, Zähne, Zunge, Augenbrauen, Wimpern und die Frisuren afro01, bob01, bob02, braid01, long01,
   ponytail01, short01–04 aus „MakeHuman system assets“ (CC0); Haarfarben und Hauttöne im Spiel angepasst.
@@ -53,10 +54,12 @@ Neue Figuren (MakeHuman, Beta) in assets/people/mh2/ (je Figur eine Datei je Out
     und toigo_shift_dress von MRT/MargaretToigo (Paket dress01) · frankyaye_mini_skirt_02 von frankyaye (Paket skirts01,
     dort als CC0 geführt) · cortu_cargo_pants und cortu_jeans_shorts von cortu (Paket pants01) · elvs_crude_t-shirt_male
     (Makehuman, bearbeitet von Elvaerwyn), namuhekam_male_polo_shirt von Namuhekam, toigo_basic_tucked_t-shirt von
-    MRT/MargaretToigo (Paket shirts01)
+    MRT/MargaretToigo (Paket shirts01) · toigo_turtleneck_halter_top, toigo_fisherman_sweater (shirts01),
+    toigo_tiered_mini_skirt, toigo_long_full_skirt (skirts01), toigo_cut_out_dress (dress01), toigo_ballet_flats (shoes01),
+    alle von MRT/MargaretToigo
   Kleidung und Schuhe, CC BY (Namensnennung, https://creativecommons.org/licenses/by/4.0/ bzw. /by/3.0/):
     von punkduck: punkduck_female_tight_jeans, punkduck_v_neck_top, punkduck_sleeveless_crop_top,
-    punkduck_spaghetti_strap_tank_top (CC BY 3.0), punkduck_female_half-boots, punkduck_female_knee_boots,
+    punkduck_spaghetti_strap_tank_top, punkduck_retro_top (CC BY 3.0), punkduck_female_half-boots, punkduck_female_knee_boots,
     punkduck_male_classic_jeans (CC BY 4.0)
     von Elvaerwyn: elvs_knee_high_heel_boots1, elvs_male_athletic_tank1, elvs_jeans_straight_leg (CC BY)
     von Mindfront (Schweden): mindfront_shoes_biker_boots_male, mindfront_male_trousers_1 (CC BY 4.0)

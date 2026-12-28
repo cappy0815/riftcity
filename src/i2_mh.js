@@ -19,6 +19,40 @@ const MH_HAIR_DEF = { f: 'bob01', f2: 'afro01', f3: 'long01', f4: 'ponytail01', 
 const MH_KEYS = ['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'];
 const MH_LOOKS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh2/${k}_${id}.glb`, MH_LIFT[`${k}_${id}`] || 0])]));
 const MH_HAIRS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_HF : MH_HM).map(([id, n]) => [id, n, `mh2/${k}_h_${id}.glb`])]));
+// Kleiderschrank mit Lagen (ab 28.22): je Figur ein Körper mh3/<Figur>_base.glb (Punktkennung _MHID) und je Teil eine Datei
+// mh3/<Figur>_i_<Art>_<Teil>.glb. Unter jedem Teil blendet das Spiel die Körperstellen aus, die MakeHuman dafür vorsieht
+// (Listen in mh3/masks_<f|m>.json, gleich für alle Figuren). Ein Kleid ersetzt Ober- und Unterteil.
+const MH_IT = {
+  f: { top: [['vneck', ['V-neck top', 'V-Top']], ['tank', ['Strappy top', 'Trägertop']], ['crop', ['Crop top', 'Crop-Top']], ['retro', ['Puff-sleeve top', 'Top mit Puffärmeln']], ['halter', ['Halter top', 'Neckholder-Top']]],
+    bottom: [['jeans', ['Skinny jeans', 'Skinny-Jeans']], ['shorts', ['Denim shorts', 'Jeans-Shorts']], ['mini', ['Plaid mini skirt', 'Karo-Minirock']], ['tiered', ['Tiered mini skirt', 'Stufen-Minirock']], ['long', ['Long skirt', 'Langer Rock']]],
+    dress: [['halter', ['Halter dress', 'Neckholderkleid']], ['shift', ['Little black dress', 'Kleines Schwarzes']], ['cutout', ['Leopard dress', 'Leo-Kleid']], ['suit', ['Suit', 'Kostüm']]],
+    shoes: [['halfboots', ['Heeled ankle boots', 'Absatz-Stiefeletten']], ['heelboots', ['High heeled boots', 'Hohe Absatzstiefel']], ['kneeboots', ['Knee boots', 'Kniestiefel']],
+      ['booties', ['Stiletto booties', 'Stiletto-Stiefeletten']], ['pumps', ['Pumps', 'Pumps']], ['flats', ['Ballet flats', 'Ballerinas']]] },
+  m: { top: [['tee', ['T-shirt', 'T-Shirt']], ['tank', ['Tank top', 'Tanktop']], ['polo', ['Polo shirt', 'Poloshirt']], ['sweater', ['Knit sweater', 'Strickpulli']]],
+    bottom: [['jeans', ['Classic jeans', 'Jeans klassisch']], ['straight', ['Straight jeans', 'Jeans gerade']], ['cargo', ['Cargo trousers', 'Cargohose']], ['trousers', ['Trousers', 'Stoffhose']]],
+    dress: [], shoes: [['sneakers', ['Sneakers', 'Turnschuhe']], ['biker', ['Biker boots', 'Bikerboots']]] }
+};
+// Outfit-Vorlagen = Kombinationen der Teile (gleiche Namen wie die bisherigen kompletten Outfits)
+const MH_PRESET = {
+  f: { jeans: { top: 'vneck', bottom: 'jeans', shoes: 'halfboots' }, kleid: { dress: 'halter', shoes: 'heelboots' }, rock: { top: 'crop', bottom: 'mini', shoes: 'kneeboots' },
+    sommer: { top: 'tank', bottom: 'shorts', shoes: 'booties' }, abend: { dress: 'shift', shoes: 'pumps' }, kostuem: { dress: 'suit', shoes: 'booties' } },
+  m: { casual: { top: 'tee', bottom: 'straight', shoes: 'sneakers' }, jeans: { top: 'tank', bottom: 'jeans', shoes: 'biker' }, cargo: { top: 'tee', bottom: 'cargo', shoes: 'biker' }, polo: { top: 'polo', bottom: 'trousers', shoes: 'sneakers' } }
+};
+const MH_LAYERS = typeof MH_SLIFT !== 'undefined' && Object.keys(MH_SLIFT).length > 0;   // Lagen-Dateien vorhanden
+// gewählte Teile: ausdrücklich gewählte Teile (mhTop/mhBot/mhDress/mhShoe) oder die der Vorlage
+function mhParts(o) {
+  const g = o.body === 'm' ? 'm' : 'f', P = MH_PRESET[g], pre = P[o.mh] || P[Object.keys(P)[0]], has = (c, id) => !!id && MH_IT[g][c].some(x => x[0] === id);
+  const ex = ['mhTop', 'mhBot', 'mhDress', 'mhShoe'].some(k => k in o);
+  const r = ex ? { top: o.mhTop, bottom: o.mhBot, dress: o.mhDress, shoes: o.mhShoe } : { top: pre.top, bottom: pre.bottom, dress: pre.dress, shoes: pre.shoes };
+  if (!has('dress', r.dress)) r.dress = ''; if (r.dress) r.top = r.bottom = '';
+  if (!r.dress) { if (!has('top', r.top)) r.top = pre.top || MH_IT[g].top[0][0]; if (!has('bottom', r.bottom)) r.bottom = pre.bottom || MH_IT[g].bottom[0][0]; }
+  if (!has('shoes', r.shoes)) r.shoes = pre.shoes || MH_IT[g].shoes[0][0];
+  return r;
+}
+const MHM = {};   // Masken je Geschlecht (Promise)
+const mhMasks = g => MHM[g] || (MHM[g] = fetch((window.ASSET_URLS && window.ASSET_URLS[`mh3/masks_${g}.json`]) || `assets/people/mh3/masks_${g}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+// Lauflängen [Start, Anzahl, ...] -> Menge
+const mhRuns = a => { const s = new Set(); for (let i = 0; i + 1 < (a || []).length; i += 2) for (let k = 0; k < a[i + 1]; k++) s.add(a[i] + k); return s; };
 const MH_FILES = {};   // feste Datei je Figur (nur für Tests, mit eingebauten Haaren)
 const mhLooksOf = k => settings.mhBeta ? MH_LOOKS[k] || null : null;
 const MH_SRC = { f: 'Female_Adult_03', m: 'Male_Adult_08' };
@@ -28,6 +62,7 @@ const mhHairOf = o => { const k = o.who || o.body, H = MH_HAIRS[k]; return H ? H
 function mhFileFor(o) {
   if (!settings.mhBeta) return null;
   const k = o.who || o.body; if (MH_FILES[k]) return MH_FILES[k];
+  if (MH_LAYERS && MH_SLIFT[k]) return `mh3/${k}_base.glb`;
   const L = mhLookOf(o); return L ? L[2] : null;
 }
 const mhMats = gl => gl.scene.traverse(o => {
@@ -96,19 +131,51 @@ function mhTint(mat, hex) {
 }
 async function mhCharacter(o, holder, file) {
   holder.visible = false;
-  const split = !MH_FILES[o.who || o.body] && /^mh2\//.test(file), look = split ? mhLookOf(o) : null, hairE = split ? mhHairOf(o) : null;
-  const [{ gl, clips }, hairGl] = await Promise.all([mhLoadShared(file, o.body), hairE ? mhLoadPlain(hairE[2]).catch(() => null) : null]);
+  const k = o.who || o.body, g = o.body === 'm' ? 'm' : 'f', layered = /^mh3\//.test(file);
+  const split = layered || (!MH_FILES[k] && /^mh2\//.test(file)), look = split && !layered ? mhLookOf(o) : null, hairE = split ? mhHairOf(o) : null;
+  const parts = layered ? mhParts(o) : null;
+  const itemFiles = parts ? ['top', 'bottom', 'dress', 'shoes'].filter(c => parts[c]).map(c => [c, `mh3/${k}_i_${c}_${parts[c]}.glb`]) : [];
+  const [{ gl, clips }, hairGl, masks, ...items] = await Promise.all([mhLoadShared(file, o.body), hairE ? mhLoadPlain(hairE[2]).catch(() => null) : null,
+    layered ? mhMasks(g) : null, ...itemFiles.map(([c, f]) => mhLoadPlain(f).then(gl => [c, gl]).catch(() => null))]);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
   if (look) root.position.y = look[3];   // Absätze: Figur anheben
+  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes] || 0;
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
-  if (hairGl) {   // Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
-    let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
-    const hs = ADD.SkeletonUtils.clone(hairGl.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
-    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); body.parent.add(m); }
+  let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
+  // Lagen und Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
+  const attach = (src, cat) => {
+    const hs = ADD.SkeletonUtils.clone(src.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
+    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); m.userData.mhCat = cat; m.userData.mhId = parts && parts[cat] ? `${cat}:${parts[cat]}` : ''; body.parent.add(m); }
+  };
+  if (hairGl) attach(hairGl, 'hair');
+  for (const it of items) if (it) attach(it[1], it[0]);
+  const MHID = body.geometry.attributes._MHID || body.geometry.attributes._mhid;   // der Blender-Export schreibt eigene Attribute groß
+  if (layered && masks && MHID) {   // Körper unter der Kleidung ausblenden (Dreiecke mit ausgeblendeten Punkten)
+    const hide = new Set(); for (const c of ['top', 'bottom', 'dress', 'shoes']) if (parts[c]) for (const v of mhRuns(masks[`${c}:${parts[c]}`])) hide.add(v);
+    const g0 = body.geometry, ix = g0.index.array, keep = [], hid = new Uint8Array(MHID.count);   // Attribut kann verschachtelt gespeichert sein: getX statt .array
+    for (let i = 0; i < MHID.count; i++) hid[i] = hide.has(Math.round(MHID.getX(i))) ? 1 : 0;
+    for (let i = 0; i < ix.length; i += 3) if (!hid[ix[i]] && !hid[ix[i + 1]] && !hid[ix[i + 2]]) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+    g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.boundingBox = g0.boundingBox; body.geometry = g1;
+  }
+  // Teil über Teil: Dreiecke des inneren Teils ausblenden, die ganz unter dem äußeren liegen (z. B. Hosenbund unter dem Shirt)
+  if (layered && masks) {
+    const worn = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) worn[m.userData.mhId] = m; });
+    for (const key in masks) {
+      const j = key.indexOf('>'); if (j < 0) continue;
+      const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
+      const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
+      const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
+      const g0 = inner.geometry, ix = g0.index.array, keep = [];
+      for (let i = 0; i < ix.length; i += 3) if (!(c[ix[i]] && c[ix[i + 1]] && c[ix[i + 2]])) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+      const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+      g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups; inner.geometry = g1;
+    }
   }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
-  if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const k = mhCat(m.name || m.material.name); if (k >= 0 && cols[k]) m.material = mhTint(m.material, cols[k]); });
+  const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
+  if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
   const mixer = new THREE.AnimationMixer(root), actions = {};

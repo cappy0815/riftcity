@@ -4,6 +4,7 @@
 // an den Fassaden, Feuertreppen an Altbauten, Flicken, Ölflecken und
 // Gullys auf den Straßen, Blumenkübel an den Ecken. Alles als Instanzen.
 // ===================================================================
+const WALL_DETAILS = [];   // [Instanzen, Positionen] der Klimageräte/Schüsseln: framePortalPanels räumt sie von den Portalplatten weg
 function buildDetails() {
   const ac = [], dish = [], R = mulberry32(4711);
   const faces = b => [['n', b.x0, b.z0, b.x1, b.z0], ['s', b.x0, b.z1, b.x1, b.z1], ['w', b.x0, b.z0, b.x0, b.z1], ['e', b.x1, b.z0, b.x1, b.z1]];
@@ -27,11 +28,12 @@ function buildDetails() {
   const acMats = [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(i === 4 ? { map: acTex, roughness: 0.6 } : { color: '#c8ccd0', roughness: 0.6 }));
   const im = new THREE.InstancedMesh(acGeo, acMats, ac.length); im.castShadow = true; im.receiveShadow = true;
   ac.forEach(([x, y, z, ry], i) => im.setMatrixAt(i, M4(x, y, z, ry)));
-  scene.add(im);
+  scene.add(im); WALL_DETAILS.push([im, ac]);
   // Satellitenschüssel
   const dg = new THREE.SphereGeometry(0.38, 14, 6, 0, Math.PI * 2, 0, 0.9); dg.rotateX(Math.PI / 2 + 0.5); dg.translate(0, 0.15, 0.18);
   const dm = new THREE.InstancedMesh(dg, new THREE.MeshStandardMaterial({ color: '#eceef0', roughness: 0.5, side: THREE.DoubleSide }), dish.length); dm.castShadow = true;
   dish.forEach(([x, y, z, ry], i) => dm.setMatrixAt(i, M4(x, y + 0.2, z, ry + (i % 3 - 1) * 0.4)));
+  WALL_DETAILS.push([dm, dish]);
   scene.add(dm);
   // Feuertreppen an einigen Altbauten (Zickzack aus Podesten und Treppen)
   let fe = 0;
