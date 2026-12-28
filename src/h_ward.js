@@ -17,8 +17,9 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
-  if (mhL && ward.tab && ward.tab !== 'look' && ward.tab !== 'launcher') ward.tab = 'look';   // neue Figuren: bisher nur komplette Outfits
-  const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => k === 'look' || k === 'launcher') : WARD_TABS;
+  const MH_TABS = ['look', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
+  if (mhL && ward.tab && !MH_TABS.includes(ward.tab)) ward.tab = 'look';
+  const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS;
   $('wchars').innerHTML = ward.ren
     ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
     : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
@@ -34,7 +35,7 @@ function buildWardUI() {
   let html = '', note = '';
   if (tab === 'look' && mhL) {
     html = mhL.map(([id, l]) => chip('mh', id, l, (o.mh || mhL[0][0]) === id)).join('');
-    note = L('New characters (beta): complete outfits made with MakeHuman. Mixing pieces and colours will follow.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Teile mischen und Farben folgen.');
+    note = L('New characters (beta): complete outfits made with MakeHuman. Under Colours each piece gets its own colour.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Unter Farben bekommt jedes Teil seine eigene Farbe.');
   } else if (tab === 'look') {
     html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
     note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');

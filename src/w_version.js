@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.18';
+const VERSION = '2026-12-28.19';
 const CHANGES = [
+  { v: '2026-12-28.19', en: [
+      "Beta characters: colours in the wardrobe – top or dress, bottoms and shoes each get their own colour (folds and fabric pattern stay visible), e.g. a red dress with red pumps",
+      "Men's outfit “Cargo trousers & shirt” now with a longer shirt and boots (no more gap at the waist)"
+    ], de: [
+      "Beta-Figuren: Farben im Kleiderschrank – Oberteil oder Kleid, Unterteil und Schuhe bekommen je eine eigene Farbe (Falten und Stoffmuster bleiben sichtbar), z. B. rotes Kleid mit roten Pumps",
+      "Männer-Outfit „Cargohose & Shirt“ jetzt mit längerem Shirt und Boots (keine Lücke mehr am Bauch)"
+    ] },
   { v: '2026-12-28.18', en: [
       "New characters (MakeHuman, beta) for all eleven characters: Settings → “New characters (MakeHuman, beta)”. Each has its own skin tone, hairstyle and hair colour",
       "Wardrobe for the beta characters: complete outfits. Women: jeans, top & heeled ankle boots · dress & high heeled boots · mini skirt & knee boots · shorts & tank top · little black dress & pumps · suit & stiletto booties – with long hair, ponytail, braid or bob depending on the character. Men: T-shirt & jeans · tank top & biker boots · cargo trousers & shirt · polo & trousers",

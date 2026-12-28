@@ -41,12 +41,47 @@ function mhLoadShared(file, g) {
   });
   MHC.set(file, pr); return pr;
 }
+// Kleidungsfarben: Teil am Netznamen erkennen (0 Oberteil/Kleid, 1 Unterteil, 2 Schuhe), Farbe = Ziel x Helligkeit des Stoffs
+function mhCat(n) {
+  n = String(n || '').toLowerCase().replace(/^human\./, '');   // Blender-Objektnamen: „Human.<Teil>“, der Körper heißt „Human“
+  if (n === 'human' || /^(short0\d|long01|bob0\d|ponytail01|braid01|afro01|eyebrow|eyelash|low-poly|teeth|tongue|base)/.test(n)) return -1;
+  if (/boot|shoe|stiletto|heel|sneaker|flats|pump/.test(n)) return 2;
+  if (/jeans|pants|trouser|skirt|short|cargo/.test(n)) return 1;
+  if (/top|shirt|tank|polo|tee|wife|camis|dress|suit|blouse|sweater/.test(n)) return 0;
+  return -1;
+}
+const MH_TINT = new Map();
+function mhMeanLum(tex) {   // mittlere Helligkeit der Stofftextur (linear), einmal je Textur
+  if (tex.userData.meanLum) return tex.userData.meanLum;
+  let v = 0.5;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data; let s = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const f = x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; s += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); n++; }
+    if (n) v = Math.max(0.02, s / n);
+  } catch (e) { }
+  return (tex.userData.meanLum = v);
+}
+function mhTint(mat, hex) {
+  const key = mat.uuid + hex; if (MH_TINT.has(key)) return MH_TINT.get(key);
+  const m = mat.clone(), col = new THREE.Color(hex), mean = mat.map ? mhMeanLum(mat.map) : 0.5;
+  m.color.set('#ffffff');
+  m.onBeforeCompile = sh => {
+    sh.uniforms.mhCol = { value: col }; sh.uniforms.mhMean = { value: mean };
+    sh.fragmentShader = 'uniform vec3 mhCol; uniform float mhMean;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mhCol * clamp(l / mhMean, 0.0, 2.4); }');
+  };
+  m.customProgramCacheKey = () => 'mhTint';
+  MH_TINT.set(key, m); return m;
+}
 async function mhCharacter(o, holder, file) {
   holder.visible = false;
   const { gl, clips } = await mhLoadShared(file, o.body);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
+  const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
+  if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const k = mhCat(m.name || m.material.name); if (k >= 0 && cols[k]) m.material = mhTint(m.material, cols[k]); });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
   const mixer = new THREE.AnimationMixer(root), actions = {};
