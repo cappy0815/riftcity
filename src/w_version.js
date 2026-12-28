@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.9';
+const VERSION = '2026-12-28.10';
 const CHANGES = [
+  { v: '2026-12-28.10', en: [
+      "Test Lina now walks through the boutique between the shop window and the till, stops, looks around and waves when you come close (walk cycle transferred to her MakeHuman skeleton)"
+    ], de: [
+      "Test-Lina läuft jetzt durch die Boutique zwischen Schaufenster und Kasse, bleibt stehen, schaut sich um und winkt, wenn du näher kommst (Gang auf ihr MakeHuman-Skelett übertragen)"
+    ] },
   { v: '2026-12-28.9', en: [
       "Test Lina (MakeHuman) wears black stiletto ankle boots from the free MakeHuman shoe pack (CC0) instead of the self-made pumps",
       "Test Lina moves: she stands, looks around and waves when you are in front of the shop window – the animations of today's characters are transferred to her MakeHuman skeleton while loading (first step of the switch to MakeHuman)",

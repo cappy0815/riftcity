@@ -169,7 +169,7 @@ Die **Hilfe-App** zeigt oben die laufende Aufgabe mit dem aktuellen Hinweis und 
 
 ### Testfigur: Lina als MakeHuman-Modell
 
-Im rechten Schaufenster der Boutique steht eine **Test-Lina**, gebaut mit MakeHuman (freie CC0-Teile), in schwarzen Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket (CC0, echte Pumps gibt es dort nicht) – zum Vergleich mit den heutigen Figuren. Sie bewegt sich mit den Bewegungen der bisherigen Figuren (Stehen, Umschauen, Winken, wenn du vor dem Fenster stehst); das Spiel überträgt sie beim Laden auf ihr MakeHuman-Skelett. Das ist der erste Schritt des Umbaus auf MakeHuman.
+In der Boutique läuft eine **Test-Lina** zwischen Schaufenster und Kasse hin und her, gebaut mit MakeHuman (freie CC0-Teile), in schwarzen Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket (CC0, echte Pumps gibt es dort nicht) – zum Vergleich mit den heutigen Figuren. Sie bewegt sich mit den Bewegungen der bisherigen Figuren (Gehen, Stehen, Umschauen, Winken, wenn du in ihrer Nähe bist); das Spiel überträgt sie beim Laden auf ihr MakeHuman-Skelett. Das Schild „TEST“ steht im rechten Schaufenster. Das ist der erste Schritt des Umbaus auf MakeHuman.
 
 ### E-Scooter
 

@@ -3,10 +3,13 @@
 const MHTEST = { root: null, pos: null, yaw: Math.PI };   // Platz: rechtes Schaufenster (gesetzt in buildMhTest)
 function buildMhTest() {
   const Q = BOUT.box; MHTEST.pos = Q ? new Vector3(Q.x1 - 2.1, 0.45, Q.z0 + 0.7) : new Vector3(14.8, 0.15, 22.4);
+  // Weg durch die Boutique (vom Schaufenster zur Kasse und zurück), frei von Ständer, Hockern, Spiegel und Schuhbank
+  MHTEST.path = Q ? [new Vector3(Q.x1 - 3.5, 0.19, Q.z0 + 2.05), new Vector3(Q.x1 - 3.5, 0.19, Q.z1 - 2.75)] : null;
+  MHTEST.signAt = MHTEST.pos.clone();
   const url = (window.ASSET_URLS && window.ASSET_URLS['test/lina_makehuman.glb']) || 'assets/people/test/lina_makehuman.glb';
   const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
   ld.load(url, gl => {
-    const m = gl.scene; m.position.copy(MHTEST.pos); m.rotation.y = MHTEST.yaw;
+    const m = gl.scene; m.position.copy(MHTEST.path ? MHTEST.path[0] : MHTEST.pos); m.rotation.y = MHTEST.path ? 0 : MHTEST.yaw; MHTEST.k = 1; MHTEST.mode = 'pause'; MHTEST.pauseT = 3;
     m.traverse(o => {
       if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
       const mt = o.material, hairy = /bob|long|ponytail|short|braid|eyebrow|eyelash/.test(mt.name || '');
@@ -17,7 +20,7 @@ function buildMhTest() {
     const holder = new THREE.Group();
     PEOPLE.instance('Female_Adult_03', holder).then(P => {
       try {
-        const t0 = performance.now(); MHTEST.clips = mhRetarget(m, P, ['idle', 'wave', 'look']); MHTEST.ms = Math.round(performance.now() - t0);
+        const t0 = performance.now(); MHTEST.clips = mhRetarget(m, P, ['idle', 'wave', 'look', 'walk']); MHTEST.ms = Math.round(performance.now() - t0);
         MHTEST.mixer = new THREE.AnimationMixer(m);
         MHTEST.act = {}; for (const [k, c] of Object.entries(MHTEST.clips)) MHTEST.act[k] = MHTEST.mixer.clipAction(c);
         mhPlay('idle');
@@ -28,11 +31,12 @@ function buildMhTest() {
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: textTex(L('TEST · MakeHuman model', 'TEST · MakeHuman-Modell'), { w: 512, h: 192, size: 46, color: '#fff', bg: '#4a2a8a' }), toneMapped: false }));
   const f = new Vector3(Math.sin(MHTEST.yaw), 0, Math.cos(MHTEST.yaw));
   const r = new Vector3(Math.cos(MHTEST.yaw), 0, -Math.sin(MHTEST.yaw));   // Schild seitlich daneben (verdeckt die Schuhe nicht)
-  sg.position.copy(MHTEST.pos).addScaledVector(r, 0.95).addScaledVector(f, 0.25).setY(MHTEST.pos.y + 0.95); sg.rotation.y = MHTEST.yaw; scene.add(sg);
-  addBox(sg.position.x - 0.03, MHTEST.pos.y, sg.position.z - 0.03, sg.position.x + 0.03, MHTEST.pos.y + 0.78, sg.position.z + 0.03, 'metal', { col: '#2a2d34' });
-  hotspot(MHTEST.pos.clone().setY(1.2), () => L('Test Lina (MakeHuman)', 'Test-Lina (MakeHuman)'), () => toast(L(
-    'Test figure built with MakeHuman (free CC0 assets) to compare with today\'s characters. She only stands for now – no animations yet. The pumps are self-made.',
-    'Testfigur aus MakeHuman (freie CC0-Teile) zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur – Animationen fehlen noch. Die Pumps sind selbst gebaut.')));
+  sg.position.copy(MHTEST.signAt).addScaledVector(r, 0.95).addScaledVector(f, 0.25).setY(MHTEST.signAt.y + 0.95); sg.rotation.y = MHTEST.yaw; scene.add(sg);
+  addBox(sg.position.x - 0.03, MHTEST.signAt.y, sg.position.z - 0.03, sg.position.x + 0.03, MHTEST.signAt.y + 0.78, sg.position.z + 0.03, 'metal', { col: '#2a2d34' });
+  MHTEST.hs = (MHTEST.path ? MHTEST.path[0] : MHTEST.pos).clone().setY(1.2);
+  hotspot(MHTEST.hs, () => L('Test Lina (MakeHuman)', 'Test-Lina (MakeHuman)'), () => toast(L(
+    'Test figure built with MakeHuman (free CC0 assets) to compare with today\'s characters. She uses the movements of today\'s characters, transferred to her MakeHuman skeleton. Shoes: stiletto ankle boots from the free MakeHuman shoe pack.',
+    'Testfigur aus MakeHuman (freie CC0-Teile) zum Vergleich mit den heutigen Figuren. Sie nutzt die Bewegungen der heutigen Figuren, übertragen auf ihr MakeHuman-Skelett. Schuhe: Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket.')));
 }
 
 // ---------- Bewegungen der Rocketbox-Figuren auf das MakeHuman-Skelett übertragen ----------
@@ -132,17 +136,28 @@ function mhPlay(k, fade = 0.35) {
   if (was) A.crossFadeFrom(was, fade, false);
   MHTEST.cur = k; MHTEST.t = 0;
 }
-// Im Schaufenster: steht, schaut sich um, winkt, wenn jemand davorsteht
+// Geht in der Boutique zwischen Schaufenster und Kasse hin und her, bleibt stehen, schaut sich um, winkt dir zu
 function updateMhTest(dt) {
   if (!MHTEST.mixer) return;
-  MHTEST.t = (MHTEST.t || 0) + dt;
-  const p = player.body.pos, d = MHTEST.pos ? Math.hypot(p.x - MHTEST.pos.x, p.z - MHTEST.pos.z) : 99;
-  if (d < 40) MHTEST.mixer.update(dt);
-  if (MHTEST.cur === 'wave' && MHTEST.t > (MHTEST.act.wave.getClip().duration - 0.3)) mhPlay('idle');
-  else if (MHTEST.cur === 'look' && MHTEST.t > 6) mhPlay('idle');
-  else if (MHTEST.cur === 'idle' && MHTEST.t > 9) {
-    if (d < 9 && !(MHTEST.waved > 0)) { mhPlay('wave'); MHTEST.waved = 25; }
-    else if (Math.random() < 0.5) mhPlay('look', 0.5); else MHTEST.t = 0;
-  }
+  const r = MHTEST.root, p = player.body.pos; MHTEST.t = (MHTEST.t || 0) + dt;
+  const d = Math.hypot(p.x - r.position.x, p.z - r.position.z);
+  if (d < 45) MHTEST.mixer.update(dt);
   if (MHTEST.waved > 0) MHTEST.waved -= dt;
+  const face = (x, z, k) => { const want = Math.atan2(x - r.position.x, z - r.position.z); let a = want - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); r.rotation.y += a * Math.min(1, dt * k); return Math.abs(a); };
+  const P = MHTEST.path;
+  if (P && MHTEST.mode === 'walk') {
+    const tg = P[MHTEST.k], dx = tg.x - r.position.x, dz = tg.z - r.position.z, dd = Math.hypot(dx, dz);
+    const off = face(tg.x, tg.z, 5), sp = 1.0 * Math.min(1, dd / 0.5 + 0.25) * (off > 0.8 ? 0.3 : 1);
+    if (MHTEST.act.walk) MHTEST.act.walk.timeScale = 0.4 + sp * 0.75;
+    if (dd < 0.06) { MHTEST.mode = 'pause'; MHTEST.k ^= 1; MHTEST.pauseT = 3.5 + Math.random() * 4; mhPlay('idle', 0.4); }
+    else { const st = Math.min(dd, sp * dt); r.position.x += dx / dd * st; r.position.z += dz / dd * st; }
+  } else {
+    if (d < 6 && p.y < 3) face(p.x, p.z, 2.5); else if (P) face(P[MHTEST.k].x, P[MHTEST.k].z, 1.5);
+    if (MHTEST.cur === 'wave' && MHTEST.t > MHTEST.act.wave.getClip().duration - 0.3) mhPlay('idle');
+    else if (MHTEST.cur === 'look' && MHTEST.t > 5) mhPlay('idle');
+    else if (MHTEST.cur === 'idle' && d < 6 && !(MHTEST.waved > 0) && MHTEST.t > 0.8) { mhPlay('wave'); MHTEST.waved = 30; }
+    else if (MHTEST.cur === 'idle' && P && MHTEST.t > (MHTEST.pauseT || 4)) { if (Math.random() < 0.35 && !MHTEST.looked) { MHTEST.looked = true; mhPlay('look'); } else { MHTEST.looked = false; MHTEST.mode = 'walk'; mhPlay('walk', 0.4); } }
+    else if (MHTEST.cur === 'idle' && !P && MHTEST.t > 9) { if (Math.random() < 0.5) mhPlay('look', 0.5); else MHTEST.t = 0; }
+  }
+  MHTEST.hs.set(r.position.x, 1.2, r.position.z);
 }
