@@ -52,10 +52,11 @@ function playerStep(dt, input) {
     const acc = (_w.lengthSq() > 0 ? 55 : 42) * dt, l = diff.length();
     if (l > acc) diff.multiplyScalar(acc / l);
     b.vel.x += diff.x; b.vel.z += diff.z;
-    player.coyote = 0.12;
+    player.coyote = 0.12; if (player.flingT > 0 && player.flingT < 2.1) player.flingT = 0;
   } else {
     player.coyote -= dt;
-    if (_w.lengthSq() > 0) {
+    if (player.flingT > 0) player.flingT -= dt;   // Katapultflug: keine Luftsteuerung, die Bahn soll ins Ziel führen
+    else if (_w.lengthSq() > 0) {
       const cur = vh.dot(_w), add = speed - cur;
       if (add > 0) { const a = Math.min(add, 30 * dt); b.vel.x += _w.x * a; b.vel.z += _w.z * a; }
     }

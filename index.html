@@ -3680,10 +3680,11 @@ function playerStep(dt, input) {
     const acc = (_w.lengthSq() > 0 ? 55 : 42) * dt, l = diff.length();
     if (l > acc) diff.multiplyScalar(acc / l);
     b.vel.x += diff.x; b.vel.z += diff.z;
-    player.coyote = 0.12;
+    player.coyote = 0.12; if (player.flingT > 0 && player.flingT < 2.1) player.flingT = 0;
   } else {
     player.coyote -= dt;
-    if (_w.lengthSq() > 0) {
+    if (player.flingT > 0) player.flingT -= dt;   // Katapultflug: keine Luftsteuerung, die Bahn soll ins Ziel führen
+    else if (_w.lengthSq() > 0) {
       const cur = vh.dot(_w), add = speed - cur;
       if (add > 0) { const a = Math.min(add, 30 * dt); b.vel.x += _w.x * a; b.vel.z += _w.z * a; }
     }
@@ -5537,7 +5538,8 @@ const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0047, "wedge": 0.1185}, "f3": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0046, "wedge": 0.1185}, "f3": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
 // ersetzen: Bewegungen werden beim Laden von einer Rocketbox-Figur übertragen, die Knochen bekommen
@@ -9324,7 +9326,13 @@ const SUNNY_TEST = {
   t3: [['Chamber three. The blue field closes your portals, and cubes cannot pass it. Think first, then jump. The cake is already in the oven.', 'Kammer drei. Das blaue Feld schließt deine Portale, und Würfel kommen nicht hindurch. Erst denken, dann springen. Der Kuchen ist schon im Ofen.']],
   d1: [["Excellent! The cube is fine, and so are you. That's how we like our tests.", 'Ausgezeichnet! Dem Würfel geht es gut, und dir auch. So mögen wir unsere Tests.']],
   d2: [['What a flight! And you landed on solid ground. Not in a pit, not on the moon.', 'Was für ein Flug! Und du bist auf festem Boden gelandet. Nicht in einer Grube, nicht auf dem Mond.']],
-  d3: [['All tests passed! Here is your cake. A real one. With candles. Enjoy it at home on your trophy shelf.', 'Alle Tests bestanden! Hier ist dein Kuchen. Ein echter. Mit Kerzen. Er steht jetzt zuhause in deinem Trophäenregal.']],
+  d3: [['Chambers one to three passed! Here is your cake. A real one, with candles, it is waiting on your trophy shelf at home. And because you are so good: three more chambers.', 'Kammern eins bis drei bestanden! Hier ist dein Kuchen. Ein echter, mit Kerzen, er wartet zuhause in deinem Trophäenregal. Und weil du so gut bist: drei Kammern mehr.']],
+  t4: [['Chamber four. The switch opens the door for eight seconds. Eight. Not nine. Plan your portals before you press it.', 'Kammer vier. Der Schalter öffnet die Tür für acht Sekunden. Acht. Nicht neun. Plane deine Portale, bevor du drückst.']],
+  d4: [['Just in time! The door and I are both impressed.', 'Gerade noch rechtzeitig! Die Tür und ich sind beeindruckt.']],
+  t5: [['Chamber five. A laser. Completely harmless, it only looks dangerous. Send the beam through your portals to the receiver.', 'Kammer fünf. Ein Laser. Völlig harmlos, er sieht nur gefährlich aus. Schick den Strahl durch deine Portale zum Empfänger.']],
+  d5: [['Beam received! You just redirected light through a hole in space. Write that on your CV.', 'Strahl empfangen! Du hast gerade Licht durch ein Loch im Raum umgeleitet. Schreib das in deinen Lebenslauf.']],
+  t6: [['Chamber six, the last one. The catapult plate throws you across the room. Where you land is up to your portals.', 'Kammer sechs, die letzte. Die Katapultplatte wirft dich quer durch den Raum. Wo du landest, entscheiden deine Portale.']],
+  d6: [['All six chambers passed! Catapult, laser, countdown – you have seen it all. The Sungate test center is proud of you. And so am I.', 'Alle sechs Kammern bestanden! Katapult, Laser, Countdown – du hast alles gesehen. Das Sungate-Testzentrum ist stolz auf dich. Und ich auch.']],
   bath: [["Don't worry, that's not acid. It's lemonade. We tested it.", 'Keine Sorge, das ist keine Säure. Das ist Limonade. Haben wir getestet.']]
 };
 
@@ -9393,7 +9401,7 @@ function updateTestCenter(force) {
 // ---------- Testkammern (abseits der Stadt, wie die Wohnungen) ----------
 const CW = { col: '#c3c8cf' }, CF = { col: '#dfe2e6' };
 function chamberShell(x0, z0, x1, z1, h, title, num, o = {}) {
-  addBox(o.fx0 ?? x0 - 0.5, -1, z0 - 0.5, x1 + 0.5, 0, z1 + 0.5, 'concrete', CF);
+  addBox(o.fx0 ?? x0 - 0.5, -1, z0 - 0.5, o.fx1 ?? x1 + 0.5, 0, z1 + 0.5, 'concrete', CF);
   addBox(x0 - 0.5, 0, z0 - 0.5, x0, h, z1 + 0.5, 'concrete', CW);
   if (o.gx) { addBox(x1, 0, z0 - 0.5, x1 + 0.5, h, o.gx[0], 'concrete', CW); addBox(x1, 0, o.gx[1], x1 + 0.5, h, z1 + 0.5, 'concrete', CW); addBox(x1, 3.2, o.gx[0], x1 + 0.5, h, o.gx[1], 'concrete', CW); }
   else addBox(x1, 0, z0 - 0.5, x1 + 0.5, h, z1 + 0.5, 'concrete', CW);
@@ -9464,6 +9472,122 @@ function buildChambers() {
     TC.start3 = { pos: new Vector3(X + 12, 0, Z + 14), yaw: 0 };
     hotspot(new Vector3(X + 13.5, 1.3, Z + 15.4), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
   }
+  buildChambers2();
+}
+// Ausgang hinter einer Tür: kurzer Gang mit Lichtfeld (Tür in der Ostwand bei x1, Öffnung z0..z1)
+function exitEast(x1, z0, z1, n) {
+  addBox(x1 + 0.5, 0, z0, x1 + 4.5, 0.02, z1, 'concrete', CF);
+  addBox(x1 + 0.5, 0, z0 - 0.5, x1 + 5, 4, z0, 'concrete', CW); addBox(x1 + 0.5, 0, z1, x1 + 5, 4, z1 + 0.5, 'concrete', CW); addBox(x1 + 4.5, 0, z0 - 0.5, x1 + 5, 4, z1 + 0.5, 'concrete', CW);
+  addBox(x1 + 0.5, 4, z0 - 0.5, x1 + 5, 4.15, z1 + 0.5, 'glass');
+  exitBooth(x1 + 2.5, (z0 + z1) / 2, 0); TC['goal' + n] = new Vector3(x1 + 2.5, 0.9, (z0 + z1) / 2);
+}
+function exitSouth(x0, x1, z1, n) {
+  addBox(x0, 0, z1 + 0.5, x1, 0.02, z1 + 4.5, 'concrete', CF);
+  addBox(x0 - 0.5, 0, z1 + 0.5, x0, 4, z1 + 5, 'concrete', CW); addBox(x1, 0, z1 + 0.5, x1 + 0.5, 4, z1 + 5, 'concrete', CW); addBox(x0 - 0.5, 0, z1 + 4.5, x1 + 0.5, 4, z1 + 5, 'concrete', CW);
+  addBox(x0 - 0.5, 4, z1 + 0.5, x1 + 0.5, 4.15, z1 + 5, 'glass');
+  exitBooth((x0 + x1) / 2, z1 + 2.5, 0); TC['goal' + n] = new Vector3((x0 + x1) / 2, 0.9, z1 + 2.5);
+}
+function buildChambers2() {
+  // Kammer 4 – Countdown: der Schalter öffnet die Tür hinter dem Zaun für 8 Sekunden
+  { const X = 1300, Z = 180;
+    const sign = chamberShell(X, Z, X + 24, Z + 14, 8, L('Countdown', 'Countdown'), '04', { gx: [Z + 5, Z + 7.5] });
+    addSign(sign, X + 0.52, 3, Z + 7, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 12, 0, Z, X + 12.1, 8, Z + 14, 'fence', { shoot: true });
+    TC.p4a = panel(X + 6, 0, Z, X + 9, 3.6, Z + 0.3);
+    TC.p4b = panel(X + 15, 0, Z + 13.7, X + 18, 3.6, Z + 14);
+    TC.sw4 = addSwitch('t4Sw', X + 2.5, 0, Z + 11.5, Math.PI, L('Open the door (8 s)', 'Tür öffnen (8 s)'), () => { TC.t4until = performance.now() + 8000; TC.t4tick = 9; sfx.button(); });
+    TC.doors.t4 = addDoor('t4Door', X + 23.6, 0, Z + 5.4, X + 23.9, 3, Z + 7.1, { col: '#ffc93c', stripe: true, speed: 2.2, cond: () => performance.now() < (TC.t4until || 0) });
+    exitEast(X + 24, Z + 5, Z + 7.5, 4);
+    TC.start4 = { pos: new Vector3(X + 3, 0, Z + 3), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 1), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+  }
+  // Kammer 5 – Laser: Strahl aus der Westwand durch die Portale zum Empfänger hoch an der Südwand
+  { const X = 1300, Z = 240;
+    const sign = chamberShell(X, Z, X + 20, Z + 16, 10, L('Redirection', 'Umlenkung'), '05', { gz: [X + 15, X + 17.5] });
+    addSign(sign, X + 0.52, 3, Z + 10, 1.6, 2, Math.PI / 2, false);
+    TC.t5emit = new Vector3(X + 0.6, 1.5, Z + 3);
+    addBox(X, 0.9, Z + 2.4, X + 0.55, 2.1, Z + 3.6, 'metal', { col: '#2f343b' });   // Sender
+    addGeo('glow', new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), M4(X + 0.58, 1.5, Z + 3, 0, 1, 1, 1, 0, Math.PI / 2), '#ff3030');
+    TC.p5a = panel(X + 19.7, 0, Z + 2.2, X + 20, 3.2, Z + 3.8);
+    TC.p5b = panel(X + 9, 5, Z, X + 11, 8, Z + 0.3);
+    TC.t5catch = { min: new Vector3(X + 8.6, 5.6, Z + 15.2), max: new Vector3(X + 11.4, 8.4, Z + 16.1) };   // Empfänger (großzügig, der Strahl trifft je nach Portalsitz etwas versetzt)
+    addBox(X + 8.8, 5.8, Z + 15.75, X + 11.2, 8.2, Z + 16, 'metal', { col: '#2f343b' });
+    TC.t5ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 40), new THREE.MeshBasicMaterial({ color: '#ff5050', toneMapped: false }));
+    TC.t5ring.position.set(X + 10, 7, Z + 15.7); scene.add(TC.t5ring);
+    TC.t5lens = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: '#401010', toneMapped: false }));
+    TC.t5lens.position.set(X + 10, 7, Z + 15.72); TC.t5lens.rotation.y = Math.PI; scene.add(TC.t5lens);
+    TC.doors.t5 = addDoor('t5Door', X + 15.4, 0, Z + 15.6, X + 17.1, 3, Z + 15.9, { col: '#ffc93c', stripe: true, cond: () => !!TC.t5on });
+    exitSouth(X + 15, X + 17.5, Z + 16, 5);
+    TC.start5 = { pos: new Vector3(X + 5, 0, Z + 12), yaw: 0 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 15), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+    // Strahl: bis zu 4 Teilstücke, jedes Bild neu gelegt
+    const beamMat = new THREE.MeshBasicMaterial({ color: '#ff2020', toneMapped: false });
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    TC.t5segs = [];
+    for (let k = 0; k < 4; k++) {
+      const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true), beamMat), b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 8, 1, true), glowMat);
+      g.add(a, b); g.visible = false; scene.add(g); TC.t5segs.push(g);
+    }
+  }
+  // Kammer 6 – Katapult: die Platte wirft dich zur Ostwand; mit Portalen landest du oben auf dem Sims über dem Start
+  { const X = 1300, Z = 300, W = 12;
+    const sign = chamberShell(X, Z, X + 32, Z + W, 16, L('Catapult', 'Katapult'), '06', { fx1: X + 10 });
+    addSign(sign, X + 0.52, 3, Z + 3, 1.6, 2, Math.PI / 2, false);
+    TC.c6X = X;
+    // Grube mit Limonade (x 10..32)
+    addBox(X + 10, -8.4, Z - 0.5, X + 32.5, -8, Z + W + 0.5, 'concrete', CW);
+    addBox(X + 10, -8, Z - 0.5, X + 32, 0, Z, 'concrete', CW); addBox(X + 10, -8, Z + W, X + 32, 0, Z + W + 0.5, 'concrete', CW); addBox(X + 32, -8, Z - 0.5, X + 32.5, 0, Z + W + 0.5, 'concrete', CW);
+    addBox(X + 10, -8, Z, X + 10.05, 0, Z + W, 'concrete', CW);
+    const goo = new THREE.Mesh(new THREE.PlaneGeometry(22, W), new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb400', emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.92 }));
+    goo.rotation.x = -Math.PI / 2; goo.position.set(X + 21, -2.2, Z + W / 2); scene.add(goo);
+    addBox(X + 9.9, 0, Z, X + 10.1, 1.1, Z + W, 'fence', { shoot: true });   // Geländer an der Grubenkante
+    // Katapultplatte
+    TC.t6pad = new Vector3(X + 6, 0, Z + 6);
+    addBox(X + 4.9, 0, Z + 4.9, X + 7.1, 0.12, Z + 7.1, 'metal', { col: '#2f343b' });
+    TC.t6glow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({ color: '#7ff3ff', transparent: true, opacity: 0.85, toneMapped: false }));
+    TC.t6glow.rotation.x = -Math.PI / 2; TC.t6glow.position.set(X + 6, 0.13, Z + 6); scene.add(TC.t6glow);
+    for (let k = 0; k < 3; k++) addGeo('glow', new THREE.BoxGeometry(0.5, 0.02, 0.12), M4(X + 7.4 + k * 0.7, 0.03, Z + 6), '#ffc93c');   // Pfeile Richtung Ostwand
+    // Zielplatte an der Ostwand (knapp portalgroß: das Portal sitzt dann genau in der Flugbahn)
+    TC.p6a = panel(X + 31.7, 5.9, Z + 5.2, X + 32, 8.5, Z + 6.8);
+    // Sims über dem Start (oben 10 m) mit Platte an der Nordwand und dem Ausgang am Südende
+    addBox(X, 9.5, Z, X + 2.2, 10, Z + W, 'concrete', CW);
+    addBox(X + 2.1, 10, Z + 1.2, X + 2.2, 11.1, Z + W, 'fence', { shoot: true });
+    TC.p6b = panel(X + 0.2, 10.6, Z, X + 2.0, 14, Z + 0.3);   // etwas über dem Sims, damit man sie von der Grubenkante aus sieht
+    exitBooth(X + 1.1, Z + W - 1.6, 0); TC.goal6 = new Vector3(X + 1.1, 10.9, Z + W - 1.6);
+    TC.start6 = { pos: new Vector3(X + 7.5, 0, Z + 9.5), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + W - 1), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+  }
+}
+// Laser durch die Portale verfolgen: Rückgabe Endpunkt des Strahls
+const _t5o = new Vector3(), _t5d = new Vector3(), _t5q = new Vector3(), _t5M = new Matrix4(), _t5up = new Vector3(0, 1, 0);
+function t5Trace() {
+  const pts = [], o = _t5o.copy(TC.t5emit), d = _t5d.set(1, 0, 0);
+  let end = null;
+  for (let k = 0; k < 4; k++) {
+    const h = raycast(o, d, 90, { shot: true, skip: b => b.tag === 'player' || !!b.crate });
+    const tH = h ? h.t : 90;
+    let best = null;
+    for (const p of myPortals) {
+      if (!p.linked()) continue;
+      const den = d.dot(p.n); if (den > -1e-4) continue;
+      const t = _t5q.copy(p.pos).sub(o).dot(p.n) / den; if (t < 0.02 || t > tH + 0.06) continue;
+      _t5q.copy(o).addScaledVector(d, t).sub(p.pos);
+      const lx = _t5q.dot(p.right) / (PW / 2), ly = _t5q.dot(p.up) / (PH / 2);
+      if (lx * lx + ly * ly <= 1 && (!best || t < best.t)) best = { t, p };
+    }
+    if (best) {
+      const hp = o.clone().addScaledVector(d, best.t); pts.push([o.clone(), hp]);
+      portalMatrix(best.p, best.p.partner, _t5M); o.copy(hp).applyMatrix4(_t5M); d.transformDirection(_t5M); o.addScaledVector(d, 0.03);
+      continue;
+    }
+    end = h ? h.point.clone() : o.clone().addScaledVector(d, 90); pts.push([o.clone(), end]); break;
+  }
+  TC.t5segs.forEach((g, i) => {
+    const s = pts[i]; g.visible = !!s; if (!s) return;
+    const [A, B] = s, len = Math.max(0.01, A.distanceTo(B));
+    g.position.copy(A).add(B).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(_t5up, _t5q.copy(B).sub(A).normalize()); g.scale.set(1, len, 1);
+  });
+  return end;
 }
 // Hinweise, die man im Handy und unten liest
 const TESTS = [
@@ -9495,7 +9619,47 @@ const TESTS = [
       if (c.body.pos.x > X + 5.4) return { text: L('Now get the cube onto the <em>button up on the gallery</em>. The panel above it helps.', 'Jetzt muss der Würfel auf den <em>Knopf oben auf der Galerie</em>. Die Platte darüber hilft.'), goal: TC.buttons.t3.pos };
       return { text: L('The cube is behind the <em>blue field</em> and cannot pass it. Get it out with portals: the room behind the field has a panel too.', 'Der Würfel liegt hinter dem <em>blauen Feld</em> und kommt da nicht durch. Hol ihn mit Portalen raus: Auch der Raum hinter dem Feld hat eine Platte.'), goal: c.body.pos };
     },
-    after() { state.cake = true; saveProgress(); nextTest(2); } }
+    after() { state.cake = true; saveProgress(); nextTest(2); } },
+  { id: 'test4', test: true, title: ['Test 04: Countdown', 'Test 04: Countdown'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 3500,
+    get cp() { return TC.start4; },
+    setup() { TC.t4until = 0; respawn(); sunnySay(SUNNY_TEST.t4[0], { force: true }); },
+    update() {
+      const p = player.body.pos, X = 1300, left = Math.max(0, (TC.t4until || 0) - performance.now()) / 1000;
+      if (left > 0) { const s = Math.ceil(left); if (s !== TC.t4tick) { TC.t4tick = s; sfx.ui(s <= 3 ? 'error' : 'click'); } }
+      if (p.x > X + 23.4) return { text: L('Made it! On to the exit.', 'Geschafft! Ab zum Ausgang.'), reach: TC.goal4, goal: TC.goal4 };
+      if (left > 0) return { text: L(`Door open: <em>${Math.ceil(left)} s</em> – through the portal and out!`, `Tür offen: <em>${Math.ceil(left)} s</em> – durchs Portal und raus!`), goal: TC.goal4, timer: left };
+      if (p.x > X + 12.1) return { text: L('Too late, the door is shut. Back through the portal and press the switch again.', 'Zu spät, die Tür ist zu. Zurück durchs Portal und den Schalter noch mal drücken.'), goal: TC.sw4.pos };
+      return { text: L(`The switch opens the door behind the fence for <em>8 seconds</em>. Place one portal on <em>your side</em> and one on the panel <em>behind the fence</em> first, then press the switch (${K('use')}).`, `Der Schalter öffnet die Tür hinter dem Zaun für <em>8 Sekunden</em>. Erst ein Portal auf <em>deiner Seite</em> und eins auf die Platte <em>hinter dem Zaun</em>, dann den Schalter drücken (${K('use')}).`), goal: TC.sw4.pos };
+    },
+    after() { nextTest(3); } },
+  { id: 'test5', test: true, title: ['Test 05: Redirection', 'Test 05: Umlenkung'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 4000,
+    get cp() { return TC.start5; },
+    setup() { TC.t5on = false; respawn(); sunnySay(SUNNY_TEST.t5[0], { force: true }); },
+    update() {
+      const end = t5Trace(), c = TC.t5catch, hit = !!end && end.x > c.min.x && end.x < c.max.x && end.y > c.min.y && end.y < c.max.y && end.z > c.min.z && end.z < c.max.z;
+      if (hit && !TC.t5on) { sfx.power(); sfx.button(); }
+      TC.t5on = hit; TC.t5ring.material.color.set(hit ? '#5dff8a' : '#ff5050'); TC.t5lens.material.color.set(hit ? '#bfffd0' : '#401010');
+      if (hit) return { text: L('Beam received, the door is open. Head to the exit!', 'Strahl empfangen, die Tür ist offen. Ab zum Ausgang!'), reach: TC.goal5, goal: TC.goal5 };
+      return { text: L('The laser hits the <em>east wall</em>. Put one portal on the panel there and the other one high up on the <em>north wall</em>, so the beam reaches the <em>receiver</em> on the south wall.', 'Der Laser trifft die <em>Ostwand</em>. Ein Portal auf die Platte dort, das andere hoch an die <em>Nordwand</em>, damit der Strahl den <em>Empfänger</em> an der Südwand trifft.'), goal: TC.t5ring.position };
+    },
+    cleanup() { for (const g of TC.t5segs) g.visible = false; TC.t5on = false; },
+    after() { for (const g of TC.t5segs) g.visible = false; nextTest(4); } },
+  { id: 'test6', test: true, title: ['Test 06: Catapult', 'Test 06: Katapult'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 5000,
+    get cp() { return TC.start6; },
+    setup() { respawn(); sunnySay(SUNNY_TEST.t6[0], { force: true }); },
+    update(dt) {
+      const b = player.body, P = TC.t6pad, X = TC.c6X;
+      TC.t6glow.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 180);
+      if (player.dead <= 0 && b.onGround && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) < 1.0 && b.pos.y < 1.3 && !(player.flingT > 0)) {
+        // Wurf so, dass die Körpermitte nach 1,35 s die Mitte der Zielplatte erreicht
+        const T = 1.35, tx = X + 31.8, ty = 7.2, tz = P.z;
+        b.vel.set((tx - b.pos.x) / T, (ty - b.pos.y + 0.5 * GRAV * T * T) / T, (tz - b.pos.z) / T); b.onGround = false;
+        player.flingT = 2.2; sfx.jump(); sfx.whoosh(); burst(new Vector3(P.x, 0.3, P.z), '#7ff3ff', 26, 5, 0.5);
+      }
+      if (b.pos.y > 9.6 && b.pos.x < X + 2.4) return { text: L('Landed on the ledge! The exit is right there.', 'Auf dem Sims gelandet! Der Ausgang ist gleich da.'), reach: TC.goal6, goal: TC.goal6 };
+      return { text: L('The <em>catapult plate</em> throws you at the <em>panel on the east wall</em>. Put a portal there and the other one on the panel <em>up on the ledge</em> by the west wall (best aimed from the edge of the pit), then step on the plate.', 'Die <em>Katapultplatte</em> wirft dich auf die <em>Platte an der Ostwand</em>. Ein Portal dorthin, das andere auf die Platte <em>oben am Sims</em> an der Westwand (am besten von der Grubenkante aus zielen), dann auf die Katapultplatte treten.'), goal: TC.p6a.min.clone().add(TC.p6a.max).multiplyScalar(0.5) };
+    },
+    after() { nextTest(5); } }
 ];
 function nextTest(i) {
   $('map').style.visibility = 'hidden';
@@ -15625,8 +15789,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.26';
+const VERSION = '2026-12-28.27';
 const CHANGES = [
+  { v: '2026-12-28.27', en: [
+      "Sungate test center: three new chambers – 04 Countdown (a switch opens the door for 8 seconds), 05 Redirection (guide a laser through your portals onto the receiver) and 06 Catapult (a catapult plate throws you at the wall, your portals decide where you land). Each one pays out and puts a trophy on your shelf",
+      "Beta characters: the women have a more feminine figure – slimmer waist, rounder hips and bust; all clothes were rebuilt to fit"
+    ], de: [
+      "Sungate-Testzentrum: drei neue Kammern – 04 Countdown (ein Schalter öffnet die Tür für 8 Sekunden), 05 Umlenkung (einen Laser durch deine Portale auf den Empfänger lenken) und 06 Katapult (eine Katapultplatte wirft dich gegen die Wand, deine Portale entscheiden, wo du landest). Jede bringt Geld und einen Pokal fürs Regal",
+      "Beta-Figuren: Die Frauen haben eine weiblichere Figur – schmalere Taille, rundere Hüfte und Büste; alle Kleidungsteile wurden passend neu gebaut"
+    ] },
   { v: '2026-12-28.26', en: [
       "Beta characters, women: 9 new hairstyles – long waves, long layers, very long, curly mane, shoulder-length waves, bob with fringe, a long braid, a French braid and a braided bun; every woman can switch her hairstyle in the wardrobe",
       "Hair now moves: it trails back when running, swings forward when stopping, flies out when turning and moves a little in the wind (the hairstyle moves as a whole, without real strand physics)",
@@ -17024,7 +17195,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

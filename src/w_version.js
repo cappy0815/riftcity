@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.26';
+const VERSION = '2026-12-28.27';
 const CHANGES = [
+  { v: '2026-12-28.27', en: [
+      "Sungate test center: three new chambers – 04 Countdown (a switch opens the door for 8 seconds), 05 Redirection (guide a laser through your portals onto the receiver) and 06 Catapult (a catapult plate throws you at the wall, your portals decide where you land). Each one pays out and puts a trophy on your shelf",
+      "Beta characters: the women have a more feminine figure – slimmer waist, rounder hips and bust; all clothes were rebuilt to fit"
+    ], de: [
+      "Sungate-Testzentrum: drei neue Kammern – 04 Countdown (ein Schalter öffnet die Tür für 8 Sekunden), 05 Umlenkung (einen Laser durch deine Portale auf den Empfänger lenken) und 06 Katapult (eine Katapultplatte wirft dich gegen die Wand, deine Portale entscheiden, wo du landest). Jede bringt Geld und einen Pokal fürs Regal",
+      "Beta-Figuren: Die Frauen haben eine weiblichere Figur – schmalere Taille, rundere Hüfte und Büste; alle Kleidungsteile wurden passend neu gebaut"
+    ] },
   { v: '2026-12-28.26', en: [
       "Beta characters, women: 9 new hairstyles – long waves, long layers, very long, curly mane, shoulder-length waves, bob with fringe, a long braid, a French braid and a braided bun; every woman can switch her hairstyle in the wardrobe",
       "Hair now moves: it trails back when running, swings forward when stopping, flies out when turning and moves a little in the wind (the hairstyle moves as a whole, without real strand physics)",
