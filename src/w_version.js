@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.19';
+const VERSION = '2026-12-28.20';
 const CHANGES = [
+  { v: '2026-12-28.20', en: [
+      "Beta characters: choose the hairstyle in the wardrobe (tab Hair) – women: long, ponytail, braid, side-swept bob, short bob or curls; men: short, medium, side fringe or very short. The hair colour stays with the character",
+      "Outfit and hairstyle are now separate files, so every outfit works with every hairstyle"
+    ], de: [
+      "Beta-Figuren: Frisur im Kleiderschrank wählen (Reiter Haare) – Frauen: lang, Pferdeschwanz, Zopf, Bob seitlich, kurzer Bob oder Locken; Männer: kurz, mittellang, Seitenscheitel oder sehr kurz. Die Haarfarbe bleibt die der Figur",
+      "Outfit und Frisur sind jetzt getrennte Dateien – jedes Outfit passt zu jeder Frisur"
+    ] },
   { v: '2026-12-28.19', en: [
       "Beta characters: colours in the wardrobe – top or dress, bottoms and shoes each get their own colour (folds and fabric pattern stay visible), e.g. a red dress with red pumps",
       "Men's outfit “Cargo trousers & shirt” now with a longer shirt and boots (no more gap at the waist)"

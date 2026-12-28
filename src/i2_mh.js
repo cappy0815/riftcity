@@ -4,21 +4,45 @@
 // zusätzlich die Bip01-Namen, damit Zielen, Greifen am Launcher, Roller und Spiegelposen weiter funktionieren.
 // Einschalten: Einstellungen → „Neue Figuren (MakeHuman, Beta)“. Ohne eigene Datei bleibt die alte Figur.
 // ===================================================================
-// Komplette Outfits je Figur (Körper, Haare, Kleidung, Schuhe in einer Datei mh/<Figur>_<Outfit>.glb): [Schlüssel, Name]
+// Outfits je Figur: mh2/<Figur>_<Outfit>.glb (Körper, Kleidung, Schuhe, ohne Haare), die Frisur liegt als eigene Datei
+// mh2/<Figur>_h_<Frisur>.glb daneben und wird beim Laden auf dasselbe Skelett gesetzt. Die Höhe der Absätze (MH_LIFT,
+// beim Bau gemessen) hebt die Figur an.
 const MH_F = [['jeans', ['Jeans, top & heeled boots', 'Jeans, Top & Absatz-Boots']], ['kleid', ['Dress & high boots', 'Kleid & hohe Stiefel']],
   ['rock', ['Mini skirt & knee boots', 'Minirock & Kniestiefel']], ['sommer', ['Shorts & tank top', 'Shorts & Trägertop']],
   ['abend', ['Little black dress & pumps', 'Kleines Schwarzes & Pumps']], ['kostuem', ['Suit & stiletto booties', 'Kostüm & Stiefeletten']]];
 const MH_M = [['casual', ['T-shirt & jeans', 'T-Shirt & Jeans']], ['jeans', ['Tank top & biker boots', 'Tanktop & Bikerboots']],
   ['cargo', ['Cargo trousers & shirt', 'Cargohose & Shirt']], ['polo', ['Polo & trousers', 'Polo & Stoffhose']]];
-const MH_LOOKS = Object.fromEntries(['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'].map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh/${k}_${id}.glb`])]));
-const MH_FILES = {};   // feste Datei je Figur (nur für Tests)
+const MH_HF = [['long01', ['Long', 'Lang']], ['ponytail01', ['Ponytail', 'Pferdeschwanz']], ['braid01', ['Braid', 'Zopf']],
+  ['bob01', ['Side-swept bob', 'Bob, seitlich']], ['bob02', ['Short bob', 'Kurzer Bob']], ['afro01', ['Curls', 'Locken']]];
+const MH_HM = [['short01', ['Short', 'Kurz']], ['short02', ['Medium', 'Mittellang']], ['short03', ['Side fringe', 'Seitenscheitel']], ['short04', ['Very short', 'Sehr kurz']]];
+const MH_HAIR_DEF = { f: 'bob01', f2: 'afro01', f3: 'long01', f4: 'ponytail01', f5: 'ponytail01', f6: 'long01', m: 'short04', m2: 'short02', m3: 'short01', m4: 'short04', m5: 'short02' };
+const MH_KEYS = ['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'];
+const MH_LOOKS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh2/${k}_${id}.glb`, MH_LIFT[`${k}_${id}`] || 0])]));
+const MH_HAIRS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_HF : MH_HM).map(([id, n]) => [id, n, `mh2/${k}_h_${id}.glb`])]));
+const MH_FILES = {};   // feste Datei je Figur (nur für Tests, mit eingebauten Haaren)
 const mhLooksOf = k => settings.mhBeta ? MH_LOOKS[k] || null : null;
 const MH_SRC = { f: 'Female_Adult_03', m: 'Male_Adult_08' };
 const MHC = new Map();   // Datei -> Promise { gl, clips }
+const mhLookOf = o => { const L = MH_LOOKS[o.who || o.body]; return L ? L.find(l => l[0] === o.mh) || L[0] : null; };
+const mhHairOf = o => { const k = o.who || o.body, H = MH_HAIRS[k]; return H ? H.find(h => h[0] === o.mhHair) || H.find(h => h[0] === MH_HAIR_DEF[k]) || H[0] : null; };
 function mhFileFor(o) {
   if (!settings.mhBeta) return null;
   const k = o.who || o.body; if (MH_FILES[k]) return MH_FILES[k];
-  const L = MH_LOOKS[k]; return L ? (L.find(l => l[0] === o.mh) || L[0])[2] : null;
+  const L = mhLookOf(o); return L ? L[2] : null;
+}
+const mhMats = gl => gl.scene.traverse(o => {
+  if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+  const mt = o.material, hairy = /bob|long|ponytail|short0|braid|afro|eyebrow|eyelash/.test(mt.name || '');
+  mt.transparent = false; mt.depthWrite = true; mt.alphaTest = hairy ? 0.45 : 0;
+});
+const MHH = new Map();   // Frisur-Datei -> Promise gltf
+function mhLoadPlain(file) {
+  if (MHH.has(file)) return MHH.get(file);
+  const pr = new Promise((res, rej) => {
+    const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
+    ld.load((window.ASSET_URLS && window.ASSET_URLS[file]) || 'assets/people/' + file, gl => { mhMats(gl); res(gl); }, undefined, rej);
+  });
+  MHH.set(file, pr); return pr;
 }
 function mhLoadShared(file, g) {
   if (MHC.has(file)) return MHC.get(file);
@@ -26,11 +50,7 @@ function mhLoadShared(file, g) {
     const url = (window.ASSET_URLS && window.ASSET_URLS[file]) || 'assets/people/' + file;
     const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
     ld.load(url, gl => {
-      gl.scene.traverse(o => {
-        if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-        const mt = o.material, hairy = /bob|long|ponytail|short|braid|afro|eyebrow|eyelash/.test(mt.name || '');
-        mt.transparent = false; mt.depthWrite = true; mt.alphaTest = hairy ? 0.45 : 0;
-      });
+      mhMats(gl);
       const holder = new THREE.Group();
       PEOPLE.instance(MH_SRC[g] || MH_SRC.f, holder).then(P => {
         gl.scene.updateMatrixWorld(true);
@@ -76,10 +96,17 @@ function mhTint(mat, hex) {
 }
 async function mhCharacter(o, holder, file) {
   holder.visible = false;
-  const { gl, clips } = await mhLoadShared(file, o.body);
+  const split = !MH_FILES[o.who || o.body] && /^mh2\//.test(file), look = split ? mhLookOf(o) : null, hairE = split ? mhHairOf(o) : null;
+  const [{ gl, clips }, hairGl] = await Promise.all([mhLoadShared(file, o.body), hairE ? mhLoadPlain(hairE[2]).catch(() => null) : null]);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
+  if (look) root.position.y = look[3];   // Absätze: Figur anheben
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
+  if (hairGl) {   // Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
+    let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
+    const hs = ADD.SkeletonUtils.clone(hairGl.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
+    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); body.parent.add(m); }
+  }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const k = mhCat(m.name || m.material.name); if (k >= 0 && cols[k]) m.material = mhTint(m.material, cols[k]); });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];

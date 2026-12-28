@@ -47,6 +47,7 @@ function sanitizeOutfit(o) {
   for (const k of ['bottom', 'shoes']) if (o[k] && (wardItems('look', b).some(([id]) => id === String(o[k])) || (k === 'shoes' && PEOPLE.SHOE_STYLES[b][o[k]]))) r[k] = String(o[k]);
   for (const k of ['cTop', 'cBot', 'cShoe']) if (o[k] && PEOPLE.CLOTH_COLORS.some(([id]) => id === String(o[k]))) r[k] = String(o[k]);   // Farbe je Kleidungsstück
   if (o.mh && /^[a-z0-9_]{1,24}$/.test(String(o.mh))) r.mh = String(o.mh);   // Outfit der neuen MakeHuman-Figuren
+  if (o.mhHair && /^[a-z0-9_]{1,24}$/.test(String(o.mhHair))) r.mhHair = String(o.mhHair);   // und ihre Frisur
   return r;
 }
 

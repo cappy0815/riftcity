@@ -17,7 +17,7 @@ const WARD_TABS = [
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
-  const MH_TABS = ['look', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
+  const MH_TABS = ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
   if (mhL && ward.tab && !MH_TABS.includes(ward.tab)) ward.tab = 'look';
   const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS;
   $('wchars').innerHTML = ward.ren
@@ -36,6 +36,10 @@ function buildWardUI() {
   if (tab === 'look' && mhL) {
     html = mhL.map(([id, l]) => chip('mh', id, l, (o.mh || mhL[0][0]) === id)).join('');
     note = L('New characters (beta): complete outfits made with MakeHuman. Under Colours each piece gets its own colour.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Unter Farben bekommt jedes Teil seine eigene Farbe.');
+  } else if (tab === 'hair' && mhL) {
+    const H = MH_HAIRS[me] || [], cur = (mhHairOf(o) || [])[0];
+    html = H.map(([id, l]) => chip('mhHair', id, l, cur === id)).join('');
+    note = L('Hairstyle; the hair colour belongs to the character.', 'Frisur; die Haarfarbe gehört zur Figur.');
   } else if (tab === 'look') {
     html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
     note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');
@@ -74,6 +78,7 @@ function buildWardUI() {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'mh') n.mh = id;
+    else if (cat === 'mhHair') n.mhHair = id;
     else if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
