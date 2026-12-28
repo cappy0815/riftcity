@@ -548,6 +548,7 @@ function capturePhoto() {
   sfx.camera(); const fl = $('flash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 120);
   const pol = $('polaroid'); pol.querySelector('img').src = url; pol.classList.remove('on'); void pol.offsetWidth; pol.classList.add('on');
   clearTimeout(photo.polT); photo.polT = setTimeout(() => pol.classList.remove('on'), 2600);
+  if (mission && mission.onPhoto) mission.onPhoto();
   // Fotosafari: richtiges Motiv?
   if (mission && mission.id === 'foto') {
     const d = new Vector3(); camera.getWorldDirection(d);

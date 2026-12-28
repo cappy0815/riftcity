@@ -107,24 +107,34 @@ function buildVillaRoom(O) {
 function buildOfficeRoom(O) {
   const H = hb(), def = { W: 9, D: 7, Ht: 3, wall: '#eef0f2', floor: '#9aa3ab', win: [5.2, 0.75, 2.55], door: 3.2, lights: [[-2, 0], [2, 0]] };
   const S = homeShell(H, O, def), X = O.x, Z = O.z;
-  // zwei Schreibtischreihen mit Bildschirmen, Besprechungstisch, Whiteboard, Pflanzen
-  for (const [dx, dz] of [[-2.6, -1.6], [-0.4, -1.6], [-2.6, 0.6], [-0.4, 0.6]]) {
-    fTable(H, X + dx, Z + dz, 1.6, 0.8, 0.74, '#f1ece4', '#2b2d33');
-    H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(X + dx, 1.0, Z + dz - 0.22), '#1c1d22');
-    H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(X + dx, 1.0, Z + dz - 0.2), '#bcd7f0');
-    H.add('cloth', rb(0.5, 0.08, 0.5, 0.03), M4(X + dx, 0.48, Z + dz + 0.6), '#2f8a4a');
-    H.add('cloth', rb(0.5, 0.5, 0.08, 0.03), M4(X + dx, 0.76, Z + dz + 0.84), '#2f8a4a');
+  // Eingang (Tür Südwand bei x +3,2) und Gänge frei: Schreibtisch-Insel in der Mitte, Besprechungstisch vor dem Fernseher,
+  // dein eigener Schreibtisch mit dem Auftrags-Rechner an der Westwand; überall mindestens 0,8 m Durchgang
+  const chair = (x, z, ry, col = '#2f8a4a') => { const b = M4(x, 0, z, ry); H.part('cloth', rb(0.5, 0.08, 0.5, 0.03), b, 0, 0.48, 0, col); H.part('cloth', rb(0.5, 0.5, 0.08, 0.03), b, 0, 0.76, 0.24, col);
+    H.part('metal', new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), b, 0, 0.23, 0, '#2b2d33'); H.part('metal', new THREE.CylinderGeometry(0.26, 0.26, 0.03, 12), b, 0, 0.03, 0, '#2b2d33'); solid(x, z, 0.5, 0.5, 0.5); };
+  const screen = (x, z, ry) => { H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(x, 1.0, z, ry), '#1c1d22'); H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(x + Math.sin(ry) * 0.02, 1.0, z + Math.cos(ry) * 0.02, ry), '#bcd7f0');
+    H.add('plain', rb(0.06, 0.24, 0.06, 0.01), M4(x, 0.86, z, ry), '#2b2d33'); };
+  for (const [dx, row] of [[-2.35, -1], [-0.85, -1], [-2.35, 1], [-0.85, 1]]) {
+    const dz = row < 0 ? -0.98 : -0.22;
+    fTable(H, X + dx, Z + dz, 1.4, 0.75, 0.74, '#f1ece4', '#2b2d33');
+    screen(X + dx, Z + dz - row * 0.2, row < 0 ? Math.PI : 0);
+    chair(X + dx, Z + dz + row * 0.78, row < 0 ? 0 : Math.PI);
   }
-  fTable(H, X + 2.6, Z + 1.6, 1.8, 1.0, 0.74, '#8a6544');
-  H.add('plain', rb(2.2, 1.2, 0.04, 0.01), M4(X + 2.4, 1.6, Z - 3.38), '#fbfbf8');
-  H.add('plain', rb(2.3, 1.3, 0.02, 0.01), M4(X + 2.4, 1.6, Z - 3.42), '#9aa3ab');
+  H.add('plain', rb(2.9, 0.32, 0.03, 0.01), M4(X - 1.6, 0.92, Z - 0.6), '#d6dbe0');   // Sichtschutz zwischen den Reihen
+  fTable(H, X + 1.5, Z - 1.4, 1.6, 0.9, 0.74, '#8a6544');
+  for (const [cx, cz, ry] of [[0.95, -2.2, 0], [2.05, -2.2, 0], [0.95, -0.6, Math.PI], [2.05, -0.6, Math.PI]]) chair(X + cx, Z + cz, ry, '#3a4a5a');
+  // eigener Schreibtisch an der Westwand (Bildschirm zum Raum) mit dem Auftrags-Rechner
+  fTable(H, X - 3.95, Z + 2.0, 0.7, 1.4, 0.74, '#2b3440', '#2b2d33');
+  screen(X - 4.1, Z + 2.0, Math.PI / 2);
+  H.add('plain', rb(0.42, 0.02, 0.15, 0.005), M4(X - 3.8, 0.76, Z + 2.0, Math.PI / 2), '#2a2b30');   // Tastatur
+  chair(X - 3.2, Z + 2.0, -Math.PI / 2, '#c0392b');
+  H.add('plain', rb(0.03, 1.2, 2.2, 0.01), M4(X - 4.46, 1.6, Z - 1.4), '#fbfbf8'); H.add('plain', rb(0.02, 1.3, 2.3, 0.01), M4(X - 4.48, 1.6, Z - 1.4), '#9aa3ab');   // Whiteboard (Westwand)
   fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 1.8, '#e9e6e1', '#2b3440');
-  fPlant(H, X - 4.0, Z - 3.0, 1.1); fPlant(H, X + 3.6, Z + 3.0, 0.9); fPlant(H, X - 4.0, Z + 2.8, 0.8);
+  fPlant(H, X - 4.0, Z - 3.0, 1.1); fPlant(H, X + 4.12, Z + 1.05, 0.85); fPlant(H, X - 4.1, Z + 3.12, 0.8);
   fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3, '#e5e7ea');
   H.finish();
   return { O, S, def, kind: 'office', name: L('Your office (rented out)', 'Dein Büro (vermietet)'),
     frames: { x: X - 1.9, z: Z + 3.49, ry: Math.PI, cols: 3, rows: 2, w: 0.66, h: 0.46, y: 1.45 },
-    trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 }, desk: new Vector3(X - 0.4, 1.1, Z - 1.6) };
+    trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 }, desk: new Vector3(X - 0.85, 1.1, Z - 0.6), pc: new Vector3(X - 3.75, 1.1, Z + 2.0) };
 }
 function buildEstate() {
   const q = VILLA.q; if (!q) return;

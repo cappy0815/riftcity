@@ -572,7 +572,8 @@ const MISSIONS = [
       const inside = b.pos.x < -36 && b.pos.x > -76 && Math.abs(b.pos.z) < 20;
       if (AREA.siteButton.pressed && AREA.siteDoor.open > 0.5) return { text: L('The roller door is open: grab the <em>payroll box</em> from the garage!', 'Das Rolltor ist offen: Hol dir die <em>Lohnkasse</em> aus der Garage!'), goal: this.goal, reach: this.goal };
       if (!inside && player.held !== c) return { text: L('Get onto the site: one portal on the bright panel by the <em>site sign</em>, the other through the fence onto the <em>site container</em>. You can shoot through wire fences.', 'Komm auf die Baustelle: ein Portal auf die helle Platte am <em>Bauschild</em>, das andere durch den Zaun auf den <em>Baucontainer</em>. Durch Gitter kannst du schießen.'), goal: new Vector3(-34, 0.15, 10) };
-      if (c.body.pos.y > 4.5 && player.held !== c) return { text: L('The <em>crate</em> is up on the concrete platform. Put a portal on the bright wall up there.', 'Die <em>Kiste</em> steht oben auf der Betonplattform. Setz ein Portal auf die helle Wand dort oben.'), goal: c.body.pos };
+      if (c.body.pos.y > 4.5 && player.held !== c && b.pos.y > 4.4 && b.pos.x < -63.5) return { text: L('You are on the platform: pick up the <em>crate</em> and jump down with it.', 'Du bist auf der Plattform: Heb die <em>Kiste</em> auf und spring mit ihr runter.'), goal: c.body.pos };
+      if (c.body.pos.y > 4.5 && player.held !== c) return { text: L('The <em>crate</em> is up on the concrete platform. Climb the <em>yellow stairs</em> onto the container: from up there, put a portal on the <em>bright wall on the platform</em>, the other one down on the <em>container wall</em> – and walk through.', 'Die <em>Kiste</em> steht oben auf der Betonplattform. Steig die <em>gelbe Treppe</em> auf den Container: Von dort ein Portal auf die <em>helle Wand auf der Plattform</em>, das andere unten auf die <em>Containerwand</em> – und durchgehen.'), goal: b.pos.y > 4.4 ? new Vector3(-71.4, 6.5, -13) : new Vector3(-43, 5.45, -5.3) };
       return { text: L('Put the crate on the <em>red switch</em> in front of the garage.', 'Stell die Kiste auf den <em>roten Schalter</em> vor der Garage.'), goal: AREA.siteButton.pos };
     }
   },
@@ -670,6 +671,11 @@ function endMission(success, reason) {
   const m = mission; if (!m) return;
   if (success) m.finish?.();
   m.cleanup?.(); mission = null; goalMarker.visible = false; $('timer').classList.add('hide');
+  if (m.job) {   // Auftrag aus der Auftragsbörse: volle Bezahlung, keine Aufgabenliste, kein Zurücksetzen
+    if (success) { state.jobsDone = (state.jobsDone || 0) + 1; state.jobsEarned = (state.jobsEarned || 0) + m.reward; addMoney(m.reward); sfx.passed(); showBanner(L('JOB DONE!', 'AUFTRAG ERLEDIGT!'), `+$${m.reward.toLocaleString(LOCALE())}   ·   ${L('Time', 'Zeit')} ${fmtTime((performance.now() - mstate.t0) / 1000)}`, 4); }
+    else { sfx.failed(); showBanner(L('JOB FAILED', 'AUFTRAG GESCHEITERT'), reason || '', 3.5, true); }
+    player.restartPoint = null; return;
+  }
   if (success) {
     const first = !state.done.includes(m.id);
     const pay = first ? m.reward : Math.round(m.reward / 4);

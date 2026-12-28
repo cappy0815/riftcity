@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.12';
+const VERSION = '2026-12-28.13';
 const CHANGES = [
+  { v: '2026-12-28.13', en: [
+      "New: jobs to earn money. The laptop at home (apartment, penthouse, villa) and the computer at your own desk in the office open the job board “Palmera Jobs”: courier runs, vehicle transfers and detective jobs for an insurance company (photograph a “sick” person while they are active, without being noticed)",
+      "Office refurnished: the entrance is free, a desk island with wide aisles, a meeting table in front of the TV, your own desk with the job computer at the west wall",
+      "The Construction Site can be done alone more easily: yellow stairs lead onto the site container – from up there you can clearly see and hit the bright wall on the concrete platform; clearer hints"
+    ], de: [
+      "Neu: Jobs zum Geldverdienen. Der Laptop zu Hause (Wohnung, Penthouse, Villa) und der Rechner am eigenen Schreibtisch im Büro öffnen die Auftragsbörse „Palmera Jobs“: Kurierfahrten, Fahrzeugüberführungen und Detektiv-Aufträge einer Versicherung (eine „kranke“ Person fotografieren, während sie aktiv ist, ohne aufzufallen)",
+      "Büro neu eingerichtet: Eingang frei, Schreibtisch-Insel mit breiten Gängen, Besprechungstisch vor dem Fernseher, eigener Schreibtisch mit dem Auftrags-Rechner an der Westwand",
+      "Die Baustelle ist allein leichter zu schaffen: Eine gelbe Treppe führt auf den Baucontainer – von oben sieht und trifft man die helle Wand auf der Betonplattform gut; klarere Hinweise"
+    ] },
   { v: '2026-12-28.12', en: [
       "Help app: the phone topic lists the new apps (My car, driving for UNDER)"
     ], de: [

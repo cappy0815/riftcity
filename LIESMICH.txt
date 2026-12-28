@@ -280,6 +280,16 @@ Vier Nebenaufgaben gibt es dort (Auftraggeber am Platz, auf der Karte mit „!�
 - **Weinlese** (Rosa, am Weinberg): sechs Kisten zwischen den Reben und eine weiter oben am Hang einsammeln und zurückbringen.
 - **Licht an!** (Herr Brandt): drei Sicherungen einschalten, zwei an den Pfosten vom Schriftzug, eine oben auf dem Funkmast (nur mit Portalen: Platte am Mastsockel und Platte an der Hütte oben; der Boden vor der Sockelplatte ist eben, damit sie ganz frei liegt). Danach leuchtet der Schriftzug.
 
+### Jobs: Auftragsbörse „Palmera Jobs“
+
+Der Laptop in Wohnung, Penthouse oder Villa und der Rechner am eigenen Schreibtisch im Büro öffnen mit `E` die Auftragsbörse. Es gibt immer drei Angebote, alle zwei Spielstunden neue:
+
+- **Kurierfahrt:** Paket abholen (gelbe Markierung) und mit Zeitlimit zustellen. Express-Fahrten sind knapper und zahlen mehr.
+- **Fahrzeugüberführung:** Der Wagen steht am Straßenrand. Einsteigen, zum Ziel fahren und an der Markierung halten.
+- **Detektiv-Auftrag (Coral-Versicherung):** Eine krankgeschriebene Person mit „Rückenleiden“ ist laut Hinweis gerade aktiv. Mit der Handy-Kamera fotografieren, während sie sich bewegt, und mindestens 7 m Abstand halten, sonst bemerkt sie dich.
+
+Bezahlt wird sofort. Wer den Auftrag annimmt, während er drinnen ist, steht danach direkt vor der Tür. Alle Firmen, Personen und Fälle sind frei erfunden.
+
 ### Autos und UNDER
 
 Steht oder rollt ein Auto aus dem Verkehr neben dir, übernimmst du es mit `E` (der Fahrer schimpft). Gefahren wird mit `W`/`S`/`A`/`D`, `E` hält an und lässt dich aussteigen; der Wagen bleibt stehen, und du kannst ihn wieder nehmen. Nimmst du ein anderes Auto, verschwindet das alte. Die Handy-App **UNDER** ist der Fahrdienst: Ziel antippen, nach ein paar Sekunden holt dich ein Wagen ab und bringt dich hin Der Wagen hält am Rand der nächsten Straße, mit `E` steigst du ein. Am Ziel steigst du am Straßenrand aus, und der Wagen fährt auf seiner Spur weiter. Die erste Fahrt ist gratis, danach kostet jede ein paar Dollar (ohne genug Geld keine Fahrt). Während einer Aufgabe nimmt UNDER keine Fahrten an.
@@ -340,7 +350,7 @@ Die Aufgaben werden nacheinander freigeschaltet und starten an den gelben Markie
 
 1. **Erster Riss** – vom Platz aufs Dach des Hotel Palmera.
 2. **Express-Lieferung** – eine Kiste mit Zeitlimit durch die Portale aufs Hoteldach bringen.
-3. **Die Baustelle** – über den Zaun, die Kiste von der Betonplattform holen, den Schalter drücken.
+3. **Die Baustelle** – über den Zaun, die Kiste von der Betonplattform holen, den Schalter drücken. Tipp: Über die gelbe Treppe auf den Baucontainer steigen – von dort trifft man die helle Wand oben auf der Plattform gut.
 4. **Hafensprung** – vom Gerüst ins Bodenportal und mit Schwung rüber auf den Pier.
 5. **Der Tresor** – zwei Kisten am Störfeld vorbei, Laser aus, Beute holen, dann ab zum Fluchtwagen vor der Bank und mit `E` einsteigen. Zwei Streifenwagen der (frei erfundenen) Palmera Bay Police kommen mit Blaulicht und Sirene, aber aus größerer Entfernung, etwas langsamer als dein Wagen und ohne dich abzudrängen: abhängen (etwa 55 m Abstand für drei Sekunden, dann geben sie auf) und den Wagen im **Versteck** auf dem Parkplatz am Portal-Übungsplatz abstellen – dort leuchtet ein **grüner Ring mit Lichtsäule**: reinfahren und mit `S` bremsen, bis er steht. Wer länger als dreieinhalb Sekunden stehen bleibt, während eine Streife dicht dran ist, wird gestellt.
 

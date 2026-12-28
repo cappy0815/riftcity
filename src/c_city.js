@@ -224,6 +224,14 @@ function site() {
   // Baucontainer (doppelt gestapelt)
   addBox(-48, 0.15, -12, -42, 2.8, -6, 'metal', { col: '#3a86ff' }); addBox(-48, 2.8, -12, -42, 5.45, -6, 'metal', { col: '#fb8500' });
   AREA.sitePanelIn = panel(-42, 0.15, -11.6, -41.7, 4.6, -6.4);
+  // Gerüsttreppe auf den Container (Süd­seite): von oben sieht man die helle Wand auf der Betonplattform gut
+  { const SC = { col: '#f4c430', shoot: true };
+    for (let k = 0; k < 15; k++) { const top = 0.15 + 0.35 * (k + 1), x1 = -39.0 - 0.5 * k; addBox(x1 - 0.5, top - 0.3, -5.95, x1, top, -4.75, 'metal', SC); }
+    addBox(-47.6, 5.15, -5.95, -46.5, 5.45, -4.75, 'metal', SC);
+    addBox(-47.6, 0.15, -4.75, -38.9, 1.0, -4.65, 'fence', { shoot: true, solid: false });
+    for (let k = 0; k <= 8; k++) { const x = -39.0 - k * 1.05, top = 0.15 + 0.35 * Math.min(15, (k * 1.05) / 0.5 + 1); addBox(x - 0.04, 0.15, -4.74, x + 0.04, top + 1.0, -4.66, 'metal', { col: '#d8b020', solid: false }); }
+    { const g = new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(8.6, 5.25), 6); g.rotateZ(Math.PI / 2); addGeo('metal', g, M4(-43.3, 3.3, -4.7, 0, 1, 1, 1, 0, -Math.atan2(5.25, 8.6)), '#d8b020'); }
+    addBox(-47.7, 0.15, -4.75, -38.9, 6.5, -4.6, null, { visible: false, shoot: true }); }
   // Betonplattform mit Kiste
   addBox(-72, 0.15, -17, -64, 5, -9, 'concrete', { col: '#a8a39b' });
   addBox(-72, 5, -17, -71.6, 9, -9, 'concrete', { col: '#a8a39b', skip: 'b' });

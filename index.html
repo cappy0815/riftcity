@@ -19,6 +19,21 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 button{font:inherit;cursor:pointer}
 html:not(.de) .l-de,html.de .l-en{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#jobs{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(8,12,20,.55);backdrop-filter:blur(2px);font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif}
+#jobs.hide{display:none}
+#jobs .jbWin{width:min(760px,94vw);max-height:88vh;overflow:auto;background:#f4f6f9;color:#1c2430;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.45);border:1px solid #c9d2dc}
+#jobs .jbBar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#173a5e,#2b6f9e);color:#fff;border-radius:14px 14px 0 0}
+#jobs .jbBar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}#jobs .jbBar i:nth-child(2){background:#febc2e}#jobs .jbBar i:nth-child(3){background:#28c840}
+#jobs .jbBar b{font:400 22px Anton,Impact,sans-serif;letter-spacing:.5px;margin-left:8px}#jobs .jbBar span{opacity:.8;flex:1}
+#jobs .jbBar button{all:unset;cursor:pointer;width:28px;height:28px;text-align:center;border-radius:8px;background:rgba(255,255,255,.15)}#jobs .jbBar button:hover{background:rgba(255,255,255,.3)}
+#jobs #jbList{display:flex;flex-direction:column;gap:10px;padding:14px}
+#jobs .jbJob{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #d9e0e8;border-radius:12px;padding:10px 12px}
+#jobs .jbIco{font-size:30px;width:44px;text-align:center}
+#jobs .jbTxt{flex:1;display:flex;flex-direction:column;gap:3px}#jobs .jbTxt b{font-size:15px}#jobs .jbTxt span{color:#3a4656}#jobs .jbTxt em{font-style:normal;color:#6a7686;font-size:12px}
+#jobs .jbGo{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:96px;padding:8px 10px;border-radius:10px;background:#20b26b;color:#fff}
+#jobs .jbGo:hover{background:#17985a}#jobs .jbGo b{font:700 17px Oswald,Arial,sans-serif}#jobs .jbGo span{font-size:12px;opacity:.9}
+#jobs #jbFoot{display:block;padding:0 16px 14px;color:#6a7686}
 </style>
 <script>
 // Doppelklick auf index.html (file://): Browser blockieren dann Module und Dateien. Hinweis statt totem Menü.
@@ -2645,6 +2660,14 @@ function site() {
   // Baucontainer (doppelt gestapelt)
   addBox(-48, 0.15, -12, -42, 2.8, -6, 'metal', { col: '#3a86ff' }); addBox(-48, 2.8, -12, -42, 5.45, -6, 'metal', { col: '#fb8500' });
   AREA.sitePanelIn = panel(-42, 0.15, -11.6, -41.7, 4.6, -6.4);
+  // Gerüsttreppe auf den Container (Süd­seite): von oben sieht man die helle Wand auf der Betonplattform gut
+  { const SC = { col: '#f4c430', shoot: true };
+    for (let k = 0; k < 15; k++) { const top = 0.15 + 0.35 * (k + 1), x1 = -39.0 - 0.5 * k; addBox(x1 - 0.5, top - 0.3, -5.95, x1, top, -4.75, 'metal', SC); }
+    addBox(-47.6, 5.15, -5.95, -46.5, 5.45, -4.75, 'metal', SC);
+    addBox(-47.6, 0.15, -4.75, -38.9, 1.0, -4.65, 'fence', { shoot: true, solid: false });
+    for (let k = 0; k <= 8; k++) { const x = -39.0 - k * 1.05, top = 0.15 + 0.35 * Math.min(15, (k * 1.05) / 0.5 + 1); addBox(x - 0.04, 0.15, -4.74, x + 0.04, top + 1.0, -4.66, 'metal', { col: '#d8b020', solid: false }); }
+    { const g = new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(8.6, 5.25), 6); g.rotateZ(Math.PI / 2); addGeo('metal', g, M4(-43.3, 3.3, -4.7, 0, 1, 1, 1, 0, -Math.atan2(5.25, 8.6)), '#d8b020'); }
+    addBox(-47.7, 0.15, -4.75, -38.9, 6.5, -4.6, null, { visible: false, shoot: true }); }
   // Betonplattform mit Kiste
   addBox(-72, 0.15, -17, -64, 5, -9, 'concrete', { col: '#a8a39b' });
   addBox(-72, 5, -17, -71.6, 9, -9, 'concrete', { col: '#a8a39b', skip: 'b' });
@@ -4135,7 +4158,8 @@ const MISSIONS = [
       const inside = b.pos.x < -36 && b.pos.x > -76 && Math.abs(b.pos.z) < 20;
       if (AREA.siteButton.pressed && AREA.siteDoor.open > 0.5) return { text: L('The roller door is open: grab the <em>payroll box</em> from the garage!', 'Das Rolltor ist offen: Hol dir die <em>Lohnkasse</em> aus der Garage!'), goal: this.goal, reach: this.goal };
       if (!inside && player.held !== c) return { text: L('Get onto the site: one portal on the bright panel by the <em>site sign</em>, the other through the fence onto the <em>site container</em>. You can shoot through wire fences.', 'Komm auf die Baustelle: ein Portal auf die helle Platte am <em>Bauschild</em>, das andere durch den Zaun auf den <em>Baucontainer</em>. Durch Gitter kannst du schießen.'), goal: new Vector3(-34, 0.15, 10) };
-      if (c.body.pos.y > 4.5 && player.held !== c) return { text: L('The <em>crate</em> is up on the concrete platform. Put a portal on the bright wall up there.', 'Die <em>Kiste</em> steht oben auf der Betonplattform. Setz ein Portal auf die helle Wand dort oben.'), goal: c.body.pos };
+      if (c.body.pos.y > 4.5 && player.held !== c && b.pos.y > 4.4 && b.pos.x < -63.5) return { text: L('You are on the platform: pick up the <em>crate</em> and jump down with it.', 'Du bist auf der Plattform: Heb die <em>Kiste</em> auf und spring mit ihr runter.'), goal: c.body.pos };
+      if (c.body.pos.y > 4.5 && player.held !== c) return { text: L('The <em>crate</em> is up on the concrete platform. Climb the <em>yellow stairs</em> onto the container: from up there, put a portal on the <em>bright wall on the platform</em>, the other one down on the <em>container wall</em> – and walk through.', 'Die <em>Kiste</em> steht oben auf der Betonplattform. Steig die <em>gelbe Treppe</em> auf den Container: Von dort ein Portal auf die <em>helle Wand auf der Plattform</em>, das andere unten auf die <em>Containerwand</em> – und durchgehen.'), goal: b.pos.y > 4.4 ? new Vector3(-71.4, 6.5, -13) : new Vector3(-43, 5.45, -5.3) };
       return { text: L('Put the crate on the <em>red switch</em> in front of the garage.', 'Stell die Kiste auf den <em>roten Schalter</em> vor der Garage.'), goal: AREA.siteButton.pos };
     }
   },
@@ -4233,6 +4257,11 @@ function endMission(success, reason) {
   const m = mission; if (!m) return;
   if (success) m.finish?.();
   m.cleanup?.(); mission = null; goalMarker.visible = false; $('timer').classList.add('hide');
+  if (m.job) {   // Auftrag aus der Auftragsbörse: volle Bezahlung, keine Aufgabenliste, kein Zurücksetzen
+    if (success) { state.jobsDone = (state.jobsDone || 0) + 1; state.jobsEarned = (state.jobsEarned || 0) + m.reward; addMoney(m.reward); sfx.passed(); showBanner(L('JOB DONE!', 'AUFTRAG ERLEDIGT!'), `+$${m.reward.toLocaleString(LOCALE())}   ·   ${L('Time', 'Zeit')} ${fmtTime((performance.now() - mstate.t0) / 1000)}`, 4); }
+    else { sfx.failed(); showBanner(L('JOB FAILED', 'AUFTRAG GESCHEITERT'), reason || '', 3.5, true); }
+    player.restartPoint = null; return;
+  }
   if (success) {
     const first = !state.done.includes(m.id);
     const pay = first ? m.reward : Math.round(m.reward / 4);
@@ -7609,6 +7638,7 @@ function capturePhoto() {
   sfx.camera(); const fl = $('flash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 120);
   const pol = $('polaroid'); pol.querySelector('img').src = url; pol.classList.remove('on'); void pol.offsetWidth; pol.classList.add('on');
   clearTimeout(photo.polT); photo.polT = setTimeout(() => pol.classList.remove('on'), 2600);
+  if (mission && mission.onPhoto) mission.onPhoto();
   // Fotosafari: richtiges Motiv?
   if (mission && mission.id === 'foto') {
     const d = new Vector3(); camera.getWorldDirection(d);
@@ -10295,24 +10325,34 @@ function buildVillaRoom(O) {
 function buildOfficeRoom(O) {
   const H = hb(), def = { W: 9, D: 7, Ht: 3, wall: '#eef0f2', floor: '#9aa3ab', win: [5.2, 0.75, 2.55], door: 3.2, lights: [[-2, 0], [2, 0]] };
   const S = homeShell(H, O, def), X = O.x, Z = O.z;
-  // zwei Schreibtischreihen mit Bildschirmen, Besprechungstisch, Whiteboard, Pflanzen
-  for (const [dx, dz] of [[-2.6, -1.6], [-0.4, -1.6], [-2.6, 0.6], [-0.4, 0.6]]) {
-    fTable(H, X + dx, Z + dz, 1.6, 0.8, 0.74, '#f1ece4', '#2b2d33');
-    H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(X + dx, 1.0, Z + dz - 0.22), '#1c1d22');
-    H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(X + dx, 1.0, Z + dz - 0.2), '#bcd7f0');
-    H.add('cloth', rb(0.5, 0.08, 0.5, 0.03), M4(X + dx, 0.48, Z + dz + 0.6), '#2f8a4a');
-    H.add('cloth', rb(0.5, 0.5, 0.08, 0.03), M4(X + dx, 0.76, Z + dz + 0.84), '#2f8a4a');
+  // Eingang (Tür Südwand bei x +3,2) und Gänge frei: Schreibtisch-Insel in der Mitte, Besprechungstisch vor dem Fernseher,
+  // dein eigener Schreibtisch mit dem Auftrags-Rechner an der Westwand; überall mindestens 0,8 m Durchgang
+  const chair = (x, z, ry, col = '#2f8a4a') => { const b = M4(x, 0, z, ry); H.part('cloth', rb(0.5, 0.08, 0.5, 0.03), b, 0, 0.48, 0, col); H.part('cloth', rb(0.5, 0.5, 0.08, 0.03), b, 0, 0.76, 0.24, col);
+    H.part('metal', new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), b, 0, 0.23, 0, '#2b2d33'); H.part('metal', new THREE.CylinderGeometry(0.26, 0.26, 0.03, 12), b, 0, 0.03, 0, '#2b2d33'); solid(x, z, 0.5, 0.5, 0.5); };
+  const screen = (x, z, ry) => { H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(x, 1.0, z, ry), '#1c1d22'); H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(x + Math.sin(ry) * 0.02, 1.0, z + Math.cos(ry) * 0.02, ry), '#bcd7f0');
+    H.add('plain', rb(0.06, 0.24, 0.06, 0.01), M4(x, 0.86, z, ry), '#2b2d33'); };
+  for (const [dx, row] of [[-2.35, -1], [-0.85, -1], [-2.35, 1], [-0.85, 1]]) {
+    const dz = row < 0 ? -0.98 : -0.22;
+    fTable(H, X + dx, Z + dz, 1.4, 0.75, 0.74, '#f1ece4', '#2b2d33');
+    screen(X + dx, Z + dz - row * 0.2, row < 0 ? Math.PI : 0);
+    chair(X + dx, Z + dz + row * 0.78, row < 0 ? 0 : Math.PI);
   }
-  fTable(H, X + 2.6, Z + 1.6, 1.8, 1.0, 0.74, '#8a6544');
-  H.add('plain', rb(2.2, 1.2, 0.04, 0.01), M4(X + 2.4, 1.6, Z - 3.38), '#fbfbf8');
-  H.add('plain', rb(2.3, 1.3, 0.02, 0.01), M4(X + 2.4, 1.6, Z - 3.42), '#9aa3ab');
+  H.add('plain', rb(2.9, 0.32, 0.03, 0.01), M4(X - 1.6, 0.92, Z - 0.6), '#d6dbe0');   // Sichtschutz zwischen den Reihen
+  fTable(H, X + 1.5, Z - 1.4, 1.6, 0.9, 0.74, '#8a6544');
+  for (const [cx, cz, ry] of [[0.95, -2.2, 0], [2.05, -2.2, 0], [0.95, -0.6, Math.PI], [2.05, -0.6, Math.PI]]) chair(X + cx, Z + cz, ry, '#3a4a5a');
+  // eigener Schreibtisch an der Westwand (Bildschirm zum Raum) mit dem Auftrags-Rechner
+  fTable(H, X - 3.95, Z + 2.0, 0.7, 1.4, 0.74, '#2b3440', '#2b2d33');
+  screen(X - 4.1, Z + 2.0, Math.PI / 2);
+  H.add('plain', rb(0.42, 0.02, 0.15, 0.005), M4(X - 3.8, 0.76, Z + 2.0, Math.PI / 2), '#2a2b30');   // Tastatur
+  chair(X - 3.2, Z + 2.0, -Math.PI / 2, '#c0392b');
+  H.add('plain', rb(0.03, 1.2, 2.2, 0.01), M4(X - 4.46, 1.6, Z - 1.4), '#fbfbf8'); H.add('plain', rb(0.02, 1.3, 2.3, 0.01), M4(X - 4.48, 1.6, Z - 1.4), '#9aa3ab');   // Whiteboard (Westwand)
   fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 1.8, '#e9e6e1', '#2b3440');
-  fPlant(H, X - 4.0, Z - 3.0, 1.1); fPlant(H, X + 3.6, Z + 3.0, 0.9); fPlant(H, X - 4.0, Z + 2.8, 0.8);
+  fPlant(H, X - 4.0, Z - 3.0, 1.1); fPlant(H, X + 4.12, Z + 1.05, 0.85); fPlant(H, X - 4.1, Z + 3.12, 0.8);
   fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3, '#e5e7ea');
   H.finish();
   return { O, S, def, kind: 'office', name: L('Your office (rented out)', 'Dein Büro (vermietet)'),
     frames: { x: X - 1.9, z: Z + 3.49, ry: Math.PI, cols: 3, rows: 2, w: 0.66, h: 0.46, y: 1.45 },
-    trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 }, desk: new Vector3(X - 0.4, 1.1, Z - 1.6) };
+    trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 }, desk: new Vector3(X - 0.85, 1.1, Z - 0.6), pc: new Vector3(X - 3.75, 1.1, Z + 2.0) };
 }
 function buildEstate() {
   const q = VILLA.q; if (!q) return;
@@ -12081,12 +12121,14 @@ const HELP_TOPICS = () => [
     'In der Immobilien-App kaufst du das Penthouse (150.000 $) oder die Villa Casa Palmera im Valley (240.000 $), verkaufst die Wohnung oder baust sie zum Büro um, das Miete bringt. Die Villa bekommt Pool, Solaranlage, Wallbox und E-Auto als Ausbau.')],
   [['Wardrobe', 'Kleiderschrank'], L('In the boutique opposite the plaza (ground floor next to your apartment; step onto the podium in front of the mirror) or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
     'In der Boutique gegenüber vom Platz (Erdgeschoss neben deiner Wohnung; aufs Podest vor dem Spiegel treten) oder über Pause → Kleiderschrank: Figur wählen, komplette Outfits oder Oberteil, Unterteil und Schuhe aus verschiedenen Outfits, Farben, Haarfarbe, Brille und Kopf. ✎ neben den Namen benennt deine Figur um.')],
-  [['Money', 'Geld'], L('Money comes from missions, side jobs, UNDER rides with your own car, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
-    'Geld gibt es für Aufgaben, Nebenjobs, UNDER-Fahrten mit dem eigenen Auto, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
+  [['Money', 'Geld'], L('Money comes from missions, side jobs, jobs from the job board, UNDER rides with your own car, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
+    'Geld gibt es für Aufgaben, Nebenjobs, Aufträge aus der Auftragsbörse, UNDER-Fahrten mit dem eigenen Auto, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
   [['Buying a car', 'Auto kaufen'], L(`Delgado Motors at the west end of the harbor (corner of Bayfront Avenue, yellow car symbol on the map) sells used cars from $8,900 to $46,000. ${K('use')} at a car shows price, year and mileage; press twice to buy. Your car stays where you park it (red car symbol, phone → My car: route, or have it brought to the nearest street for $80). Buying another one, Rico takes yours for 55 % of its price; you can also sell it to him.`,
     `Delgado Motors am Westende des Hafens (Ecke Bayfront Avenue, gelbes Autosymbol auf der Karte) hat Gebrauchte von 8.900 $ bis 46.000 $. ${K('use')} an einem Wagen zeigt Preis, Baujahr und km; zweimal drücken kauft ihn. Dein Auto bleibt dort, wo du es abstellst (rotes Autosymbol, Handy → Mein Auto: Route oder für 80 $ an die nächste Straße bringen lassen). Kaufst du ein anderes, nimmt Rico deines für 55 % des Preises in Zahlung; verkaufen kannst du es ihm auch.`)],
   [['UNDER driver', 'UNDER-Fahrer'], L('Sit in your own car (or the Volta One), phone → UNDER → “Go online”. A request shows the passenger, the street and the fare; the navi leads you there. Stop next to the person, drive to the destination and stop there. Fare by distance, plus a tip if you are quick; ★ Premium rides pay more. If you get out during a ride, the passenger leaves after 30 seconds without paying.',
     'Im eigenen Auto (oder dem Volta One) sitzen, Handy → UNDER → „Online gehen“. Eine Anfrage zeigt Fahrgast, Straße und Fahrpreis; das Navi führt hin. Neben der Person anhalten, zum Ziel fahren und dort halten. Bezahlt wird nach Strecke, flotte Fahrten bringen Trinkgeld; ★ Premium-Fahrten zahlen mehr. Steigst du während der Fahrt aus, geht der Fahrgast nach 30 Sekunden – ohne zu zahlen.')],
+  [['Jobs (job board)', 'Jobs (Auftragsbörse)'], L(`The laptop in your apartment, penthouse or villa and the computer at your own desk in the office open “Palmera Jobs” (${K('use')}). Three offers at a time, new ones every two game hours: courier runs (pick up a package and deliver it in time), vehicle transfers (fetch a car from the curb and drive it to the destination) and detective jobs for an insurance company (photograph a person on sick leave while they are active – phone camera, zoom, keep at least 7 m away or they notice you). Paid immediately when done.`,
+    `Der Laptop in Wohnung, Penthouse oder Villa und der Rechner am eigenen Schreibtisch im Büro öffnen „Palmera Jobs“ (${K('use')}). Drei Angebote auf einmal, alle zwei Spielstunden neue: Kurierfahrten (Paket abholen und rechtzeitig zustellen), Fahrzeugüberführungen (Wagen am Straßenrand holen und zum Ziel fahren) und Detektiv-Aufträge einer Versicherung (eine krankgeschriebene Person fotografieren, während sie aktiv ist – Handy-Kamera, Zoom, mindestens 7 m Abstand, sonst bemerkt sie dich). Bezahlt wird sofort.`)],
   [['Shower', 'Duschen'], L('In the penthouse and the villa: about ten seconds behind frosted glass, then power +10 to 14 %.', 'Im Penthouse und in der Villa: etwa zehn Sekunden hinter Milchglas, danach Kraft +10 bis 14 %.')],
   [['Palmera Valley', 'Palmera Valley'], L('North of the city (through the gate on Neon Street): hills, vineyard, lake, villas and side jobs. The Valley Road leads up to the radio mast.',
     'Nördlich der Stadt (durchs Tor an der Neon Street): Hügel, Weinberg, See, Villen und Nebenjobs. Die Valley Road führt bis hoch zum Funkmast.')],
@@ -12942,6 +12984,240 @@ function carClick(v) {
   if (v === 'fetch') { myCarFetch(); phoneAppView('mycar'); return; }
   if (v === 'start') { drvStart(); return; }
   if (v === 'stop') { drvStop(); phoneAppView('under'); return; }
+}
+// ===================================================================
+// Teil X4: Jobs zum Geldverdienen – Auftragsbörse „Palmera Jobs“ am Rechner
+// (im Büro am eigenen Schreibtisch, als Laptop in Wohnung, Penthouse und Villa).
+// Drei Arten: Kurierfahrt (Paket abholen und mit Zeitlimit zustellen),
+// Fahrzeugüberführung (Wagen abholen und abliefern) und Detektiv-Auftrag
+// für eine Versicherung (Simulanten in Aktion fotografieren, ohne aufzufallen).
+// Alle Personen, Firmen und Fälle sind frei erfunden.
+// ===================================================================
+const JB = { offers: [], until: -1, open: false, cars: [], npc: null, pcs: [], mk: null };
+function jbMark(p) { if (!JB.mk) { JB.mk = makeMarker('#ffc93a', ''); } JB.mk.visible = !!p; if (p) JB.mk.position.set(p.x, p.y ?? 0.15, p.z); }
+const JB_CARGO = [
+  [['spare parts for a garage', 'Ersatzteile für eine Werkstatt'], 0],
+  [['documents for a notary', 'Unterlagen fürs Notariat'], 0],
+  [['a birthday cake (don\'t shake it!)', 'eine Geburtstagstorte (nicht schütteln!)'], 1],
+  [['a bouquet of flowers', 'einen Blumenstrauß'], 0],
+  [['lab samples for Sungate Labs', 'Laborproben für Sungate Labs'], 1],
+  [['concert tickets', 'Konzertkarten'], 0],
+  [['a forgotten laptop', 'einen vergessenen Laptop'], 0],
+  [['fresh coffee beans', 'frische Kaffeebohnen'], 0]
+];
+const JB_RIDE = [
+  [['Leasing return', 'Leasing-Rückgabe'], ['The customer moved away – the car goes back.', 'Der Kunde ist weggezogen – der Wagen geht zurück.']],
+  [['Wedding car', 'Hochzeitsauto'], ['Please without scratches – the couple is waiting!', 'Bitte ohne Kratzer – das Brautpaar wartet!']],
+  [['Workshop transfer', 'Werkstattfahrt'], ['New brakes are fitted, the owner wants the car back.', 'Neue Bremsen sind drin, der Besitzer will den Wagen zurück.']],
+  [['Rental car', 'Mietwagen'], ['Bring it to the next customer.', 'Bring ihn zum nächsten Kunden.']]
+];
+const JB_SUSPECTS = [
+  ['Bruno Kessler', 'Male_Adult_05'], ['Dieter Brand', 'Male_Adult_11'], ['Ralf Pohl', 'Male_Adult_14'], ['Sandra Vogt', 'Female_Adult_09'], ['Petra Lenz', 'Female_Adult_13']
+];
+// Orte für Detektiv-Aufträge: wo der „Kranke“ aktiv ist (auf freiem Boden geprüft)
+const JB_SPOTS = () => [
+  [L('on the beach', 'am Strand'), new Vector3(100, 0.15, 163.5), L('playing beach volleyball', 'beim Beachvolleyball')],
+  [L('on the harbor promenade', 'an der Hafenpromenade'), new Vector3(-91, 0.15, 160), L('jogging and stretching', 'beim Joggen und Dehnen')],
+  [L('at Palmera Plaza', 'am Palmera Plaza'), new Vector3(-9.5, 0.15, -14.5), L('dancing at the fountain', 'beim Tanzen am Brunnen')]
+];
+function jbPlaces() {
+  const P = UNDER_DEST().filter(d => !['valley', 'villa', 'sunset'].includes(d[0])).map(d => [tx(d[1]), d[2].clone()]);
+  for (const s of BRO_SITES) if (s.entry && s.id !== 'valley') P.push([s.name, s.entry.clone()]);
+  if (typeof BRO_TRUCK !== 'undefined' && BRO_TRUCK.entry) P.push(["Bro's Truck", BRO_TRUCK.entry.clone()]);
+  P.push(['Delgado Motors', new Vector3(-133, 0.15, 144.4)]);
+  if (BOUT.door) P.push([L('Boutique', 'Boutique'), BOUT.door.clone()]);
+  return P;
+}
+const jbFrom = () => HOME.in && HOME.in.out ? HOME.in.out.pos : player.body.pos;
+const jbRound = v => Math.round(v / 10) * 10;
+function jbMakeOffers() {
+  const me = jbFrom(), P = jbPlaces(), O = [], pick = a => a[Math.floor(Math.random() * a.length)];
+  // Kurierfahrt
+  for (let t = 0; t < 40; t++) {
+    const a = pick(P), b = pick(P), dA = a[1].distanceTo(me), dAB = a[1].distanceTo(b[1]);
+    if (a === b || dA > 480 || dAB < 220 || dAB > 720) continue;
+    const [cg, fragile] = pick(JB_CARGO), express = Math.random() < 0.35;
+    const time = Math.round((dA + dAB) / (express ? 5.2 : 4.2) + (express ? 25 : 45));
+    O.push({ type: 'courier', a, b, cargo: tx(cg), fragile, express, time, pay: jbRound((90 + dAB * 0.34) * (express ? 1.5 : 1)) });
+    break;
+  }
+  // Fahrzeugüberführung
+  for (let t = 0; t < 40; t++) {
+    const a = pick(P), b = pick(P); if (a === b) continue;
+    const ca = curbSpot(a[1], 40), cb = curbSpot(b[1], 40); if (!ca || !cb) continue;
+    const dA = ca.car.distanceTo(me), dAB = ca.car.distanceTo(cb.car); if (dA > 500 || dAB < 250 || dAB > 800) continue;
+    const kind = pick(['sedan', 'suv', 'sport', 'muscle', 'van', 'pickup', 'hatch']), [ttl, why] = pick(JB_RIDE);
+    O.push({ type: 'car', a, b, ca, cb, kind, col: pick(['#d7263d', '#1f3a5f', '#f4f4f0', '#2e8b7a', '#16171c', '#f4d35e']), title: tx(ttl), why: tx(why), time: Math.round(dA / 5 + dAB / 8 + 70), pay: jbRound(150 + dAB * 0.45) });
+    break;
+  }
+  // Detektiv-Auftrag
+  { const S = pick(JB_SPOTS()), [nm, model] = pick(JB_SUSPECTS);
+    O.push({ type: 'spy', spot: S, name: nm, model, time: 300, pay: jbRound(480 + Math.random() * 180) }); }
+  JB.offers = O; JB.until = TOD.abs + 120;
+}
+// ---------- Rechner in den Wohnungen und im Büro ----------
+function buildJobPCs() {
+  const R = HOME.rooms || {}, at = [];
+  if (R.apt) at.push([R.apt.O.x + 0.85, 0.42, R.apt.O.z - 1.05, 0.3]);
+  if (R.pent) at.push([R.pent.O.x + 1.75, 0.775, R.pent.O.z - 2.6, 0]);
+  if (R.villa) at.push([R.villa.O.x + 2.6, 0.775, R.villa.O.z - 2.4, 0]);
+  const scr = canvasTex(256, 160, g => {
+    const gr = g.createLinearGradient(0, 0, 256, 160); gr.addColorStop(0, '#173a5e'); gr.addColorStop(1, '#2b6f9e'); g.fillStyle = gr; g.fillRect(0, 0, 256, 160);
+    g.fillStyle = '#ffc93c'; g.font = '400 52px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText('JOBS', 128, 84);
+    g.fillStyle = '#e6f1ff'; g.font = '600 20px Oswald, Arial, sans-serif'; g.fillText('Palmera Jobs', 128, 120);
+  }, { repeat: false });
+  const dark = new THREE.MeshStandardMaterial({ color: '#2a2d34', roughness: 0.4, metalness: 0.5 }), glow = new THREE.MeshBasicMaterial({ map: scr, toneMapped: false });
+  for (const [x, y, z, ry] of at) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.02, 0.25), dark); base.position.y = 0.01; g.add(base);
+    const lid = new THREE.Group(); lid.position.set(0, 0.02, -0.12); lid.rotation.x = -0.28; g.add(lid);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.012), dark); back.position.y = 0.12; lid.add(back);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.21), glow); s.position.set(0, 0.12, 0.007); lid.add(s);
+    scene.add(g); JB.pcs.push(new Vector3(x, 1.0, z));
+  }
+  if (R.office && R.office.pc) {   // im Büro steht der Bildschirm schon auf dem eigenen Schreibtisch: Startbild drauf
+    const p = R.office.pc, s = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), glow); s.position.set(p.x - 0.33, 1.0, p.z); s.rotation.y = Math.PI / 2; scene.add(s);
+    JB.pcs.push(p.clone());
+  }
+  for (const p of JB.pcs) hotspot(p.clone().setY(1.1), () => L('Job board (Palmera Jobs)', 'Auftragsbörse (Palmera Jobs)'), () => jbOpen());
+}
+// ---------- Auftragsbörse (Fenster) ----------
+function jbUI() {
+  if ($('jobs')) return;
+  const d = document.createElement('div'); d.id = 'jobs'; d.className = 'hide';
+  d.innerHTML = `<div class="jbWin"><div class="jbBar"><i></i><i></i><i></i><b>Palmera Jobs</b><span id="jbSub"></span><button id="jbX">✕</button></div><div id="jbList"></div><small id="jbFoot"></small></div>`;
+  document.body.appendChild(d);
+  $('jbX').onclick = () => jbClose();
+  d.addEventListener('click', e => { const b = e.target.closest('[data-jb]'); if (b) { sfx.ui('confirm'); jbAccept(+b.dataset.jb); } });
+}
+function jbOpen() {
+  if (mode !== 'play') return;
+  if (mission) { sfx.ui('error'); toast(L('Finish your current mission first.', 'Erst die laufende Aufgabe beenden.')); return; }
+  jbUI();
+  if (!JB.offers.length || TOD.abs > JB.until || TOD.abs < JB.until - 200) jbMakeOffers();
+  mode = 'jobs'; JB.open = true; keys.clear(); dropCrate();
+  $('hud').classList.add('hide'); $('jobs').classList.remove('hide');
+  if (document.pointerLockElement) document.exitPointerLock();
+  jbRender(); sfx.ui('select');
+}
+function jbClose() {
+  if (!JB.open) return;
+  JB.open = false; $('jobs').classList.add('hide'); $('hud').classList.remove('hide');
+  if (mode === 'jobs') { mode = 'play'; lockPointer(); canvas.focus(); }
+}
+function jbRender() {
+  const me = jbFrom(), icon = { courier: '📦', car: '🚗', spy: '📷' };
+  $('jbSub').textContent = L('Jobs in Palmera Bay', 'Aufträge in Palmera Bay');
+  $('jbList').innerHTML = JB.offers.map((o, i) => {
+    let t = '', d = '', where = '';
+    if (o.type === 'courier') {
+      t = (o.express ? L('EXPRESS courier run', 'EXPRESS-Kurierfahrt') : L('Courier run', 'Kurierfahrt'));
+      d = L(`Pick up ${o.cargo} at ${o.a[0]} and deliver it to ${o.b[0]}.`, `Hol ${o.cargo} bei ${o.a[0]} ab und bring es zu ${o.b[0]}.`);
+      where = `${fmtDist(o.a[1].distanceTo(me))} → ${fmtDist(o.a[1].distanceTo(o.b[1]))}`;
+    } else if (o.type === 'car') {
+      t = L(`Vehicle transfer: ${o.title}`, `Fahrzeugüberführung: ${o.title}`);
+      d = `${o.why} ` + L(`Car waiting near ${o.a[0]}, deliver it to ${o.b[0]}.`, `Wagen steht bei ${o.a[0]}, abliefern bei ${o.b[0]}.`);
+      where = `${fmtDist(o.ca.car.distanceTo(me))} → ${fmtDist(o.ca.car.distanceTo(o.cb.car))}`;
+    } else {
+      t = L('Detective job for Coral Insurance', 'Detektiv-Auftrag der Coral-Versicherung');
+      d = L(`${o.name} is on sick leave with a “bad back”. A tip says: ${o.spot[0]}, ${o.spot[2]}. Take a photo of it – without being seen.`,
+        `${o.name} ist mit „Rückenleiden“ krankgeschrieben. Laut Hinweis ${o.spot[0]}, ${o.spot[2]}. Mach ein Foto davon – ohne gesehen zu werden.`);
+      where = fmtDist(o.spot[1].distanceTo(me));
+    }
+    return `<div class="jbJob"><div class="jbIco">${icon[o.type]}</div><div class="jbTxt"><b>${esc(t)}</b><span>${esc(d)}</span><em>${esc(where)} · ${L('time', 'Zeit')} ${fmtTime(o.time)}</em></div><button class="jbGo" data-jb="${i}"><b>${fmt$(o.pay)}</b><span>${esc(L('Accept', 'Annehmen'))}</span></button></div>`;
+  }).join('');
+  const left = Math.max(1, Math.round(JB.until - TOD.abs));
+  $('jbFoot').textContent = L(`New jobs in about ${left} game minutes · done so far: ${state.jobsDone || 0} jobs, ${fmt$(state.jobsEarned || 0)}`, `Neue Aufträge in etwa ${left} Spielminuten · bisher erledigt: ${state.jobsDone || 0} Aufträge, ${fmt$(state.jobsEarned || 0)}`);
+}
+function jbAccept(i) {
+  const o = JB.offers[i]; if (!o) return;
+  JB.offers.splice(i, 1); jbClose();
+  const m = jbMission(o);
+  const go = () => { m.cp = { pos: player.body.pos.clone().setY(Math.max(0.15, player.body.pos.y - 0.9)), yaw: player.yaw }; startMission(m); };
+  if (HOME.in) leaveHome(go); else go();
+}
+// ---------- Aufträge als Aufgaben ----------
+function jbMission(o) {
+  const base = { id: 'job', job: true, side: false, reward: o.pay, time: o.time };
+  if (o.type === 'courier') return Object.assign(base, {
+    title: [o.express ? 'Express courier run' : 'Courier run', o.express ? 'Express-Kurierfahrt' : 'Kurierfahrt'], sub: [o.cargo, o.cargo],
+    setup() { mstate.ph = 'pick'; },
+    update() {
+      const b = player.body.pos;
+      if (mstate.ph === 'pick') {
+        if (Math.hypot(b.x - o.a[1].x, b.z - o.a[1].z) < 2.2 && Math.abs(b.y - o.a[1].y) < 3) { mstate.ph = 'drop'; sfx.pick(); toast(L(`Picked up ${o.cargo}. Off to ${o.b[0]}!`, `${o.cargo} abgeholt. Ab zu ${o.b[0]}!`)); }
+        jbMark(o.a[1]);
+        return { text: L(`Pick up <em>${esc(o.cargo)}</em> at <em>${esc(o.a[0])}</em>.`, `Hol <em>${esc(o.cargo)}</em> bei <em>${esc(o.a[0])}</em> ab.`), goal: o.a[1], reach: null, pinA: true };
+      }
+      jbMark(null);
+      return { text: L(`Deliver it to <em>${esc(o.b[0])}</em>.`, `Bring es zu <em>${esc(o.b[0])}</em>.`) + (o.fragile ? L(' Careful, fragile!', ' Vorsicht, zerbrechlich!') : ''), goal: o.b[1], reach: o.b[1].clone().setY(o.b[1].y) };
+    },
+    pins() { return [{ p: mstate.ph === 'pick' ? o.a[1] : o.b[1], kind: 'goal', col: '#ffc93a' }]; },
+    cleanup() { jbMark(null); }
+  });
+  if (o.type === 'car') return Object.assign(base, {
+    title: [`Vehicle transfer`, `Fahrzeugüberführung`], sub: [o.title, o.title],
+    setup() {
+      const c = carObj(o.kind, o.col, o.ca.car, o.ca.yaw); c.own = true; mstate.car = c; JB.cars.push(c);
+      c.spot = { enabled: true, pos: new Vector3(c.pos.x, 1.1, c.pos.z), label: () => L('Get in (transfer)', 'Einsteigen (Überführung)'), onUse: () => enterOwnCar(c), btnMat: { emissive: new Color() } };
+      switches.push(c.spot); mstate.ph = 'car';
+    },
+    update() {
+      const c = mstate.car, b = player.body.pos, v = Math.hypot(player.body.vel.x, player.body.vel.z);
+      if (player.car === c) {
+        const d = Math.hypot(c.pos.x - o.cb.car.x, c.pos.z - o.cb.car.z);
+        if (d < 7 && v < 2.5) { c.speed = 0; player.body.vel.set(0, 0, 0); exitOwnCar(); return { done: true }; }
+        jbMark(new Vector3(o.cb.car.x, 0.15, o.cb.car.z));
+        return { text: L(`Drive the car to <em>${esc(o.b[0])}</em> and stop at the marker.`, `Fahr den Wagen zu <em>${esc(o.b[0])}</em> und halte an der Markierung.`), goal: o.cb.car };
+      }
+      jbMark(null);
+      return { text: L(`The car is waiting near <em>${esc(o.a[0])}</em>. Get in with ${K('use')}.`, `Der Wagen steht bei <em>${esc(o.a[0])}</em>. Einsteigen mit ${K('use')}.`), goal: c.pos };
+    },
+    pins() { const c = mstate.car; return [{ p: player.car === c ? o.cb.car : c ? c.pos : o.ca.car, kind: 'goal', col: '#ffc93a' }]; },
+    cleanup() { jbMark(null); const c = mstate.car; if (c && player.car === c) { c.speed = 0; player.body.vel.set(0, 0, 0); exitOwnCar(); } if (c && c.spot) c.spot.enabled = false; }
+  });
+  return Object.assign(base, {   // Detektiv
+    title: ['Detective job', 'Detektiv-Auftrag'], sub: [o.name, o.name],
+    setup() {
+      const p = o.spot[1];
+      JB.npc && npcRemove(JB.npc);
+      JB.npc = spawnNPC(o.model, { x: p.x, z: p.z, yaw: Math.random() * 6.28, anim: 'idle', name: o.name, home: 0 });
+      mstate.next = 3; mstate.seen = false;
+    },
+    update(dt) {
+      const n = JB.npc, b = player.body.pos;
+      if (!n) return { fail: L('The person is gone.', 'Die Person ist weg.') };
+      // macht abwechselnd Pause und ist „aktiv“ (genau dann zählt ein Foto)
+      if (!n.react && (mstate.next -= dt) <= 0) { npcReact(n, { anim: 'cheer', t: 3.8, voice: false }); mstate.next = 5 + Math.random() * 4; }
+      const d = Math.hypot(b.x - n.x, b.z - n.z);
+      if (mstate.ok) return { done: true };
+      if (d < 6.5 && !player.car) { npcReact(n, { anim: 'talk', line: L('Hey! Are you taking pictures of me?!', 'Hey! Fotografieren Sie mich etwa?!'), look: new Vector3(b.x, b.y + 0.7, b.z), t: 3, face: true }); return { fail: L(`${o.name} spotted you – the photos are worthless now.`, `${o.name} hat dich bemerkt – die Fotos sind jetzt wertlos.`) }; }
+      return { text: L(`Photograph <em>${esc(o.name)}</em> ${esc(o.spot[0])}, ${esc(o.spot[2])} – phone camera (${K('photo')}), zoom with the mouse wheel. Keep your distance!`,
+        `Fotografiere <em>${esc(o.name)}</em> ${esc(o.spot[0])} ${esc(o.spot[2])} – Handy-Kamera (${K('photo')}), Zoom mit dem Mausrad. Abstand halten!`), goal: new Vector3(n.x, 0.15, n.z) };
+    },
+    onPhoto() {
+      const n = JB.npc; if (!n) return;
+      const t = new Vector3(n.x, (n.g.position.y || 0) + 1.3, n.z), cp = camera.position, d = t.distanceTo(cp);
+      const dir = new Vector3(); camera.getWorldDirection(dir); const to = t.clone().sub(cp).normalize();
+      const ang = Math.acos(clamp(dir.dot(to), -1, 1)), lim = THREE.MathUtils.degToRad(camera.fov) * 0.33;
+      const h = raycast(cp.clone(), to, d - 0.6, { shot: true });
+      if (ang > lim) { toast(L(`${o.name} isn't really in the picture.`, `${o.name} ist nicht richtig im Bild.`)); return; }
+      if (h) { toast(L('Something is in the way.', 'Da ist etwas im Weg.')); return; }
+      if (d > 55) { toast(L('Too far away – you can\'t recognise anyone. Zoom in or get a bit closer.', 'Zu weit weg – man erkennt niemanden. Zoom ran oder geh etwas näher.')); return; }
+      if (!(n.react && n.react.anim === 'cheer')) { toast(L('On this photo they are just standing there – that proves nothing. Wait until they move.', 'Auf dem Foto steht die Person nur herum – das beweist nichts. Warte, bis sie sich bewegt.')); return; }
+      mstate.ok = true; toast(L('Got it! The insurance will be pleased.', 'Erwischt! Die Versicherung wird sich freuen.'));
+    },
+    pins() { const n = JB.npc; return n ? [{ p: new Vector3(n.x, 0.15, n.z), kind: 'camera', col: '#ffc93a' }] : []; },
+    cleanup() { const n = JB.npc; JB.npc = null; if (n) setTimeout(() => npcRemove(n), 4000); }
+  });
+}
+// abgelieferte Wagen verschwinden, sobald man weg ist
+function updateJobs(dt) {
+  if (JB.mk && JB.mk.visible && JB.mk.userData.arrow) JB.mk.userData.arrow.rotation.y += dt * 2;
+  for (let k = JB.cars.length - 1; k >= 0; k--) {
+    const c = JB.cars[k]; if (player.car === c || (mission && mission.job && mstate.car === c)) continue;
+    if (player.body.pos.distanceTo(c.pos) > 45) { carObjRemove(c); JB.cars.splice(k, 1); }
+  }
 }
 // ===================================================================
 // Teil Y1: Logo der Imbisskette „Burger Bro's“ – gezeichnet, keine Bilddatei.
@@ -14405,8 +14681,17 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.12';
+const VERSION = '2026-12-28.13';
 const CHANGES = [
+  { v: '2026-12-28.13', en: [
+      "New: jobs to earn money. The laptop at home (apartment, penthouse, villa) and the computer at your own desk in the office open the job board “Palmera Jobs”: courier runs, vehicle transfers and detective jobs for an insurance company (photograph a “sick” person while they are active, without being noticed)",
+      "Office refurnished: the entrance is free, a desk island with wide aisles, a meeting table in front of the TV, your own desk with the job computer at the west wall",
+      "The Construction Site can be done alone more easily: yellow stairs lead onto the site container – from up there you can clearly see and hit the bright wall on the concrete platform; clearer hints"
+    ], de: [
+      "Neu: Jobs zum Geldverdienen. Der Laptop zu Hause (Wohnung, Penthouse, Villa) und der Rechner am eigenen Schreibtisch im Büro öffnen die Auftragsbörse „Palmera Jobs“: Kurierfahrten, Fahrzeugüberführungen und Detektiv-Aufträge einer Versicherung (eine „kranke“ Person fotografieren, während sie aktiv ist, ohne aufzufallen)",
+      "Büro neu eingerichtet: Eingang frei, Schreibtisch-Insel mit breiten Gängen, Besprechungstisch vor dem Fernseher, eigener Schreibtisch mit dem Auftrags-Rechner an der Westwand",
+      "Die Baustelle ist allein leichter zu schaffen: Eine gelbe Treppe führt auf den Baucontainer – von oben sieht und trifft man die helle Wand auf der Betonplattform gut; klarere Hinweise"
+    ] },
   { v: '2026-12-28.12', en: [
       "Help app: the phone topic lists the new apps (My car, driving for UNDER)"
     ], de: [
@@ -15279,6 +15564,7 @@ addEventListener('keydown', e => {
   }
   if (e.target && e.target.tagName === 'INPUT') return;
   if (mode === 'wardrobe' && e.code === 'Escape') { e.preventDefault(); closeWardrobe(true); return; }
+  if (mode === 'jobs') { if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); jbClose(); } return; }
   if (mode === 'pose') {
     if (e.code === 'Escape' || settings.binds.use.includes(e.code)) { e.preventDefault(); endPose(); return; }
     if (settings.binds.photo.includes(e.code) || e.code === 'Space') { e.preventDefault(); if (!(POSE.selfie > 0)) POSE.selfie = 0.6; return; }   // Spiegel-Selfie: Handy hoch, dann Foto
@@ -15387,7 +15673,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
 
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateBoutique(dt); updateDealer(dt); updateShower(dt); updateMhTest(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateBoutique(dt); updateDealer(dt); updateShower(dt); updateMhTest(dt); updateJobs(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -15669,7 +15955,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
-buildValley(); buildEstate(); buildDealer(); buildMhTest();
+buildValley(); buildEstate(); buildDealer(); buildJobPCs(); buildMhTest();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -15698,7 +15984,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },
