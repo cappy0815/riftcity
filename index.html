@@ -11251,6 +11251,10 @@ function dressBlankWalls() {
   dressWall(Object.assign({ ax: 'z', at: 20, out: 1, u0: 37, u1: 77 }, fm));
   dressWall(Object.assign({ ax: 'x', at: 77, out: 1, u0: -20, u1: 20 }, fm));
   dressWall(Object.assign({ ax: 'x', at: 37, out: -1, u0: -20, u1: 20, skip: [[-14, -4], [-2.6, 2.6], [4.5, 13.5]] }, fm, { win: null }));
+  // Kaimauer-Stück am Hafen (Rückweg-Platte vom Pier auf der Seeseite): Sockel, Abdeckung und ein Hafenschild zur Promenade hin
+  addBox(-34.35, 0.15, 163.45, -30.45, 0.55, 164.2, 'plain', { col: '#b9ad9c', solid: false });
+  addBox(-34.4, 3.7, 163.4, -30.4, 3.95, 164.35, 'plain', { col: '#e8dfd2', solid: false });
+  addSign(textTex(L('PALMERA HARBOR · PIER B', 'HAFEN PALMERA · PIER B'), { w: 1024, h: 256, size: 92, color: '#ffffff', bg: '#1d4e6b', glow: '#000' }), -32.4, 2.35, 163.55, 3.2, 0.8, Math.PI, false);
   // Portal-Übungsplatz: Straßenseiten der beiden Wände
   const tr = { h: 3.6, pil: 4.75, pilW: 0.45, win: null, plinth: 0.45, cornice: 0.25, plinthCol: '#7d838a', corniceCol: '#c9ccd0', pilCol: '#a3a9b0' };
   dressWall(Object.assign({ ax: 'x', at: 74.7, out: 1, u0: 46, u1: 65 }, tr));
@@ -14442,6 +14446,34 @@ function broShop(site) {
     geo('cloth', new THREE.ConeGeometry(ur, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
     box(u - 0.45, 0.15, v - 0.45, u + 0.45, 0.76, v + 0.45, null, { visible: false });
   }
+  // Außen an Seiten und Rückseite: bisher nur glatte Klinkerwände. Jetzt läuft das rote Band und die gelbe Dachkante
+  // ringsum, an den Seiten sitzen Fenster und das Logo, hinten Personaltür, Lüftung und auf dem Dach ein Klimagerät
+  // (alles nur vorgesetzt, ohne Kollision)
+  { const V = { solid: false }, c = col => Object.assign({ col }, V);
+    for (const s of [-1, 1]) {
+      box(s * hw, 2.9, 0.25, s * (hw + 0.06), 3.25, D, 'plain', c(RED));
+      box(s * (hw + 0.2), H + 0.45, -0.1, s * (hw + 0.06), H + 0.72, D + 0.2, 'plain', c(BRO.yellow));
+      for (const vc of [D * 0.2, D * 0.42]) {
+        box(s * hw, 0.95, vc - 1.05, s * (hw + 0.07), 2.55, vc + 1.05, 'plain', c('#2a2b30'));
+        box(s * hw, 1.05, vc - 0.95, s * (hw + 0.09), 2.45, vc + 0.95, 'plain', c('#1f262e'));
+        box(s * hw, 1.05, vc - 0.95, s * (hw + 0.1), 2.45, vc + 0.95, 'glass', c('#c4ccd4'));
+        box(s * hw, 1.05, vc - 0.04, s * (hw + 0.11), 2.45, vc + 0.04, 'plain', c('#2a2b30'));
+      }
+      const [lx, lz] = P(s * (hw + 0.075), D * 0.72), d = [R[0] * s, R[1] * s];
+      addSign(T.logo, lx, 1.85, lz, 2.0, 2.0, Math.atan2(d[0], d[1]), false);
+    }
+    box(-hw, 2.9, D, hw, 3.25, D + 0.06, 'plain', c(RED));
+    box(-hw - 0.2, H + 0.45, D + 0.06, hw + 0.2, H + 0.72, D + 0.2, 'plain', c(BRO.yellow));
+    const du = hw * 0.45;
+    box(du - 0.6, 0.15, D, du + 0.6, 2.25, D + 0.05, 'metal', c('#6d737b'));                 // Personaltür
+    box(du - 0.68, 2.25, D, du + 0.68, 2.33, D + 0.06, 'plain', c('#2a2b30'));
+    box(du - 0.9, 2.5, D, du + 0.9, 2.6, D + 0.85, 'plain', c('#2a2b30'));                    // Vordach
+    box(du - 0.15, 2.38, D + 0.04, du + 0.15, 2.48, D + 0.12, 'glow', c('#fff1c8'));         // Lampe
+    box(-hw * 0.55 - 0.7, 1.9, D, -hw * 0.55 + 0.7, 2.7, D + 0.4, 'metal', c('#9aa1a9'));     // Lüftung
+    for (let k = 0; k < 4; k++) box(-hw * 0.55 - 0.6, 2.0 + k * 0.17, D + 0.4, -hw * 0.55 + 0.6, 2.06 + k * 0.17, D + 0.42, 'plain', c('#5d636b'));
+    box(-1.4, H + 0.45, D - 3.2, 0.6, H + 1.35, D - 1.6, 'metal', c('#b4bac1'));               // Klimagerät auf dem Dach
+    geo('metal', new THREE.CylinderGeometry(0.28, 0.28, 1.2, 12), hw * 0.5, H + 1.05, D - 2.2, 0, '#9aa1a9');   // Abluftrohr der Küche
+  }
   // Mitarbeiter hinter der Theke
   { const [x, z] = P(0.6, cv + 1.45); NPC_SPOTS.still.push([x, z, ry + Math.PI, 'idle', null, null, 'bro']); }
 }
@@ -15501,8 +15533,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.23';
+const VERSION = '2026-12-28.24';
 const CHANGES = [
+  { v: '2026-12-28.24', en: [
+      "Burger Bro's branches: sides and back are no longer bare brick boxes – the red band and the yellow roof edge run all round, the sides get windows and the logo, at the back there is a staff door with canopy and lamp, a vent, and on the roof an AC unit and the kitchen exhaust",
+      "Harbour: the free-standing piece of quay wall on the promenade (the return panel from pier B is on its sea side) now has a plinth, coping and a \"Palmera Harbor · Pier B\" sign"
+    ], de: [
+      "Burger-Bro's-Filialen: Seiten und Rückseite sind keine nackten Klinkerkästen mehr – rotes Band und gelbe Dachkante laufen ringsum, an den Seiten sitzen Fenster und das Logo, hinten eine Personaltür mit Vordach und Lampe, eine Lüftung, auf dem Dach Klimagerät und Küchenabluft",
+      "Hafen: Das frei stehende Kaimauer-Stück auf der Promenade (auf der Seeseite die Rückweg-Platte vom Pier B) hat jetzt Sockel, Abdeckung und ein Schild „Hafen Palmera · Pier B“"
+    ] },
   { v: '2026-12-28.23', en: [
       "Outskirts: behind the city walls Palmera Bay continues in the same street grid – streets with crossings, courtyards with trees, low-rise houses with rooftop structures, car parks and small parks; the far towers now stand on plots along the streets instead of alone on an empty brown plain",
       "City walls in the west and east: brick with light pilasters, cornice, plinth and coping instead of a bare 7 m concrete wall",

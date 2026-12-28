@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.23';
+const VERSION = '2026-12-28.24';
 const CHANGES = [
+  { v: '2026-12-28.24', en: [
+      "Burger Bro's branches: sides and back are no longer bare brick boxes – the red band and the yellow roof edge run all round, the sides get windows and the logo, at the back there is a staff door with canopy and lamp, a vent, and on the roof an AC unit and the kitchen exhaust",
+      "Harbour: the free-standing piece of quay wall on the promenade (the return panel from pier B is on its sea side) now has a plinth, coping and a \"Palmera Harbor · Pier B\" sign"
+    ], de: [
+      "Burger-Bro's-Filialen: Seiten und Rückseite sind keine nackten Klinkerkästen mehr – rotes Band und gelbe Dachkante laufen ringsum, an den Seiten sitzen Fenster und das Logo, hinten eine Personaltür mit Vordach und Lampe, eine Lüftung, auf dem Dach Klimagerät und Küchenabluft",
+      "Hafen: Das frei stehende Kaimauer-Stück auf der Promenade (auf der Seeseite die Rückweg-Platte vom Pier B) hat jetzt Sockel, Abdeckung und ein Schild „Hafen Palmera · Pier B“"
+    ] },
   { v: '2026-12-28.23', en: [
       "Outskirts: behind the city walls Palmera Bay continues in the same street grid – streets with crossings, courtyards with trees, low-rise houses with rooftop structures, car parks and small parks; the far towers now stand on plots along the streets instead of alone on an empty brown plain",
       "City walls in the west and east: brick with light pilasters, cornice, plinth and coping instead of a bare 7 m concrete wall",

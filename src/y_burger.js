@@ -177,6 +177,34 @@ function broShop(site) {
     geo('cloth', new THREE.ConeGeometry(ur, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
     box(u - 0.45, 0.15, v - 0.45, u + 0.45, 0.76, v + 0.45, null, { visible: false });
   }
+  // Außen an Seiten und Rückseite: bisher nur glatte Klinkerwände. Jetzt läuft das rote Band und die gelbe Dachkante
+  // ringsum, an den Seiten sitzen Fenster und das Logo, hinten Personaltür, Lüftung und auf dem Dach ein Klimagerät
+  // (alles nur vorgesetzt, ohne Kollision)
+  { const V = { solid: false }, c = col => Object.assign({ col }, V);
+    for (const s of [-1, 1]) {
+      box(s * hw, 2.9, 0.25, s * (hw + 0.06), 3.25, D, 'plain', c(RED));
+      box(s * (hw + 0.2), H + 0.45, -0.1, s * (hw + 0.06), H + 0.72, D + 0.2, 'plain', c(BRO.yellow));
+      for (const vc of [D * 0.2, D * 0.42]) {
+        box(s * hw, 0.95, vc - 1.05, s * (hw + 0.07), 2.55, vc + 1.05, 'plain', c('#2a2b30'));
+        box(s * hw, 1.05, vc - 0.95, s * (hw + 0.09), 2.45, vc + 0.95, 'plain', c('#1f262e'));
+        box(s * hw, 1.05, vc - 0.95, s * (hw + 0.1), 2.45, vc + 0.95, 'glass', c('#c4ccd4'));
+        box(s * hw, 1.05, vc - 0.04, s * (hw + 0.11), 2.45, vc + 0.04, 'plain', c('#2a2b30'));
+      }
+      const [lx, lz] = P(s * (hw + 0.075), D * 0.72), d = [R[0] * s, R[1] * s];
+      addSign(T.logo, lx, 1.85, lz, 2.0, 2.0, Math.atan2(d[0], d[1]), false);
+    }
+    box(-hw, 2.9, D, hw, 3.25, D + 0.06, 'plain', c(RED));
+    box(-hw - 0.2, H + 0.45, D + 0.06, hw + 0.2, H + 0.72, D + 0.2, 'plain', c(BRO.yellow));
+    const du = hw * 0.45;
+    box(du - 0.6, 0.15, D, du + 0.6, 2.25, D + 0.05, 'metal', c('#6d737b'));                 // Personaltür
+    box(du - 0.68, 2.25, D, du + 0.68, 2.33, D + 0.06, 'plain', c('#2a2b30'));
+    box(du - 0.9, 2.5, D, du + 0.9, 2.6, D + 0.85, 'plain', c('#2a2b30'));                    // Vordach
+    box(du - 0.15, 2.38, D + 0.04, du + 0.15, 2.48, D + 0.12, 'glow', c('#fff1c8'));         // Lampe
+    box(-hw * 0.55 - 0.7, 1.9, D, -hw * 0.55 + 0.7, 2.7, D + 0.4, 'metal', c('#9aa1a9'));     // Lüftung
+    for (let k = 0; k < 4; k++) box(-hw * 0.55 - 0.6, 2.0 + k * 0.17, D + 0.4, -hw * 0.55 + 0.6, 2.06 + k * 0.17, D + 0.42, 'plain', c('#5d636b'));
+    box(-1.4, H + 0.45, D - 3.2, 0.6, H + 1.35, D - 1.6, 'metal', c('#b4bac1'));               // Klimagerät auf dem Dach
+    geo('metal', new THREE.CylinderGeometry(0.28, 0.28, 1.2, 12), hw * 0.5, H + 1.05, D - 2.2, 0, '#9aa1a9');   // Abluftrohr der Küche
+  }
   // Mitarbeiter hinter der Theke
   { const [x, z] = P(0.6, cv + 1.45); NPC_SPOTS.still.push([x, z, ry + Math.PI, 'idle', null, null, 'bro']); }
 }

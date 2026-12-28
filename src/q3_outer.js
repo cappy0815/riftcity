@@ -185,6 +185,10 @@ function dressBlankWalls() {
   dressWall(Object.assign({ ax: 'z', at: 20, out: 1, u0: 37, u1: 77 }, fm));
   dressWall(Object.assign({ ax: 'x', at: 77, out: 1, u0: -20, u1: 20 }, fm));
   dressWall(Object.assign({ ax: 'x', at: 37, out: -1, u0: -20, u1: 20, skip: [[-14, -4], [-2.6, 2.6], [4.5, 13.5]] }, fm, { win: null }));
+  // Kaimauer-Stück am Hafen (Rückweg-Platte vom Pier auf der Seeseite): Sockel, Abdeckung und ein Hafenschild zur Promenade hin
+  addBox(-34.35, 0.15, 163.45, -30.45, 0.55, 164.2, 'plain', { col: '#b9ad9c', solid: false });
+  addBox(-34.4, 3.7, 163.4, -30.4, 3.95, 164.35, 'plain', { col: '#e8dfd2', solid: false });
+  addSign(textTex(L('PALMERA HARBOR · PIER B', 'HAFEN PALMERA · PIER B'), { w: 1024, h: 256, size: 92, color: '#ffffff', bg: '#1d4e6b', glow: '#000' }), -32.4, 2.35, 163.55, 3.2, 0.8, Math.PI, false);
   // Portal-Übungsplatz: Straßenseiten der beiden Wände
   const tr = { h: 3.6, pil: 4.75, pilW: 0.45, win: null, plinth: 0.45, cornice: 0.25, plinthCol: '#7d838a', corniceCol: '#c9ccd0', pilCol: '#a3a9b0' };
   dressWall(Object.assign({ ax: 'x', at: 74.7, out: 1, u0: 46, u1: 65 }, tr));
