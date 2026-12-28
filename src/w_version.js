@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.17';
+const VERSION = '2026-12-28.18';
 const CHANGES = [
+  { v: '2026-12-28.18', en: [
+      "New characters (MakeHuman, beta) for all eleven characters: Settings → “New characters (MakeHuman, beta)”. Each has its own skin tone, hairstyle and hair colour",
+      "Wardrobe for the beta characters: complete outfits. Women: jeans, top & heeled ankle boots · dress & high heeled boots · mini skirt & knee boots · shorts & tank top · little black dress & pumps · suit & stiletto booties – with long hair, ponytail, braid or bob depending on the character. Men: T-shirt & jeans · tank top & biker boots · cargo trousers & shirt · polo & trousers",
+      "Clothing layers sit cleaner: trousers no longer poke through the shirt hem"
+    ], de: [
+      "Neue Figuren (MakeHuman, Beta) für alle elf Figuren: Einstellungen → „Neue Figuren (MakeHuman, Beta)“. Jede hat ihren eigenen Hautton, ihre Frisur und Haarfarbe",
+      "Kleiderschrank für die Beta-Figuren: komplette Outfits. Frauen: Jeans, Top & Absatz-Boots · Kleid & hohe Absatzstiefel · Minirock & Kniestiefel · Shorts & Trägertop · Kleines Schwarzes & Pumps · Kostüm & Stiletto-Stiefeletten – je nach Figur mit langen Haaren, Pferdeschwanz, Zopf oder Bob. Männer: T-Shirt & Jeans · Tanktop & Bikerboots · Cargohose & Shirt · Polo & Stoffhose",
+      "Kleidungslagen sitzen sauberer: Hosen stechen nicht mehr durch den Hemdsaum"
+    ] },
   { v: '2026-12-28.17', en: [
       "Sit on the sofa at home (apartment, penthouse, villa): look at the sofa and press E. The view switches to the outside camera; women cross their legs, men lean back with their legs apart and an arm on the backrest. E, jump or walking gets you up"
     ], de: [

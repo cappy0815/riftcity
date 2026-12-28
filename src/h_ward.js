@@ -16,11 +16,13 @@ const WARD_TABS = [
 ];
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
-  const me = PEOPLE.HEROES[state.char] ? state.char : 'f', tab = ward.tab || 'look';
+  const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
+  if (mhL && ward.tab && ward.tab !== 'look' && ward.tab !== 'launcher') ward.tab = 'look';   // neue Figuren: bisher nur komplette Outfits
+  const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => k === 'look' || k === 'launcher') : WARD_TABS;
   $('wchars').innerHTML = ward.ren
     ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
     : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
-  $('wtabs').innerHTML = WARD_TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
+  $('wtabs').innerHTML = TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
   // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
   const chip = (cat, id, label, on, lockKey) => {
     const lk = lockKey ? isLocked(lockKey) : false;
@@ -30,7 +32,10 @@ function buildWardUI() {
   const lookChips = (cat, isOn) => looks.filter(([id]) => !WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('')
     + sep + looks.filter(([id]) => WORKWEAR.has(id)).map(([id, l]) => chip(cat, id, l, isOn(id), 'look:' + id)).join('');
   let html = '', note = '';
-  if (tab === 'look') {
+  if (tab === 'look' && mhL) {
+    html = mhL.map(([id, l]) => chip('mh', id, l, (o.mh || mhL[0][0]) === id)).join('');
+    note = L('New characters (beta): complete outfits made with MakeHuman. Mixing pieces and colours will follow.', 'Neue Figuren (Beta): komplette Outfits aus MakeHuman. Teile mischen und Farben folgen.');
+  } else if (tab === 'look') {
     html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
     note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');
   } else if (tab === 'top') {
@@ -67,7 +72,8 @@ function buildWardUI() {
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
-    if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
+    if (cat === 'mh') n.mh = id;
+    else if (cat === 'look') { n.look = id; delete n.bottom; delete n.shoes; }
     else if (cat === 'top') { const pp = PEOPLE.partsOf(cur); n.bottom = cur.bottom || pp.bottom; n.shoes = cur.shoes || pp.shoes; n.look = id; }   // Unterteil und Schuhe festhalten
     else if (cat === 'bottom' || cat === 'shoes' || cat === 'cTop' || cat === 'cBot' || cat === 'cShoe') { if (id) n[cat] = id; else delete n[cat]; if (cat[0] === 'c') n.tone = '0'; }
     else n[cat] = id;

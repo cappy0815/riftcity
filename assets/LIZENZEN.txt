@@ -43,15 +43,27 @@ Geräusche (assets/sfx/*.mp3) – alle CC0 (gemeinfrei), geschnitten und lautst�
 Radio RIFT FM (assets/sfx/radio1-4.mp3) – Musik von OpenGameArt.org, CC0:
   „Synthwave 421k“ und „Synthwave 15k“ von The Cynic Project (cynicmusic) · „Cyber Runner“ von ansimuz · „Chill Lofi Inspired“ von omfgdude
 
-Testfigur „Lina (MakeHuman)“ (assets/people/test/lina_makehuman.glb): gebaut mit MakeHuman/MPFB
-  (https://static.makehumancommunity.org) aus den Paketen „MakeHuman system assets“ (CC0): Körper, Haut,
-  Augen, Zähne, Zunge, Augenbrauen, Wimpern, Frisur „bob02“ (blond umgefärbt) und Kostüm „female_elegantsuit01“.
-  Schuhe: „Booties_stiletto“ (toigo_stiletto_booties) von MRT aus dem MakeHuman-Paket „shoes01“ (CC0), schwarz umgefärbt.
-  Bewegungen: die der Rocketbox-Figuren, beim Laden auf das MakeHuman-Skelett übertragen.
-
-Testfigur „Finn (MakeHuman)“ (assets/people/test/finn_makehuman.glb): gebaut mit MakeHuman/MPFB aus den
-  „MakeHuman system assets“ (CC0): Körper, Haut, Augen, Zähne, Zunge, Augenbrauen, Wimpern, Frisur „short02“,
-  Kleidung „male_casualsuit06“, Schuhe „shoes06“. Bewegungen wie bei Lina.
+Neue Figuren (MakeHuman, Beta) in assets/people/mh/ (je Figur und Outfit eine Datei): gebaut mit MakeHuman/MPFB
+  (https://static.makehumancommunity.org, Assets: https://static.makehumancommunity.org/assets/assetpacks/).
+  Körper, Häute, Augen, Zähne, Zunge, Augenbrauen, Wimpern und die Frisuren afro01, bob01, bob02, braid01, long01,
+  ponytail01, short01–04 aus „MakeHuman system assets“ (CC0); Haarfarben und Hauttöne im Spiel angepasst.
+  Kleidung und Schuhe, CC0 (gemeinfrei):
+    female_elegantsuit01, shoes06 (MakeHuman system assets) · toigo_stiletto_booties „Booties_stiletto“ von MRT
+    (Paket shoes01, schwarz umgefärbt; für „Kleines Schwarzes & Pumps“ zu Pumps umgebaut) · toigo_halter_dress_knee_length
+    und toigo_shift_dress von MRT/MargaretToigo (Paket dress01) · frankyaye_mini_skirt_02 von frankyaye (Paket skirts01,
+    dort als CC0 geführt) · cortu_cargo_pants und cortu_jeans_shorts von cortu (Paket pants01) · elvs_crude_t-shirt_male
+    (Makehuman, bearbeitet von Elvaerwyn), namuhekam_male_polo_shirt von Namuhekam, toigo_basic_tucked_t-shirt von
+    MRT/MargaretToigo (Paket shirts01)
+  Kleidung und Schuhe, CC BY (Namensnennung, https://creativecommons.org/licenses/by/4.0/ bzw. /by/3.0/):
+    von punkduck: punkduck_female_tight_jeans, punkduck_v_neck_top, punkduck_sleeveless_crop_top,
+    punkduck_spaghetti_strap_tank_top (CC BY 3.0), punkduck_female_half-boots, punkduck_female_knee_boots,
+    punkduck_male_classic_jeans (CC BY 4.0)
+    von Elvaerwyn: elvs_knee_high_heel_boots1, elvs_male_athletic_tank1, elvs_jeans_straight_leg (CC BY)
+    von Mindfront (Schweden): mindfront_shoes_biker_boots_male, mindfront_male_trousers_1 (CC BY 4.0)
+    (Pakete pants02, shirts03, shoes03 der MakeHuman-Community)
+  Im Spiel verändert: Netze für die Darstellung ausgedünnt, innere Kleidungslagen unter die äußeren geschoben,
+  Absatzstellung, Umfärbungen. Bewegungen: die der Rocketbox-Figuren, beim Laden auf das MakeHuman-Skelett übertragen.
+  Die Testfigur Lina in der Boutique und der Test-Finn vor der Boutique nutzen dieselben Dateien.
 
 Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/rhasspy/piper).
   Verwendete Stimmmodelle (https://huggingface.co/rhasspy/piper-voices):

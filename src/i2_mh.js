@@ -4,10 +4,22 @@
 // zusätzlich die Bip01-Namen, damit Zielen, Greifen am Launcher, Roller und Spiegelposen weiter funktionieren.
 // Einschalten: Einstellungen → „Neue Figuren (MakeHuman, Beta)“. Ohne eigene Datei bleibt die alte Figur.
 // ===================================================================
-const MH_FILES = { f3: 'test/lina_makehuman.glb', m2: 'test/finn_makehuman.glb' };
+// Komplette Outfits je Figur (Körper, Haare, Kleidung, Schuhe in einer Datei mh/<Figur>_<Outfit>.glb): [Schlüssel, Name]
+const MH_F = [['jeans', ['Jeans, top & heeled boots', 'Jeans, Top & Absatz-Boots']], ['kleid', ['Dress & high boots', 'Kleid & hohe Stiefel']],
+  ['rock', ['Mini skirt & knee boots', 'Minirock & Kniestiefel']], ['sommer', ['Shorts & tank top', 'Shorts & Trägertop']],
+  ['abend', ['Little black dress & pumps', 'Kleines Schwarzes & Pumps']], ['kostuem', ['Suit & stiletto booties', 'Kostüm & Stiefeletten']]];
+const MH_M = [['casual', ['T-shirt & jeans', 'T-Shirt & Jeans']], ['jeans', ['Tank top & biker boots', 'Tanktop & Bikerboots']],
+  ['cargo', ['Cargo trousers & shirt', 'Cargohose & Shirt']], ['polo', ['Polo & trousers', 'Polo & Stoffhose']]];
+const MH_LOOKS = Object.fromEntries(['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'].map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh/${k}_${id}.glb`])]));
+const MH_FILES = {};   // feste Datei je Figur (nur für Tests)
+const mhLooksOf = k => settings.mhBeta ? MH_LOOKS[k] || null : null;
 const MH_SRC = { f: 'Female_Adult_03', m: 'Male_Adult_08' };
 const MHC = new Map();   // Datei -> Promise { gl, clips }
-function mhFileFor(o) { return settings.mhBeta ? MH_FILES[o.who || o.body] || null : null; }
+function mhFileFor(o) {
+  if (!settings.mhBeta) return null;
+  const k = o.who || o.body; if (MH_FILES[k]) return MH_FILES[k];
+  const L = MH_LOOKS[k]; return L ? (L.find(l => l[0] === o.mh) || L[0])[2] : null;
+}
 function mhLoadShared(file, g) {
   if (MHC.has(file)) return MHC.get(file);
   const pr = new Promise((res, rej) => {

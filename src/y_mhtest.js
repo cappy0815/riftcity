@@ -7,7 +7,7 @@ function buildMhTest() {
   // Weg durch die Boutique (vom Schaufenster zur Kasse und zurück), frei von Ständer, Hockern, Spiegel und Schuhbank
   MHTEST.path = Q ? [new Vector3(Q.x1 - 3.5, 0.19, Q.z0 + 2.05), new Vector3(Q.x1 - 3.5, 0.19, Q.z1 - 2.75)] : null;
   MHTEST.signAt = MHTEST.pos.clone();
-  const url = (window.ASSET_URLS && window.ASSET_URLS['test/lina_makehuman.glb']) || 'assets/people/test/lina_makehuman.glb';
+  const url = (window.ASSET_URLS && window.ASSET_URLS['mh/f3_kostuem.glb']) || 'assets/people/mh/f3_kostuem.glb';
   const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
   ld.load(url, gl => {
     const m = gl.scene; m.position.copy(MHTEST.path ? MHTEST.path[0] : MHTEST.pos); m.rotation.y = MHTEST.path ? 0 : MHTEST.yaw; MHTEST.k = 1; MHTEST.mode = 'pause'; MHTEST.pauseT = 3;
@@ -102,5 +102,5 @@ function buildMhFinn() {
   hotspot(MHFINN.hs, () => L('Test Finn (MakeHuman)', 'Test-Finn (MakeHuman)'), () => toast(L(
     'Second MakeHuman test figure (free CC0 assets: body, skin, hair, T-shirt and jeans, sneakers), moving with the animations of today\'s characters.',
     'Zweite MakeHuman-Testfigur (freie CC0-Teile: Körper, Haut, Frisur, T-Shirt und Jeans, Turnschuhe), bewegt sich mit den Bewegungen der heutigen Figuren.')));
-  mhLoad(MHFINN, 'test/finn_makehuman.glb', 'Male_Adult_08', ['idle', 'wave', 'look', 'walk']);
+  mhLoad(MHFINN, 'mh/m2_casual.glb', 'Male_Adult_08', ['idle', 'wave', 'look', 'walk']);
 }
