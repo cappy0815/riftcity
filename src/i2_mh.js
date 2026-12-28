@@ -9,11 +9,16 @@
 // beim Bau gemessen) hebt die Figur an.
 const MH_F = [['jeans', ['Jeans, top & heeled boots', 'Jeans, Top & Absatz-Boots']], ['kleid', ['Dress & high boots', 'Kleid & hohe Stiefel']],
   ['rock', ['Mini skirt & knee boots', 'Minirock & Kniestiefel']], ['sommer', ['Shorts & tank top', 'Shorts & Trägertop']],
-  ['abend', ['Little black dress & pumps', 'Kleines Schwarzes & Pumps']], ['kostuem', ['Suit & stiletto booties', 'Kostüm & Stiefeletten']]];
+  ['abend', ['Little black dress & pumps', 'Kleines Schwarzes & Pumps']], ['kostuem', ['Suit & stiletto booties', 'Kostüm & Stiefeletten']],
+  ['festival', ['Bandeau, shorts & white wedge boots', 'Bandeau, Shorts & weiße Keilstiefel']], ['korsage', ['Corset top, leggings & over-knees', 'Korsage, Leggings & Overknees']],
+  ['boho', ['Knotted shirt, bootcut jeans & ankle boots', 'Knotenbluse, Schlagjeans & Stiefeletten']], ['zebra', ['Zebra dress & knee boots', 'Zebrakleid & Kniestiefel']]];
 const MH_M = [['casual', ['T-shirt & jeans', 'T-Shirt & Jeans']], ['jeans', ['Tank top & biker boots', 'Tanktop & Bikerboots']],
   ['cargo', ['Cargo trousers & shirt', 'Cargohose & Shirt']], ['polo', ['Polo & trousers', 'Polo & Stoffhose']]];
 const MH_HF = [['long01', ['Long', 'Lang']], ['ponytail01', ['Ponytail', 'Pferdeschwanz']], ['braid01', ['Braid', 'Zopf']],
-  ['bob01', ['Side-swept bob', 'Bob, seitlich']], ['bob02', ['Short bob', 'Kurzer Bob']], ['afro01', ['Curls', 'Locken']]];
+  ['bob01', ['Side-swept bob', 'Bob, seitlich']], ['bob02', ['Short bob', 'Kurzer Bob']], ['afro01', ['Curls', 'Locken']],
+  ['hazel', ['Long waves', 'Lange Wellen']], ['daisy', ['Long layers', 'Lang gestuft']], ['hippy', ['Very long', 'Sehr lang']], ['curls', ['Curly mane', 'Lockenmähne']],
+  ['waves', ['Shoulder-length waves', 'Schulterlang wellig']], ['fringebob', ['Bob with fringe', 'Bob mit Pony']],
+  ['lbraid', ['Long braid', 'Langer Zopf']], ['fbraid', ['French braid', 'Flechtzopf']], ['braidbun', ['Braided bun', 'Flechtdutt']]];
 const MH_HM = [['short01', ['Short', 'Kurz']], ['short02', ['Medium', 'Mittellang']], ['short03', ['Side fringe', 'Seitenscheitel']], ['short04', ['Very short', 'Sehr kurz']]];
 const MH_HAIR_DEF = { f: 'bob01', f2: 'afro01', f3: 'long01', f4: 'ponytail01', f5: 'ponytail01', f6: 'long01', m: 'short04', m2: 'short02', m3: 'short01', m4: 'short04', m5: 'short02' };
 const MH_KEYS = ['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'];
@@ -23,11 +28,15 @@ const MH_HAIRS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_HF :
 // mh3/<Figur>_i_<Art>_<Teil>.glb. Unter jedem Teil blendet das Spiel die Körperstellen aus, die MakeHuman dafür vorsieht
 // (Listen in mh3/masks_<f|m>.json, gleich für alle Figuren). Ein Kleid ersetzt Ober- und Unterteil.
 const MH_IT = {
-  f: { top: [['vneck', ['V-neck top', 'V-Top']], ['tank', ['Strappy top', 'Trägertop']], ['crop', ['Crop top', 'Crop-Top']], ['retro', ['Puff-sleeve top', 'Top mit Puffärmeln']], ['halter', ['Halter top', 'Neckholder-Top']]],
-    bottom: [['jeans', ['Skinny jeans', 'Skinny-Jeans']], ['shorts', ['Denim shorts', 'Jeans-Shorts']], ['mini', ['Plaid mini skirt', 'Karo-Minirock']], ['tiered', ['Tiered mini skirt', 'Stufen-Minirock']], ['long', ['Long skirt', 'Langer Rock']]],
-    dress: [['halter', ['Halter dress', 'Neckholderkleid']], ['shift', ['Little black dress', 'Kleines Schwarzes']], ['cutout', ['Leopard dress', 'Leo-Kleid']], ['suit', ['Suit', 'Kostüm']]],
+  f: { top: [['vneck', ['V-neck top', 'V-Top']], ['tank', ['Strappy top', 'Trägertop']], ['crop', ['Crop top', 'Crop-Top']], ['retro', ['Puff-sleeve top', 'Top mit Puffärmeln']], ['halter', ['Halter top', 'Neckholder-Top']],
+      ['tube', ['Bandeau top', 'Bandeau-Top']], ['hicrop', ['High-neck crop top', 'Stehkragen-Crop-Top']], ['knot', ['Knotted shirt', 'Knotenbluse']], ['cami', ['Camisole', 'Spaghetti-Top']], ['corset', ['Corset top', 'Korsage']]],
+    bottom: [['jeans', ['Skinny jeans', 'Skinny-Jeans']], ['shorts', ['Denim shorts', 'Jeans-Shorts']], ['mini', ['Plaid mini skirt', 'Karo-Minirock']], ['tiered', ['Tiered mini skirt', 'Stufen-Minirock']], ['long', ['Long skirt', 'Langer Rock']],
+      ['leggings', ['Leggings', 'Leggings']], ['bootcut', ['Bootcut jeans', 'Schlagjeans']]],
+    dress: [['halter', ['Halter dress', 'Neckholderkleid']], ['shift', ['Little black dress', 'Kleines Schwarzes']], ['cutout', ['Leopard dress', 'Leo-Kleid']], ['suit', ['Suit', 'Kostüm']],
+      ['zebra', ['Zebra dress', 'Zebrakleid']], ['ruffle', ['Strapless ruffle dress', 'Rüschenkleid schulterfrei']]],
     shoes: [['halfboots', ['Heeled ankle boots', 'Absatz-Stiefeletten']], ['heelboots', ['High heeled boots', 'Hohe Absatzstiefel']], ['kneeboots', ['Knee boots', 'Kniestiefel']],
-      ['booties', ['Stiletto booties', 'Stiletto-Stiefeletten']], ['pumps', ['Pumps', 'Pumps']], ['flats', ['Ballet flats', 'Ballerinas']]] },
+      ['booties', ['Stiletto booties', 'Stiletto-Stiefeletten']], ['pumps', ['Pumps', 'Pumps']], ['flats', ['Ballet flats', 'Ballerinas']],
+      ['wedge', ['Wedge over-knee boots', 'Keilabsatz-Overknees']], ['thigh', ['Over-knee boots', 'Overknee-Stiefel']], ['ankle', ['White ankle boots', 'Weiße Stiefeletten']]] },
   m: { top: [['tee', ['T-shirt', 'T-Shirt']], ['tank', ['Tank top', 'Tanktop']], ['polo', ['Polo shirt', 'Poloshirt']], ['sweater', ['Knit sweater', 'Strickpulli']]],
     bottom: [['jeans', ['Classic jeans', 'Jeans klassisch']], ['straight', ['Straight jeans', 'Jeans gerade']], ['cargo', ['Cargo trousers', 'Cargohose']], ['trousers', ['Trousers', 'Stoffhose']]],
     dress: [], shoes: [['sneakers', ['Sneakers', 'Turnschuhe']], ['biker', ['Biker boots', 'Bikerboots']]] }
@@ -35,7 +44,9 @@ const MH_IT = {
 // Outfit-Vorlagen = Kombinationen der Teile (gleiche Namen wie die bisherigen kompletten Outfits)
 const MH_PRESET = {
   f: { jeans: { top: 'vneck', bottom: 'jeans', shoes: 'halfboots' }, kleid: { dress: 'halter', shoes: 'heelboots' }, rock: { top: 'crop', bottom: 'mini', shoes: 'kneeboots' },
-    sommer: { top: 'tank', bottom: 'shorts', shoes: 'booties' }, abend: { dress: 'shift', shoes: 'pumps' }, kostuem: { dress: 'suit', shoes: 'booties' } },
+    sommer: { top: 'tank', bottom: 'shorts', shoes: 'booties' }, abend: { dress: 'shift', shoes: 'pumps' }, kostuem: { dress: 'suit', shoes: 'booties' },
+    festival: { top: 'tube', bottom: 'shorts', shoes: 'wedge', col: { cShoe: 'weiss' } }, korsage: { top: 'corset', bottom: 'leggings', shoes: 'thigh' },
+    boho: { top: 'knot', bottom: 'bootcut', shoes: 'ankle' }, zebra: { dress: 'zebra', shoes: 'kneeboots' } },
   m: { casual: { top: 'tee', bottom: 'straight', shoes: 'sneakers' }, jeans: { top: 'tank', bottom: 'jeans', shoes: 'biker' }, cargo: { top: 'tee', bottom: 'cargo', shoes: 'biker' }, polo: { top: 'polo', bottom: 'trousers', shoes: 'sneakers' } }
 };
 const MH_LAYERS = typeof MH_SLIFT !== 'undefined' && Object.keys(MH_SLIFT).length > 0;   // Lagen-Dateien vorhanden
@@ -65,9 +76,9 @@ function mhFileFor(o) {
   if (MH_LAYERS && MH_SLIFT[k]) return `mh3/${k}_base.glb`;
   const L = mhLookOf(o); return L ? L[2] : null;
 }
-const mhMats = gl => gl.scene.traverse(o => {
+const mhMats = (gl, hair = false) => gl.scene.traverse(o => {
   if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-  const mt = o.material, hairy = /bob|long|ponytail|short0|braid|afro|eyebrow|eyelash/.test(mt.name || '');
+  const mt = o.material, hairy = hair || /bob|long|ponytail|short0|braid|afro|eyebrow|eyelash/.test(mt.name || '');
   mt.transparent = false; mt.depthWrite = true; mt.alphaTest = hairy ? 0.45 : 0;
 });
 const MHH = new Map();   // Frisur-Datei -> Promise gltf
@@ -75,7 +86,7 @@ function mhLoadPlain(file) {
   if (MHH.has(file)) return MHH.get(file);
   const pr = new Promise((res, rej) => {
     const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
-    ld.load((window.ASSET_URLS && window.ASSET_URLS[file]) || 'assets/people/' + file, gl => { mhMats(gl); res(gl); }, undefined, rej);
+    ld.load((window.ASSET_URLS && window.ASSET_URLS[file]) || 'assets/people/' + file, gl => { mhMats(gl, /_h_/.test(file)); res(gl); }, undefined, rej);
   });
   MHH.set(file, pr); return pr;
 }
@@ -148,7 +159,8 @@ async function mhCharacter(o, holder, file) {
     const hs = ADD.SkeletonUtils.clone(src.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
     for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); m.userData.mhCat = cat; m.userData.mhId = parts && parts[cat] ? `${cat}:${parts[cat]}` : ''; body.parent.add(m); }
   };
-  if (hairGl) attach(hairGl, 'hair');
+  let hairSway = null;
+  if (hairGl) { const before = body.parent.children.length; attach(hairGl, 'hair'); hairSway = mhHairPrep(body.parent.children.slice(before).filter(m => m.isSkinnedMesh)); }
   for (const it of items) if (it) attach(it[1], it[0]);
   const MHID = body.geometry.attributes._MHID || body.geometry.attributes._mhid;   // der Blender-Export schreibt eigene Attribute groß
   if (layered && masks && MHID) {   // Körper unter der Kleidung ausblenden (Dreiecke mit ausgeblendeten Punkten)
@@ -182,7 +194,7 @@ async function mhCharacter(o, holder, file) {
   for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
   await PEOPLE.precompile(root);
   holder.visible = true;
-  return { root, bones, mixer, actions, gender: o.body, name: file, mh: true };
+  return { root, bones, mixer, actions, gender: o.body, name: file, mh: true, hairSway };
 }
 // Finger der MakeHuman-Hand um den Griff krümmen: Drehachse = Handbreite (Zeigefinger- zu Kleinfingeransatz)
 function mhCurlFingers(B, f) {
@@ -296,3 +308,53 @@ function mhRetarget(tRoot, src, names) {
   return clips;
 }
 
+
+// ---------- Haare schwingen nach ----------
+// Eine gedämpfte Feder folgt dem Kopf; ihr Abstand zum Kopf verschiebt die Haarpunkte im Vertex-Shader, je tiefer unter dem
+// Scheitel, desto stärker (Spitzen schwingen, der Ansatz bleibt). Dazu Drehen (Spitzen fliegen nach außen) und etwas Wind.
+// Keine echte Strähnen-Physik: die Frisur bewegt sich als Ganzes, ohne Kollision mit Schultern oder Rücken.
+function mhHairPrep(meshes) {
+  if (!meshes.length) return null;
+  const S = { list: [], p: null, v: new Vector3(), off: new Vector3(), yaw: null, yr: 0, t: Math.random() * 20 };
+  for (const m of meshes) {
+    m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, top = bb.max.y - 0.08;
+    const u = { hSw: { value: new Vector3() }, hTop: { value: top }, hLen: { value: Math.max(0.2, top - bb.min.y) } };
+    const mat = m.material.clone(), prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(mat, sh, r);
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'uniform vec3 hSw; uniform float hTop; uniform float hLen;\n' + sh.vertexShader.replace('#include <skinning_vertex>',
+        '#include <skinning_vertex>\n  { float hw = clamp((hTop - position.y) / hLen, 0.0, 1.0); transformed += hSw * (hw * hw); }');
+    };
+    mat.customProgramCacheKey = () => 'mhHairSway';
+    m.material = mat; S.list.push([m, u]);
+  }
+  return S;
+}
+const _hsP = new Vector3(), _hsM = new THREE.Matrix3(), _hsL = new Vector3(), _hsA = new Vector3();
+function mhHairStep(U, av, dt, off = false) {
+  const S = U.hairSway, hb = U.bones && U.bones.Bip01_Head; if (!S || !hb || !(dt > 0)) return;
+  if (off) { for (const [, u] of S.list) u.hSw.value.set(0, 0, 0); S.p = null; return; }   // Ich-Ansicht: Kopf ist ausgeblendet
+  hb.getWorldPosition(_hsP);
+  if (!S.p || S.p.distanceToSquared(_hsP) > 1) { S.p = _hsP.clone(); S.hv = new Vector3(); S.x = new Vector3(); S.xv = new Vector3(); }   // Teleport, Portal: neu ansetzen
+  // Kopfgeschwindigkeit (geglättet, ohne das Wippen der Laufanimation) und Beschleunigung
+  const k = Math.min(1, dt * 9); _hsA.copy(S.hv); S.hv.x += ((_hsP.x - S.p.x) / dt - S.hv.x) * k; S.hv.y += ((_hsP.y - S.p.y) / dt - S.hv.y) * k; S.hv.z += ((_hsP.z - S.p.z) / dt - S.hv.z) * k;
+  if (S.hv.lengthSq() > 900) S.hv.set(0, 0, 0);
+  _hsA.sub(S.hv).multiplyScalar(-1 / dt); S.p.copy(_hsP);
+  // Feder für den Abstand x (Haarmasse zum Kopf): Rückstellung, Dämpfung, Trägheit gegen die Beschleunigung, Fahrtwind gegen die Geschwindigkeit
+  const n = Math.ceil(dt / (1 / 120)), st = dt / n, K = 60, C = 7, D = 1.2;
+  for (let i = 0; i < n; i++) {
+    S.xv.x += (-K * S.x.x - C * S.xv.x - _hsA.x - D * S.hv.x) * st; S.xv.y += (-K * S.x.y - C * S.xv.y - _hsA.y * 0.5) * st; S.xv.z += (-K * S.x.z - C * S.xv.z - _hsA.z - D * S.hv.z) * st;
+    S.x.addScaledVector(S.xv, st);
+  }
+  S.x.clampLength(0, 0.3);
+  const yaw = av.rotation.y; if (S.yaw === null) S.yaw = yaw;
+  const dy = Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw)); S.yaw = yaw; S.yr += (clamp(dy / dt, -8, 8) - S.yr) * Math.min(1, dt * 6);
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  S.t += dt; const w = 0.008 + 0.007 * Math.sin(S.t * 1.3) + 0.004 * Math.sin(S.t * 3.7 + 1.1);   // leichter Wind (aus Südwest)
+  const ox = S.x.x + 0.6 * w, oy = S.x.y, oz = S.x.z + 0.8 * w;
+  let fw = clamp(ox * fx + oz * fz, -0.2, 0.06), sd = clamp(ox * rx + oz * rz + S.yr * 0.03, -0.12, 0.12);
+  const up = clamp(oy, -0.03, 0.07);
+  S.off.set(fx * fw + rx * sd, up, fz * fw + rz * sd);
+  for (const [m, u] of S.list) { _hsM.setFromMatrix4(m.matrixWorld).invert(); u.hSw.value.copy(_hsL.copy(S.off).applyMatrix3(_hsM)); }
+}

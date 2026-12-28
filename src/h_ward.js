@@ -84,7 +84,7 @@ function buildWardUI() {
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
-    if (cat === 'mh') { n.mh = id; for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) delete n[k]; }
+    if (cat === 'mh') { n.mh = id; for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) delete n[k]; const pc = (MH_PRESET[cur.body === 'm' ? 'm' : 'f'][id] || {}).col; if (pc) Object.assign(n, pc); }   // Vorlage mit Farbe (z. B. weiße Stiefel)
     else if (cat === 'mhHair') n.mhHair = id;
     else if (cat === 'mhTop' || cat === 'mhBot' || cat === 'mhDress' || cat === 'mhShoe') {   // einzelnes Teil: Rest aus der aktuellen Auswahl festhalten
       const P = mhParts(cur), D = MH_IT[cur.body === 'm' ? 'm' : 'f'];

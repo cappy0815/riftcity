@@ -48,6 +48,13 @@ Neue Figuren (MakeHuman, Beta) in assets/people/mh3/ (je Figur ein Körper und j
   (https://static.makehumancommunity.org, Assets: https://static.makehumancommunity.org/assets/assetpacks/).
   Körper, Häute, Augen, Zähne, Zunge, Augenbrauen, Wimpern und die Frisuren afro01, bob01, bob02, braid01, long01,
   ponytail01, short01–04 aus „MakeHuman system assets“ (CC0); Haarfarben und Hauttöne im Spiel angepasst.
+  Weitere Frisuren (Haarfarbe je Figur angepasst):
+    CC BY (https://creativecommons.org/licenses/by/4.0/), Paket hair02 bzw. hair03 der MakeHuman-Community:
+      elvs_hazel_hair, elvs_daisy_hair, elvs_lady_hippy_hair, elvs_ashley_may_hair, elvs_braid_bun von Elvaerwyn;
+      culturalibre_hair_17 von culturalibre
+    CC0, Paket hair01 der MakeHuman-Community: toigo_blunt_bob_with_bangs von MRT/MargaretToigo;
+      elvs_double_mh_braid und elvs_unkempt_french_braid (im Paket als CC0 geführt; der Dateikopf nennt den
+      Standardeintrag AGPL3 des Exportwerkzeugs MakeClothes)
   Kleidung und Schuhe, CC0 (gemeinfrei):
     female_elegantsuit01, shoes06 (MakeHuman system assets) · toigo_stiletto_booties „Booties_stiletto“ von MRT
     (Paket shoes01, schwarz umgefärbt; für „Kleines Schwarzes & Pumps“ zu Pumps umgebaut) · toigo_halter_dress_knee_length
@@ -56,12 +63,15 @@ Neue Figuren (MakeHuman, Beta) in assets/people/mh3/ (je Figur ein Körper und j
     (Makehuman, bearbeitet von Elvaerwyn), namuhekam_male_polo_shirt von Namuhekam, toigo_basic_tucked_t-shirt von
     MRT/MargaretToigo (Paket shirts01) · toigo_turtleneck_halter_top, toigo_fisherman_sweater (shirts01),
     toigo_tiered_mini_skirt, toigo_long_full_skirt (skirts01), toigo_cut_out_dress (dress01), toigo_ballet_flats (shoes01),
-    alle von MRT/MargaretToigo
+    alle von MRT/MargaretToigo · toigo_camisole_top, toigo_bodice-style_top (shirts01), toigo_keyhole_neck_dress,
+    toigo_strapless_ruffle_top_dress (dress01), toigo_ankle_boots_female (shoes01), alle von MRT/MargaretToigo ·
+    culturalibre_heroine_boots_1 von culturalibre (shoes01)
   Kleidung und Schuhe, CC BY (Namensnennung, https://creativecommons.org/licenses/by/4.0/ bzw. /by/3.0/):
     von punkduck: punkduck_female_tight_jeans, punkduck_v_neck_top, punkduck_sleeveless_crop_top,
-    punkduck_spaghetti_strap_tank_top, punkduck_retro_top (CC BY 3.0), punkduck_female_half-boots, punkduck_female_knee_boots,
-    punkduck_male_classic_jeans (CC BY 4.0)
-    von Elvaerwyn: elvs_knee_high_heel_boots1, elvs_male_athletic_tank1, elvs_jeans_straight_leg (CC BY)
+    punkduck_spaghetti_strap_tank_top, punkduck_retro_top, punkduck_tube_top, punkduck_sleeveless_shirt (CC BY 3.0),
+    punkduck_female_half-boots, punkduck_female_knee_boots, punkduck_male_classic_jeans, punkduck_high_neck_crop_top (CC BY 4.0)
+    von Elvaerwyn: elvs_knee_high_heel_boots1, elvs_male_athletic_tank1, elvs_jeans_straight_leg, elvs_jeans_bootcut,
+    elvs_disco_pants_skinny, elvs_wedge_tall_boots1 (CC BY)
     von Mindfront (Schweden): mindfront_shoes_biker_boots_male, mindfront_male_trousers_1 (CC BY 4.0)
     (Pakete pants02, shirts03, shoes03 der MakeHuman-Community)
   Im Spiel verändert: Netze für die Darstellung ausgedünnt, innere Kleidungslagen unter die äußeren geschoben,

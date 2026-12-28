@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.25';
+const VERSION = '2026-12-28.26';
 const CHANGES = [
+  { v: '2026-12-28.26', en: [
+      "Beta characters, women: 9 new hairstyles – long waves, long layers, very long, curly mane, shoulder-length waves, bob with fringe, a long braid, a French braid and a braided bun; every woman can switch her hairstyle in the wardrobe",
+      "Hair now moves: it trails back when running, swings forward when stopping, flies out when turning and moves a little in the wind (the hairstyle moves as a whole, without real strand physics)",
+      "New pieces: bandeau top, high-neck crop top, knotted shirt, camisole, corset top; leggings and bootcut jeans; zebra dress and strapless ruffle dress; wedge over-knee boots, over-knee boots and white ankle boots. New outfits: festival (bandeau, shorts, white wedge boots), corset with leggings and over-knees, boho with bootcut jeans, zebra dress with knee boots"
+    ], de: [
+      "Beta-Figuren, Frauen: 9 neue Frisuren – lange Wellen, lang gestuft, sehr lang, Lockenmähne, schulterlang wellig, Bob mit Pony, ein langer Zopf, ein Flechtzopf und ein Flechtdutt; jede Frau kann ihre Frisur im Kleiderschrank wechseln",
+      "Haare bewegen sich jetzt: Beim Rennen wehen sie nach hinten, beim Anhalten schwingen sie nach vorn, beim Drehen fliegen sie nach außen, dazu etwas Wind (die Frisur bewegt sich als Ganzes, ohne echte Strähnen-Physik)",
+      "Neue Teile: Bandeau-Top, Stehkragen-Crop-Top, Knotenbluse, Spaghetti-Top, Korsage; Leggings und Schlagjeans; Zebrakleid und schulterfreies Rüschenkleid; Keilabsatz-Overknees, Overknee-Stiefel und weiße Stiefeletten. Neue Outfits: Festival (Bandeau, Shorts, weiße Keilabsatz-Stiefel), Korsage mit Leggings und Overknees, Boho mit Schlagjeans, Zebrakleid mit Kniestiefeln"
+    ] },
   { v: '2026-12-28.25', en: [
       "Coast: west of the city and east of Sunset Point the land no longer ends in a straight edge – the coastline now has headlands and bays with a sandy beach that runs down into the water; the outskirts reach further out (less built up towards the horizon)"
     ], de: [

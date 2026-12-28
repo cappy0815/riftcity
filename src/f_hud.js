@@ -314,6 +314,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     for (const [n, f] of [['Bip01_Spine1', 0.45], ['Bip01_Spine2', 0.4], ['Bip01_Neck', 0.15]]) if (B[n]) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_up, -U.leg * f));
   }
   _qm.copy(av.quaternion).multiply(_qa.setFromAxisAngle(_up, -U.leg));   // Blickrichtung (ohne Beindrehung)
+  if (U.hairSway) mhHairStep(U, av, dt, fp);   // Haare der neuen Figuren schwingen nach
   if (fp && B.Bip01_Head) B.Bip01_Head.scale.setScalar(0.001);   // eigener Kopf in der Ich-Ansicht unsichtbar
   if (fp) {
     // Ich-Ansicht mit weggestecktem Launcher: schwingende Arme nur zeigen, wenn man nach unten schaut (sonst ragen Fäuste
