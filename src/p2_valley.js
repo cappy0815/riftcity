@@ -159,6 +159,8 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  // Bauplatz der kaufbaren Villa (Casa Palmera, q2_estate.js): der flachste, größer eingeebnet für Haus, Terrasse und Carport
+  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; } }
   // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
   VAL.drives = [];
   for (const q of pads) {
@@ -528,7 +530,7 @@ function buildValleyExtras() {
 function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
-  VAL.pads.forEach((q, k) => buildVilla(q, k));
+  const myQ = pickVillaPad(); VAL.pads.forEach((q, k) => q === myQ ? buildMyVilla(q) : buildVilla(q, k));   // eine Villa ist zu kaufen (q2_estate.js)
   buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyGrass(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);

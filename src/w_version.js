@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.3';
+const VERSION = '2026-12-28.4';
 const CHANGES = [
+  { v: '2026-12-28.4', en: [
+      "New real estate app: buy, sell and convert property from your phone",
+      "Casa Palmera: a villa in Palmera Valley for $240,000 with pool, solar panels, wallbox and the e-car Volta One as paid upgrades",
+      "The penthouse now costs $150,000; with penthouse or villa you can sell the apartment ($35,000) or convert it into an office that pays rent every morning"
+    ], de: [
+      "Neue Immobilien-App: Kaufen, Verkaufen und Umbauen direkt im Handy",
+      "Casa Palmera: Villa im Palmera Valley für 240.000 $ mit Pool, Solaranlage, Wallbox und dem E-Auto Volta One als kostenpflichtige Ausbauten",
+      "Das Penthouse kostet jetzt 150.000 $; mit Penthouse oder Villa lässt sich die Wohnung verkaufen (35.000 $) oder zum Büro umbauen, das jeden Morgen Miete bringt"
+    ] },
   { v: '2026-12-28.3', en: [
       "Wardrobe: separate colours for top, bottoms and shoes (18 colours each or original); folds and patterns stay visible",
       "Wardrobe: mixed pieces fit better – the shirt hem of the trousers' outfit no longer peeks out under the new top",

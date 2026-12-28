@@ -529,7 +529,7 @@ function blipsList() {
   if (mission && mstate.goal && !pins.some(q => q.p.distanceTo(mstate.goal) < 1)) L.push({ p: mstate.goal, kind: 'goal', col: '#ffc93a', edge: true });
   for (const p of pickups) if (!p.taken) L.push({ p: p.pos, kind: 'cash', col: '#62d667' });
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
-  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
+  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || (d.kind === 'pent' && state.pent) || (d.kind === 'villa' && state.villa) ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });

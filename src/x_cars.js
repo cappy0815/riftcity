@@ -92,7 +92,8 @@ const UNDER_DEST = () => [
   ['beach', ["Beach (Burger Bro's)", "Strand (Burger Bro's)"], (BRO_SITES.find(s => s.id === 'beach') || {}).entry],
   ['tests', ['Sungate test center', 'Sungate-Testzentrum'], TC.entry],
   ['sunset', ['Sunset Point', 'Sunset Point'], new Vector3(210, 0.15, 203)],
-  ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)]
+  ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)],
+  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out ? VILLA.out.pos : null]
 ].filter(d => d[2]);
 const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte', 'Nico'];
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }

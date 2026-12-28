@@ -17,6 +17,7 @@ const PH_APPS = [
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
   ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
+  ['immo', ['Real estate', 'Immobilien'], '#2b6f9e', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#ffc93c"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -51,7 +52,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -62,6 +63,7 @@ function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').que
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
+  if (app === 'immo') { immoView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
     const q = OWN_SC.s;
     el.innerHTML = !state.ownSc
@@ -138,6 +140,8 @@ $('note').addEventListener('click', e => {
     toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
   }
+  const imm = e.target.closest('[data-immo]');
+  if (imm) { if (imm.disabled) return; sfx.ui('click'); immoClick(imm.dataset.immo); return; }
   const msc = e.target.closest('[data-msc]');
   if (msc) {
     const v = msc.dataset.msc;

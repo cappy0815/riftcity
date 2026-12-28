@@ -107,8 +107,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
-#note[data-v=bro] #phApp,#note[data-v=album] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
+#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
 #phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
 #phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
@@ -245,6 +245,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 .wt.on{color:#ff9ae9;border-bottom-color:#ff4fd8}
 .wt:hover{color:#fff}
 .csep{flex-basis:100%;height:2px}
+.immo{display:flex;flex-direction:column;gap:7px;width:100%;text-align:left}.immoRow{background:rgba(255,255,255,.07);border-radius:9px;padding:7px 9px;display:flex;flex-direction:column;gap:3px}.immoRow b{font-size:14px}.immoRow span{font-size:12px;opacity:.85}.immoBtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.immoBtns .chip{font-size:12px;padding:3px 8px}
 .crow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex-basis:100%;margin:2px 0 6px}.clab{min-width:78px;font:700 13px var(--ui);color:#ddd}
 .chip.sw{width:26px;height:26px;min-width:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35)}.chip.sw.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .wc.on{border-color:#ff4fd8;background:#2a1430;color:#ff9ae9}
@@ -5762,7 +5763,7 @@ function blipsList() {
   if (mission && mstate.goal && !pins.some(q => q.p.distanceTo(mstate.goal) < 1)) L.push({ p: mstate.goal, kind: 'goal', col: '#ffc93a', edge: true });
   for (const p of pickups) if (!p.taken) L.push({ p: p.pos, kind: 'cash', col: '#62d667' });
   if (AREA.boutique) L.push({ p: AREA.boutique, kind: 'shop', col: '#ff4fd8' });
-  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || state.pent ? '#6fe08a' : '#ffc93c' });
+  for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || (d.kind === 'pent' && state.pent) || (d.kind === 'villa' && state.villa) ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
@@ -7647,7 +7648,7 @@ function updateSungate(dt) {
 // Abendsonne und Neon-Nacht umschaltet. Die Räume liegen wie in GTA
 // abseits der Stadt; der Blick aus dem Fenster ist ein echtes Bild der Stadt.
 // ===================================================================
-const PENT_PRICE = 25000;
+const PENT_PRICE = 150000;   // teuer: rund die Belohnungen aller Aufgaben
 const HOME = { doors: [], rooms: {}, in: null, mirrors: [], pools: null, stars: null, nightK: 0 };
 const _hm = new Matrix4();
 function hb() {   // eigene Puffer für die Innenräume (Wände und Decke halten die Sonne ab, sie scheint nur durchs Fenster)
@@ -8078,7 +8079,7 @@ function homeExtras(R, switches, coffee, tv, pose) {
     });
   }
   // Spiegel: posen und sich drehen
-  hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
+  if (pose) hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
 }
 const TV_JOKES = () => [
   L('Sungate Labs: we test so you don\'t have to. Mostly.', 'Sungate Labs: Wir testen, damit du es nicht musst. Meistens.'),
@@ -8161,22 +8162,19 @@ function buildHome() {
   HOME.rooms = { apt, pent };
   buildTerrace(fp);
   HOME.doors.push({ kind: 'apt', pos: outA }, { kind: 'pent', pos: outP });
-  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
+  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : state.aptOffice ? L('Look into your office', 'Ins Büro schauen') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
   // Nach dem Kauf des Penthouse: alte Wohnung verkaufen (zweimal E zum Bestätigen)
   const sellAt = new Vector3(fa.x + 1.6, 1.3, fa.z + fa.n * 0.2);
-  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${APT_PRICE.toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${APT_PRICE.toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${APT_PRICE.toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${APT_PRICE.toLocaleString(LOCALE())})`), () => {
-    if (!state.pent || state.aptSold) return;
+  const sellV = () => APT_PRICE + (state.aptOffice ? ESTATE.officeSale : 0);
+  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${sellV().toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${sellV().toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${sellV().toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${sellV().toLocaleString(LOCALE())})`), () => {
+    if (!(state.pent || state.villa) || state.aptSold) return;
     if (!(HOME.sellT > 0)) { HOME.sellT = 4; sfx.ui('select'); return; }
-    HOME.sellT = 0; state.aptSold = true; addMoney(APT_PRICE); saveProgress(); sfx.cash();
-    showBanner(L('APARTMENT SOLD!', 'WOHNUNG VERKAUFT!'), L(`+$${APT_PRICE.toLocaleString(LOCALE())} · from now on you live in the penthouse`, `+$${APT_PRICE.toLocaleString(LOCALE())} · ab jetzt wohnst du im Penthouse`), 4);
+    HOME.sellT = 0; sellApartment();
   });
   HOME.sellSpot = sell;
   const ph = hotspot(new Vector3(fp.x, 1.3, fp.z + fp.n * 0.2), () => state.pent ? L('Enter the penthouse', 'Penthouse betreten') : L(`Buy penthouse: $${PENT_PRICE.toLocaleString(LOCALE())}`, `Penthouse kaufen: $${PENT_PRICE.toLocaleString(LOCALE())}`), () => {
     if (state.pent) return enterHome('pent');
-    if (state.money < PENT_PRICE) { sfx.fizzle(); toast(L(`The penthouse costs $${PENT_PRICE.toLocaleString(LOCALE())}. You still need $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`, `Das Penthouse kostet $${PENT_PRICE.toLocaleString(LOCALE())}. Dir fehlen noch $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`)); return; }
-    addMoney(-PENT_PRICE); state.pent = true; saveProgress(); sfx.passed();
-    showBanner(L('PENTHOUSE BOUGHT!', 'PENTHOUSE GEKAUFT!'), L('Sea view, kitchen island and a lot of glass. Welcome home!', 'Meerblick, Kochinsel und viel Glas. Willkommen zuhause!'), 4);
-    setTimeout(() => enterHome('pent'), 1800);
+    if (buyEstate('pent')) setTimeout(() => enterHome('pent'), 1800);
   });
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
   homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
@@ -8194,9 +8192,10 @@ function buildHome() {
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
   applyTime(true);
 }
-const APT_PRICE = 9000;
+const APT_PRICE = 35000;
 function enterHome(kind) {
-  if (kind === 'apt' && state.aptSold && state.pent) kind = 'pent';
+  if (kind === 'apt' && state.aptSold) kind = state.pent ? 'pent' : state.villa ? 'villa' : 'apt';
+  if (kind === 'apt' && state.aptOffice && HOME.rooms.office) kind = 'office';   // umgebaut: Büro statt Wohnung
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   const R = HOME.rooms[kind];
   fadeTo(() => {
@@ -8328,6 +8327,7 @@ function setTime(min) { const was = TOD.min; TOD.abs = (TOD.abs || 0) + ((((min 
 function morningCheck(a, b) {
   const crossed = a <= b ? a < 360 && b >= 360 : a < 360 || b >= 360;
   if (crossed && typeof archiveStats === 'function') archiveStats(true);
+  if (crossed && typeof estateMorning === 'function') estateMorning();   // Büromiete, Solar-Einspeisung
 }
 function updateTime(dt) {
   if (mode === 'play') { const was = TOD.min; TOD.min = (TOD.min + dt / 3) % 1440; TOD.abs = (TOD.abs || 0) + dt / 3; state.tod = TOD.min; morningCheck(was, TOD.min); }
@@ -8404,7 +8404,7 @@ function goTerrace() {
   fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: T.door.clone(), yaw: Math.PI }; respawn(); $('map').style.visibility = ''; toast(L('Roof terrace', 'Dachterrasse')); });
 }
 function updateHome(dt) {
-  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!(state.pent && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
+  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!((state.pent || state.villa) && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
   const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
@@ -9284,6 +9284,8 @@ function buildValleyHeights() {
     pads.push({ x, z, r: 11, y: valleyY(x, z), road: r });
   }
   VAL.pads = pads;
+  // Bauplatz der kaufbaren Villa (Casa Palmera, q2_estate.js): der flachste, größer eingeebnet für Haus, Terrasse und Carport
+  { const vp = pads.reduce((a, q) => Math.hypot(q.x + 146, q.z + 272) < Math.hypot(a.x + 146, a.z + 272) ? q : a, pads[0]); if (vp) { vp.r = 17; vp.mine = true; } }
   // Zufahrt: vom Rand der Valley Road seitlich an der Villa vorbei (vorne liegen Terrasse und Pool) bis zum Stellplatz
   VAL.drives = [];
   for (const q of pads) {
@@ -9653,7 +9655,7 @@ function buildValleyExtras() {
 function showVRings(i) { VAL.rings.forEach((r, k) => { r.visible = i >= 0 && (k === i || k === i + 1); r.material = k === i ? SIDE.ringMat : SIDE.nextMat; }); }
 function buildValley() {
   buildValleyRoad(); buildValleyHeights(); buildValleyMesh();
-  VAL.pads.forEach((q, k) => buildVilla(q, k));
+  const myQ = pickVillaPad(); VAL.pads.forEach((q, k) => q === myQ ? buildMyVilla(q) : buildVilla(q, k));   // eine Villa ist zu kaufen (q2_estate.js)
   buildValleySign(); buildValleyPlaces(); buildValleyPlants(); buildValleyGrass(); buildValleyExtras();
   buildStation('valley', -17, -162, Math.PI / 2);
   if (state.signOn) setSignLit(true);
@@ -9818,6 +9820,290 @@ for (const m of VALLEY_MISSIONS) {
   const s = NPC_SPOTS.still.find(s => s[6] === m.giver);
   m.start = new Vector3(s[0], 0, s[1]); m.cp = { pos: new Vector3(s[0] - Math.sin(s[2]) * 1.5, 0, s[1] - Math.cos(s[2]) * 1.5), yaw: s[2] };
   SIDE_MISSIONS.push(m); MISSIONS.push(m);
+}
+// ===================================================================
+// Teil Q2: Immobilien – Wohnung verkaufen oder zum Büro umbauen, Villa im Palmera Valley
+// mit Ausbauten (Pool, Solaranlage, Wallbox, E-Auto). Alles kostet Geld; die Immobilien-App
+// im Handy zeigt Preise, Stand und die Knöpfe. Firmen- und Automarken sind erfunden.
+// ===================================================================
+const ESTATE = {
+  villa: 240000,                                   // Villa „Casa Palmera“
+  office: 20000, officeRent: 450,                  // Umbau der Wohnung zum Büro, Miete je Morgen
+  officeSale: 12000,                               // Aufschlag beim Verkauf, wenn die Wohnung schon Büro ist
+  up: {                                            // Ausbauten der Villa
+    pool: 38000, solar: 24000, wallbox: 2800, car: 52000
+  },
+  solarDay: 90,                                    // Einspeisung je Morgen
+  gridPct: 1                                       // Netzstrom: 1 $ je Prozent Akku
+};
+const VILLA = { q: null, P: null, groups: {}, cols: {}, car: null, door: null, spot: null, charge: 0, gridDebt: 0, hud: null, lastPos: null };
+const estateOwnsHome = () => !!(state.pent || state.villa);
+const fmt$ = v => '$' + Math.round(v).toLocaleString(LOCALE());
+
+// ---------- Villa außen ----------
+function pickVillaPad() { return VAL.pads.find(q => q.mine) || VAL.pads[0]; }   // in buildValleyHeights ausgesucht und größer eingeebnet
+function buildMyVilla(q) {
+  VILLA.q = q;
+  const dx = q.road.x - q.x, dz = q.road.z - q.z, F = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], R = [-F[1], F[0]], y = q.y;
+  const P = (u, v) => [q.x + R[0] * u + F[0] * v, q.z + R[1] * u + F[1] * v];
+  VILLA.P = P; VILLA.F = F; VILLA.R = R; VILLA.y = y;
+  const box = (u0, y0, v0, u1, y1, v1, mat, o = {}) => { const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v1); return addBox(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), mat, o); };
+  // Haus: zwei Geschosse, viel Glas, Natursteinsockel – größer als die Nachbarvillen
+  box(-7.5, y, -4.5, 7.0, y + 3.5, 4.5, 'plain', { col: '#f3efe6' });
+  box(-7.1, y + 0.3, 4.5, 6.6, y + 3.1, 4.56, 'glass', { solid: false });
+  box(-7.7, y, -4.7, 7.2, y + 0.45, 4.7, 'concrete', { col: '#b9ab94', solid: false });
+  box(-5, y + 3.5, -4, 7.0, y + 6.8, 4.0, 'plain', { col: '#6e5a48' });
+  box(-4.6, y + 3.8, 4.0, 6.6, y + 6.5, 4.06, 'glass', { solid: false });
+  box(-5.4, y + 6.8, -4.4, 7.4, y + 7.15, 4.4, 'plain', { col: '#3a3f45', top: 'roof' });
+  box(-7.8, y + 3.5, -4.8, -5, y + 3.75, 5.2, 'plain', { col: '#3a3f45', solid: false });
+  box(-7.5, y + 0.02, 4.5, 7.0, y + 0.12, 10.5, 'wood', { solid: false });   // Terrasse
+  // Carport am Stellplatz (Zufahrt endet bei u = 9.5, v = 2)
+  for (const [u, v] of [[7.8, -1.2], [11.6, -1.2], [7.8, 5.2], [11.6, 5.2]]) box(u - 0.08, y, v - 0.08, u + 0.08, y + 2.6, v + 0.08, 'metal', { col: '#2b2d33' });
+  box(7.4, y + 2.6, -1.6, 12.0, y + 2.75, 5.6, 'metal', { col: '#3a3f45', solid: false });
+  box(7.6, y + 0.01, -1.0, 11.8, y + 0.05, 5.0, 'concrete', { col: '#a9a59e', solid: false });
+  // Schild „Casa Palmera“ an der Zufahrt
+  const sg = P(12.6, 7.2); VILLA.signPos = new Vector3(sg[0], y, sg[1]);
+  box(12.5, y, 7.1, 12.7, y + 1.5, 7.3, 'wood', { col: '#6b4a32' });
+  { const tex = canvasTex(512, 160, g => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#2b3440'; g.font = '700 64px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText('CASA PALMERA', 256, 92); g.font = '28px sans-serif'; g.fillText('Palmera Valley', 256, 136); }, { repeat: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+    m.position.set(sg[0] + F[0] * 0.12, y + 1.2, sg[1] + F[1] * 0.12); m.rotation.y = Math.atan2(F[0], F[1]); scene.add(m);
+    VILLA.saleSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.34), new THREE.MeshBasicMaterial({ map: canvasTex(512, 110, g => { g.fillStyle = '#d4352b'; g.fillRect(0, 0, 512, 110); g.fillStyle = '#fff'; g.font = '700 54px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.fillText(L('FOR SALE', 'ZU VERKAUFEN'), 256, 74); }, { repeat: false }) }));
+    VILLA.saleSign.position.set(sg[0] + F[0] * 0.13, y + 0.75, sg[1] + F[1] * 0.13); VILLA.saleSign.rotation.y = m.rotation.y; scene.add(VILLA.saleSign); }
+  const door = P(0, 5.4); VILLA.door = new Vector3(door[0], y, door[1]);
+  const yawOut = Math.atan2(-F[0], -F[1]) + Math.PI;   // aus der Tür heraus Richtung Straße schauen
+  VILLA.out = { pos: new Vector3(door[0], y + 0.1, door[1]), yaw: Math.atan2(F[0], F[1]) };
+  void yawOut;
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6 }, o));
+  const at = (g, u, yy, v, w, h, d, m, ry = 0) => { const [x, z] = P(u, v), b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, yy, z); b.rotation.y = Math.atan2(-R[1], R[0]) + ry; /* Breite entlang R (u), Tiefe entlang F (v) */ b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+  // Pool (Ausbau): Rand, Wasser, Liegen; Ränder sind fest, solange der Pool steht
+  { const g = new THREE.Group(); scene.add(g); VILLA.groups.pool = g; const white = mat('#ffffff'), water = new THREE.MeshStandardMaterial({ color: '#2fb4e4', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.9 });
+    VILLA.cols.pool = [];
+    for (const [a, b, c, d] of [[-6.6, 6.7, 2.6, 7.0], [-6.6, 9.8, 2.6, 10.1], [-6.6, 7.0, -6.3, 9.8], [2.3, 7.0, 2.6, 9.8]]) {
+      at(g, (a + c) / 2, y + 0.275, (b + d) / 2, Math.abs(c - a), 0.55, Math.abs(d - b), white);
+      const col = box(a, y, b, c, y + 0.55, d, null, { visible: false }); col.off = true; VILLA.cols.pool.push(col);
+    }
+    at(g, -1.85, y + 0.42, 8.4, 8.6, 0.02, 2.8, water);
+    for (const u of [4.2, 5.9]) { at(g, u, y + 0.27, 7.9, 0.8, 0.3, 2.0, white); at(g, u, y + 0.6, 7.0, 0.8, 0.4, 0.3, white, 0); }
+    const sp = P(-1.85, 6.4); VILLA.swim = new Vector3(sp[0], y + 1.0, sp[1]); }
+  // Solaranlage (Ausbau): 14 Module auf dem Flachdach, leicht nach Süden geneigt
+  { const g = new THREE.Group(); scene.add(g); VILLA.groups.solar = g;
+    const cell = new THREE.MeshStandardMaterial({ color: '#16233f', roughness: 0.25, metalness: 0.6 }), frame = mat('#c8ccd2', { metalness: 0.8, roughness: 0.3 });
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) {
+      const u = -4.2 + i * 1.62, v = -2.6 + j * 3.4, [x, z] = P(u, v);
+      const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.04, 1.0), cell); pnl.position.set(x, y + 7.45, z); pnl.rotation.set(0.18, 0, 0); pnl.castShadow = true; g.add(pnl);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 0.06), frame); leg.position.set(x, y + 7.28, z - 0.42); g.add(leg);
+    } }
+  // Wallbox (Ausbau): an der Hauswand neben dem Carport, mit Leuchte
+  { const g = new THREE.Group(); scene.add(g); VILLA.groups.wallbox = g;
+    at(g, 7.08, y + 1.25, 2.0, 0.16, 0.55, 0.42, mat('#f2f2ef', { roughness: 0.35 }));
+    VILLA.wbLed = at(g, 7.17, y + 1.42, 2.0, 0.02, 0.05, 0.12, new THREE.MeshBasicMaterial({ color: '#3ddc84', toneMapped: false }));
+    at(g, 7.12, y + 0.9, 2.0, 0.05, 0.7, 0.05, mat('#1c1c21')); }
+  // Parkplatz des E-Autos und Ladepunkt
+  const pk = P(9.6, 2.0); VILLA.park = new Vector3(pk[0], y, pk[1]); VILLA.parkYaw = Math.atan2(-F[1], F[0]);
+  const wb = P(8.0, 2.0); VILLA.wbPos = new Vector3(wb[0], y + 1.2, wb[1]);
+  VAL.villas.push({ x: q.x, z: q.z, y, door: VILLA.door.clone(), name: 'Casa Palmera' });
+}
+// ---------- Innenräume: Villa und Büro ----------
+function buildVillaRoom(O) {
+  const H = hb(), def = { W: 14, D: 9, Ht: 3.4, wall: '#f5f0e6', floor: '#caa77c', win: [12, 0.05, 3.3], door: 5.0, side: { z: -1.0, w: 1.0 }, lights: [[-4, -2], [0, -2], [4, -2], [-4, 2], [0, 2], [4, 2]] };
+  const S = homeShell(H, O, def), X = O.x, Z = O.z;
+  fSofa(H, X - 0.6, Z - 1.9, 0, '#d9cbb3', 3.2); fSofa(H, X - 3.0, Z - 1.3, Math.PI / 2, '#d9cbb3', 2.2);
+  fRug(H, X - 1.0, Z - 0.9, 4.4, 3.0, '#7a5a3c'); fTable(H, X - 0.8, Z - 0.1, 1.4, 0.8, 0.38, '#3a2a20');
+  fKitchen(H, X + 6.6, Z + 1.6, -Math.PI / 2, 3.0, '#efe9df', '#5e6b58');
+  fTable(H, X + 3.2, Z - 2.4, 2.0, 1.0, 0.75, '#8a6544'); broFlyer(X + 3.6, Z - 2.3, 0.775, 0.6);
+  fBed(H, X - 5.4, Z + 2.4, Math.PI / 2, '#8fc3e6'); fRug(H, X - 4.8, Z + 2.4, 2.6, 3.0, '#efe6da');
+  fWardrobe(H, X - 2.9, Z + 4.17, Math.PI);
+  makeMirror(X - 1.1, 1.4, Z + 4.435, Math.PI, 1.2, 2.0);
+  H.add('wood', rb(1.32, 2.12, 0.06, 0.02), M4(X - 1.1, 1.4, Z + 4.47), '#c9a24a');
+  fPlant(H, X - 6.4, Z - 3.9, 1.3); fPlant(H, X + 6.3, Z - 3.9, 1.1); fPlant(H, X + 2.0, Z + 3.9, 0.9); fFloorLamp(H, X + 1.2, Z - 1.0);
+  fShelf(H, X + 6.7, Z - 1.6, -Math.PI / 2, 2.6, 3);
+  const bath = buildBath(H, X - 7, Z - 1.0);
+  H.add('plain', rb(3.0, 0.5, 0.45, 0.04), M4(X + 2.4, 0.25, Z + 4.27), '#3a3f45'); solid(X + 2.4, Z + 4.27, 3.0, 0.45, 0.5);
+  fRadio(H, X + 3.6, 0.775, Z - 2.6, 0);
+  H.finish();
+  return { O, S, def, kind: 'villa', name: 'Casa Palmera',
+    frames: { x: X + 2.4, z: Z + 4.48, ry: Math.PI, cols: 4, rows: 2, w: 0.7, h: 0.5, y: 2.55 },
+    trophies: { x: X + 6.7, z: Z - 0.9, ry: -Math.PI / 2, w: 2.6, rows: 3 },
+    fridge: new Vector3(X + 6.4, 1.25, Z - 0.2), bed: new Vector3(X - 5.4, 0.9, Z + 2.4), ward: new Vector3(X - 2.9, 1.2, Z + 3.3), radio: new Vector3(X + 3.6, 0.95, Z - 2.6),
+    shower: bath.shower };
+}
+function buildOfficeRoom(O) {
+  const H = hb(), def = { W: 9, D: 7, Ht: 3, wall: '#eef0f2', floor: '#9aa3ab', win: [5.2, 0.75, 2.55], door: 3.2, lights: [[-2, 0], [2, 0]] };
+  const S = homeShell(H, O, def), X = O.x, Z = O.z;
+  // zwei Schreibtischreihen mit Bildschirmen, Besprechungstisch, Whiteboard, Pflanzen
+  for (const [dx, dz] of [[-2.6, -1.6], [-0.4, -1.6], [-2.6, 0.6], [-0.4, 0.6]]) {
+    fTable(H, X + dx, Z + dz, 1.6, 0.8, 0.74, '#f1ece4', '#2b2d33');
+    H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(X + dx, 1.0, Z + dz - 0.22), '#1c1d22');
+    H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(X + dx, 1.0, Z + dz - 0.2), '#bcd7f0');
+    H.add('cloth', rb(0.5, 0.08, 0.5, 0.03), M4(X + dx, 0.48, Z + dz + 0.6), '#2f8a4a');
+    H.add('cloth', rb(0.5, 0.5, 0.08, 0.03), M4(X + dx, 0.76, Z + dz + 0.84), '#2f8a4a');
+  }
+  fTable(H, X + 2.6, Z + 1.6, 1.8, 1.0, 0.74, '#8a6544');
+  H.add('plain', rb(2.2, 1.2, 0.04, 0.01), M4(X + 2.4, 1.6, Z - 3.38), '#fbfbf8');
+  H.add('plain', rb(2.3, 1.3, 0.02, 0.01), M4(X + 2.4, 1.6, Z - 3.42), '#9aa3ab');
+  fKitchen(H, X + 4.1, Z - 0.6, -Math.PI / 2, 1.8, '#e9e6e1', '#2b3440');
+  fPlant(H, X - 4.0, Z - 3.0, 1.1); fPlant(H, X + 3.6, Z + 3.0, 0.9); fPlant(H, X - 4.0, Z + 2.8, 0.8);
+  fShelf(H, X + 1.1, Z + 3.34, Math.PI, 2.2, 3, '#e5e7ea');
+  H.finish();
+  return { O, S, def, kind: 'office', name: L('Your office (rented out)', 'Dein Büro (vermietet)'),
+    frames: { x: X - 1.9, z: Z + 3.49, ry: Math.PI, cols: 3, rows: 2, w: 0.66, h: 0.46, y: 1.45 },
+    trophies: { x: X + 1.1, z: Z + 3.27, ry: Math.PI, w: 2.2, rows: 3 }, desk: new Vector3(X - 0.4, 1.1, Z - 1.6) };
+}
+function buildEstate() {
+  const q = VILLA.q; if (!q) return;
+  const villa = buildVillaRoom(new Vector3(1000, 0, 240)), office = buildOfficeRoom(new Vector3(1000, 0, 160));
+  villa.out = VILLA.out; office.out = HOME.rooms.apt.out;
+  villa.viewFrom = { pos: new Vector3(q.x + VILLA.F[0] * 6, q.y + 4.5, q.z + VILLA.F[1] * 6), at: new Vector3(q.x + VILLA.F[0] * 80, q.y - 6, q.z + VILLA.F[1] * 80) };
+  office.viewFrom = HOME.rooms.apt.viewFrom;
+  HOME.rooms.villa = villa; HOME.rooms.office = office;
+  homeExtras(villa, [[4.45, 1.25, 4.49]], [6.4, 0.91, 2.6], { x: 2.4, z: 4.1, ry: Math.PI, w: 2.0, h: 1.12, y0: 0.5 }, [-1.1, 3.9]);
+  homeExtras(office, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.1], { x: 2.4, z: -3.0, ry: 0, w: 1.6, h: 0.9, stand: true }, null);
+  for (const R of [villa, office]) hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go outside', 'Nach draußen'), () => leaveHome());
+  hotspot(villa.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
+  hotspot(villa.bed.clone(), bedLabel, () => sleepInBed());
+  hotspot(villa.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
+  hotspot(villa.fridge.clone(), fridgeLabel, fridgeUse);
+  hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); });
+  hotspot(office.desk.clone(), () => L(`Rent: ${fmt$(ESTATE.officeRent)} every morning`, `Miete: ${fmt$(ESTATE.officeRent)} jeden Morgen`), () => toast(L(`The start-up "Coconut Collective" rents your office: ${fmt$(ESTATE.officeRent)} lands on your account every morning at 6.`, `Das Start-up „Kokos-Kollektiv“ mietet dein Büro: Jeden Morgen um 6 Uhr kommen ${fmt$(ESTATE.officeRent)} aufs Konto.`)));
+  // außen: Tür (kaufen oder hinein), Schild, Pool, Ladepunkt
+  const d = VILLA.door;
+  VILLA.doorSpot = hotspot(new Vector3(d.x, d.y + 1.3, d.z), () => state.villa ? L('Enter Casa Palmera', 'Casa Palmera betreten') : L(`Buy the villa: ${fmt$(ESTATE.villa)}`, `Villa kaufen: ${fmt$(ESTATE.villa)}`), () => state.villa ? enterHome('villa') : buyEstate('villa'));
+  VILLA.doorSpot.home = false;
+  hotspot(VILLA.signPos.clone().setY(VILLA.signPos.y + 1.2), () => state.villa ? 'Casa Palmera' : L(`For sale: ${fmt$(ESTATE.villa)} – details in the real estate app`, `Zu verkaufen: ${fmt$(ESTATE.villa)} – Details in der Immobilien-App`), () => { phoneHand(true); phoneOpen('immo'); }).home = false;
+  VILLA.swimSpot = hotspot(VILLA.swim.clone(), () => L('Go for a swim', 'Eine Runde schwimmen'), () => {
+    refillPower(L('Refreshing swim!', 'Erfrischende Runde geschwommen!'), 14 + Math.floor(Math.random() * 6)); playSnd('splash', { vol: 0.5 }); burst(VILLA.swim.clone().setY(VILLA.y + 0.5), '#bfeaff', 26, 3, 0.7, 0.3);
+  }); VILLA.swimSpot.home = false;
+  VILLA.chargeSpot = hotspot(VILLA.wbPos.clone(), () => villaChargeLabel(), () => villaChargeInfo()); VILLA.chargeSpot.home = false;
+  HOME.doors.push({ kind: 'villa', pos: VILLA.out.pos.clone() });
+  // Ladestand-Anzeige beim Fahren mit dem E-Auto
+  const h = document.createElement('div'); h.id = 'evHud'; h.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);padding:5px 12px;border-radius:14px;background:rgba(10,14,22,.72);color:#e8f6ff;font:700 14px var(--ui,sans-serif);display:none;z-index:5;pointer-events:none';
+  document.body.appendChild(h); VILLA.hud = h;
+  estateApply();
+}
+// Sichtbarkeit und Kollisionen nach dem Spielstand
+function estateApply() {
+  if (!VILLA.q) return;
+  const U = state.villaUp || {};
+  VILLA.groups.pool.visible = !!U.pool; for (const c of VILLA.cols.pool) c.off = !U.pool;
+  VILLA.groups.solar.visible = !!U.solar; VILLA.groups.wallbox.visible = !!U.wallbox;
+  if (VILLA.saleSign) VILLA.saleSign.visible = !state.villa;
+  if (VILLA.swimSpot) VILLA.swimSpot.enabled = !!U.pool;
+  if (VILLA.chargeSpot) VILLA.chargeSpot.enabled = !!(state.villa && U.car);
+  if (U.car && !VILLA.car) spawnVillaCar();
+}
+// ---------- E-Auto „Volta One“ ----------
+function spawnVillaCar(at) {
+  const mesh = carMesh('sport', '#eef2f5'); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(mesh);
+  const p = at || VILLA.park;
+  const c = { kind: 'sport', mesh, wheels: mesh.children.filter(o => !o.isMesh), spots: wheelSpots('sport'), pos: p.clone(), yaw: VILLA.parkYaw, speed: 0, steer: 0, spin: 0, own: true, ev: true,
+    box: { min: new Vector3(), max: new Vector3(), solid: true, dyn: true, tag: 'car', off: false } };
+  dynamics.push(c.box);
+  c.spot = { enabled: true, pos: new Vector3(p.x, p.y + 1.1, p.z), label: () => L(`Get in (Volta One, battery ${Math.round(villaBat() * 100)} %)`, `Einsteigen (Volta One, Akku ${Math.round(villaBat() * 100)} %)`), onUse: () => { enterOwnCar(c); if (OWN.engine) { try { OWN.engine.stop(); } catch (e) { } OWN.engine = null; } }, btnMat: { emissive: new Color() } };
+  switches.push(c.spot);
+  VILLA.car = c; placeCarObj(c); carBoxSet(c);
+  VILLA.lastPos = c.pos.clone();
+}
+const villaBat = () => typeof state.evBat === 'number' ? state.evBat : 0.8;
+const villaCarHome = () => VILLA.car && !player.car && VILLA.car.pos.distanceTo(VILLA.park) < 3.5;
+function villaChargeLabel() {
+  const b = Math.round(villaBat() * 100), U = state.villaUp || {};
+  if (!villaCarHome()) return L('Charging point (park the Volta One here)', 'Ladepunkt (Volta One hier abstellen)');
+  return b >= 100 ? L('Battery full', 'Akku voll') : L(`Charging: ${b} %${U.wallbox ? ' (wallbox)' : ' (house socket, slow)'}`, `Lädt: ${b} %${U.wallbox ? ' (Wallbox)' : ' (Haussteckdose, langsam)'}`);
+}
+function villaChargeInfo() {
+  const U = state.villaUp || {};
+  toast(U.wallbox
+    ? L(`Wallbox: a full charge takes about one hour of game time. ${U.solar ? 'In daylight the solar panels charge for free, otherwise grid power costs $1 per percent.' : 'Grid power costs $1 per percent – solar panels would make daytime charging free.'}`, `Wallbox: voll in etwa einer Spielstunde. ${U.solar ? 'Tagsüber lädt die Solaranlage gratis, sonst kostet Netzstrom 1 $ je Prozent.' : 'Netzstrom kostet 1 $ je Prozent – mit Solaranlage wäre Laden tagsüber gratis.'}`)
+    : L('Without a wallbox the car charges slowly from the house socket (about six hours of game time). Grid power: $1 per percent.', 'Ohne Wallbox lädt das Auto langsam an der Haussteckdose (etwa sechs Spielstunden). Netzstrom: 1 $ je Prozent.'));
+}
+function updateEstate(dt) {
+  const c = VILLA.car; if (!c) return;
+  const U = state.villaUp || {};
+  // fahren: Akku leert sich mit der Strecke (voll reicht etwa 3 km); leer nur noch Kriechgang
+  if (player.car === c) {
+    const d = VILLA.lastPos ? Math.hypot(c.pos.x - VILLA.lastPos.x, c.pos.z - VILLA.lastPos.z) : 0;
+    if (d < 20) state.evBat = Math.max(0, villaBat() - d / 3000);
+    if (villaBat() <= 0) { const b = player.body, v = Math.hypot(b.vel.x, b.vel.z); if (v > 3) { b.vel.x *= 3 / v; b.vel.z *= 3 / v; } }
+    if (VILLA.hud) { VILLA.hud.style.display = 'block'; const p = Math.round(villaBat() * 100); VILLA.hud.textContent = `⚡ Volta One · ${p} %${p <= 0 ? L(' · empty, crawling', ' · leer, Kriechgang') : p < 15 ? L(' · charge soon', ' · bald laden') : ''}`; }
+    if ((VILLA.batWarn || 1) > 0.15 && villaBat() <= 0.15) toast(L('Volta One: battery below 15 % – the charging point is at Casa Palmera.', 'Volta One: Akku unter 15 % – der Ladepunkt ist bei der Casa Palmera.'));
+    VILLA.batWarn = villaBat();
+  } else if (VILLA.hud) VILLA.hud.style.display = 'none';
+  VILLA.lastPos = c.pos.clone();
+  if (player.car !== c && villaCarHome() && villaBat() < 1) {
+    // laden: Spielminuten (3 s echte Zeit je Minute); Wallbox 60 Min für 100 %, Steckdose 360 Min
+    const gm = dt / 3, add = gm / (U.wallbox ? 60 : 360);
+    const h = TOD.min / 60, sun = U.solar && h >= 7 && h < 19;
+    const before = villaBat(); state.evBat = Math.min(1, before + add);
+    if (!sun) { VILLA.gridDebt += (state.evBat - before) * 100 * ESTATE.gridPct; if (VILLA.gridDebt >= 5) { const p = Math.floor(VILLA.gridDebt); addMoney(-p); VILLA.gridDebt -= p; } }
+    if (state.evBat >= 1 && before < 1) { saveProgress(); toast(L('Volta One fully charged.', 'Volta One voll geladen.')); }
+    if (VILLA.wbLed) VILLA.wbLed.material.color.set(state.evBat >= 1 ? '#3ddc84' : (Math.floor(performance.now() / 500) % 2 ? '#3ddc84' : '#1a5a34'));
+  }
+}
+// ---------- Kaufen, Verkaufen, Umbauen ----------
+function estatePrice(what) { return what === 'pent' ? PENT_PRICE : what === 'villa' ? ESTATE.villa : what === 'office' ? ESTATE.office : ESTATE.up[what] || 0; }
+function buyEstate(what) {
+  const price = estatePrice(what), U = state.villaUp = state.villaUp || {};
+  if (what === 'pent' && state.pent) return; if (what === 'villa' && state.villa) return;
+  if (ESTATE.up[what] && (!state.villa || U[what])) return;
+  if (what === 'office' && (!estateOwnsHome() || state.aptOffice || state.aptSold)) return;
+  if (state.money < price) { sfx.fizzle(); toast(L(`That costs ${fmt$(price)}. You still need ${fmt$(price - state.money)}.`, `Das kostet ${fmt$(price)}. Dir fehlen noch ${fmt$(price - state.money)}.`)); return false; }
+  addMoney(-price); sfx.cash();
+  if (what === 'pent') { state.pent = true; showBanner(L('PENTHOUSE BOUGHT!', 'PENTHOUSE GEKAUFT!'), L('Sea view, kitchen island and a lot of glass.', 'Meerblick, Kochinsel und viel Glas.'), 4); }
+  else if (what === 'villa') { state.villa = true; showBanner(L('VILLA BOUGHT!', 'VILLA GEKAUFT!'), L('Casa Palmera in the valley is yours. Pool, solar panels, wallbox and an e-car can be added in the real estate app.', 'Die Casa Palmera im Valley gehört dir. Pool, Solaranlage, Wallbox und E-Auto gibt es in der Immobilien-App.'), 5); }
+  else if (what === 'office') { state.aptOffice = true; showBanner(L('OFFICE READY!', 'BÜRO FERTIG!'), L(`Desks instead of a bed: a start-up moves in and pays ${fmt$(ESTATE.officeRent)} every morning.`, `Schreibtische statt Bett: Ein Start-up zieht ein und zahlt jeden Morgen ${fmt$(ESTATE.officeRent)} Miete.`), 5); }
+  else {
+    U[what] = true;
+    const T = { pool: [L('POOL BUILT!', 'POOL GEBAUT!'), L('Cool water in front of the terrace. Swimming gives power.', 'Kühles Wasser vor der Terrasse. Schwimmen gibt Kraft.')],
+      solar: [L('SOLAR PANELS INSTALLED!', 'SOLARANLAGE INSTALLIERT!'), L(`Free charging in daylight and ${fmt$(ESTATE.solarDay)} feed-in every morning.`, `Tagsüber gratis laden und jeden Morgen ${fmt$(ESTATE.solarDay)} Einspeisevergütung.`)],
+      wallbox: [L('WALLBOX INSTALLED!', 'WALLBOX INSTALLIERT!'), L('The car charges about six times faster.', 'Das Auto lädt etwa sechsmal schneller.')],
+      car: [L('VOLTA ONE DELIVERED!', 'VOLTA ONE GELIEFERT!'), L('Your e-car is parked under the carport at Casa Palmera.', 'Dein E-Auto steht unter dem Carport der Casa Palmera.')] }[what];
+    if (what === 'car') state.evBat = 0.8;
+    showBanner(T[0], T[1], 5);
+  }
+  saveProgress(); estateApply(); if (PHONE.view === 'immo') phoneAppView('immo');
+  return true;
+}
+function sellApartment() {
+  if (!estateOwnsHome() || state.aptSold) return;
+  const v = APT_PRICE + (state.aptOffice ? ESTATE.officeSale : 0);
+  state.aptSold = true; state.aptOffice = false; addMoney(v); saveProgress(); sfx.cash();
+  showBanner(L('APARTMENT SOLD!', 'WOHNUNG VERKAUFT!'), L(`+${fmt$(v)}`, `+${fmt$(v)}`), 4);
+  if (PHONE.view === 'immo') phoneAppView('immo');
+}
+// morgens um 6: Miete fürs Büro, Einspeisung der Solaranlage
+function estateMorning() {
+  let sum = 0; const parts = [];
+  if (state.aptOffice && !state.aptSold) { sum += ESTATE.officeRent; parts.push(L('office rent', 'Büromiete')); }
+  if (state.villa && (state.villaUp || {}).solar) { sum += ESTATE.solarDay; parts.push(L('solar feed-in', 'Solar-Einspeisung')); }
+  if (sum) { addMoney(sum); setTimeout(() => toast(L(`Good morning! +${fmt$(sum)} (${parts.join(', ')}).`, `Guten Morgen! +${fmt$(sum)} (${parts.join(', ')}).`)), 2500); }
+}
+// ---------- Immobilien-App ----------
+function immoView(el) {
+  const U = state.villaUp || {}, m = state.money, can = p => m >= p;
+  const btn = (act, label, price, ok = true) => `<button class="chip" data-immo="${act}"${ok ? '' : ' disabled style="opacity:.45"'}>${esc(label)}${price ? ` · ${fmt$(price)}` : ''}</button>`;
+  const row = (title, sub, btns) => `<div class="immoRow"><b>${esc(title)}</b><span>${esc(sub)}</span>${btns ? `<div class="immoBtns">${btns}</div>` : ''}</div>`;
+  const aptSub = state.aptSold ? L('Sold.', 'Verkauft.') : state.aptOffice ? L(`Office, rented out: +${fmt$(ESTATE.officeRent)} every morning.`, `Büro, vermietet: +${fmt$(ESTATE.officeRent)} jeden Morgen.`) : L('Your first home across from the plaza.', 'Dein erstes Zuhause gegenüber vom Platz.');
+  const aptBtns = state.aptSold ? '' : !estateOwnsHome() ? `<small>${esc(L('Sell or convert once you own the penthouse or the villa.', 'Verkaufen oder umbauen geht, sobald dir Penthouse oder Villa gehören.'))}</small>`
+    : btn('sell', L('Sell', 'Verkaufen') + ` +${fmt$(APT_PRICE + (state.aptOffice ? ESTATE.officeSale : 0))}`, 0) + (state.aptOffice ? '' : btn('office', L('Convert to office', 'Zum Büro umbauen'), ESTATE.office, can(ESTATE.office)));
+  const ups = [['pool', L('Pool', 'Pool'), L('swimming gives power', 'Schwimmen gibt Kraft')], ['solar', L('Solar panels', 'Solaranlage'), L(`free charging by day, +${fmt$(ESTATE.solarDay)}/morning`, `tagsüber gratis laden, +${fmt$(ESTATE.solarDay)}/Morgen`)],
+    ['wallbox', L('Wallbox', 'Wallbox'), L('charges 6× faster', 'lädt 6× schneller')], ['car', L('E-car Volta One', 'E-Auto Volta One'), L('about 3 km range', 'ca. 3 km Reichweite')]];
+  el.innerHTML = `<b class="phTitle">${esc(L('Real estate', 'Immobilien'))} <small>${fmt$(m)}</small></b><div class="immo">`
+    + row(L('Apartment', 'Wohnung'), aptSub, aptBtns)
+    + row('Penthouse', state.pent ? L('Yours – sea view and roof terrace.', 'Gehört dir – Meerblick und Dachterrasse.') : L('40 m tower near the hotel, roof terrace with whirlpool.', '40-m-Turm beim Hotel, Dachterrasse mit Whirlpool.'), state.pent ? '' : btn('pent', L('Buy', 'Kaufen'), PENT_PRICE, can(PENT_PRICE)))
+    + row('Casa Palmera', state.villa ? L('Your villa in Palmera Valley.', 'Deine Villa im Palmera Valley.') : L('Villa in Palmera Valley with terrace and carport.', 'Villa im Palmera Valley mit Terrasse und Carport.'),
+      (state.villa ? '' : btn('villa', L('Buy', 'Kaufen'), ESTATE.villa, can(ESTATE.villa))) + btn('route', L('Route', 'Route'), 0))
+    + (state.villa ? ups.map(([k, n, s]) => row(n, U[k] ? L('Installed – ', 'Installiert – ') + s : s, U[k] ? '' : btn('up:' + k, L('Buy', 'Kaufen'), ESTATE.up[k], can(ESTATE.up[k])))).join('') : '')
+    + (U.car ? `<small class="phFoot">${esc(L(`Volta One battery: ${Math.round(villaBat() * 100)} %`, `Akku Volta One: ${Math.round(villaBat() * 100)} %`))}</small>` : '')
+    + `</div>`;
+}
+function immoClick(v) {
+  if (v === 'sell') sellApartment();
+  else if (v === 'office') buyEstate('office');
+  else if (v === 'pent') buyEstate('pent');
+  else if (v === 'villa') buyEstate('villa');
+  else if (v.startsWith('up:')) buyEstate(v.slice(3));
+  else if (v === 'route' && VILLA.door) { PHONE.dest = { pos: VILLA.out.pos.clone(), label: 'Casa Palmera' }; phoneOpen('navi'); return; }
+  phoneAppView('immo');
 }
 
 // ===================================================================
@@ -10877,6 +11163,7 @@ const PH_APPS = [
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
   ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
+  ['immo', ['Real estate', 'Immobilien'], '#2b6f9e', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#ffc93c"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
@@ -10911,7 +11198,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -10922,6 +11209,7 @@ function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').que
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
+  if (app === 'immo') { immoView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, herholen, Route
     const q = OWN_SC.s;
     el.innerHTML = !state.ownSc
@@ -10998,6 +11286,8 @@ $('note').addEventListener('click', e => {
     toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
   }
+  const imm = e.target.closest('[data-immo]');
+  if (imm) { if (imm.disabled) return; sfx.ui('click'); immoClick(imm.dataset.immo); return; }
   const msc = e.target.closest('[data-msc]');
   if (msc) {
     const v = msc.dataset.msc;
@@ -11468,7 +11758,8 @@ const UNDER_DEST = () => [
   ['beach', ["Beach (Burger Bro's)", "Strand (Burger Bro's)"], (BRO_SITES.find(s => s.id === 'beach') || {}).entry],
   ['tests', ['Sungate test center', 'Sungate-Testzentrum'], TC.entry],
   ['sunset', ['Sunset Point', 'Sunset Point'], new Vector3(210, 0.15, 203)],
-  ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)]
+  ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)],
+  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out ? VILLA.out.pos : null]
 ].filter(d => d[2]);
 const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte', 'Nico'];
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }
@@ -12876,8 +13167,17 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.3';
+const VERSION = '2026-12-28.4';
 const CHANGES = [
+  { v: '2026-12-28.4', en: [
+      "New real estate app: buy, sell and convert property from your phone",
+      "Casa Palmera: a villa in Palmera Valley for $240,000 with pool, solar panels, wallbox and the e-car Volta One as paid upgrades",
+      "The penthouse now costs $150,000; with penthouse or villa you can sell the apartment ($35,000) or convert it into an office that pays rent every morning"
+    ], de: [
+      "Neue Immobilien-App: Kaufen, Verkaufen und Umbauen direkt im Handy",
+      "Casa Palmera: Villa im Palmera Valley für 240.000 $ mit Pool, Solaranlage, Wallbox und dem E-Auto Volta One als kostenpflichtige Ausbauten",
+      "Das Penthouse kostet jetzt 150.000 $; mit Penthouse oder Villa lässt sich die Wohnung verkaufen (35.000 $) oder zum Büro umbauen, das jeden Morgen Miete bringt"
+    ] },
   { v: '2026-12-28.3', en: [
       "Wardrobe: separate colours for top, bottoms and shoes (18 colours each or original); folds and patterns stay visible",
       "Wardrobe: mixed pieces fit better – the shirt hem of the trousers' outfit no longer peeks out under the new top",
@@ -13524,7 +13824,7 @@ function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
   if (!started) {
     started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 };
-    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome(state.pent ? 'pent' : 'apt'); }, 60);   // Weiterspiel: wer das Penthouse hat, startet dorten beginnt in der Wohnung
+    if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome(state.villa ? 'villa' : state.pent ? 'pent' : 'apt'); }, 60);   // Weiterspiel: wer das Penthouse hat, startet dorten beginnt in der Wohnung
   }
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
@@ -13773,7 +14073,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
 
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -14051,7 +14351,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
-buildValley();
+buildValley(); buildEstate();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -14078,7 +14378,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  DYN, dynResTick, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

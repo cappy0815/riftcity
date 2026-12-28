@@ -6,7 +6,7 @@
 // Abendsonne und Neon-Nacht umschaltet. Die Räume liegen wie in GTA
 // abseits der Stadt; der Blick aus dem Fenster ist ein echtes Bild der Stadt.
 // ===================================================================
-const PENT_PRICE = 25000;
+const PENT_PRICE = 150000;   // teuer: rund die Belohnungen aller Aufgaben
 const HOME = { doors: [], rooms: {}, in: null, mirrors: [], pools: null, stars: null, nightK: 0 };
 const _hm = new Matrix4();
 function hb() {   // eigene Puffer für die Innenräume (Wände und Decke halten die Sonne ab, sie scheint nur durchs Fenster)
@@ -437,7 +437,7 @@ function homeExtras(R, switches, coffee, tv, pose) {
     });
   }
   // Spiegel: posen und sich drehen
-  hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
+  if (pose) hotspot(new Vector3(X + pose[0], 1.3, Z + pose[1]), () => L('Pose in front of the mirror', 'Vor dem Spiegel posen'), () => startPose(R));
 }
 const TV_JOKES = () => [
   L('Sungate Labs: we test so you don\'t have to. Mostly.', 'Sungate Labs: Wir testen, damit du es nicht musst. Meistens.'),
@@ -520,22 +520,19 @@ function buildHome() {
   HOME.rooms = { apt, pent };
   buildTerrace(fp);
   HOME.doors.push({ kind: 'apt', pos: outA }, { kind: 'pent', pos: outP });
-  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
+  hotspot(new Vector3(fa.x, 1.3, fa.z + fa.n * 0.2), () => state.aptSold ? L('Sold – someone else lives here now', 'Verkauft – hier wohnt jetzt jemand anderes') : state.aptOffice ? L('Look into your office', 'Ins Büro schauen') : L('Enter your apartment', 'Wohnung betreten'), () => { if (state.aptSold) { sfx.fizzle(); return; } enterHome('apt'); });
   // Nach dem Kauf des Penthouse: alte Wohnung verkaufen (zweimal E zum Bestätigen)
   const sellAt = new Vector3(fa.x + 1.6, 1.3, fa.z + fa.n * 0.2);
-  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${APT_PRICE.toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${APT_PRICE.toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${APT_PRICE.toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${APT_PRICE.toLocaleString(LOCALE())})`), () => {
-    if (!state.pent || state.aptSold) return;
+  const sellV = () => APT_PRICE + (state.aptOffice ? ESTATE.officeSale : 0);
+  const sell = hotspot(sellAt, () => HOME.sellT > 0 ? L(`Really sell? Press again: +$${sellV().toLocaleString(LOCALE())}`, `Wirklich verkaufen? Nochmal drücken: +$${sellV().toLocaleString(LOCALE())}`) : L(`Sell the apartment ($${sellV().toLocaleString(LOCALE())})`, `Wohnung verkaufen ($${sellV().toLocaleString(LOCALE())})`), () => {
+    if (!(state.pent || state.villa) || state.aptSold) return;
     if (!(HOME.sellT > 0)) { HOME.sellT = 4; sfx.ui('select'); return; }
-    HOME.sellT = 0; state.aptSold = true; addMoney(APT_PRICE); saveProgress(); sfx.cash();
-    showBanner(L('APARTMENT SOLD!', 'WOHNUNG VERKAUFT!'), L(`+$${APT_PRICE.toLocaleString(LOCALE())} · from now on you live in the penthouse`, `+$${APT_PRICE.toLocaleString(LOCALE())} · ab jetzt wohnst du im Penthouse`), 4);
+    HOME.sellT = 0; sellApartment();
   });
   HOME.sellSpot = sell;
   const ph = hotspot(new Vector3(fp.x, 1.3, fp.z + fp.n * 0.2), () => state.pent ? L('Enter the penthouse', 'Penthouse betreten') : L(`Buy penthouse: $${PENT_PRICE.toLocaleString(LOCALE())}`, `Penthouse kaufen: $${PENT_PRICE.toLocaleString(LOCALE())}`), () => {
     if (state.pent) return enterHome('pent');
-    if (state.money < PENT_PRICE) { sfx.fizzle(); toast(L(`The penthouse costs $${PENT_PRICE.toLocaleString(LOCALE())}. You still need $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`, `Das Penthouse kostet $${PENT_PRICE.toLocaleString(LOCALE())}. Dir fehlen noch $${(PENT_PRICE - state.money).toLocaleString(LOCALE())}.`)); return; }
-    addMoney(-PENT_PRICE); state.pent = true; saveProgress(); sfx.passed();
-    showBanner(L('PENTHOUSE BOUGHT!', 'PENTHOUSE GEKAUFT!'), L('Sea view, kitchen island and a lot of glass. Welcome home!', 'Meerblick, Kochinsel und viel Glas. Willkommen zuhause!'), 4);
-    setTimeout(() => enterHome('pent'), 1800);
+    if (buyEstate('pent')) setTimeout(() => enterHome('pent'), 1800);
   });
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
   homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
@@ -553,9 +550,10 @@ function buildHome() {
   TOD.min = typeof state.tod === 'number' ? ((state.tod % 1440) + 1440) % 1440 : state.night ? 23 * 60 + 5 : 19 * 60 + 30;
   applyTime(true);
 }
-const APT_PRICE = 9000;
+const APT_PRICE = 35000;
 function enterHome(kind) {
-  if (kind === 'apt' && state.aptSold && state.pent) kind = 'pent';
+  if (kind === 'apt' && state.aptSold) kind = state.pent ? 'pent' : state.villa ? 'villa' : 'apt';
+  if (kind === 'apt' && state.aptOffice && HOME.rooms.office) kind = 'office';   // umgebaut: Büro statt Wohnung
   if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
   const R = HOME.rooms[kind];
   fadeTo(() => {
@@ -687,6 +685,7 @@ function setTime(min) { const was = TOD.min; TOD.abs = (TOD.abs || 0) + ((((min 
 function morningCheck(a, b) {
   const crossed = a <= b ? a < 360 && b >= 360 : a < 360 || b >= 360;
   if (crossed && typeof archiveStats === 'function') archiveStats(true);
+  if (crossed && typeof estateMorning === 'function') estateMorning();   // Büromiete, Solar-Einspeisung
 }
 function updateTime(dt) {
   if (mode === 'play') { const was = TOD.min; TOD.min = (TOD.min + dt / 3) % 1440; TOD.abs = (TOD.abs || 0) + dt / 3; state.tod = TOD.min; morningCheck(was, TOD.min); }
@@ -763,7 +762,7 @@ function goTerrace() {
   fadeTo(() => { HOME.in = null; lightsHome(); player.checkpoint = { pos: T.door.clone(), yaw: Math.PI }; respawn(); $('map').style.visibility = ''; toast(L('Roof terrace', 'Dachterrasse')); });
 }
 function updateHome(dt) {
-  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!(state.pent && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
+  if (HOME.sellSpot) { HOME.sellSpot.enabled = !!((state.pent || state.villa) && !state.aptSold); if (HOME.sellT > 0) HOME.sellT -= dt; }
   const T = HOME.in && HOME.in.tv; if (T && T.on >= 0 && (T.t -= dt) <= 0) { T.t = 0.12; drawTV(T); }
   if (HOME.in && HOME.in.viewNight !== HOME.nightK) renderView(HOME.in);
 }
