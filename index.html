@@ -107,10 +107,15 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=help] #phApp,#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
-#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=help] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
+#note[data-v=help] #phApp,#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp,#note[data-v=mycar] #phApp{display:flex}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=help] #phApp,#note[data-v=mycar] #phApp,#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
 #phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
 #phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
+#phApp .unDrv { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding: 10px; border-radius: 14px; background: #1b1b1f; color: #fff; align-self: stretch; text-align: left; }
+#phApp .unDrv > b { font: 700 15px Oswald, Arial, sans-serif; letter-spacing: .02em; }
+#phApp .unDrv > span { font-size: 12px; opacity: .82; line-height: 1.35; }
+#phApp .unDrv .unRow { background: #2a2a31; color: #fff; }
+#phApp .unDrv .unRow span { color: #b9f5c9; }
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
 #phApp .phGrid button{all:unset;cursor:pointer;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#222}#phApp .phGrid img{width:100%;height:100%;object-fit:cover;display:block}#phApp .phGrid button:hover img{opacity:.85}#phApp .phFoot{font-size:11px;opacity:.55}
 #phApp .phPic{width:100%;flex:1;min-height:0;display:flex;align-items:center}#phApp .phPic img{width:100%;max-height:100%;object-fit:contain;border-radius:6px}#phApp .phDate{font-size:12px;opacity:.7}
@@ -1247,10 +1252,11 @@ function building(x0, z0, x1, z1, h, o = {}) {
   const fac = o.facade || pick(['facade0', 'facade0', 'facade1', 'facade1', 'facade2']);
   const col = o.col || pick(PASTEL);
   const y0 = o.y0 ?? 0.15, R = o.round || 0, trim = o.trimCol || '#f6f1ea';
-  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, ghost: GEN_MUTE });
+  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, col, ghost: GEN_MUTE });
   const p = o.parH || 0.8, t = 0.3, pc = o.parCol || '#e2dbd0';
   let b;
-  if (R) {
+  if (o.shell === false) { /* Hülle baut der Aufrufer selbst (z. B. Haus mit Laden unten); Dachaufbauten wie gehabt */ }
+  else if (R) {
     roundedPrism(fac, x0, z0, x1, z1, y0, h, R, col, { top: false });
     const k = R * 0.3;
     b = addBox(x0 + k, y0, z0, x1 - k, h, z1, fac, { visible: false, tag: 'building' });
@@ -1287,7 +1293,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
   if (ptRoof) genMute(true);
   if (!o.noProps) rooftopProps(x0, z0, x1, z1, h, Math.max(1.5, R));
   if (ptRoof) genMute(false);
-  b.round = R;
+  if (b) b.round = R;
   return b;
 }
 // Markise + Neonschild an einer Gebäudeseite (side: 'n','s','e','w')
@@ -1420,8 +1426,10 @@ function genericBlock(i, j) {
     const x0 = cx + a + sb, z0 = cz + b + sb, x1 = cx + c - sb, z1 = cz + d - sb;
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
-    building(x0, z0, x1, z1, h, { round: R });
+    const rep = !ghost && R === 0 && typeof GEN_REPLACE !== 'undefined' && GEN_REPLACE.some(r => r[0] === cx && r[1] === cz && r[2] === a && r[3] === b && r[4] === c && r[5] === d);
+    building(x0, z0, x1, z1, h, { round: R, shell: !rep });
     const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null, ghost }; GEN_BLD.push(B);
+    if (rep) { const E = BUILDINGS[BUILDINGS.length - 1]; E.acSkip = 'n'; B.boutique = true; buildBoutiqueHouse(B, E.fac, E.col); }
     if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');
@@ -2594,16 +2602,7 @@ function plaza() {
   addBox(-19, 6.2, -21.45, -4.6, 6.4, -21.15, 'metal', {});
   sidewalkDecor(0, 0, '');
   AREA.spawn = { pos: new Vector3(0, 0.15, 16.5), yaw: 0 };
-  // Boutique: Kleiderständer, Spiegel, Schild
-  addBox(9.4, 0.15, 21.2, 11.6, 3.0, 21.5, null, { visible: false });
-  addGeo('plain', roundedBoxGeo(2.2, 2.8, 0.25, 0.1, 2), M4(10.5, 1.55, 21.35), '#f7d6e0');
-  addGeo('glass', new THREE.BoxGeometry(1.6, 2.2, 0.04), M4(10.5, 1.5, 21.2), '#ffffff');
-  const rack = new THREE.CylinderGeometry(0.025, 0.025, 1.8, 8); rack.rotateZ(Math.PI / 2);
-  addGeo('metal', rack, M4(13.2, 1.75, 20.6), '#d0d0d0'); addBox(12.2, 0.15, 20.4, 14.2, 1.9, 20.8, null, { visible: false });
-  for (const x of [12.3, 14.1]) addGeo('metal', new THREE.CylinderGeometry(0.025, 0.03, 1.75, 8), M4(x, 0.95, 20.6), '#d0d0d0');
-  ['#ff7a6b', '#1fb5b0', '#f4d35e', '#8338ec', '#ffffff'].forEach((c, k) => addGeo('cloth', roundedBoxGeo(0.34, 0.6, 0.06, 0.03, 1), M4(12.55 + k * 0.32, 1.35, 20.6, 0.2), c));
-  addSign(textTex('BOUTIQUE', { w: 512, h: 128, size: 90, color: '#fff', glow: '#ff4fd8' }), 10.5, 3.35, 21.18, 3.2, 0.8, Math.PI);
-  AREA.boutique = new Vector3(11.6, 0.15, 19.4);
+  // Boutique: jetzt im Erdgeschoss des Hauses gegenüber (c2_boutique.js)
 }
 
 function hotel() {
@@ -2912,6 +2911,211 @@ function billboards() {
     addSign(tex, x + dx, 11, z + dz, 18, 6.75, ry, false);
     addBox(x - 0.3 + dx * 0, 7, z - 0.3, x + 0.3, 14.6, z + 0.3, 'metal', { solid: false });
   });
+}
+// ===================================================================
+// Teil C2: Boutique im Erdgeschoss eines Hauses gegenüber vom Platz
+// (neben der Wohnung). Schaufenster mit Schneiderpuppen, Schiebetür,
+// Kleiderstangen, Regale, Schuhwand, Kasse, Umkleiden. Wer auf das Podest
+// vor dem Spiegel tritt, öffnet den Kleiderschrank.
+// Das Haus hat dieselben Maße wie das frühere (Dach, Portal-Station und
+// Zufallsfolge der Stadt bleiben gleich), nur unten ist jetzt der Laden.
+// Keine Zufallszahlen aus rnd() hier, sonst verschiebt sich die Stadt.
+// ===================================================================
+const GEN_REPLACE = [[0, 56, -20, -20, -6, 20]];   // [Blockmitte x, z, Grundstück a, b, c, d]
+const BOUT = { doors: [], open: 0, box: null, door: null, was: false };
+function shopMaterials() {
+  if (MATERIALS.shoplit) return;
+  // leuchtet etwas von selbst: das Haus darüber wirft Schatten in den Laden
+  const lit = (m, k, key) => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => key; return m; };
+  MATDEF.shoplit = { rough: 0.55 }; MATERIALS.shoplit = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), 0.4, 'shoplit');
+  MATDEF.shopwood = { map: TEX.wood, s: [2.5, 2.5], rough: 0.45 }; MATERIALS.shopwood = lit(new THREE.MeshStandardMaterial({ map: TEX.wood, vertexColors: true, roughness: 0.45 }), 0.3, 'shopwood');
+  MATDEF.shopcloth = { rough: 0.9, ds: true }; MATERIALS.shopcloth = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), 0.3, 'shopcloth');
+}
+// Schneiderpuppe (ohne Kopf) auf Ständer, Kleid oder Mantel als Glocke darunter
+function dressForm(x, y, z, ry, col, skirt) {
+  const P = [[0, -0.36], [0.15, -0.34], [0.185, -0.2], [0.165, -0.05], [0.125, 0.08], [0.155, 0.21], [0.165, 0.31], [0.15, 0.41], [0.075, 0.47], [0.045, 0.5], [0.048, 0.55], [0, 0.56]].map(([r, h]) => new THREE.Vector2(r, h));
+  const t = new THREE.LatheGeometry(P, 22); t.scale(1, 1, 0.72);
+  addGeo('shopcloth', t, M4(x, y + 1.22, z, ry), col);
+  addGeo('plain', new THREE.SphereGeometry(0.05, 10, 6), M4(x, y + 1.79, z), '#c9a35a');   // Knauf oben
+  if (skirt) {
+    const S = [[0.13, 0.09], [0.17, -0.1], [0.24, -0.4], [0.31, -0.68]].map(([r, h]) => new THREE.Vector2(r, h));
+    addGeo('shopcloth', new THREE.LatheGeometry(S, 22), M4(x, y + 1.22, z, ry, 1, 1, 0.85), skirt);
+  }
+  addGeo('metal', new THREE.CylinderGeometry(0.014, 0.014, 0.88, 8), M4(x, y + 0.44, z), '#c9a35a');
+  addGeo('metal', new THREE.CylinderGeometry(0.17, 0.2, 0.03, 18), M4(x, y + 0.015, z), '#2a2730');
+}
+// Kleidungsstück auf dem Bügel: schmale Seite zur Stange (along = Richtung der Stange)
+function garment(x, y, z, along, col, len) {
+  const ry = along === 'z' ? 0 : Math.PI / 2;
+  addGeo('shopcloth', roundedBoxGeo(0.46, len, 0.05, 0.02, 1), M4(x, y - len / 2 - 0.06, z, ry), col);
+  addGeo('metal', new THREE.BoxGeometry(0.4, 0.015, 0.012), M4(x, y - 0.05, z, ry), '#d8d2c6');   // Bügel
+}
+function shoePair(x, y, z, ry, col) {
+  for (const s of [-1, 1]) {
+    const ox = Math.cos(ry) * s * 0.055, oz = -Math.sin(ry) * s * 0.055;
+    const b = roundedBoxGeo(0.07, 0.035, 0.2, 0.015, 1); b.rotateX(-0.32);
+    addGeo('plain', b, M4(x + ox, y + 0.055, z + oz, ry), col);
+    addGeo('plain', new THREE.CylinderGeometry(0.008, 0.012, 0.085, 6), M4(x + ox - Math.sin(ry) * 0.085, y + 0.042, z + oz - Math.cos(ry) * 0.085, ry), col);
+  }
+}
+function buildBoutiqueHouse(B, fac, col) {
+  shopMaterials();
+  const R = mulberry32(2812);
+  const X0 = B.x0, X1 = B.x1, Z0 = B.z0, Z1 = B.z1, xc = (X0 + X1) / 2, GH = 4.2, D = 12, Zb = Z0 + D;
+  const ix0 = X0 + 0.3, ix1 = X1 - 0.3, iz0 = Z0 + 0.25, iz1 = Zb - 0.25, CEIL = 3.95;
+  const DARK = '#26232b', BRASS = '#c9a35a', CREAM = '#f4ece4', BLUSH = '#f2cfd8';
+  const PAL = ['#f2b5c4', '#1f3a5f', '#e9d8c4', '#c0392b', '#2e8b7a', '#f4d35e', '#16171c', '#8e6ccf', '#ffffff', '#d9822b', '#6b8f71', '#e86a92', '#9bb7d4', '#7a2e4a'];
+  const pc = () => PAL[Math.floor(R() * PAL.length)];
+  // --- Haus: Obergeschosse wie vorher, Erdgeschoss hinter dem Laden ---
+  building(X0, Z0, X1, Z1, B.h, { y0: GH, facade: fac, col, noProps: true }); BUILDINGS.pop();
+  addBox(X0, 0.15, Zb, X1, GH, Z1, fac, { col, tag: 'building' });
+  addBox(X0, 0.15, Z0, ix0, GH, Zb, 'plain', { col, tag: 'building' });     // Ladenwände (außen verputzt)
+  addBox(ix1, 0.15, Z0, X1, GH, Zb, 'plain', { col, tag: 'building' });
+  for (const [a, b2, c2, d2] of [[X0 - 0.06, Z0, X0, Z1 + 0.06], [X1, Z0, X1 + 0.06, Z1 + 0.06], [X0 - 0.06, Z1, X1 + 0.06, Z1 + 0.06]]) addBox(a, 0.15, b2, c2, 0.7, d2, 'plain', { col: '#9d958c', solid: false });
+  // --- Ladenfront: dunkler Rahmen, zwei Schaufenster, Schiebetür in der Mitte ---
+  const fz0 = Z0 - 0.02, fz1 = Z0 + 0.25, dw = 0.95;
+  addBox(X0, 0.15, fz0, X0 + 0.55, 3.1, fz1, 'plain', { col: DARK }); addBox(X1 - 0.55, 0.15, fz0, X1, 3.1, fz1, 'plain', { col: DARK });
+  for (const s of [-1, 1]) addBox(xc + s * dw, 0.15, fz0, xc + s * (dw + 0.2), 3.1, fz1, 'plain', { col: DARK });
+  const wins = [[X0 + 0.55, xc - dw - 0.2], [xc + dw + 0.2, X1 - 0.55]];
+  for (const [a, b2] of wins) {
+    addBox(a, 0.15, fz0, b2, 0.5, fz1, 'plain', { col: DARK });
+    addBox(a, 0.5, Z0 + 0.1, b2, 3.05, Z0 + 0.15, 'glass');
+    const m = (a + b2) / 2; addBox(m - 0.04, 0.5, Z0 + 0.06, m + 0.04, 3.05, Z0 + 0.19, 'plain', { col: DARK });
+    addBox(a, 2.95, Z0 + 0.04, b2, 3.1, Z0 + 0.21, 'plain', { col: DARK, solid: false });
+  }
+  addBox(xc - dw, 2.62, fz0, xc + dw, 2.72, fz1, 'plain', { col: DARK }); addBox(xc - dw, 2.72, Z0 + 0.1, xc + dw, 3.05, Z0 + 0.15, 'glass');
+  addBox(xc - dw, 0.15, Z0 - 0.02, xc + dw, 0.19, iz0 + 0.02, 'metal', { col: '#b9b4ab' });   // Schwelle
+  addBox(X0, 3.1, Z0 - 0.1, X1, GH, fz1, 'plain', { col: DARK });   // Blende
+  addBox(X0, 3.1, Z0 - 0.13, X1, 3.15, Z0 - 0.1, 'metal', { col: BRASS, solid: false });
+  addBox(X0, GH - 0.06, Z0 - 0.13, X1, GH - 0.01, Z0 - 0.1, 'metal', { col: BRASS, solid: false });
+  addSign(textTex('BOUTIQUE', { w: 1024, h: 192, size: 150, color: '#fff', glow: '#ff4fd8' }), xc, 3.66, Z0 - 0.15, 4.4, 0.82, Math.PI);
+  addSign(textTex(L('FASHION · SHOES', 'MODE · SCHUHE'), { w: 512, h: 96, size: 46, color: '#f3e3c4', glow: '#c9a35a', font: 'Oswald, Arial, sans-serif', weight: '600' }), X0 + 2.35, 3.64, Z0 - 0.15, 2.9, 0.54, Math.PI, false);
+  addSign(textTex(L('ACCESSORIES', 'ACCESSOIRES'), { w: 512, h: 96, size: 46, color: '#f3e3c4', glow: '#c9a35a', font: 'Oswald, Arial, sans-serif', weight: '600' }), X1 - 2.35, 3.64, Z0 - 0.15, 2.9, 0.54, Math.PI, false);
+  // kleine Markisen über den Schaufenstern
+  for (const [a, b2] of wins) {
+    const g = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, 0, Math.PI); g.rotateZ(Math.PI / 2);
+    addGeo('cloth', g, M4((a + b2) / 2, 2.98, Z0 - 0.5, 0, b2 - a - 0.3, 0.32, 0.5), '#e86a92');
+  }
+  // Schiebetüren (bewegen sich in updateBoutique)
+  const glassM = MATERIALS.glass, frameM = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.5 });
+  for (const s of [-1, 1]) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(dw - 0.02, 2.4, 0.03), glassM));
+    for (const [w, h, x, y] of [[dw, 0.06, 0, 1.2], [dw, 0.08, 0, -1.2], [0.05, 2.46, -s * (dw / 2 - 0.025), 0], [0.05, 2.46, s * (dw / 2 - 0.025), 0]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), frameM); f.position.set(x, y, 0); g.add(f); }
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.06), new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.6, roughness: 0.3 })); hd.position.set(-s * (dw / 2 - 0.12), 0, -0.05); g.add(hd);
+    g.position.set(xc + s * dw / 2, 1.4, Z0 + 0.21); g.renderOrder = 2; scene.add(g);
+    BOUT.doors.push({ g, s, x0: xc + s * dw / 2 });
+  }
+  BOUT.door = new Vector3(xc, 0.15, Z0 - 1.2); BOUT.dw = dw;
+  // Pflanzkübel neben der Tür
+  for (const s of [-1, 1]) { addGeo('plain', new THREE.CylinderGeometry(0.32, 0.26, 0.62, 16), M4(xc + s * 1.75, 0.46, Z0 - 0.42), DARK); addBox(xc + s * 1.75 - 0.3, 0.15, Z0 - 0.72, xc + s * 1.75 + 0.3, 0.77, Z0 - 0.12, null, { visible: false }); bush(xc + s * 1.75, Z0 - 0.42, 0.62, 0.77); }
+  // --- Innen: Boden, Wände, Decke mit Spots ---
+  addBox(ix0, 0.15, iz0, ix1, 0.19, iz1, 'shopwood', { col: '#ead8c0', solid: false });
+  addBox(ix0, 0.12, Z0 - 0.02, ix1, 0.19, iz1, null, { visible: false });
+  addBox(ix0, 0.19, iz0, ix0 + 0.04, CEIL, iz1, 'shoplit', { col: CREAM, solid: false });
+  addBox(ix1 - 0.04, 0.19, iz0, ix1, CEIL, iz1, 'shoplit', { col: CREAM, solid: false });
+  addBox(ix0, 0.19, iz1 - 0.04, ix1, CEIL, iz1, 'shoplit', { col: BLUSH, solid: false });
+  addBox(ix0, 0.19, iz0, ix1, 0.27, iz1, 'shoplit', { col: '#ffffff', solid: false, skip: 'tb' });   // Sockelleiste (nur an den Wänden sichtbar)
+  addBox(ix0, CEIL, iz0, ix1, CEIL + 0.05, iz1, 'shoplit', { col: '#fbf8f4', solid: false, bottom: true });
+  for (let z = iz0 + 0.55; z < iz1 - 0.5; z += 2.2) for (const x of [xc - 4, xc - 1.35, xc + 1.35, xc + 4]) {
+    addGeo('glow', new THREE.CircleGeometry(0.11, 14), M4(x, CEIL - 0.01, z, 0, 1, 1, 1, Math.PI / 2), '#fff3dc');
+    addGeo('metal', new THREE.CylinderGeometry(0.15, 0.15, 0.03, 16), M4(x, CEIL - 0.005, z), '#e8e4de');
+  }
+  // --- Schaufenster: Podeste mit Schneiderpuppen ---
+  addBox(ix0, 0.19, iz0, xc - dw - 0.35, 0.45, iz0 + 1.5, 'shoplit', { col: '#efe6dc' });
+  addBox(xc + dw + 0.35, 0.19, iz0, ix1, 0.45, iz0 + 1.5, 'shoplit', { col: '#efe6dc' });
+  for (const x of [ix0 + 0.9, xc - dw - 1.1]) addBox(x - 0.6, 0.45, iz0 + 1.2, x + 0.6, 0.47, iz0 + 1.24, 'glow', { col: '#ffd9a8', solid: false });
+  dressForm(ix0 + 1.0, 0.45, iz0 + 0.75, Math.PI + 0.25, '#e86a92', '#e86a92');
+  dressForm(ix0 + 2.45, 0.45, iz0 + 0.8, Math.PI, '#1f3a5f', '#d9b48a');
+  dressForm(xc - dw - 1.0, 0.45, iz0 + 0.75, Math.PI - 0.25, '#16171c', '#16171c');
+  dressForm(xc + dw + 1.0, 0.45, iz0 + 0.75, Math.PI + 0.2, '#2e8b7a', '#f4ece4');
+  for (const [x, z, c] of [[ix0 + 1.75, iz0 + 0.55, '#c0392b'], [ix1 - 0.55, iz0 + 0.5, "#16171c"]]) shoePair(x, 0.45, z, Math.PI + 0.4, c);
+  addGeo('plain', roundedBoxGeo(0.34, 0.26, 0.12, 0.03, 1), M4(ix0 + 3.3, 0.58, iz0 + 0.55, Math.PI + 0.3), '#e86a92');   // Tasche
+  // --- Westwand: lange Kleiderstange, darüber Bord mit Stapeln ---
+  const rx = ix0 + 0.34, rz0 = iz0 + 2.4, rz1 = iz1 - 2.25;
+  { const g = new THREE.CylinderGeometry(0.016, 0.016, rz1 - rz0, 8); g.rotateX(Math.PI / 2); addGeo('metal', g, M4(rx, 1.9, (rz0 + rz1) / 2), BRASS); }
+  for (const z of [rz0, rz1]) addGeo('metal', new THREE.BoxGeometry(0.34, 0.03, 0.03), M4(ix0 + 0.19, 1.9, z), BRASS);
+  for (let z = rz0 + 0.12; z < rz1 - 0.08; z += 0.12) garment(rx, 1.9, z, 'z', pc(), R() < 0.3 ? 1.08 : 0.78);
+  addBox(ix0, 2.42, rz0, ix0 + 0.42, 2.46, rz1, 'shopwood', { col: '#d9c3a5', solid: false });
+  for (let z = rz0 + 0.35; z < rz1 - 0.2; z += 0.55) { const n = 3 + Math.floor(R() * 3), c = pc(); for (let k = 0; k < n; k++) addGeo('shopcloth', roundedBoxGeo(0.3, 0.045, 0.34, 0.015, 1), M4(ix0 + 0.22, 2.485 + k * 0.047, z, (R() - 0.5) * 0.12), c); }
+  addBox(ix0, 0.19, rz0 - 0.05, ix0 + 0.62, 2.0, rz1 + 0.05, null, { visible: false });
+  // --- Ostwand: Regal mit gefalteten Sachen, danach Schuhwand ---
+  const sx0 = ix1 - 0.48, sz0 = iz0 + 2.3, sz1 = sz0 + 3.6, hz0 = sz1 + 0.35, hz1 = iz1 - 2.0;
+  for (const z of [sz0, (sz0 + sz1) / 2, sz1]) addBox(sx0, 0.19, z - 0.03, ix1, 2.6, z + 0.03, 'shopwood', { col: '#d9c3a5', solid: false });
+  for (const y of [0.45, 1.0, 1.55, 2.1]) {
+    addBox(sx0, y - 0.03, sz0, ix1, y, sz1, 'shopwood', { col: '#d9c3a5', solid: false });
+    for (let z = sz0 + 0.32; z < sz1 - 0.2; z += 0.42) { if (Math.abs(z - (sz0 + sz1) / 2) < 0.2) continue; const n = 2 + Math.floor(R() * 4), c = pc(); for (let k = 0; k < n; k++) addGeo('shopcloth', roundedBoxGeo(0.34, 0.05, 0.3, 0.015, 1), M4(sx0 + 0.24, y + 0.025 + k * 0.052, z, Math.PI / 2 + (R() - 0.5) * 0.1), c); }
+  }
+  addBox(ix1 - 0.05, 0.19, hz0, ix1 - 0.04, 2.7, hz1, 'shoplit', { col: '#2a2730', solid: false });   // dunkle Rückwand der Schuhwand
+  for (const y of [0.6, 1.05, 1.5, 1.95, 2.4]) {
+    addBox(ix1 - 0.42, y - 0.012, hz0, ix1 - 0.05, y, hz1, 'glass', { solid: false });
+    addBox(ix1 - 0.42, y - 0.02, hz0, ix1 - 0.4, y - 0.012, hz1, 'glow', { col: '#ffe2b8', solid: false });
+    for (let z = hz0 + 0.25; z < hz1 - 0.15; z += 0.42) shoePair(ix1 - 0.22, y, z, -Math.PI / 2 + 0.5, ['#c0392b', '#16171c', '#e9d8c4', '#c9a35a', '#e86a92', '#1f3a5f', '#ffffff'][Math.floor(R() * 7)]);
+  }
+  addBox(sx0 - 0.05, 0.19, sz0 - 0.05, ix1, 2.6, hz1 + 0.05, null, { visible: false });
+  addGeo('plain', roundedBoxGeo(0.9, 0.42, 0.9, 0.08, 2), M4(ix1 - 1.4, 0.4, (hz0 + hz1) / 2), '#7a2e4a');   // Anprobierbank vor der Schuhwand
+  addBox(ix1 - 1.85, 0.19, (hz0 + hz1) / 2 - 0.45, ix1 - 0.95, 0.61, (hz0 + hz1) / 2 + 0.45, null, { visible: false });
+  // --- Mitte: runder Ständer, Podest mit Spiegel, Hocker ---
+  const qx = xc - 3.1, qz = iz0 + 4.5;
+  { const g = new THREE.TorusGeometry(0.55, 0.014, 6, 32); g.rotateX(Math.PI / 2); addGeo('metal', g, M4(qx, 1.55, qz), BRASS); }
+  addGeo('metal', new THREE.CylinderGeometry(0.02, 0.02, 1.4, 8), M4(qx, 0.88, qz), BRASS); addGeo('metal', new THREE.CylinderGeometry(0.3, 0.33, 0.03, 18), M4(qx, 0.2, qz), DARK);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, gx = qx + Math.cos(a) * 0.55, gz = qz + Math.sin(a) * 0.55; addGeo('shopcloth', roundedBoxGeo(0.44, 0.8, 0.05, 0.02, 1), M4(gx + Math.cos(a) * 0.08, 1.04, gz + Math.sin(a) * 0.08, -a), pc()); }
+  addBox(qx - 0.8, 0.19, qz - 0.8, qx + 0.8, 1.7, qz + 0.8, null, { visible: false });
+  const pz = iz0 + 6.2, px = xc + 0.6;
+  addGeo('shopcloth', new THREE.CircleGeometry(1.55, 36), M4(px, 0.196, pz, 0, 1, 1, 1, -Math.PI / 2), '#f0dfe4');
+  addGeo('marble', new THREE.CylinderGeometry(0.8, 0.84, 0.1, 36), M4(px, 0.245, pz), '#ffffff');
+  { const g = new THREE.TorusGeometry(0.82, 0.012, 6, 40); g.rotateX(Math.PI / 2); addGeo('glow', g, M4(px, 0.205, pz), '#ffd0e4'); }
+  addBox(px - 0.6, 0.19, pz - 0.6, px + 0.6, 0.29, pz + 0.6, null, { visible: false });
+  // dreiteiliger Spiegel hinter dem Podest
+  const mz = pz + 1.15;
+  const mirT = canvasTex(256, 512, g => {
+    const gr = g.createLinearGradient(0, 0, 256, 512); gr.addColorStop(0, '#dfe8ee'); gr.addColorStop(0.45, '#c3d0d8'); gr.addColorStop(1, '#e8eef2'); g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, w] of [[40, 34], [96, 12], [170, 26]]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 140, 512); g.lineTo(x - 140, 512); g.fill(); }
+  }, { repeat: false });
+  const mirM = new THREE.MeshBasicMaterial({ map: mirT });
+  for (const [ox, oz, a] of [[0, 0, 0], [-0.78, -0.2, -0.5], [0.78, -0.2, 0.5]]) {
+    addGeo('shoplit', roundedBoxGeo(0.78, 2.1, 0.05, 0.02, 1), M4(px + ox, 1.35, mz + oz, a), BRASS);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 1.98), mirM); m.position.set(px + ox - Math.sin(a) * 0.03, 1.35, mz + oz - Math.cos(a) * 0.03); m.rotation.y = a + Math.PI; scene.add(m);
+  }
+  addBox(px - 1.15, 0.19, mz - 0.45, px + 1.15, 2.4, mz + 0.06, null, { visible: false });
+  { const g = new THREE.TorusGeometry(0.7, 0.03, 8, 40); g.rotateX(Math.PI / 2); addGeo('glow', g, M4(px, CEIL - 0.35, pz), '#fff0dc'); addGeo('metal', new THREE.CylinderGeometry(0.006, 0.006, 0.34, 4), M4(px, CEIL - 0.17, pz), '#cfcac2'); }
+  for (const [ox, oz] of [[-2.2, -0.5], [-2.2, 0.55]]) { addGeo('shopcloth', new THREE.CylinderGeometry(0.3, 0.3, 0.42, 20), M4(px + ox + 5.0, 0.4, pz + oz - 2.2), '#7a2e4a'); addBox(px + ox + 4.7, 0.19, pz + oz - 2.5, px + ox + 5.3, 0.61, pz + oz - 1.9, null, { visible: false }); }
+  AREA.boutique = new Vector3(px, 0.29, pz);
+  // --- hinten: Umkleiden links, Kasse rechts ---
+  const cz0 = iz1 - 1.85;
+  for (const x of [ix0 + 1.55, ix0 + 3.1]) addBox(x - 0.04, 0.19, cz0, x + 0.04, 2.45, iz1 - 0.04, 'shoplit', { col: CREAM });
+  addBox(ix0, 2.45, cz0, ix0 + 3.14, 2.55, iz1 - 0.04, 'shoplit', { col: CREAM, solid: false });
+  for (const x0 of [ix0 + 0.04, ix0 + 1.59]) {
+    for (let k = 0; k < 7; k++) addGeo('shopcloth', new THREE.CylinderGeometry(0.11, 0.11, 2.2, 10, 1, true, 0, Math.PI), M4(x0 + 0.11 + k * 0.2, 1.33, cz0 + 0.05, -Math.PI / 2), '#5b2a4a');
+    addBox(x0, 0.25, cz0, x0 + 1.47, 2.42, cz0 + 0.1, null, { visible: false });
+  }
+  { const g = new THREE.CylinderGeometry(0.012, 0.012, 3.1, 6); g.rotateZ(Math.PI / 2); addGeo('metal', g, M4(ix0 + 1.57, 2.43, cz0 + 0.04), BRASS); }
+  addSign(textTex(L('FITTING ROOMS', 'UMKLEIDEN'), { w: 512, h: 96, size: 52, color: '#5b2a4a', glow: '#f2cfd8', font: 'Oswald, Arial, sans-serif', weight: '600' }), ix0 + 1.57, 2.82, cz0 - 0.01, 1.7, 0.32, Math.PI, false);
+  const kx0 = xc + 1.0, kx1 = xc + 3.8, kz0 = iz1 - 1.95, kz1 = kz0 + 0.75;
+  addBox(kx0, 0.19, kz0, kx1, 1.0, kz1, 'shoplit', { col: '#f2cfd8' });
+  addBox(kx0 - 0.04, 1.0, kz0 - 0.04, kx1 + 0.04, 1.05, kz1 + 0.04, 'marble', { col: '#ffffff', solid: false });
+  addBox(kx0, 0.22, kz0 - 0.01, kx1, 0.26, kz0, 'metal', { col: BRASS, solid: false });
+  addGeo('plain', roundedBoxGeo(0.36, 0.1, 0.3, 0.02, 2), M4(kx0 + 0.8, 1.1, kz0 + 0.4), '#1d1d22');
+  addGeo('glow', new THREE.BoxGeometry(0.3, 0.2, 0.02), M4(kx0 + 0.8, 1.27, kz0 + 0.46, 0, 1, 1, 1, -0.3), '#ffd0e4');
+  for (const [ox, c] of [[1.7, '#e86a92'], [2.05, '#16171c'], [2.35, '#f2cfd8']]) { addGeo('plain', roundedBoxGeo(0.28, 0.32, 0.12, 0.02, 1), M4(kx0 + ox, 1.21, kz0 + 0.38, 0.2), c); const h = new THREE.TorusGeometry(0.07, 0.008, 4, 12, Math.PI); addGeo('plain', h, M4(kx0 + ox, 1.37, kz0 + 0.38, 0.2), c); }
+  addGeo('plain', new THREE.CylinderGeometry(0.07, 0.05, 0.22, 12), M4(kx1 - 0.3, 1.16, kz0 + 0.35), '#f4ece4'); addGeo('cloth', new THREE.SphereGeometry(0.12, 10, 8), M4(kx1 - 0.3, 1.33, kz0 + 0.35), '#ff9ab8');   // Blumen
+  addSign(textTex(L('NEW SEASON', 'NEUE KOLLEKTION'), { w: 1024, h: 160, size: 100, color: '#7a2e4a', glow: '#ffffff', font: 'Anton, Impact, sans-serif' }), (kx0 + kx1) / 2, 2.75, iz1 - 0.05, 2.8, 0.44, Math.PI, false);
+  bush(ix1 - 0.5, iz1 - 0.5, 0.75, 0.19); addGeo('plain', new THREE.CylinderGeometry(0.26, 0.21, 0.45, 14), M4(ix1 - 0.5, 0.41, iz1 - 0.5), DARK);
+  // Bereich für die Innenansicht und das Navi
+  BOUT.box = { x0: ix0, z0: iz0, x1: ix1, z1: iz1 };
+  AREA.boutiqueDoor = BOUT.door.clone();
+}
+// Schiebetür: öffnet, wenn jemand davor steht
+function updateBoutique(dt) {
+  if (!BOUT.doors.length) return;
+  const d = BOUT.door, p = player.body.pos;
+  let near = Math.abs(p.x - d.x) < 1.8 && p.z > d.z - 1.6 && p.z < d.z + 3.6 && p.y < 3;
+  if (!near && typeof remotes !== 'undefined') for (const r of Object.values(remotes)) { const q = r.body?.pos || r.pos; if (q && Math.abs(q.x - d.x) < 1.8 && q.z > d.z - 1.6 && q.z < d.z + 3.6) near = true; }
+  if (near && !BOUT.was && BOUT.open < 0.05) sfx.door();
+  BOUT.was = near;
+  BOUT.open = clamp(BOUT.open + (near ? dt : -dt) * 1.6, 0, 1);
+  const e = BOUT.open * BOUT.open * (3 - 2 * BOUT.open);
+  for (const q of BOUT.doors) q.g.position.x = q.x0 + q.s * e * (BOUT.dw - 0.08);
 }
 // ===================================================================
 // Teil D: Physik, Portale (Platzieren, Teleport, Darstellung)
@@ -3655,7 +3859,7 @@ function unlockItem(item, delay = 0) {
   if (state.items.includes(item)) return;
   state.items.push(item); saveProgress();
   setTimeout(() => sfx.item(), delay);
-  setTimeout(() => { showHelp(L(`New in your wardrobe: <b>${esc(itemName(item))}</b>. Try it on at the boutique on the plaza or in the pause menu.`, `Neu im Kleiderschrank: <b>${esc(itemName(item))}</b>. Anprobieren in der Boutique am Platz oder im Pause-Menü.`), 8); toast(L('Unlocked: ', 'Freigeschaltet: ') + (itemName(item))); }, delay);
+  setTimeout(() => { showHelp(L(`New in your wardrobe: <b>${esc(itemName(item))}</b>. Try it on at the boutique opposite the plaza or in the pause menu.`, `Neu im Kleiderschrank: <b>${esc(itemName(item))}</b>. Anprobieren in der Boutique gegenüber vom Platz oder im Pause-Menü.`), 8); toast(L('Unlocked: ', 'Freigeschaltet: ') + (itemName(item))); }, delay);
 }
 function collectCash(p) {
   p.taken = true; p.mesh.visible = false; burst(p.pos, '#7dff6a', 20, 4, 0.6); sfx.cash();
@@ -5799,6 +6003,11 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'goal') { g.fillStyle = '#000'; g.fillRect(-11 * s, -11 * s, 22 * s, 22 * s); g.fillStyle = b.col; g.fillRect(-8 * s, -8 * s, 16 * s, 16 * s); }
   else if (b.kind === 'cash') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 8 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.font = `700 ${14 * s}px Oswald, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 1); }
   else if (b.kind === 'home') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.moveTo(0, -8 * s); g.lineTo(8 * s, -1 * s); g.lineTo(5.5 * s, -1 * s); g.lineTo(5.5 * s, 7 * s); g.lineTo(-5.5 * s, 7 * s); g.lineTo(-5.5 * s, -1 * s); g.lineTo(-8 * s, -1 * s); g.closePath(); g.fill(); g.fillStyle = '#000'; g.fillRect(-1.8 * s, 2 * s, 3.6 * s, 5 * s); }
+  else if (b.kind === 'car') {   // Auto: eigenes (rot) oder Autohändler (gelb)
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    g.beginPath(); g.moveTo(-8 * s, 3 * s); g.lineTo(-6.5 * s, -1.5 * s); g.lineTo(-3.5 * s, -5 * s); g.lineTo(3.5 * s, -5 * s); g.lineTo(6.5 * s, -1.5 * s); g.lineTo(8 * s, 3 * s); g.closePath(); g.fill();
+    g.fillStyle = '#000'; g.fillRect(-2.6 * s, -3.8 * s, 5.2 * s, 2.4 * s); g.beginPath(); g.arc(-4.4 * s, 3.4 * s, 2 * s, 0, 7); g.arc(4.4 * s, 3.4 * s, 2 * s, 0, 7); g.fill();
+  }
   else if (b.kind === 'shop') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.moveTo(-8 * s, -4 * s); g.lineTo(-3 * s, -7 * s); g.lineTo(3 * s, -7 * s); g.lineTo(8 * s, -4 * s); g.lineTo(6 * s, 0); g.lineTo(4 * s, -1 * s); g.lineTo(4 * s, 7 * s); g.lineTo(-4 * s, 7 * s); g.lineTo(-4 * s, -1 * s); g.lineTo(-6 * s, 0); g.closePath(); g.fill(); }
   else if (b.kind === 'camera') {   // Kamerasymbol (Fotosafari)
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 14 * s, 0, 7); g.fill(); g.fillStyle = b.col;
@@ -6874,7 +7083,7 @@ const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5
 const PARK_GOLD = 23, PARK_SILVER = 29;
 const hideKids = () => npcs.filter(n => n.hideK);
 // Strandputz: Müll am Strand, Tonne neben Nele
-const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [131, 161.2], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
+const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [135.2, 158.5], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
 function litterMesh(i) {
   const g = new THREE.Group(), k = i % 3;
   if (k === 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.26, 10), new THREE.MeshStandardMaterial({ color: '#2f7a3c', roughness: 0.15, transparent: true, opacity: 0.85 })); m.rotation.z = Math.PI / 2; m.position.y = 0.05; g.add(m); }
@@ -7359,7 +7568,8 @@ function setThird(on, quiet) {
 function updateIndoorCam() {
   const p = player.body.pos;
   const inBro = typeof BRO_SITES !== 'undefined' && BRO_SITES.some(q => p.x > q.x0 + 0.3 && p.x < q.x1 - 0.3 && p.z > q.z0 + 0.3 && p.z < q.z1 - 0.3 && p.y < 4.5);
-  const indoor = !!HOME.in || inBro || !!(mission && mission.test);
+  const Q = BOUT.box, inShop = !!Q && p.x > Q.x0 && p.x < Q.x1 && p.z > Q.z0 + 1.6 && p.z < Q.z1 && p.y < 4;
+  const indoor = !!HOME.in || inBro || inShop || !!(mission && mission.test);
   if (indoor === !!CAM.indoor) return;
   CAM.indoor = indoor;
   if (settings.autoCam === false || player.ride || player.car) return;
@@ -7904,8 +8114,11 @@ function buildBath(H, xw, zc) {
   H.add('glow', new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), M4((x0 + x1) / 2, Ht - 0.01, zc), '#fff1da');
   // Dusche (Nordecke): Wanne, Glaswand, Brause
   H.add('plain', rb(1.1, 0.08, 1.1, 0.02), M4(x0 + 0.6, 0.04, z0 + 0.6), '#f4f6f7');
-  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-    gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); gl.rotation.y = Math.PI / 2; gl.renderOrder = 2; scene.add(gl);
+  { // Milchglas: lässt Licht und Umrisse durch, aber verschwommen (Transmission mit rauer Oberfläche)
+    const fm = showerGlassMat();
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 2.0, 1.1), fm); gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); scene.add(gl);
+    const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.0, 0.012), fm); g2.position.set(x0 + 0.36, 1.08, z0 + 1.16); scene.add(g2);
+    H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 0.67, 1.08, z0 + 1.16), '#c8ccd2'); H.add('metal', rb(0.64, 0.04, 0.04, 0.01), M4(x0 + 0.36, 2.08, z0 + 1.16), '#c8ccd2');
     H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 1.16, 1.08, z0 + 1.15), '#c8ccd2'); H.add('metal', rb(0.04, 0.04, 1.1, 0.01), M4(x0 + 1.16, 2.08, z0 + 0.6), '#c8ccd2'); }
   H.add('metal', new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), M4(x0 + 0.12, 1.15, z0 + 0.3), '#c8ccd2'); H.add('metal', new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), M4(x0 + 0.25, 2.05, z0 + 0.3), '#c8ccd2');
   // Waschbecken mit Spiegel (Westwand) und WC (Südecke)
@@ -7916,7 +8129,91 @@ function buildBath(H, xw, zc) {
   solid(x0 + 0.35, z1 - 0.4, 0.45, 0.6, 0.6);
   H.add('cloth', rb(0.5, 0.7, 0.04, 0.02), M4(x1 - 1.0, 1.3, z1 - 0.03), '#ffc93c'); H.add('metal', rb(0.6, 0.02, 0.02, 0.01), M4(x1 - 1.0, 1.66, z1 - 0.04), '#c8ccd2');
   fPlant(H, x1 - 0.4, z0 + 0.4, 0.8);
-  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8) };
+  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8), showerD: { c: new Vector3(x0 + 0.5, 0, z0 + 0.5), head: new Vector3(x0 + 0.25, 2.03, z0 + 0.3), cam: new Vector3(x0 + 2.75, 1.5, z0 + 0.8), look: new Vector3(x0 + 0.6, 1.15, z0 + 0.58), out: new Vector3(x0 + 1.75, 0, z0 + 1.6) } };
+}
+// ---------- Duschen: etwa zehn Sekunden, von außen durchs Milchglas gesehen (nur Umrisse), mit Wasser und Dampf ----------
+let _showerMat = null;
+function showerGlassMat() {
+  return _showerMat || (_showerMat = new THREE.MeshPhysicalMaterial({ color: '#f3f8fa', roughness: 0.42, transmission: 0.92, thickness: 0.02, ior: 1.45, metalness: 0, side: THREE.DoubleSide }));
+}
+const SHOWER = { on: false, t: 0, D: null, drops: null, steam: [], snd: 0, yaw0: 0, third: false, hol: false };
+function showerRun(D) {
+  if (SHOWER.on || mode !== 'play' || player.car || player.ride) return;
+  if (player.held) dropCrate();
+  fadeTo(() => {
+    SHOWER.on = true; SHOWER.t = 0; SHOWER.D = D; SHOWER.snd = 0;
+    SHOWER.third = settings.third; SHOWER.hol = player.holster; toggleHolster(true, true); setCrouch(false);
+    const b = player.body; b.pos.set(D.c.x, D.c.y + 0.95, D.c.z); b.vel.set(0, 0, 0);
+    SHOWER.yaw0 = Math.atan2(-(D.cam.x - D.c.x), -(D.cam.z - D.c.z)) + Math.PI * 0.35; player.yaw = SHOWER.yaw0; player.pitch = 0;
+    RIFT.camOverride = { pos: D.cam.clone(), look: D.look.clone(), fov: 52 };
+    $('hud').classList.add('hide'); showerSkin(true);
+    // Wasserstrahl: Tropfen als Punkte, die von der Brause fallen
+    if (!SHOWER.drops) {
+      const n = 260, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      SHOWER.drops = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8f6ff', size: 0.04 }));   // undurchsichtig: so erscheinen die Tropfen auch hinter dem Milchglas (verschwommen) SHOWER.drops.frustumCulled = false;
+      SHOWER.drops.userData.v = new Float32Array(n); scene.add(SHOWER.drops);
+      for (let k = 0; k < 10; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); SHOWER.steam.push({ s, t: k / 10 }); }
+    }
+    const P = SHOWER.drops.geometry.attributes.position.array, V = SHOWER.drops.userData.v;
+    for (let k = 0; k < V.length; k++) { P[k * 3] = D.head.x + (Math.random() - 0.5) * 0.16; P[k * 3 + 1] = D.head.y - Math.random() * 2; P[k * 3 + 2] = D.head.z + (Math.random() - 0.5) * 0.16; V[k] = 2 + Math.random() * 2; }
+    SHOWER.drops.visible = true; for (const q of SHOWER.steam) q.s.visible = true;
+    toast(L('Showering … (about 10 seconds)', 'Duschen … (etwa 10 Sekunden)'));
+  });
+}
+// Unter der Dusche ohne Kleidung: Körper in Hautfarbe, Brille/Hut/Launcher weg. Durchs Milchglas bleibt nur ein verschwommener Umriss.
+function showerSkin(on) {
+  const A = myAvatar; if (!A) return;
+  if (on) {
+    const o = A.userData.outfit || {}; let sk = '#c99a7e';
+    try { sk = PEOPLE.fpColors(o.body || 'f', o.look || 'freizeit', o.who || o.body || 'f')[0]; } catch (e) {}
+    SHOWER.saved = [];
+    A.traverse(m => {
+      if (!m.isMesh) return;
+      if (m.isSkinnedMesh && /_body$/.test(m.material?.name || '')) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.5 }); }
+      else if (!m.isSkinnedMesh && m.visible) { SHOWER.saved.push([m, 'visible', true]); m.visible = false; }
+    });
+  } else {
+    for (const [m, k, v] of SHOWER.saved || []) { if (k === 'material') { m.material.dispose(); m.material = v; } else m.visible = v; }
+    SHOWER.saved = null;
+  }
+}
+function puffTex() {
+  return puffTex.t || (puffTex.t = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { repeat: false }));
+}
+function updateShower(dt) {
+  if (!SHOWER.on) return;
+  const D = SHOWER.D, b = player.body; SHOWER.t += dt;
+  keys.clear(); b.vel.set(0, 0, 0); b.pos.x = D.c.x; b.pos.z = D.c.z;
+  player.yaw = SHOWER.yaw0 + Math.sin(SHOWER.t * 0.55) * 1.1;   // dreht sich langsam unter dem Wasser
+  if ((SHOWER.snd -= dt) <= 0) { SHOWER.snd = 2.1; noiseHit(2.4, 0.16, 'bandpass', 2600, 1800, 0, 0.6); }
+  // Tropfen fallen, prallen unten ab und starten neu an der Brause
+  const P = SHOWER.drops.geometry.attributes.position.array, V = SHOWER.drops.userData.v, top = D.head.y, tx = (D.c.x - D.head.x), tz = (D.c.z - D.head.z);
+  for (let k = 0; k < V.length; k++) {
+    const i = k * 3; V[k] += 9.8 * dt; P[i + 1] -= V[k] * dt; P[i] += tx * 0.25 * dt * 3; P[i + 2] += tz * 0.25 * dt * 3;
+    if (P[i + 1] < 0.08) { P[i] = D.head.x + (Math.random() - 0.5) * 0.18; P[i + 1] = top - Math.random() * 0.1; P[i + 2] = D.head.z + (Math.random() - 0.5) * 0.18; V[k] = 1.5 + Math.random() * 1.5; }
+  }
+  SHOWER.drops.geometry.attributes.position.needsUpdate = true;
+  // Dampf steigt auf und wird mit der Zeit dichter
+  const dense = Math.min(1, SHOWER.t / 6);
+  for (const q of SHOWER.steam) {
+    q.t = (q.t + dt * 0.18) % 1;
+    q.s.position.set(D.c.x + Math.sin(q.t * 9 + q.s.id) * 0.3 + q.t * 0.5, 1.2 + q.t * 1.7, D.c.z + Math.cos(q.t * 7 + q.s.id) * 0.3);
+    const sc = 0.6 + q.t * 1.2; q.s.scale.set(sc, sc, 1); q.s.material.opacity = Math.sin(q.t * Math.PI) * 0.38 * dense;
+  }
+  if (SHOWER.t >= 10) showerEnd();
+}
+function showerEnd() {
+  if (!SHOWER.on) return;
+  SHOWER.on = false;
+  fadeTo(() => {
+    const D = SHOWER.D, b = player.body;
+    RIFT.camOverride = null; $('hud').classList.remove('hide'); showerSkin(false);
+    SHOWER.drops.visible = false; for (const q of SHOWER.steam) { q.s.visible = false; q.s.material.opacity = 0; }
+    b.pos.set(D.out.x, D.out.y + 0.95, D.out.z); b.vel.set(0, 0, 0);
+    player.yaw = Math.atan2(-(D.out.x - D.c.x), -(D.out.z - D.c.z));
+    if (!SHOWER.hol) toggleHolster(false, true);
+    refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5));
+  });
 }
 // ---------- Einrichtung ----------
 function hotspot(pos, label, onUse) { const s = { enabled: true, pos, label, onUse, btnMat: { emissive: new Color() }, home: true }; switches.push(s); return s; }
@@ -7986,7 +8283,7 @@ function buildPenthouse(O) {
     frames: { x: X + 1.6, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 2.72 },   // Fotowand über dem großen Fernseher
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
-    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
+    shower: bath.shower, showerD: bath.showerD, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {
@@ -8215,7 +8512,7 @@ function buildHome() {
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
   homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
   // Dusche (Kraft auf) und Treppe zur Dachterrasse
-  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
+  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => showerRun(pent.showerD));
   hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
@@ -9993,7 +10290,7 @@ function buildVillaRoom(O) {
     frames: { x: X + 2.4, z: Z + 4.48, ry: Math.PI, cols: 4, rows: 2, w: 0.7, h: 0.5, y: 2.55 },
     trophies: { x: X + 6.7, z: Z - 0.9, ry: -Math.PI / 2, w: 2.6, rows: 3 },
     fridge: new Vector3(X + 6.4, 1.25, Z - 0.2), bed: new Vector3(X - 5.4, 0.9, Z + 2.4), ward: new Vector3(X - 2.9, 1.2, Z + 3.3), radio: new Vector3(X + 3.6, 0.95, Z - 2.6),
-    shower: bath.shower };
+    shower: bath.shower, showerD: bath.showerD };
 }
 function buildOfficeRoom(O) {
   const H = hb(), def = { W: 9, D: 7, Ht: 3, wall: '#eef0f2', floor: '#9aa3ab', win: [5.2, 0.75, 2.55], door: 3.2, lights: [[-2, 0], [2, 0]] };
@@ -10031,7 +10328,7 @@ function buildEstate() {
   hotspot(villa.bed.clone(), bedLabel, () => sleepInBed());
   hotspot(villa.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
   hotspot(villa.fridge.clone(), fridgeLabel, fridgeUse);
-  hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); });
+  hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => showerRun(villa.showerD));
   hotspot(office.desk.clone(), () => L(`Rent: ${fmt$(ESTATE.officeRent)} every morning`, `Miete: ${fmt$(ESTATE.officeRent)} jeden Morgen`), () => toast(L(`The start-up "Coconut Collective" rents your office: ${fmt$(ESTATE.officeRent)} lands on your account every morning at 6.`, `Das Start-up „Kokos-Kollektiv“ mietet dein Büro: Jeden Morgen um 6 Uhr kommen ${fmt$(ESTATE.officeRent)} aufs Konto.`)));
   // außen: Tür (kaufen oder hinein), Schild, Pool, Ladepunkt
   const d = VILLA.door;
@@ -10192,7 +10489,7 @@ function buildDetails() {
       for (let k = 0; k < n; k++) {
         const t = (b.R || 0) + 1 + Math.floor(R() * (len / 4)) * 4 + 2, fl = 1 + Math.floor(R() * Math.min(floors, 7));
         const px = ax + (bx - ax) * (t / (len + 2 * (b.R || 0) + 2)), pz = az + (bz - az) * (t / (len + 2 * (b.R || 0) + 2)), py = b.y0 + fl * 3.5 + 0.35;
-        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
+        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost && b.acSkip !== side) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
       }
     }
   }
@@ -11358,6 +11655,7 @@ const PH_APPS = [
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
+  ['mycar', ['My car', 'Mein Auto'], '#d7263d', '<path d="M4 15l1.6-4.6A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.4L20 15v3a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-1H7.2v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="7.5" cy="14.6" r="1.2" fill="#d7263d"/><circle cx="16.5" cy="14.6" r="1.2" fill="#d7263d"/><path d="M7.4 11.3l.6-1.2h8l.6 1.2z" fill="#d7263d"/>'],
   ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
   ['immo', ['Real estate', 'Immobilien'], '#2b6f9e', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#ffc93c"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
@@ -11394,7 +11692,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -11407,6 +11705,7 @@ function phoneAppView(app) {
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
   if (app === 'help') { helpView(el); return; }
+  if (app === 'mycar') { carView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
     const q = OWN_SC.s, S = state.ownSc || {};
     if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
@@ -11470,6 +11769,7 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  const ca = e.target.closest('[data-car],[data-drv]'); if (ca) { if (ca.disabled) return; sfx.ui('click'); carClick(ca.dataset.car || ca.dataset.drv); return; }
   if (e.target.closest('[data-stats]')) {   // Zählung ins Archiv legen und von vorn beginnen
     archiveStats(false); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
   }
@@ -11779,10 +12079,15 @@ const HELP_TOPICS = () => [
     'Deine Wohnung liegt gegenüber vom Platz (grünes Haus auf der Karte): Bett, Kühlschrank, Kleiderschrank, Spiegel und eine Fotowand. Gespeicherte Fotos aus dem Album können dort hängen.')],
   [['Real estate', 'Immobilien'], L('In the Real estate app you buy the penthouse ($150,000) or the villa Casa Palmera in the valley ($240,000), sell the apartment or turn it into an office that pays rent. The villa gets a pool, solar panels, a wallbox and an e-car as upgrades.',
     'In der Immobilien-App kaufst du das Penthouse (150.000 $) oder die Villa Casa Palmera im Valley (240.000 $), verkaufst die Wohnung oder baust sie zum Büro um, das Miete bringt. Die Villa bekommt Pool, Solaranlage, Wallbox und E-Auto als Ausbau.')],
-  [['Wardrobe', 'Kleiderschrank'], L('In the boutique on the plaza or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
-    'In der Boutique am Platz oder über Pause → Kleiderschrank: Figur wählen, komplette Outfits oder Oberteil, Unterteil und Schuhe aus verschiedenen Outfits, Farben, Haarfarbe, Brille und Kopf. ✎ neben den Namen benennt deine Figur um.')],
-  [['Money', 'Geld'], L('Money comes from missions, side jobs, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
-    'Geld gibt es für Aufgaben, Nebenjobs, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
+  [['Wardrobe', 'Kleiderschrank'], L('In the boutique opposite the plaza (ground floor next to your apartment; step onto the podium in front of the mirror) or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
+    'In der Boutique gegenüber vom Platz (Erdgeschoss neben deiner Wohnung; aufs Podest vor dem Spiegel treten) oder über Pause → Kleiderschrank: Figur wählen, komplette Outfits oder Oberteil, Unterteil und Schuhe aus verschiedenen Outfits, Farben, Haarfarbe, Brille und Kopf. ✎ neben den Namen benennt deine Figur um.')],
+  [['Money', 'Geld'], L('Money comes from missions, side jobs, UNDER rides with your own car, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
+    'Geld gibt es für Aufgaben, Nebenjobs, UNDER-Fahrten mit dem eigenen Auto, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
+  [['Buying a car', 'Auto kaufen'], L(`Delgado Motors at the west end of the harbor (corner of Bayfront Avenue, yellow car symbol on the map) sells used cars from $8,900 to $46,000. ${K('use')} at a car shows price, year and mileage; press twice to buy. Your car stays where you park it (red car symbol, phone → My car: route, or have it brought to the nearest street for $80). Buying another one, Rico takes yours for 55 % of its price; you can also sell it to him.`,
+    `Delgado Motors am Westende des Hafens (Ecke Bayfront Avenue, gelbes Autosymbol auf der Karte) hat Gebrauchte von 8.900 $ bis 46.000 $. ${K('use')} an einem Wagen zeigt Preis, Baujahr und km; zweimal drücken kauft ihn. Dein Auto bleibt dort, wo du es abstellst (rotes Autosymbol, Handy → Mein Auto: Route oder für 80 $ an die nächste Straße bringen lassen). Kaufst du ein anderes, nimmt Rico deines für 55 % des Preises in Zahlung; verkaufen kannst du es ihm auch.`)],
+  [['UNDER driver', 'UNDER-Fahrer'], L('Sit in your own car (or the Volta One), phone → UNDER → “Go online”. A request shows the passenger, the street and the fare; the navi leads you there. Stop next to the person, drive to the destination and stop there. Fare by distance, plus a tip if you are quick; ★ Premium rides pay more. If you get out during a ride, the passenger leaves after 30 seconds without paying.',
+    'Im eigenen Auto (oder dem Volta One) sitzen, Handy → UNDER → „Online gehen“. Eine Anfrage zeigt Fahrgast, Straße und Fahrpreis; das Navi führt hin. Neben der Person anhalten, zum Ziel fahren und dort halten. Bezahlt wird nach Strecke, flotte Fahrten bringen Trinkgeld; ★ Premium-Fahrten zahlen mehr. Steigst du während der Fahrt aus, geht der Fahrgast nach 30 Sekunden – ohne zu zahlen.')],
+  [['Shower', 'Duschen'], L('In the penthouse and the villa: about ten seconds behind frosted glass, then power +10 to 14 %.', 'Im Penthouse und in der Villa: etwa zehn Sekunden hinter Milchglas, danach Kraft +10 bis 14 %.')],
   [['Palmera Valley', 'Palmera Valley'], L('North of the city (through the gate on Neon Street): hills, vineyard, lake, villas and side jobs. The Valley Road leads up to the radio mast.',
     'Nördlich der Stadt (durchs Tor an der Neon Street): Hügel, Weinberg, See, Villen und Nebenjobs. Die Valley Road führt bis hoch zum Funkmast.')],
   [['Multiplayer', 'Mehrspieler'], L(`In the menu under Multiplayer you play with friends in the same network. ${K('chat')} opens the chat. Co-op missions (pink markers) need two players.`,
@@ -12169,7 +12474,7 @@ const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte',
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }
 function underView(el) {
   const me = player.body.pos;
-  el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>`
+  el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>` + drvSection()
     + UNDER_DEST().map(([id, nm, p]) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return `<button class="unRow" data-under="${id}"><b>${esc(tx(nm))}</b><span>${fmtDist(d)} · ${state.underFree ? underPrice(p) + ' $' : L('free', 'gratis')}</span></button>`; }).join('')
     + `<small class="unFoot">${esc(state.underFree ? L(`Balance: $${state.money}`, `Guthaben: ${state.money} $`) : L('Your first ride is free.', 'Deine erste Fahrt ist gratis.'))} · ${esc(L('UNDER – we drive, you arrive. Not a real service.', 'UNDER – wir fahren, du kommst an. Kein echter Fahrdienst.'))}</small>`;
 }
@@ -12308,6 +12613,335 @@ function updateCars(dt) {
     poseCab(cb, dt);
     if (cb.spot && cb.spot.enabled) cb.spot.pos.set(cb.pos.x, cb.pos.y + 1.1, cb.pos.z);
   }
+}
+// ===================================================================
+// Teil X3: Gebrauchtwagen bei „Delgado Motors“ (Westende der Hafenpromenade,
+// Ecke Bayfront Avenue) und Geld verdienen als UNDER-Fahrer mit dem eigenen
+// Auto. Händler, Modellnamen und UNDER sind frei erfunden, nur Spiel.
+// Ein gekauftes Auto gehört dir dauerhaft (Platz wird gespeichert); beim
+// nächsten Kauf nimmt Rico es für 55 % des Kaufpreises in Zahlung.
+// ===================================================================
+const DEALER = { x0: -146.8, z0: 143.2, x1: -122.6, z1: 156.6, rowZ: 146.7, slots: [], buyK: -1, buyT: 0, sellT: 0, sign: null };
+// Art, Name, Farben (zum Nachliefern), Preis, Baujahr, km
+const DEAL_CARS = [
+  ['hatch', 'Pipa', ['#f4d35e', '#7fc8a9', '#e86a92'], 8900, 2016, 98000],
+  ['sedan', 'Solano', ['#9bb7d4', '#e9e4da', '#5a6470'], 12500, 2018, 76000],
+  ['van', 'Mulo', ['#ffffff', '#3f6f9f', '#c9c2b4'], 14900, 2017, 112000],
+  ['pickup', 'Arroyo', ['#c0392b', '#2f4f3a', '#d9cbb0'], 17900, 2019, 64000],
+  ['suv', 'Cumbre', ['#1f3a5f', '#8c8f94', '#f1efe9'], 21500, 2020, 52000],
+  ['muscle', 'Rayo GT', ['#e86a1a', '#16171c', '#2b59c3'], 32000, 2015, 71000],
+  ['sport', 'Alba S', ['#16171c', '#d7263d', '#f5f5f5'], 46000, 2021, 23000]
+];
+const MYCAR = { car: null, inside: false };
+const tradeIn = () => state.myCar ? Math.round(state.myCar.price * 0.55 / 100) * 100 : 0;
+const deNum = v => Math.round(v).toLocaleString(LOCALE());
+function carObj(kind, col, pos, yaw) {
+  const mesh = carMesh(kind, col); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(mesh);
+  const c = { kind, mesh, wheels: mesh.children.filter(o => !o.isMesh), spots: wheelSpots(kind), pos: pos.clone(), yaw, speed: 0, steer: 0, spin: 0, own: false,
+    box: { min: new Vector3(), max: new Vector3(), solid: true, dyn: true, tag: 'car', off: false } };
+  dynamics.push(c.box); placeCarObj(c); carBoxSet(c);
+  return c;
+}
+function carObjRemove(c) {
+  if (!c) return;
+  scene.remove(c.mesh); c.mesh.traverse(o => { if (o.isMesh) o.geometry?.dispose?.(); });
+  const di = dynamics.indexOf(c.box); if (di >= 0) dynamics.splice(di, 1);
+  if (c.spot) { const si = switches.indexOf(c.spot); if (si >= 0) switches.splice(si, 1); }
+}
+// Preisschild: Name, Preis, Baujahr und km (oder „Verkauft“)
+function dealTex(k, sold) {
+  const [, nm, , price, yr, km] = DEAL_CARS[k];
+  return canvasTex(512, 300, g => {
+    g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 512, 300); g.fillStyle = '#c8202a'; g.fillRect(0, 0, 512, 64);
+    g.fillStyle = '#fff'; g.font = '700 40px Oswald, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DELGADO MOTORS', 256, 34);
+    if (sold) { g.save(); g.translate(256, 180); g.rotate(-0.12); g.strokeStyle = '#c8202a'; g.lineWidth = 10; g.strokeRect(-200, -58, 400, 116); g.fillStyle = '#c8202a'; g.font = '400 96px Anton, Impact, sans-serif'; g.fillText(L('SOLD', 'VERKAUFT'), 0, 6); g.restore(); return; }
+    g.fillStyle = '#16171c'; g.font = '400 62px Anton, Impact, sans-serif'; g.fillText(nm.toUpperCase(), 256, 112);
+    g.fillStyle = '#c8202a'; g.font = '400 80px Anton, Impact, sans-serif'; g.fillText(`${deNum(price)} $`, 256, 190);
+    g.fillStyle = '#4a4d55'; g.font = '600 32px Oswald, Arial, sans-serif'; g.fillText(L(`${yr} · ${deNum(km)} km`, `Bj. ${yr} · ${deNum(km)} km`), 256, 262);
+  }, { repeat: false });
+}
+function buildDealer() {
+  const D = DEALER, RED = '#c8202a', WHITE = '#f2efe8';
+  // Platz: Asphalt, Parklinien
+  addBox(D.x0, 0.15, D.z0, D.x1, 0.162, D.z1, 'asphalt', { solid: false, skip: 'b' });
+  for (let k = 0; k <= DEAL_CARS.length; k++) { const x = -146.65 + k * 3.3; topQuad('paint', x - 0.06, D.rowZ - 2.9, x + 0.06, D.rowZ + 3.1, 0.168, '#f4f4f0'); }
+  // Büro: weißer Pavillon mit dunklen Scheiben, rotem Band und Schriftzug
+  const ox0 = -146.6, ox1 = -140.4, oz0 = 151.2, oz1 = 156.4;
+  addBox(ox0, 0.15, oz0, ox1, 3.25, oz1, 'plain', { col: WHITE, tag: 'building' });
+  addBox(ox0 - 0.15, 3.25, oz0 - 0.15, ox1 + 0.15, 3.85, oz1 + 0.15, 'plain', { col: RED, top: 'roof', topCol: '#ffffff' });
+  for (const [a, b] of [[151.6, 153.3], [154.3, 156.0]]) addBox(ox1, 0.75, a, ox1 + 0.03, 2.8, b, 'plain', { col: '#2a4660', solid: false });
+  for (const [a, b] of [[-146.2, -143.7], [-143.3, -140.8]]) addBox(a, 0.75, oz0 - 0.03, b, 2.8, oz0, 'plain', { col: '#2a4660', solid: false });
+  addBox(ox1, 0.15, 153.45, ox1 + 0.04, 2.5, 154.15, 'plain', { col: '#3a3d44', solid: false });   // Tür
+  addBox(ox1 + 0.04, 1.2, 154.0, ox1 + 0.08, 1.4, 154.05, 'metal', { col: '#d8dadf', solid: false });
+  addBox(ox1, 2.75, 153.0, ox1 + 1.3, 2.85, 154.6, 'plain', { col: RED });   // Vordach
+  const logo = textTex('DELGADO MOTORS', { w: 1024, h: 160, size: 118, color: '#fff', glow: '#ff8a8a' });
+  addSign(logo, (ox0 + ox1) / 2, 3.55, oz0 - 0.18, 5.8, 0.82, Math.PI);
+  addSign(logo, ox1 + 0.18, 3.55, (oz0 + oz1) / 2, 4.8, 0.68, Math.PI / 2);
+  for (const z of [151.4, 156.2]) { addGeo('plain', new THREE.CylinderGeometry(0.3, 0.24, 0.55, 14), M4(ox1 + 0.45, 0.43, z), '#3a3d44'); bush(ox1 + 0.45, z, 0.6, 0.7); }
+  // Werbe-Pylon an der Ecke, beidseitig beschriftet
+  const px = -122.05, pz = 143.75; D.sign = new Vector3(px, 0.15, pz);
+  addBox(px - 0.18, 0.15, pz - 0.18, px + 0.18, 6.2, pz + 0.18, 'metal', { col: '#2a2d34' });
+  addBox(px - 1.75, 5.0, pz - 0.12, px + 1.75, 7.0, pz + 0.12, 'plain', { col: RED, solid: false });
+  const pyl = canvasTex(1024, 584, g => {
+    g.fillStyle = RED; g.fillRect(0, 0, 1024, 584); g.fillStyle = '#ffffff'; g.fillRect(24, 24, 976, 536); g.fillStyle = RED; g.fillRect(40, 40, 944, 504);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 168px Anton, Impact, sans-serif'; g.fillText('DELGADO', 512, 190);
+    g.font = '700 92px Oswald, Arial, sans-serif'; g.fillText('MOTORS', 512, 330); g.fillStyle = '#ffd34d'; g.font = '600 64px Oswald, Arial, sans-serif'; g.fillText(L('USED CARS', 'GEBRAUCHTWAGEN'), 512, 460);
+  }, { repeat: false });
+  addSign(pyl, px, 6.0, pz - 0.14, 3.4, 1.94, Math.PI, false); addSign(pyl, px, 6.0, pz + 0.14, 3.4, 1.94, 0, false);
+  // Wimpelkette über der Vorderkante
+  addBox(D.x0 + 0.05, 0.15, D.z0 + 0.15, D.x0 + 0.17, 4.4, D.z0 + 0.27, 'metal', { col: '#d8dadf' });
+  { const A = new Vector3(D.x0 + 0.11, 4.3, D.z0 + 0.21), B = new Vector3(px, 4.8, pz), n = Math.floor(A.distanceTo(B) / 0.55), COL = ['#d7263d', '#ffd34d', '#2b59c3', '#ffffff', '#20b26b'];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, p = A.clone().lerp(B, t); p.y -= Math.sin(t * Math.PI) * 0.75;
+      const tri = new THREE.CircleGeometry(0.2, 3); tri.rotateZ(-Math.PI / 2);
+      addGeo('cloth', tri, M4(p.x, p.y - 0.12, p.z, 0), COL[k % COL.length]);
+      if (k < n) { const q = A.clone().lerp(B, (k + 1) / n); q.y -= Math.sin((k + 1) / n * Math.PI) * 0.75; const len = p.distanceTo(q), g = new THREE.CylinderGeometry(0.008, 0.008, len, 4); g.rotateZ(Math.PI / 2); addGeo('plain', g, M4((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, -Math.atan2(q.z - p.z, q.x - p.x), 1, 1, 1, 0, Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z))), '#888'); }
+    } }
+  // Verkäufer Rico vor dem Büro
+  spawnNPC('Business_Male_01', { x: ox1 + 1.2, z: 152.6, yaw: -Math.PI / 2 - 0.5, anim: 'idle', name: 'Rico', home: -Math.PI / 2 - 0.5 });
+  hotspot(new Vector3(ox1 + 1.2, 1.2, 152.6), dealerTalkLabel, dealerTalk);
+  // Wagenreihe, Nase zur Straße
+  DEAL_CARS.forEach((d, k) => {
+    const x = -145.0 + k * 3.3, S = { k, x, n: 0, car: null, boards: [] };
+    addBox(x + 1.6, 0.15, D.z0 + 0.55, x + 1.7, 1.05, D.z0 + 0.65, 'metal', { col: '#2a2d34', solid: false });
+    for (const ry of [Math.PI, 0]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.48), new THREE.MeshStandardMaterial({ map: dealTex(k), roughness: 0.6 })); m.position.set(x + 1.65, 1.25, D.z0 + 0.6 + (ry ? -0.012 : 0.012)); m.rotation.y = ry; scene.add(m); S.boards.push(m); }
+    D.slots.push(S); dealerStock(S);
+  });
+  BLIP_HOOKS.push(Lb => {
+    Lb.push({ p: D.sign, kind: 'car', col: '#ffc93c' });
+    if (MYCAR.car && player.car !== MYCAR.car) Lb.push({ p: MYCAR.car.pos, kind: 'car', col: '#ff5a6e' });
+    if (JOB.on && JOB.target) Lb.push({ p: JOB.target, kind: 'goal', col: JOB.phase === 'ride' ? '#62d667' : '#ffffff', edge: true });
+  });
+  if (state.myCar) {
+    const M = state.myCar, p = M.p ? new Vector3(M.p[0], M.p[1] || 0, M.p[2]) : new Vector3(-133, 0, 149.5);
+    spawnMyCar(p, typeof M.yaw === 'number' ? M.yaw : Math.PI / 2);
+  }
+}
+function dealerStock(S) {
+  const [kind, , cols] = DEAL_CARS[S.k];
+  S.car = carObj(kind, cols[S.n % cols.length], new Vector3(S.x, 0, DEALER.rowZ), Math.PI / 2);
+  S.car.spot = { enabled: true, pos: new Vector3(S.x, 1.1, DEALER.rowZ), label: () => dealerBuyLabel(S.k), onUse: () => dealerBuy(S.k), btnMat: { emissive: new Color() } };
+  switches.push(S.car.spot);
+  for (const m of S.boards) { m.material.map?.dispose(); m.material.map = dealTex(S.k); m.material.needsUpdate = true; }
+}
+function dealerBuyLabel(k) {
+  const [, nm, , price, yr, km] = DEAL_CARS[k], ti = tradeIn(), net = price - ti;
+  if (DEALER.buyT > 0 && DEALER.buyK === k) return ti ? L(`Really? Press again: ${nm} for ${fmt$(net)} (your ${state.myCar.name} counts ${fmt$(ti)})`, `Wirklich? Nochmal drücken: ${nm} für ${fmt$(net)} (dein ${state.myCar.name} zählt ${fmt$(ti)})`)
+    : L(`Really buy? Press again: ${fmt$(price)}`, `Wirklich kaufen? Nochmal drücken: ${fmt$(price)}`);
+  return L(`Buy ${nm} (${yr}, ${deNum(km)} km): ${fmt$(price)}${ti ? ` – trade-in ${fmt$(ti)}` : ''}`, `${nm} kaufen (Bj. ${yr}, ${deNum(km)} km): ${fmt$(price)}${ti ? ` – Inzahlungnahme ${fmt$(ti)}` : ''}`);
+}
+function dealerBuy(k) {
+  const [kind, nm, , price] = DEAL_CARS[k], S = DEALER.slots[k], ti = tradeIn(), net = price - ti;
+  if (!S || !S.car) return;
+  if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
+  if (state.money < net) { sfx.ui('error'); toast(L(`The ${nm} costs ${fmt$(net)} – you're ${fmt$(net - state.money)} short. Earn money with missions or as an UNDER driver.`, `Der ${nm} kostet ${fmt$(net)} – dir fehlen ${fmt$(net - state.money)}. Geld gibt's für Aufgaben – und mit eigenem Auto als UNDER-Fahrer.`)); DEALER.buyT = 0; return; }
+  if (!(DEALER.buyT > 0 && DEALER.buyK === k)) { DEALER.buyK = k; DEALER.buyT = 4; sfx.ui('select'); return; }
+  DEALER.buyT = 0;
+  const old = state.myCar ? state.myCar.name : null;
+  if (MYCAR.car) { if (player.car === MYCAR.car) return; carObjRemove(MYCAR.car); MYCAR.car = null; }
+  const c = S.car; S.car = null; S.n++;
+  const si = switches.indexOf(c.spot); if (si >= 0) switches.splice(si, 1); c.spot = null;
+  for (const m of S.boards) { m.material.map?.dispose(); m.material.map = dealTex(k, true); m.material.needsUpdate = true; }
+  state.money -= net;
+  state.myCar = { kind, name: nm, col: '#' + DEAL_CARS[k][2][(S.n - 1) % DEAL_CARS[k][2].length].slice(1), price, slot: k, p: [c.pos.x, c.pos.y, c.pos.z], yaw: c.yaw };
+  makeMine(c);
+  sfx.cash(); saveProgress(); netProgress();
+  showHelp(L(`<b>The ${nm} is yours!</b>${old ? ` Rico took your ${esc(old)} for ${fmt$(ti)}.` : ''} Get in with ${K('use')}. The car stays where you park it (map: red car symbol, phone → My car). With your own car you can earn money as an <b>UNDER driver</b>: sit in the car, phone → UNDER → “Drive for UNDER”.`,
+    `<b>Der ${nm} gehört dir!</b>${old ? ` Rico hat deinen ${esc(old)} für ${fmt$(ti)} in Zahlung genommen.` : ''} Einsteigen mit ${K('use')}. Der Wagen bleibt dort, wo du ihn abstellst (Karte: rotes Autosymbol, Handy → Mein Auto). Mit eigenem Auto kannst du als <b>UNDER-Fahrer</b> Geld verdienen: einsteigen, Handy → UNDER → „Für UNDER fahren“.`));
+}
+function makeMine(c) {
+  c.own = true; MYCAR.car = c;
+  c.spot = { enabled: true, pos: new Vector3(c.pos.x, c.pos.y + 1.1, c.pos.z), label: () => L(`Get in (${state.myCar?.name || 'car'})`, `Einsteigen (${state.myCar?.name || 'Auto'})`), onUse: () => enterOwnCar(c), btnMat: { emissive: new Color() } };
+  switches.push(c.spot);
+}
+function spawnMyCar(p, yaw) {
+  const M = state.myCar; if (!M) return;
+  const c = carObj(M.kind, M.col || '#cccccc', p, yaw); makeMine(c);
+}
+function dealerTalkLabel() {
+  if (state.myCar) return DEALER.sellT > 0 ? L(`Really sell your ${state.myCar.name}? Press again: +${fmt$(tradeIn())}`, `${state.myCar.name} wirklich verkaufen? Nochmal drücken: +${fmt$(tradeIn())}`)
+    : L(`Rico: sell your ${state.myCar.name} (+${fmt$(tradeIn())})`, `Rico: deinen ${state.myCar.name} verkaufen (+${fmt$(tradeIn())})`);
+  return L('Talk to Rico (Delgado Motors)', 'Mit Rico reden (Delgado Motors)');
+}
+function dealerTalk() {
+  if (!state.myCar) {
+    toast(L('Rico: “Welcome to Delgado Motors! Every car checked, every price fair. Pick one – the price tag is next to it. And with your own wheels you can drive for UNDER and earn the money back.”',
+      'Rico: „Willkommen bei Delgado Motors! Jeder Wagen geprüft, jeder Preis fair. Such dir einen aus – das Preisschild steht daneben. Und mit eigenem Wagen kannst du für UNDER fahren und das Geld wieder reinholen.“'));
+    return;
+  }
+  if (player.car === MYCAR.car) return;
+  if (MYCAR.car && MYCAR.car.pos.distanceTo(DEALER.sign) > 45) { sfx.ui('error'); toast(L(`Rico: “Bring the ${state.myCar.name} here first – I'd like to see it.”`, `Rico: „Bring den ${state.myCar.name} erst mal her – den will ich sehen.“`)); return; }
+  if (!(DEALER.sellT > 0)) { DEALER.sellT = 4; sfx.ui('select'); return; }
+  DEALER.sellT = 0;
+  if (JOB.on) drvStop(null);
+  const v = tradeIn(), nm = state.myCar.name;
+  carObjRemove(MYCAR.car); MYCAR.car = null; state.myCar = null; state.money += v;
+  sfx.cash(); saveProgress(); netProgress();
+  toast(L(`Sold: your ${nm} for ${fmt$(v)}.`, `Verkauft: dein ${nm} für ${fmt$(v)}.`));
+}
+// Auto ans Telefon: Platz am nächsten Straßenrand neben dir (Abschleppdienst)
+const CAR_FETCH = 80;
+function myCarFetch() {
+  if (!MYCAR.car) return;
+  if (player.car || HOME.in || mission) { toast(L('Not possible right now.', 'Gerade nicht möglich.')); return; }
+  if (state.money < CAR_FETCH) { sfx.ui('error'); toast(L(`The tow service costs ${fmt$(CAR_FETCH)}.`, `Der Abschleppdienst kostet ${fmt$(CAR_FETCH)}.`)); return; }
+  const q = curbSpot(player.body.pos, 45); if (!q) { sfx.ui('error'); toast(L('No street nearby.', 'Keine Straße in der Nähe.')); return; }
+  const c = MYCAR.car; c.pos.copy(q.car); c.yaw = q.yaw; placeCarObj(c); carBoxSet(c); c.spot.pos.set(c.pos.x, c.pos.y + 1.1, c.pos.z);
+  state.money -= CAR_FETCH; state.myCar.p = [c.pos.x, c.pos.y, c.pos.z]; state.myCar.yaw = c.yaw; saveProgress(); netProgress();
+  sfx.honk(c.pos); toast(L(`Your ${state.myCar.name} is parked at the curb next to you (${fmt$(CAR_FETCH)}).`, `Dein ${state.myCar.name} steht am Straßenrand neben dir (${fmt$(CAR_FETCH)}).`));
+}
+// ---------- Straßenrand finden (Spurnetz der Stadt) ----------
+function sidewalkAt(x, z, rx, rz) {
+  for (let d = 0.6; d < 7; d += 0.3) {
+    const h = raycast(new Vector3(x + rx * d, 3, z + rz * d), new Vector3(0, -1, 0), 4);
+    if (h && h.point.y > 0.12 && h.point.y < 0.4) return new Vector3(x + rx * (d + 0.9), h.point.y, z + rz * (d + 0.9));
+  }
+  return null;
+}
+function curbSpot(p, maxD) {
+  const r = cabRoute(p, maxD); if (!r || r.valley) return null;
+  const s = segAt(r.seg, r.s, [0, 0, 0]), cx = s[0] + r.right[0] * 2.2, cz = s[1] + r.right[1] * 2.2;
+  const side = sidewalkAt(cx, cz, r.right[0], r.right[1]); if (!side) return null;
+  return { car: new Vector3(cx, 0, cz), side, yaw: s[2], right: r.right };
+}
+// ---------- UNDER-Fahrer ----------
+const JOB = { on: false, phase: '', t: 0, req: null, pax: null, drop: [], target: null, mk: null, out: 0, wait: 0 };
+const PAX_LINES = [
+  ['Thanks, that was quick!', 'Danke, das ging fix!'], ['Smooth ride – five stars!', 'Angenehme Fahrt – fünf Sterne!'], ['Nice car!', 'Schöner Wagen!'],
+  ['Perfect, right on time.', 'Perfekt, genau pünktlich.'], ['See you next time!', 'Bis zum nächsten Mal!'], ['You know the city well!', 'Du kennst dich aus in der Stadt!']
+];
+const PAX_SLOW = [['Took a while, but okay.', 'Hat gedauert, aber okay.'], ['A bit of a detour, wasn\'t it?', 'War das nicht ein kleiner Umweg?']];
+const jobCarOK = () => !!player.car && (player.car === MYCAR.car || (typeof VILLA !== 'undefined' && player.car === VILLA.car));
+function npcRemove(n) { if (!n) return; scene.remove(n.g); const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1); }
+function drvStart() {
+  if (JOB.on) return;
+  if (mission) { toast(L('Finish your mission first.', 'Erst die Aufgabe zu Ende bringen.')); return; }
+  if (!jobCarOK()) { sfx.ui('error'); toast(L('UNDER only takes your own car – and you have to be sitting in it.', 'UNDER nimmt nur dein eigenes Auto – und du musst drinsitzen.')); return; }
+  Object.assign(JOB, { on: true, phase: 'seek', t: 2.5, req: null, out: 0, wait: 0, count: 0 });
+  if (!JOB.mk) { JOB.mk = makeMarker('#ffffff', ''); JOB.mk.visible = false; }
+  sfx.ui('confirm'); phoneHand(false);
+  toast(L('UNDER: you are online. The first ride request is coming in …', 'UNDER: Du bist online. Die erste Fahrtanfrage kommt gleich …'));
+}
+function drvStop(msg) {
+  if (!JOB.on) return;
+  if (JOB.pax) npcRemove(JOB.pax); JOB.pax = null;
+  if (JOB.req && PHONE.dest && PHONE.dest.under) PHONE.dest = null;
+  JOB.on = false; JOB.phase = ''; JOB.req = null; JOB.target = null; if (JOB.mk) JOB.mk.visible = false;
+  if (msg !== null) toast(msg || L(`UNDER: you are offline. This shift: ${JOB.count || 0} rides.`, `UNDER: Du bist offline. Diese Schicht: ${JOB.count || 0} Fahrten.`));
+}
+function drvNewRequest() {
+  const me = player.body.pos;
+  for (let tries = 0; tries < 24; tries++) {
+    const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 260;
+    const p = new Vector3(clamp(me.x + Math.cos(a) * d, -136, 136), 0, clamp(me.z + Math.sin(a) * d, -136, 136));
+    const pk = curbSpot(p, 30); if (!pk || pk.car.distanceTo(me) < 90) continue;
+    // Ziel: bekannter Ort oder irgendeine Straße, mindestens 250 m weiter
+    let dest = null, label = '';
+    const named = UNDER_DEST().filter(q => !['valley', 'sunset', 'villa'].includes(q[0]));
+    for (let t2 = 0; t2 < 12 && !dest; t2++) {
+      if (Math.random() < 0.45) { const q = named[Math.floor(Math.random() * named.length)], s = curbSpot(q[2], 50); if (s && s.car.distanceTo(pk.car) > 250) { dest = s; label = tx(q[1]); } }
+      else { const b = Math.random() * Math.PI * 2, e = 260 + Math.random() * 300, q = new Vector3(clamp(pk.car.x + Math.cos(b) * e, -136, 136), 0, clamp(pk.car.z + Math.sin(b) * e, -136, 136)), s = curbSpot(q, 30); if (s && s.car.distanceTo(pk.car) > 250) { dest = s; label = streetAt(s.car.x, s.car.z, 1, 0) || L('Palmera Bay', 'Palmera Bay'); } }
+    }
+    if (!dest) continue;
+    const f = Math.random() < 0.5 ? 'f' : 'm', model = PEOPLE.NPC[f][Math.floor(Math.random() * PEOPLE.NPC[f].length)], name = NPC_NAMES[f][Math.floor(Math.random() * NPC_NAMES[f].length)];
+    const dist = pk.car.distanceTo(dest.car), prem = Math.random() < 0.15, fare = Math.round((20 + dist * 0.16) * (prem ? 1.6 : 1));
+    JOB.req = { pk, dest, label, model, name, dist, fare, prem, street: streetAt(pk.car.x, pk.car.z, 1, 0) || '', t0: 0 };
+    const sx = pk.side.x - pk.car.x, sz = pk.side.z - pk.car.z;   // Blick zur Straße
+    JOB.pax = spawnNPC(model, { x: pk.side.x, z: pk.side.z, yaw: Math.atan2(sx, sz), anim: 'phone', name, home: Math.atan2(sx, sz) });
+    JOB.phase = 'pickup'; JOB.wait = 0; JOB.target = pk.car;
+    PHONE.dest = { pos: pk.car.clone(), label: L(`UNDER: pick up ${name}`, `UNDER: ${name} abholen`), under: true };
+    sfx.ui('confirm');
+    toast((prem ? '★ PREMIUM · ' : '') + L(`UNDER request: ${name} on ${JOB.req.street} (${fmtDist(pk.car.distanceTo(me))}) → ${label}, about ${fmt$(fare)}. Route is in the navi.`,
+      `UNDER-Anfrage: ${name}, ${JOB.req.street} (${fmtDist(pk.car.distanceTo(me))}) → ${label}, ca. ${fmt$(fare)}. Route steht im Navi.`));
+    return true;
+  }
+  return false;
+}
+function drvTick(dt) {
+  if (!JOB.on) return;
+  if (mission || player.dead > 0) { drvStop(L('UNDER: offline (mission).', 'UNDER: offline (Aufgabe).')); return; }
+  const inCar = jobCarOK(), car = player.car, me = player.body.pos, v = Math.hypot(player.body.vel.x, player.body.vel.z);
+  if (!inCar) {
+    JOB.out += dt;
+    if (JOB.out > 0.5 && !JOB.outWarn) { JOB.outWarn = true; toast(JOB.phase === 'ride' ? L(`${JOB.req.name}: “Hey, where are you going?” Get back in within 30 seconds.`, `${JOB.req.name}: „Hey, wo willst du hin?“ Steig in 30 Sekunden wieder ein.`) : L('UNDER: get back in your car within 60 seconds or you go offline.', 'UNDER: Steig in 60 Sekunden wieder ein, sonst gehst du offline.')); }
+    if (JOB.phase === 'ride' && JOB.out > 30) { const n = JOB.req.name; JOB.req = null; JOB.phase = 'seek'; JOB.t = 8; JOB.target = null; JOB.mk.visible = false; if (PHONE.dest?.under) PHONE.dest = null; toast(L(`${n} got out and left – without paying.`, `${n} ist ausgestiegen und gegangen – ohne zu zahlen.`)); }
+    if (JOB.out > 60) { drvStop(); return; }
+  } else { JOB.out = 0; JOB.outWarn = false; }
+  if (JOB.mk && JOB.target) { JOB.mk.visible = true; JOB.mk.position.set(JOB.target.x, 0.15, JOB.target.z); if (JOB.mk.userData.arrow) JOB.mk.userData.arrow.rotation.y += dt * 2; }
+  else if (JOB.mk) JOB.mk.visible = false;
+  if (JOB.phase === 'seek') {
+    if ((JOB.t -= dt) <= 0) { if (!inCar || !drvNewRequest()) JOB.t = 4; }
+  } else if (JOB.phase === 'pickup') {
+    const R = JOB.req; JOB.wait += dt;
+    if (JOB.pax && JOB.pax.ready && inCar && me.distanceTo(R.pk.car) < 12) npcFaceTo(JOB.pax, me.x, me.z, dt);
+    if (JOB.wait > 200) { npcRemove(JOB.pax); JOB.pax = null; JOB.phase = 'seek'; JOB.t = 6; JOB.target = null; if (PHONE.dest?.under) PHONE.dest = null; toast(L(`${R.name} cancelled the ride (waited too long).`, `${R.name} hat storniert (zu lange gewartet).`)); return; }
+    if (inCar && Math.hypot(me.x - R.pk.car.x, me.z - R.pk.car.z) < 7 && v < 2.5) {
+      npcRemove(JOB.pax); JOB.pax = null; sfx.metal(me, 0.4);
+      JOB.phase = 'ride'; R.t0 = 0; JOB.target = R.dest.car;
+      PHONE.dest = { pos: R.dest.car.clone(), label: `UNDER: ${R.label}`, under: true };
+      toast(L(`${R.name} gets in: “${R.label}, please.” (${fmtDist(R.dist)})`, `${R.name} steigt ein: „${R.label}, bitte.“ (${fmtDist(R.dist)})`));
+    }
+  } else if (JOB.phase === 'ride') {
+    const R = JOB.req; R.t0 += dt;
+    if (inCar && Math.hypot(me.x - R.dest.car.x, me.z - R.dest.car.z) < 8 && v < 2.5) {
+      const exp = R.dist * 1.4 / 9 + 20, fast = R.t0 < exp, ok = R.t0 < exp * 1.6;
+      const tip = fast ? Math.round(R.fare * (0.15 + Math.random() * 0.1)) : ok ? Math.round(R.fare * 0.06) : 0, sum = R.fare + tip;
+      state.money += sum; state.underRides = (state.underRides || 0) + 1; state.underEarned = (state.underEarned || 0) + sum; JOB.count = (JOB.count || 0) + 1;
+      saveProgress(); netProgress(); sfx.cash(); countStat('under');
+      const line = tx(rr(fast || ok ? PAX_LINES : PAX_SLOW)), stars = fast ? '★★★★★' : ok ? '★★★★☆' : '★★★☆☆';
+      toast(L(`${stars} ${R.name}: “${line}” · fare ${fmt$(R.fare)}${tip ? ` + tip ${fmt$(tip)}` : ''}`, `${stars} ${R.name}: „${line}“ · Fahrpreis ${fmt$(R.fare)}${tip ? ` + Trinkgeld ${fmt$(tip)}` : ''}`));
+      // Fahrgast steht kurz am Gehweg und winkt
+      const s = R.dest.side, n = spawnNPC(R.model, { x: s.x, z: s.z, yaw: Math.atan2(s.x - R.dest.car.x, s.z - R.dest.car.z), anim: 'wave', name: R.name, home: 0 });
+      JOB.drop.push({ n, t: 12 });
+      JOB.req = null; JOB.phase = 'seek'; JOB.t = 5 + Math.random() * 6; JOB.target = null; if (PHONE.dest?.under) PHONE.dest = null;
+    }
+  }
+}
+function updateDealer(dt) {
+  if (DEALER.buyT > 0) DEALER.buyT -= dt;
+  if (DEALER.sellT > 0) DEALER.sellT -= dt;
+  // Wagen nachliefern, sobald der gekaufte vom Platz ist
+  for (const S of DEALER.slots) if (!S.car && (!MYCAR.car || Math.hypot(MYCAR.car.pos.x - S.x, MYCAR.car.pos.z - DEALER.rowZ) > 8) && player.body.pos.distanceTo(new Vector3(S.x, 0, DEALER.rowZ)) > 30) dealerStock(S);
+  // eigenes Auto: Platz merken, sobald man aussteigt
+  const inMine = !!MYCAR.car && player.car === MYCAR.car;
+  if (MYCAR.inside && !inMine && MYCAR.car && state.myCar) { const c = MYCAR.car; state.myCar.p = [c.pos.x, c.pos.y, c.pos.z]; state.myCar.yaw = c.yaw; saveProgress(); }
+  MYCAR.inside = inMine;
+  drvTick(dt);
+  for (let k = JOB.drop.length - 1; k >= 0; k--) { const q = JOB.drop[k]; q.t -= dt; if (q.t <= 0 || player.body.pos.distanceTo(new Vector3(q.n.x, 0, q.n.z)) > 60) { npcRemove(q.n); JOB.drop.splice(k, 1); } }
+}
+// ---------- Handy: Mein Auto, UNDER-Fahrer ----------
+function carView(el) {
+  const M = state.myCar, me = player.body.pos;
+  const row = (title, sub, btns) => `<div class="immoRow"><b>${esc(title)}</b><span>${esc(sub)}</span>${btns ? `<div class="immoBtns">${btns}</div>` : ''}</div>`;
+  const btn = (act, label, ok = true) => `<button class="chip" data-car="${act}"${ok ? '' : ' disabled style="opacity:.45"'}>${esc(label)}</button>`;
+  let h = `<div class="unHead"><b>${esc(L('My car', 'Mein Auto'))}</b><span>Delgado Motors</span></div>`;
+  if (!M) h += row(L('No car yet', 'Noch kein Auto'), L(`Delgado Motors (west end of the harbor, corner of Bayfront Avenue) sells used cars from ${fmt$(DEAL_CARS[0][3])}.`, `Delgado Motors (Westende des Hafens, Ecke Bayfront Avenue) hat Gebrauchte ab ${fmt$(DEAL_CARS[0][3])}.`), btn('dealer', L('Route to the dealer', 'Route zum Händler')));
+  else {
+    const c = MYCAR.car, d = c ? Math.hypot(c.pos.x - me.x, c.pos.z - me.z) : 0, inIt = player.car === c;
+    const where = inIt ? L('You are driving it.', 'Du sitzt drin.') : `${fmtDist(d)}${c ? ' · ' + (streetAt(c.pos.x, c.pos.z, 1, 0) || 'Palmera Bay') : ''}`;
+    h += row(`${M.name}`, `${where} · ${L('value', 'Wert')} ${fmt$(tradeIn())}`, inIt ? '' : btn('route', L('Route', 'Route')) + btn('fetch', L(`Bring it here (${fmt$(CAR_FETCH)})`, `Herholen (${fmt$(CAR_FETCH)})`), state.money >= CAR_FETCH));
+  }
+  h += row(L('UNDER driver', 'UNDER-Fahrer'), L(`${state.underRides || 0} rides, ${fmt$(state.underEarned || 0)} earned. Sit in your own car → UNDER app → “Drive for UNDER”.`, `${state.underRides || 0} Fahrten, ${fmt$(state.underEarned || 0)} verdient. Im eigenen Auto sitzen → UNDER-App → „Für UNDER fahren“.`), '');
+  el.innerHTML = h;
+}
+function drvSection() {
+  const ok = jobCarOK();
+  let h = `<div class="unDrv"><b>${esc(L('Drive for UNDER', 'Für UNDER fahren'))}</b>`;
+  if (JOB.on) {
+    const R = JOB.req, s = !R ? L('Waiting for the next request …', 'Warte auf die nächste Anfrage …') : JOB.phase === 'pickup' ? L(`Pick up ${R.name}: ${R.street}`, `${R.name} abholen: ${R.street}`) : L(`${R.name} → ${R.label} · about ${fmt$(R.fare)}`, `${R.name} → ${R.label} · ca. ${fmt$(R.fare)}`);
+    h += `<span>${esc(s)}</span><button class="unRow" data-drv="stop"><b>${esc(L('Go offline', 'Offline gehen'))}</b><span>${esc(L(`${JOB.count || 0} rides this shift`, `${JOB.count || 0} Fahrten in dieser Schicht`))}</span></button>`;
+  } else {
+    h += `<span>${esc(ok ? L('Your own car is ready. Passengers pay per distance, plus a tip if you are quick.', 'Dein eigenes Auto ist bereit. Fahrgäste zahlen nach Strecke, plus Trinkgeld, wenn du flott bist.') : L('Needs your own car (Delgado Motors) or the Volta One – and you have to be sitting in it.', 'Geht mit deinem eigenen Auto (Delgado Motors) oder dem Volta One – du musst drinsitzen.'))}</span>`;
+    h += `<button class="unRow" data-drv="start"${ok ? '' : ' disabled style="opacity:.45"'}><b>${esc(L('Go online', 'Online gehen'))}</b><span>${esc(L(`${state.underRides || 0} rides · ${fmt$(state.underEarned || 0)}`, `${state.underRides || 0} Fahrten · ${fmt$(state.underEarned || 0)}`))}</span></button>`;
+  }
+  return h + '</div>';
+}
+function carClick(v) {
+  if (v === 'dealer') { PHONE.dest = { pos: new Vector3(-133, 0.15, 141.6), label: 'Delgado Motors' }; phoneOpen('navi'); return; }
+  if (v === 'route' && MYCAR.car) { PHONE.dest = { pos: MYCAR.car.pos.clone(), label: state.myCar?.name || L('My car', 'Mein Auto') }; phoneOpen('navi'); return; }
+  if (v === 'fetch') { myCarFetch(); phoneAppView('mycar'); return; }
+  if (v === 'start') { drvStart(); return; }
+  if (v === 'stop') { drvStop(); phoneAppView('under'); return; }
 }
 // ===================================================================
 // Teil Y1: Logo der Imbisskette „Burger Bro's“ – gezeichnet, keine Bilddatei.
@@ -12611,11 +13245,15 @@ function broShop(site) {
   geo('plain', roundedBoxGeo(0.55, 1.0, 0.45, 0.05, 2), -hw + 0.6, 0.69, 0.75, 0, '#3a3b40'); geo('glow', new THREE.BoxGeometry(0.3, 0.12, 0.02), -hw + 0.6, 0.98, 0.52, 0, BRO.yellow);
   { const [px, pz] = P(-iw + 0.03, D * 0.45); const m = addSign(T.logo, px, 2.25, pz, 1.4, 1.4, ry - Math.PI / 2, false); m.rotation.y = ry + Math.PI / 2 * (R[0] || R[1] ? 1 : 1); }
   // draußen: Leuchtmast mit Logo und zwei Tische mit Sonnenschirm
-  { const u = hw + 1.6, v = -2.6; const [x, z] = P(u, v); addBox(x - 0.15, 0.15, z - 0.15, x + 0.15, 7.6, z + 0.15, 'metal', { col: '#2a2b30' });
+  // schmaler Gehweg vor der Front (Filiale am Park): Tische und Mast dicht an die Fassade, sonst stünden sie auf der Straße
+  const bc = q => Math.round(q / 56) * 56, inCity = Math.abs(cx) < 140 && Math.abs(cz) < 140;
+  const sd = !inCity ? 9 : site.front === 'e' ? bc(cx) + 23 - site.x1 : site.front === 'w' ? site.x0 - (bc(cx) - 23) : site.front === 'n' ? site.z0 - (bc(cz) - 23) : bc(cz) + 23 - site.z1;
+  const tight = sd < 4, tv = tight ? -Math.max(0.95, sd / 2) : -2.0, ur = tight ? 0.95 : 1.25;
+  { const u = hw + 1.6, v = tight ? tv : -2.6; const [x, z] = P(u, v); addBox(x - 0.15, 0.15, z - 0.15, x + 0.15, 7.6, z + 0.15, 'metal', { col: '#2a2b30' });
     for (const k of [0, Math.PI]) addSign(T.logo, x + F[0] * (k ? -0.04 : 0.04), 8.3, z + F[1] * (k ? -0.04 : 0.04), 2.8, 2.8, ry + Math.PI + k); }
-  for (const u of [-hw + 2.2, hw - 2.2]) { const v = -2.0;
+  for (const u of tight ? [-3.4, 3.4] : [-hw + 2.2, hw - 2.2]) { const v = tv;
     geo('plain', new THREE.CylinderGeometry(0.45, 0.45, 0.04, 18), u, 0.74, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.035, 0.035, 2.3, 8), u, 1.3, v, 0, '#d0d0d0');
-    geo('cloth', new THREE.ConeGeometry(1.25, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
+    geo('cloth', new THREE.ConeGeometry(ur, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
     box(u - 0.45, 0.15, v - 0.45, u + 0.45, 0.76, v + 0.45, null, { visible: false });
   }
   // Mitarbeiter hinter der Theke
@@ -13510,9 +14148,10 @@ function updateFarm(dt) {
   }
 }
 // ---------- Testfigur: Lina als MakeHuman-Modell (CC0), zum Vergleich mit den bisherigen Figuren ----------
-// Steht neben der Boutique am Platz, noch ohne Animation; die Pumps sind selbst gebaut (keine freien in den Paketen)
-const MHTEST = { root: null, pos: new Vector3(14.8, 0.15, 22.4), yaw: -0.35 };
+// Steht im rechten Schaufenster der Boutique, noch ohne Animation; die Pumps sind selbst gebaut (keine freien in den Paketen)
+const MHTEST = { root: null, pos: null, yaw: Math.PI };   // Platz: rechtes Schaufenster (gesetzt in buildMhTest)
 function buildMhTest() {
+  const Q = BOUT.box; MHTEST.pos = Q ? new Vector3(Q.x1 - 2.1, 0.45, Q.z0 + 0.7) : new Vector3(14.8, 0.15, 22.4);
   const url = (window.ASSET_URLS && window.ASSET_URLS['test/lina_makehuman.glb']) || 'assets/people/test/lina_makehuman.glb';
   const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
   ld.load(url, gl => {
@@ -13528,8 +14167,8 @@ function buildMhTest() {
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: textTex(L('TEST · MakeHuman model', 'TEST · MakeHuman-Modell'), { w: 512, h: 192, size: 46, color: '#fff', bg: '#4a2a8a' }), toneMapped: false }));
   const f = new Vector3(Math.sin(MHTEST.yaw), 0, Math.cos(MHTEST.yaw));
   const r = new Vector3(Math.cos(MHTEST.yaw), 0, -Math.sin(MHTEST.yaw));   // Schild seitlich daneben (verdeckt die Schuhe nicht)
-  sg.position.copy(MHTEST.pos).addScaledVector(r, 0.95).addScaledVector(f, 0.25).setY(0.15 + 0.95); sg.rotation.y = MHTEST.yaw; scene.add(sg);
-  addBox(sg.position.x - 0.03, 0.15, sg.position.z - 0.03, sg.position.x + 0.03, 0.93, sg.position.z + 0.03, 'metal', { col: '#2a2d34' });
+  sg.position.copy(MHTEST.pos).addScaledVector(r, 0.95).addScaledVector(f, 0.25).setY(MHTEST.pos.y + 0.95); sg.rotation.y = MHTEST.yaw; scene.add(sg);
+  addBox(sg.position.x - 0.03, MHTEST.pos.y, sg.position.z - 0.03, sg.position.x + 0.03, MHTEST.pos.y + 0.78, sg.position.z + 0.03, 'metal', { col: '#2a2d34' });
   hotspot(MHTEST.pos.clone().setY(1.2), () => L('Test Lina (MakeHuman)', 'Test-Lina (MakeHuman)'), () => toast(L(
     'Test figure built with MakeHuman (free CC0 assets) to compare with today\'s characters. She only stands for now – no animations yet. The pumps are self-made.',
     'Testfigur aus MakeHuman (freie CC0-Teile) zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur – Animationen fehlen noch. Die Pumps sind selbst gebaut.')));
@@ -13596,20 +14235,37 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.7';
+const VERSION = '2026-12-28.8';
 const CHANGES = [
+  { v: '2026-12-28.8', en: [
+      "The boutique is now a real shop on the ground floor of the house opposite the plaza (next to your apartment): shop windows with dress forms, sliding door, clothes rails, shelves, shoe wall, till and fitting rooms; step onto the podium in front of the mirror for the wardrobe. Test Lina stands in the right shop window",
+      "New: Delgado Motors, a used-car dealer at the west end of the harbor (corner of Bayfront Avenue): seven cars from $8,900 to $46,000, press E twice at a car to buy it; your car stays where you park it, trade-in at 55 %",
+      "New phone app “My car”: where your car is, route to it, have it brought to the nearest street ($80)",
+      "Earn money as an UNDER driver: sit in your own car (or the Volta One), phone → UNDER → “Go online”. Passengers wait at the curb, pay by distance plus a tip for quick rides; ★ Premium rides pay more",
+      "Showering takes about ten seconds now: seen from outside through frosted glass, only a blurred outline, with water and steam",
+      "Fix: the sixth piece of litter on the beach (Beach Cleanup with Nele) was hidden inside a structure – it lies on the sand now",
+      "Fix: at Burger Bro's Parkside the tables, sunshades and the logo mast stood on the street – they are on the pavement now"
+    ], de: [
+      "Die Boutique ist jetzt ein echter Laden im Erdgeschoss des Hauses gegenüber vom Platz (neben deiner Wohnung): Schaufenster mit Schneiderpuppen, Schiebetür, Kleiderstangen, Regale, Schuhwand, Kasse und Umkleiden; für den Kleiderschrank aufs Podest vor dem Spiegel treten. Die Test-Lina steht im rechten Schaufenster",
+      "Neu: Delgado Motors, ein Gebrauchtwagenhändler am Westende des Hafens (Ecke Bayfront Avenue): sieben Wagen von 8.900 $ bis 46.000 $, zweimal E am Wagen kauft ihn; dein Auto bleibt, wo du es abstellst, Inzahlungnahme zu 55 %",
+      "Neue Handy-App „Mein Auto“: wo dein Wagen steht, Route dorthin, an die nächste Straße bringen lassen (80 $)",
+      "Geld verdienen als UNDER-Fahrer: im eigenen Auto (oder dem Volta One) sitzen, Handy → UNDER → „Online gehen“. Fahrgäste warten am Straßenrand, zahlen nach Strecke plus Trinkgeld für flotte Fahrten; ★ Premium-Fahrten bringen mehr",
+      "Duschen dauert jetzt etwa zehn Sekunden: von außen durchs Milchglas gesehen, nur ein verschwommener Umriss, mit Wasser und Dampf",
+      "Fehler behoben: Das sechste Müllteil am Strand (Strandputz bei Nele) lag in einem Aufbau versteckt – jetzt liegt es im Sand",
+      "Fehler behoben: Bei Burger Bro's Parkside standen Tische, Sonnenschirme und der Logo-Mast auf der Straße – jetzt stehen sie auf dem Gehweg"
+    ] },
   { v: '2026-12-28.7', en: [
       "Navi by mode of travel: on foot it also uses the narrow alleys between houses and cuts across squares, on the scooter it prefers streets, in a car it only uses streets",
       "New Help app: the current mission with its hint and all steps, open missions with a route, help topics and a search",
       "My scooter app: Position shows your scooter on a small map with the place (street, station, at home, valley)",
       "The scooter station in front of the penthouse moved along the street (it covered the entrance)",
-      "Test: Lina as a MakeHuman model stands next to the boutique on the plaza (comparison, no animations yet)"
+      "Test: Lina as a MakeHuman model (comparison, no animations yet)"
     ], de: [
       "Navi je nach Fortbewegung: zu Fuß auch durch die schmalen Gassen zwischen den Häusern und quer über Plätze, mit dem Roller bevorzugt Straßen, im Auto nur Straßen",
       "Neue Hilfe-App: laufende Aufgabe mit Hinweis und allen Schritten, offene Aufgaben mit Route, Hilfethemen und Suche",
       "App „Mein Roller“: „Position“ zeigt den Roller auf einer kleinen Karte mit Ort (Straße, Station, zu Hause, Valley)",
       "Die Roller-Station vor dem Penthouse ist ein Stück die Straße entlang gewandert (sie verdeckte den Eingang)",
-      "Test: Lina als MakeHuman-Modell steht neben der Boutique am Platz (zum Vergleich, noch ohne Animation)"
+      "Test: Lina als MakeHuman-Modell (zum Vergleich, noch ohne Animation)"
     ] },
   { v: '2026-12-28.6', en: [
       "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",
@@ -14535,7 +15191,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
 
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateBoutique(dt); updateDealer(dt); updateShower(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -14817,7 +15473,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
-buildValley(); buildEstate(); buildMhTest();
+buildValley(); buildEstate(); buildDealer(); buildMhTest();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -14846,7 +15502,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

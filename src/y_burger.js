@@ -166,11 +166,15 @@ function broShop(site) {
   geo('plain', roundedBoxGeo(0.55, 1.0, 0.45, 0.05, 2), -hw + 0.6, 0.69, 0.75, 0, '#3a3b40'); geo('glow', new THREE.BoxGeometry(0.3, 0.12, 0.02), -hw + 0.6, 0.98, 0.52, 0, BRO.yellow);
   { const [px, pz] = P(-iw + 0.03, D * 0.45); const m = addSign(T.logo, px, 2.25, pz, 1.4, 1.4, ry - Math.PI / 2, false); m.rotation.y = ry + Math.PI / 2 * (R[0] || R[1] ? 1 : 1); }
   // draußen: Leuchtmast mit Logo und zwei Tische mit Sonnenschirm
-  { const u = hw + 1.6, v = -2.6; const [x, z] = P(u, v); addBox(x - 0.15, 0.15, z - 0.15, x + 0.15, 7.6, z + 0.15, 'metal', { col: '#2a2b30' });
+  // schmaler Gehweg vor der Front (Filiale am Park): Tische und Mast dicht an die Fassade, sonst stünden sie auf der Straße
+  const bc = q => Math.round(q / 56) * 56, inCity = Math.abs(cx) < 140 && Math.abs(cz) < 140;
+  const sd = !inCity ? 9 : site.front === 'e' ? bc(cx) + 23 - site.x1 : site.front === 'w' ? site.x0 - (bc(cx) - 23) : site.front === 'n' ? site.z0 - (bc(cz) - 23) : bc(cz) + 23 - site.z1;
+  const tight = sd < 4, tv = tight ? -Math.max(0.95, sd / 2) : -2.0, ur = tight ? 0.95 : 1.25;
+  { const u = hw + 1.6, v = tight ? tv : -2.6; const [x, z] = P(u, v); addBox(x - 0.15, 0.15, z - 0.15, x + 0.15, 7.6, z + 0.15, 'metal', { col: '#2a2b30' });
     for (const k of [0, Math.PI]) addSign(T.logo, x + F[0] * (k ? -0.04 : 0.04), 8.3, z + F[1] * (k ? -0.04 : 0.04), 2.8, 2.8, ry + Math.PI + k); }
-  for (const u of [-hw + 2.2, hw - 2.2]) { const v = -2.0;
+  for (const u of tight ? [-3.4, 3.4] : [-hw + 2.2, hw - 2.2]) { const v = tv;
     geo('plain', new THREE.CylinderGeometry(0.45, 0.45, 0.04, 18), u, 0.74, v, 0, '#f7f4ee'); geo('metal', new THREE.CylinderGeometry(0.035, 0.035, 2.3, 8), u, 1.3, v, 0, '#d0d0d0');
-    geo('cloth', new THREE.ConeGeometry(1.25, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
+    geo('cloth', new THREE.ConeGeometry(ur, 0.45, 12, 1, true), u, 2.45, v, 0, RED);
     box(u - 0.45, 0.15, v - 0.45, u + 0.45, 0.76, v + 0.45, null, { visible: false });
   }
   // Mitarbeiter hinter der Theke

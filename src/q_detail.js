@@ -17,7 +17,7 @@ function buildDetails() {
       for (let k = 0; k < n; k++) {
         const t = (b.R || 0) + 1 + Math.floor(R() * (len / 4)) * 4 + 2, fl = 1 + Math.floor(R() * Math.min(floors, 7));
         const px = ax + (bx - ax) * (t / (len + 2 * (b.R || 0) + 2)), pz = az + (bz - az) * (t / (len + 2 * (b.R || 0) + 2)), py = b.y0 + fl * 3.5 + 0.35;
-        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
+        const L0 = R() < 0.82 ? ac : dish; if (!b.ghost && b.acSkip !== side) L0.push([px + nx * 0.24, py, pz + nz * 0.24, ry]);
       }
     }
   }

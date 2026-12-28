@@ -22,7 +22,7 @@ const PARK_RINGS = [[-62, 37.5], [-45, 35.8], [-36.2, 40.5], [-36.2, 55], [-50.5
 const PARK_GOLD = 23, PARK_SILVER = 29;
 const hideKids = () => npcs.filter(n => n.hideK);
 // Strandputz: Müll am Strand, Tonne neben Nele
-const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [131, 161.2], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
+const LITTER_SPOTS = [[66, 160], [74.5, 149.6], [88, 163.4], [112.5, 163], [135.2, 158.5], [142, 151.6]], LITTER_BIN = { x: 137.7, z: 147.3 };
 function litterMesh(i) {
   const g = new THREE.Group(), k = i % 3;
   if (k === 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.26, 10), new THREE.MeshStandardMaterial({ color: '#2f7a3c', roughness: 0.15, transparent: true, opacity: 0.85 })); m.rotation.z = Math.PI / 2; m.position.y = 0.05; g.add(m); }
@@ -507,7 +507,8 @@ function setThird(on, quiet) {
 function updateIndoorCam() {
   const p = player.body.pos;
   const inBro = typeof BRO_SITES !== 'undefined' && BRO_SITES.some(q => p.x > q.x0 + 0.3 && p.x < q.x1 - 0.3 && p.z > q.z0 + 0.3 && p.z < q.z1 - 0.3 && p.y < 4.5);
-  const indoor = !!HOME.in || inBro || !!(mission && mission.test);
+  const Q = BOUT.box, inShop = !!Q && p.x > Q.x0 && p.x < Q.x1 && p.z > Q.z0 + 1.6 && p.z < Q.z1 && p.y < 4;
+  const indoor = !!HOME.in || inBro || inShop || !!(mission && mission.test);
   if (indoor === !!CAM.indoor) return;
   CAM.indoor = indoor;
   if (settings.autoCam === false || player.ride || player.car) return;

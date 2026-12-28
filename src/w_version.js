@@ -1,18 +1,35 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.7';
+const VERSION = '2026-12-28.8';
 const CHANGES = [
+  { v: '2026-12-28.8', en: [
+      "The boutique is now a real shop on the ground floor of the house opposite the plaza (next to your apartment): shop windows with dress forms, sliding door, clothes rails, shelves, shoe wall, till and fitting rooms; step onto the podium in front of the mirror for the wardrobe. Test Lina stands in the right shop window",
+      "New: Delgado Motors, a used-car dealer at the west end of the harbor (corner of Bayfront Avenue): seven cars from $8,900 to $46,000, press E twice at a car to buy it; your car stays where you park it, trade-in at 55 %",
+      "New phone app “My car”: where your car is, route to it, have it brought to the nearest street ($80)",
+      "Earn money as an UNDER driver: sit in your own car (or the Volta One), phone → UNDER → “Go online”. Passengers wait at the curb, pay by distance plus a tip for quick rides; ★ Premium rides pay more",
+      "Showering takes about ten seconds now: seen from outside through frosted glass, only a blurred outline, with water and steam",
+      "Fix: the sixth piece of litter on the beach (Beach Cleanup with Nele) was hidden inside a structure – it lies on the sand now",
+      "Fix: at Burger Bro's Parkside the tables, sunshades and the logo mast stood on the street – they are on the pavement now"
+    ], de: [
+      "Die Boutique ist jetzt ein echter Laden im Erdgeschoss des Hauses gegenüber vom Platz (neben deiner Wohnung): Schaufenster mit Schneiderpuppen, Schiebetür, Kleiderstangen, Regale, Schuhwand, Kasse und Umkleiden; für den Kleiderschrank aufs Podest vor dem Spiegel treten. Die Test-Lina steht im rechten Schaufenster",
+      "Neu: Delgado Motors, ein Gebrauchtwagenhändler am Westende des Hafens (Ecke Bayfront Avenue): sieben Wagen von 8.900 $ bis 46.000 $, zweimal E am Wagen kauft ihn; dein Auto bleibt, wo du es abstellst, Inzahlungnahme zu 55 %",
+      "Neue Handy-App „Mein Auto“: wo dein Wagen steht, Route dorthin, an die nächste Straße bringen lassen (80 $)",
+      "Geld verdienen als UNDER-Fahrer: im eigenen Auto (oder dem Volta One) sitzen, Handy → UNDER → „Online gehen“. Fahrgäste warten am Straßenrand, zahlen nach Strecke plus Trinkgeld für flotte Fahrten; ★ Premium-Fahrten bringen mehr",
+      "Duschen dauert jetzt etwa zehn Sekunden: von außen durchs Milchglas gesehen, nur ein verschwommener Umriss, mit Wasser und Dampf",
+      "Fehler behoben: Das sechste Müllteil am Strand (Strandputz bei Nele) lag in einem Aufbau versteckt – jetzt liegt es im Sand",
+      "Fehler behoben: Bei Burger Bro's Parkside standen Tische, Sonnenschirme und der Logo-Mast auf der Straße – jetzt stehen sie auf dem Gehweg"
+    ] },
   { v: '2026-12-28.7', en: [
       "Navi by mode of travel: on foot it also uses the narrow alleys between houses and cuts across squares, on the scooter it prefers streets, in a car it only uses streets",
       "New Help app: the current mission with its hint and all steps, open missions with a route, help topics and a search",
       "My scooter app: Position shows your scooter on a small map with the place (street, station, at home, valley)",
       "The scooter station in front of the penthouse moved along the street (it covered the entrance)",
-      "Test: Lina as a MakeHuman model stands next to the boutique on the plaza (comparison, no animations yet)"
+      "Test: Lina as a MakeHuman model (comparison, no animations yet)"
     ], de: [
       "Navi je nach Fortbewegung: zu Fuß auch durch die schmalen Gassen zwischen den Häusern und quer über Plätze, mit dem Roller bevorzugt Straßen, im Auto nur Straßen",
       "Neue Hilfe-App: laufende Aufgabe mit Hinweis und allen Schritten, offene Aufgaben mit Route, Hilfethemen und Suche",
       "App „Mein Roller“: „Position“ zeigt den Roller auf einer kleinen Karte mit Ort (Straße, Station, zu Hause, Valley)",
       "Die Roller-Station vor dem Penthouse ist ein Stück die Straße entlang gewandert (sie verdeckte den Eingang)",
-      "Test: Lina als MakeHuman-Modell steht neben der Boutique am Platz (zum Vergleich, noch ohne Animation)"
+      "Test: Lina als MakeHuman-Modell (zum Vergleich, noch ohne Animation)"
     ] },
   { v: '2026-12-28.6', en: [
       "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",

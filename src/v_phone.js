@@ -17,6 +17,7 @@ const PH_APPS = [
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
   ['bro', ["Burger Bro's", "Burger Bro's"], '#ffc72c', ''],
   ['under', ['UNDER', 'UNDER'], '#111111', '<text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">U</text>'],
+  ['mycar', ['My car', 'Mein Auto'], '#d7263d', '<path d="M4 15l1.6-4.6A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.4L20 15v3a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-1H7.2v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="7.5" cy="14.6" r="1.2" fill="#d7263d"/><circle cx="16.5" cy="14.6" r="1.2" fill="#d7263d"/><path d="M7.4 11.3l.6-1.2h8l.6 1.2z" fill="#d7263d"/>'],
   ['myscoot', ['My scooter', 'Mein Roller'], '#ffc72c', '<circle cx="6.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><circle cx="17.5" cy="18" r="2.6" fill="none" stroke="#1c1c21" stroke-width="2"/><path d="M6.5 18h8.5l2.5-12h2.5" fill="none" stroke="#1c1c21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
   ['immo', ['Real estate', 'Immobilien'], '#2b6f9e', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#ffc93c"/>'],
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
@@ -53,7 +54,7 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -66,6 +67,7 @@ function phoneAppView(app) {
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
   if (app === 'help') { helpView(el); return; }
+  if (app === 'mycar') { carView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
     const q = OWN_SC.s, S = state.ownSc || {};
     if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
@@ -129,6 +131,7 @@ $('note').addEventListener('click', e => {
   if (!PHONE.hand) return;
   const a = e.target.closest('[data-app]'), r = e.target.closest('[data-r]'), br = e.target.closest('[data-bro]');
   const un = e.target.closest('[data-under]'); if (un) { orderUnder(un.dataset.under); return; }
+  const ca = e.target.closest('[data-car],[data-drv]'); if (ca) { if (ca.disabled) return; sfx.ui('click'); carClick(ca.dataset.car || ca.dataset.drv); return; }
   if (e.target.closest('[data-stats]')) {   // Zählung ins Archiv legen und von vorn beginnen
     archiveStats(false); sfx.ui('confirm'); toast(L('Counter reset – the old count is in the archive.', 'Zählung zurückgesetzt – der alte Stand liegt im Archiv.')); phoneAppView('stats'); return;
   }

@@ -102,7 +102,7 @@ function buildVillaRoom(O) {
     frames: { x: X + 2.4, z: Z + 4.48, ry: Math.PI, cols: 4, rows: 2, w: 0.7, h: 0.5, y: 2.55 },
     trophies: { x: X + 6.7, z: Z - 0.9, ry: -Math.PI / 2, w: 2.6, rows: 3 },
     fridge: new Vector3(X + 6.4, 1.25, Z - 0.2), bed: new Vector3(X - 5.4, 0.9, Z + 2.4), ward: new Vector3(X - 2.9, 1.2, Z + 3.3), radio: new Vector3(X + 3.6, 0.95, Z - 2.6),
-    shower: bath.shower };
+    shower: bath.shower, showerD: bath.showerD };
 }
 function buildOfficeRoom(O) {
   const H = hb(), def = { W: 9, D: 7, Ht: 3, wall: '#eef0f2', floor: '#9aa3ab', win: [5.2, 0.75, 2.55], door: 3.2, lights: [[-2, 0], [2, 0]] };
@@ -140,7 +140,7 @@ function buildEstate() {
   hotspot(villa.bed.clone(), bedLabel, () => sleepInBed());
   hotspot(villa.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
   hotspot(villa.fridge.clone(), fridgeLabel, fridgeUse);
-  hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); });
+  hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => showerRun(villa.showerD));
   hotspot(office.desk.clone(), () => L(`Rent: ${fmt$(ESTATE.officeRent)} every morning`, `Miete: ${fmt$(ESTATE.officeRent)} jeden Morgen`), () => toast(L(`The start-up "Coconut Collective" rents your office: ${fmt$(ESTATE.officeRent)} lands on your account every morning at 6.`, `Das Start-up „Kokos-Kollektiv“ mietet dein Büro: Jeden Morgen um 6 Uhr kommen ${fmt$(ESTATE.officeRent)} aufs Konto.`)));
   // außen: Tür (kaufen oder hinein), Schild, Pool, Ladepunkt
   const d = VILLA.door;

@@ -480,10 +480,11 @@ function building(x0, z0, x1, z1, h, o = {}) {
   const fac = o.facade || pick(['facade0', 'facade0', 'facade1', 'facade1', 'facade2']);
   const col = o.col || pick(PASTEL);
   const y0 = o.y0 ?? 0.15, R = o.round || 0, trim = o.trimCol || '#f6f1ea';
-  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, ghost: GEN_MUTE });
+  BUILDINGS.push({ x0, z0, x1, z1, h, y0, fac, R, col, ghost: GEN_MUTE });
   const p = o.parH || 0.8, t = 0.3, pc = o.parCol || '#e2dbd0';
   let b;
-  if (R) {
+  if (o.shell === false) { /* Hülle baut der Aufrufer selbst (z. B. Haus mit Laden unten); Dachaufbauten wie gehabt */ }
+  else if (R) {
     roundedPrism(fac, x0, z0, x1, z1, y0, h, R, col, { top: false });
     const k = R * 0.3;
     b = addBox(x0 + k, y0, z0, x1 - k, h, z1, fac, { visible: false, tag: 'building' });
@@ -520,7 +521,7 @@ function building(x0, z0, x1, z1, h, o = {}) {
   if (ptRoof) genMute(true);
   if (!o.noProps) rooftopProps(x0, z0, x1, z1, h, Math.max(1.5, R));
   if (ptRoof) genMute(false);
-  b.round = R;
+  if (b) b.round = R;
   return b;
 }
 // Markise + Neonschild an einer Gebäudeseite (side: 'n','s','e','w')
@@ -653,8 +654,10 @@ function genericBlock(i, j) {
     const x0 = cx + a + sb, z0 = cz + b + sb, x1 = cx + c - sb, z1 = cz + d - sb;
     const h = Math.round(lerp(hr[0], hr[1], rnd()));
     const R = rnd() < 0.55 ? clamp(Math.min(x1 - x0, z1 - z0) * 0.22, 2, 4.5) : 0;
-    building(x0, z0, x1, z1, h, { round: R });
+    const rep = !ghost && R === 0 && typeof GEN_REPLACE !== 'undefined' && GEN_REPLACE.some(r => r[0] === cx && r[1] === cz && r[2] === a && r[3] === b && r[4] === c && r[5] === d);
+    building(x0, z0, x1, z1, h, { round: R, shell: !rep });
     const B = { x0, z0, x1, z1, h, R, cx, cz, sides: [], shop: null, ghost }; GEN_BLD.push(B);
+    if (rep) { const E = BUILDINGS[BUILDINGS.length - 1]; E.acSkip = 'n'; B.boutique = true; buildBoutiqueHouse(B, E.fac, E.col); }
     if (b === -20) B.sides.push('n'); if (d === 20) B.sides.push('s'); if (a === -20) B.sides.push('w'); if (c === 20) B.sides.push('e');
     if (rnd() < 0.55) {
       const sides = []; if (b === -20) sides.push('n'); if (d === 20) sides.push('s'); if (a === -20) sides.push('w'); if (c === 20) sides.push('e');

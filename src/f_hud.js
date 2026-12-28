@@ -543,6 +543,11 @@ function drawBlip(g, x, y, b, s = 1, rot = 0) {
   else if (b.kind === 'goal') { g.fillStyle = '#000'; g.fillRect(-11 * s, -11 * s, 22 * s, 22 * s); g.fillStyle = b.col; g.fillRect(-8 * s, -8 * s, 16 * s, 16 * s); }
   else if (b.kind === 'cash') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 8 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.font = `700 ${14 * s}px Oswald, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 1); }
   else if (b.kind === 'home') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.moveTo(0, -8 * s); g.lineTo(8 * s, -1 * s); g.lineTo(5.5 * s, -1 * s); g.lineTo(5.5 * s, 7 * s); g.lineTo(-5.5 * s, 7 * s); g.lineTo(-5.5 * s, -1 * s); g.lineTo(-8 * s, -1 * s); g.closePath(); g.fill(); g.fillStyle = '#000'; g.fillRect(-1.8 * s, 2 * s, 3.6 * s, 5 * s); }
+  else if (b.kind === 'car') {   // Auto: eigenes (rot) oder Autohändler (gelb)
+    g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col;
+    g.beginPath(); g.moveTo(-8 * s, 3 * s); g.lineTo(-6.5 * s, -1.5 * s); g.lineTo(-3.5 * s, -5 * s); g.lineTo(3.5 * s, -5 * s); g.lineTo(6.5 * s, -1.5 * s); g.lineTo(8 * s, 3 * s); g.closePath(); g.fill();
+    g.fillStyle = '#000'; g.fillRect(-2.6 * s, -3.8 * s, 5.2 * s, 2.4 * s); g.beginPath(); g.arc(-4.4 * s, 3.4 * s, 2 * s, 0, 7); g.arc(4.4 * s, 3.4 * s, 2 * s, 0, 7); g.fill();
+  }
   else if (b.kind === 'shop') { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 12 * s, 0, 7); g.fill(); g.fillStyle = b.col; g.beginPath(); g.moveTo(-8 * s, -4 * s); g.lineTo(-3 * s, -7 * s); g.lineTo(3 * s, -7 * s); g.lineTo(8 * s, -4 * s); g.lineTo(6 * s, 0); g.lineTo(4 * s, -1 * s); g.lineTo(4 * s, 7 * s); g.lineTo(-4 * s, 7 * s); g.lineTo(-4 * s, -1 * s); g.lineTo(-6 * s, 0); g.closePath(); g.fill(); }
   else if (b.kind === 'camera') {   // Kamerasymbol (Fotosafari)
     g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 14 * s, 0, 7); g.fill(); g.fillStyle = b.col;

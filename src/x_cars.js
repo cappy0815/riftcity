@@ -99,7 +99,7 @@ const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte',
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }
 function underView(el) {
   const me = player.body.pos;
-  el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>`
+  el.innerHTML = `<div class="unHead"><b>UNDER</b><span>${esc(L('Where to?', 'Wohin soll\'s gehen?'))}</span></div>` + drvSection()
     + UNDER_DEST().map(([id, nm, p]) => { const d = Math.hypot(p.x - me.x, p.z - me.z); return `<button class="unRow" data-under="${id}"><b>${esc(tx(nm))}</b><span>${fmtDist(d)} · ${state.underFree ? underPrice(p) + ' $' : L('free', 'gratis')}</span></button>`; }).join('')
     + `<small class="unFoot">${esc(state.underFree ? L(`Balance: $${state.money}`, `Guthaben: ${state.money} $`) : L('Your first ride is free.', 'Deine erste Fahrt ist gratis.'))} · ${esc(L('UNDER – we drive, you arrive. Not a real service.', 'UNDER – wir fahren, du kommst an. Kein echter Fahrdienst.'))}</small>`;
 }

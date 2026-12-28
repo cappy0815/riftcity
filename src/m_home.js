@@ -226,8 +226,11 @@ function buildBath(H, xw, zc) {
   H.add('glow', new THREE.CylinderGeometry(0.22, 0.22, 0.03, 20), M4((x0 + x1) / 2, Ht - 0.01, zc), '#fff1da');
   // Dusche (Nordecke): Wanne, Glaswand, Brause
   H.add('plain', rb(1.1, 0.08, 1.1, 0.02), M4(x0 + 0.6, 0.04, z0 + 0.6), '#f4f6f7');
-  { const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-    gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); gl.rotation.y = Math.PI / 2; gl.renderOrder = 2; scene.add(gl);
+  { // Milchglas: lässt Licht und Umrisse durch, aber verschwommen (Transmission mit rauer Oberfläche)
+    const fm = showerGlassMat();
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.012, 2.0, 1.1), fm); gl.position.set(x0 + 1.16, 1.08, z0 + 0.6); scene.add(gl);
+    const g2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.0, 0.012), fm); g2.position.set(x0 + 0.36, 1.08, z0 + 1.16); scene.add(g2);
+    H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 0.67, 1.08, z0 + 1.16), '#c8ccd2'); H.add('metal', rb(0.64, 0.04, 0.04, 0.01), M4(x0 + 0.36, 2.08, z0 + 1.16), '#c8ccd2');
     H.add('metal', rb(0.04, 2.0, 0.04, 0.01), M4(x0 + 1.16, 1.08, z0 + 1.15), '#c8ccd2'); H.add('metal', rb(0.04, 0.04, 1.1, 0.01), M4(x0 + 1.16, 2.08, z0 + 0.6), '#c8ccd2'); }
   H.add('metal', new THREE.CylinderGeometry(0.012, 0.012, 1.9, 6), M4(x0 + 0.12, 1.15, z0 + 0.3), '#c8ccd2'); H.add('metal', new THREE.CylinderGeometry(0.09, 0.09, 0.02, 14), M4(x0 + 0.25, 2.05, z0 + 0.3), '#c8ccd2');
   // Waschbecken mit Spiegel (Westwand) und WC (Südecke)
@@ -238,7 +241,91 @@ function buildBath(H, xw, zc) {
   solid(x0 + 0.35, z1 - 0.4, 0.45, 0.6, 0.6);
   H.add('cloth', rb(0.5, 0.7, 0.04, 0.02), M4(x1 - 1.0, 1.3, z1 - 0.03), '#ffc93c'); H.add('metal', rb(0.6, 0.02, 0.02, 0.01), M4(x1 - 1.0, 1.66, z1 - 0.04), '#c8ccd2');
   fPlant(H, x1 - 0.4, z0 + 0.4, 0.8);
-  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8) };
+  return { shower: new Vector3(x0 + 0.6, 1.2, z0 + 0.8), showerD: { c: new Vector3(x0 + 0.5, 0, z0 + 0.5), head: new Vector3(x0 + 0.25, 2.03, z0 + 0.3), cam: new Vector3(x0 + 2.75, 1.5, z0 + 0.8), look: new Vector3(x0 + 0.6, 1.15, z0 + 0.58), out: new Vector3(x0 + 1.75, 0, z0 + 1.6) } };
+}
+// ---------- Duschen: etwa zehn Sekunden, von außen durchs Milchglas gesehen (nur Umrisse), mit Wasser und Dampf ----------
+let _showerMat = null;
+function showerGlassMat() {
+  return _showerMat || (_showerMat = new THREE.MeshPhysicalMaterial({ color: '#f3f8fa', roughness: 0.42, transmission: 0.92, thickness: 0.02, ior: 1.45, metalness: 0, side: THREE.DoubleSide }));
+}
+const SHOWER = { on: false, t: 0, D: null, drops: null, steam: [], snd: 0, yaw0: 0, third: false, hol: false };
+function showerRun(D) {
+  if (SHOWER.on || mode !== 'play' || player.car || player.ride) return;
+  if (player.held) dropCrate();
+  fadeTo(() => {
+    SHOWER.on = true; SHOWER.t = 0; SHOWER.D = D; SHOWER.snd = 0;
+    SHOWER.third = settings.third; SHOWER.hol = player.holster; toggleHolster(true, true); setCrouch(false);
+    const b = player.body; b.pos.set(D.c.x, D.c.y + 0.95, D.c.z); b.vel.set(0, 0, 0);
+    SHOWER.yaw0 = Math.atan2(-(D.cam.x - D.c.x), -(D.cam.z - D.c.z)) + Math.PI * 0.35; player.yaw = SHOWER.yaw0; player.pitch = 0;
+    RIFT.camOverride = { pos: D.cam.clone(), look: D.look.clone(), fov: 52 };
+    $('hud').classList.add('hide'); showerSkin(true);
+    // Wasserstrahl: Tropfen als Punkte, die von der Brause fallen
+    if (!SHOWER.drops) {
+      const n = 260, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      SHOWER.drops = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8f6ff', size: 0.04 }));   // undurchsichtig: so erscheinen die Tropfen auch hinter dem Milchglas (verschwommen) SHOWER.drops.frustumCulled = false;
+      SHOWER.drops.userData.v = new Float32Array(n); scene.add(SHOWER.drops);
+      for (let k = 0; k < 10; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); SHOWER.steam.push({ s, t: k / 10 }); }
+    }
+    const P = SHOWER.drops.geometry.attributes.position.array, V = SHOWER.drops.userData.v;
+    for (let k = 0; k < V.length; k++) { P[k * 3] = D.head.x + (Math.random() - 0.5) * 0.16; P[k * 3 + 1] = D.head.y - Math.random() * 2; P[k * 3 + 2] = D.head.z + (Math.random() - 0.5) * 0.16; V[k] = 2 + Math.random() * 2; }
+    SHOWER.drops.visible = true; for (const q of SHOWER.steam) q.s.visible = true;
+    toast(L('Showering … (about 10 seconds)', 'Duschen … (etwa 10 Sekunden)'));
+  });
+}
+// Unter der Dusche ohne Kleidung: Körper in Hautfarbe, Brille/Hut/Launcher weg. Durchs Milchglas bleibt nur ein verschwommener Umriss.
+function showerSkin(on) {
+  const A = myAvatar; if (!A) return;
+  if (on) {
+    const o = A.userData.outfit || {}; let sk = '#c99a7e';
+    try { sk = PEOPLE.fpColors(o.body || 'f', o.look || 'freizeit', o.who || o.body || 'f')[0]; } catch (e) {}
+    SHOWER.saved = [];
+    A.traverse(m => {
+      if (!m.isMesh) return;
+      if (m.isSkinnedMesh && /_body$/.test(m.material?.name || '')) { SHOWER.saved.push([m, 'material', m.material]); m.material = new THREE.MeshStandardMaterial({ color: sk, roughness: 0.5 }); }
+      else if (!m.isSkinnedMesh && m.visible) { SHOWER.saved.push([m, 'visible', true]); m.visible = false; }
+    });
+  } else {
+    for (const [m, k, v] of SHOWER.saved || []) { if (k === 'material') { m.material.dispose(); m.material = v; } else m.visible = v; }
+    SHOWER.saved = null;
+  }
+}
+function puffTex() {
+  return puffTex.t || (puffTex.t = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { repeat: false }));
+}
+function updateShower(dt) {
+  if (!SHOWER.on) return;
+  const D = SHOWER.D, b = player.body; SHOWER.t += dt;
+  keys.clear(); b.vel.set(0, 0, 0); b.pos.x = D.c.x; b.pos.z = D.c.z;
+  player.yaw = SHOWER.yaw0 + Math.sin(SHOWER.t * 0.55) * 1.1;   // dreht sich langsam unter dem Wasser
+  if ((SHOWER.snd -= dt) <= 0) { SHOWER.snd = 2.1; noiseHit(2.4, 0.16, 'bandpass', 2600, 1800, 0, 0.6); }
+  // Tropfen fallen, prallen unten ab und starten neu an der Brause
+  const P = SHOWER.drops.geometry.attributes.position.array, V = SHOWER.drops.userData.v, top = D.head.y, tx = (D.c.x - D.head.x), tz = (D.c.z - D.head.z);
+  for (let k = 0; k < V.length; k++) {
+    const i = k * 3; V[k] += 9.8 * dt; P[i + 1] -= V[k] * dt; P[i] += tx * 0.25 * dt * 3; P[i + 2] += tz * 0.25 * dt * 3;
+    if (P[i + 1] < 0.08) { P[i] = D.head.x + (Math.random() - 0.5) * 0.18; P[i + 1] = top - Math.random() * 0.1; P[i + 2] = D.head.z + (Math.random() - 0.5) * 0.18; V[k] = 1.5 + Math.random() * 1.5; }
+  }
+  SHOWER.drops.geometry.attributes.position.needsUpdate = true;
+  // Dampf steigt auf und wird mit der Zeit dichter
+  const dense = Math.min(1, SHOWER.t / 6);
+  for (const q of SHOWER.steam) {
+    q.t = (q.t + dt * 0.18) % 1;
+    q.s.position.set(D.c.x + Math.sin(q.t * 9 + q.s.id) * 0.3 + q.t * 0.5, 1.2 + q.t * 1.7, D.c.z + Math.cos(q.t * 7 + q.s.id) * 0.3);
+    const sc = 0.6 + q.t * 1.2; q.s.scale.set(sc, sc, 1); q.s.material.opacity = Math.sin(q.t * Math.PI) * 0.38 * dense;
+  }
+  if (SHOWER.t >= 10) showerEnd();
+}
+function showerEnd() {
+  if (!SHOWER.on) return;
+  SHOWER.on = false;
+  fadeTo(() => {
+    const D = SHOWER.D, b = player.body;
+    RIFT.camOverride = null; $('hud').classList.remove('hide'); showerSkin(false);
+    SHOWER.drops.visible = false; for (const q of SHOWER.steam) { q.s.visible = false; q.s.material.opacity = 0; }
+    b.pos.set(D.out.x, D.out.y + 0.95, D.out.z); b.vel.set(0, 0, 0);
+    player.yaw = Math.atan2(-(D.out.x - D.c.x), -(D.out.z - D.c.z));
+    if (!SHOWER.hol) toggleHolster(false, true);
+    refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5));
+  });
 }
 // ---------- Einrichtung ----------
 function hotspot(pos, label, onUse) { const s = { enabled: true, pos, label, onUse, btnMat: { emissive: new Color() }, home: true }; switches.push(s); return s; }
@@ -308,7 +395,7 @@ function buildPenthouse(O) {
     frames: { x: X + 1.6, z: Z + 5.48, ry: Math.PI, cols: 4, rows: 2, w: 0.78, h: 0.54, y: 2.72 },   // Fotowand über dem großen Fernseher
     trophies: { x: X + 7.7, z: Z - 1.5, ry: -Math.PI / 2, w: 3.2, rows: 3 },
     fridge: new Vector3(X + 7.4, 1.25, Z + 0.84), bed: new Vector3(X - 6.4, 0.9, Z + 2.6), ward: new Vector3(X - 4.1, 1.2, Z + 4.3), radio: new Vector3(X + 4.6, 1.05, Z + 1.9),
-    shower: bath.shower, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
+    shower: bath.shower, showerD: bath.showerD, stairs: new Vector3(X + 4.3, 1.3, Z + 3.6) };
 }
 // Fotos aus dem Album an die Wand: im Handy gewählte Plätze (state.wall), sonst die neuesten übrigen Fotos
 function wallPhoto(i) {
@@ -537,7 +624,7 @@ function buildHome() {
   homeExtras(apt, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.4], { x: 0.6, z: -3.2, ry: 0, w: 1.3, h: 0.74, stand: true }, [-4.2, -0.25]);
   homeExtras(pent, [[5.65, 1.25, 5.49]], [7.45, 0.91, 3.4], { x: 1.6, z: 5.2, ry: Math.PI, w: 2.4, h: 1.35, y0: 0.45 }, [-2.3, 4.85]);
   // Dusche (Kraft auf) und Treppe zur Dachterrasse
-  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => { refillPower(L('Freshly showered!', 'Frisch geduscht!'), 10 + Math.floor(Math.random() * 5)); noiseHit(2.4, 0.18, 'bandpass', 2600, 1800, 0, 0.6); burst(pent.shower.clone().setY(2.0), new Color('#e8f4ff'), 26, 1.2, 1.6); });
+  hotspot(pent.shower.clone(), () => L('Take a shower', 'Duschen'), () => showerRun(pent.showerD));
   hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());

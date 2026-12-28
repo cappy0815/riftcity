@@ -181,16 +181,7 @@ function plaza() {
   addBox(-19, 6.2, -21.45, -4.6, 6.4, -21.15, 'metal', {});
   sidewalkDecor(0, 0, '');
   AREA.spawn = { pos: new Vector3(0, 0.15, 16.5), yaw: 0 };
-  // Boutique: Kleiderständer, Spiegel, Schild
-  addBox(9.4, 0.15, 21.2, 11.6, 3.0, 21.5, null, { visible: false });
-  addGeo('plain', roundedBoxGeo(2.2, 2.8, 0.25, 0.1, 2), M4(10.5, 1.55, 21.35), '#f7d6e0');
-  addGeo('glass', new THREE.BoxGeometry(1.6, 2.2, 0.04), M4(10.5, 1.5, 21.2), '#ffffff');
-  const rack = new THREE.CylinderGeometry(0.025, 0.025, 1.8, 8); rack.rotateZ(Math.PI / 2);
-  addGeo('metal', rack, M4(13.2, 1.75, 20.6), '#d0d0d0'); addBox(12.2, 0.15, 20.4, 14.2, 1.9, 20.8, null, { visible: false });
-  for (const x of [12.3, 14.1]) addGeo('metal', new THREE.CylinderGeometry(0.025, 0.03, 1.75, 8), M4(x, 0.95, 20.6), '#d0d0d0');
-  ['#ff7a6b', '#1fb5b0', '#f4d35e', '#8338ec', '#ffffff'].forEach((c, k) => addGeo('cloth', roundedBoxGeo(0.34, 0.6, 0.06, 0.03, 1), M4(12.55 + k * 0.32, 1.35, 20.6, 0.2), c));
-  addSign(textTex('BOUTIQUE', { w: 512, h: 128, size: 90, color: '#fff', glow: '#ff4fd8' }), 10.5, 3.35, 21.18, 3.2, 0.8, Math.PI);
-  AREA.boutique = new Vector3(11.6, 0.15, 19.4);
+  // Boutique: jetzt im Erdgeschoss des Hauses gegenüber (c2_boutique.js)
 }
 
 function hotel() {

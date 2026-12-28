@@ -296,7 +296,7 @@ function unlockItem(item, delay = 0) {
   if (state.items.includes(item)) return;
   state.items.push(item); saveProgress();
   setTimeout(() => sfx.item(), delay);
-  setTimeout(() => { showHelp(L(`New in your wardrobe: <b>${esc(itemName(item))}</b>. Try it on at the boutique on the plaza or in the pause menu.`, `Neu im Kleiderschrank: <b>${esc(itemName(item))}</b>. Anprobieren in der Boutique am Platz oder im Pause-Menü.`), 8); toast(L('Unlocked: ', 'Freigeschaltet: ') + (itemName(item))); }, delay);
+  setTimeout(() => { showHelp(L(`New in your wardrobe: <b>${esc(itemName(item))}</b>. Try it on at the boutique opposite the plaza or in the pause menu.`, `Neu im Kleiderschrank: <b>${esc(itemName(item))}</b>. Anprobieren in der Boutique gegenüber vom Platz oder im Pause-Menü.`), 8); toast(L('Unlocked: ', 'Freigeschaltet: ') + (itemName(item))); }, delay);
 }
 function collectCash(p) {
   p.taken = true; p.mesh.visible = false; burst(p.pos, '#7dff6a', 20, 4, 0.6); sfx.cash();

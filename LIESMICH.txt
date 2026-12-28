@@ -124,6 +124,8 @@ Beim ersten Start wählst du eine von **elf Figuren**: **Mara**, **Zoe**, **Lina
 
 Die Figuren sind echte 3D-Menschen mit Skelett und Motion-Capture-Animationen (Stehen, Gehen, Laufen, Sprinten, Ducken). Beim Zielen dreht sich der Oberkörper mit, und beide Hände greifen per Gelenkberechnung an die Griffe des Portal-Launchers. In der Ich-Ansicht siehst du deine eigenen Arme und Ärmel.
 
+Die **Boutique** ist ein Laden im Erdgeschoss des Hauses gegenüber vom Platz, gleich neben deiner Wohnung (pinkes Symbol auf der Karte): Schaufenster mit Schneiderpuppen, Schiebetür, Kleiderstangen, Regale, Schuhwand, Kasse und Umkleiden. Wer aufs Podest vor dem großen Spiegel tritt, öffnet den Kleiderschrank.
+
 18 Extras sind am Anfang gesperrt:
 
 - **6 Belohnungen** für die Aufgaben: Palmera-Cap, die Outfits Sport, Baustelle, Uniform und Business, und die RIFT-FM-Kopfhörer für die Koop-Aufgabe.
@@ -167,7 +169,7 @@ Die **Hilfe-App** zeigt oben die laufende Aufgabe mit dem aktuellen Hinweis und 
 
 ### Testfigur: Lina als MakeHuman-Modell
 
-Neben der Boutique am Platz steht eine **Test-Lina**, gebaut mit MakeHuman (freie CC0-Teile), in selbst gebauten Pumps – zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur, Animationen fehlen noch.
+Im rechten Schaufenster der Boutique steht eine **Test-Lina**, gebaut mit MakeHuman (freie CC0-Teile), in selbst gebauten Pumps – zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur, Animationen fehlen noch.
 
 ### E-Scooter
 
@@ -213,6 +215,8 @@ Wer alle drei schafft, bekommt einen **echten Kuchen** fürs Trophäenregal und 
 ### Zuhause, Penthouse und Nacht
 
 Gegenüber vom Platz (Südseite der Straße, grünes Haus-Symbol auf der Karte) liegt deine **Wohnung** mit Bett, Sofa, Küche, Kleiderschrank, einem echten **Spiegel**, einer **Fotowand** mit deinen Fotos aus dem Album, einem **Trophäenregal** (Pokale für erledigte Aufgaben und Nebenaufgaben, gefundene Geldbündel) und einem Radio. Mit dem verdienten Geld kannst du das **Penthouse** kaufen (150.000 $, Eingang nördlich vom Hotel oder in der Immobilien-App): riesige Fensterfront mit echtem Blick über die Stadt bis zum Meer (live gezeichnet, verschiebt sich beim Herumgehen wie durch echtes Glas), großer Wandspiegel, großer Fernseher, offene Küche an der Ostwand mit Kochinsel, ein **Bad** mit Dusche (`E` duscht, bringt 10–14 % Kraft, ein Espresso genauso) und Spiegel überm Waschbecken und eine Treppe hoch zur **Dachterrasse** oben auf dem 40-m-Turm (Holzdeck, Liegen, Whirlpool, Grill, Lichterkette, Sonnenschirm; auf der Liege kann man ein Nickerchen machen – scheint die Sonne, erst den Schirm aufstellen; abends und nachts schläft man dort nur 4 Stunden, Kraft +55, und vorher in die Wetter-App schauen; über den Dachausstieg geht es zurück ins Penthouse). Mitten auf der Terrasse steht eine 22 m hohe **Portalsäule** mit Platten auf allen vier Seiten: die oberen sieht man von weitem über die Dächer (von Süden und Osten am besten, von Norden und Westen nur von wenigen Stellen aus), die unteren dienen zum Hineinlaufen; unten am Turm hängen dazu Fassadenplatten. So kommt jeder mit Portalen aufs Dach, ins Penthouse aber nur, wer es gekauft hat. Wem Penthouse oder Villa gehört, der kann die alte **Wohnung verkaufen** (35.000 $, Schild neben der Wohnungstür, zweimal `E`, oder in der Immobilien-App) oder sie für 20.000 $ **zum Büro umbauen**: Dann zieht ein Start-up ein und zahlt jeden Morgen um 6 Uhr 450 $ Miete; verkauft man das Büro später, bringt es 12.000 $ mehr. Alles wird mit `E` bedient. Die **Uhr** (oben rechts und im Handy) läuft durch den ganzen Tag, ein Spieltag dauert 72 Minuten: heller **Tag** mit blauem Himmel (etwa 8:30 bis 17 Uhr), goldenes **Abendlicht** (auch frühmorgens) und **Nacht** (22 bis 5 Uhr) mit Sternen, Mond, Lichtkegeln der Laternen und viel mehr erleuchteten Fenstern. Im **Bett** schläfst du von 20 bis 3 Uhr bis 10 Uhr morgens; von 3 bis 15 Uhr gibt es ein Nickerchen von 2 Stunden; zwischen 15 und 20 Uhr bist du nicht müde. Die Nacht füllt die Kraft ganz auf, ein Nickerchen bringt nur +35. Neben der Tür ist ein **Lichtschalter**, in der Küche eine **Espressomaschine** (+25 % Kraft), dazu ein **Fernseher** mit vier Sendern (SUNNY TV, Palmera-Wetter, Portal-Küche, RIFT FM; `E` schaltet weiter). Am Spiegel gibt es **„Vor dem Spiegel posen“**: mit der Maus oder `A`/`D` drehen, neun Posen, darunter Modelposen wie Hand an der Hüfte, Schulterblick oder Arme verschränkt (Knöpfe oder `1`–`9`), Leertaste macht ein Spiegel-Selfie fürs Fotoalbum: Die Figur hält das Handy hoch, und das Foto entsteht aus Sicht des Handys in den Spiegel (Hochformat). Welches Foto an welchem Platz der **Fotowand** hängt, wählst du im Handy (Foto-App, Foto antippen, Platz wählen): In der Wohnung hat die Wand 6 Rahmen, im Penthouse 8; belegte Plätze zeigen ihr Foto als kleines Bild, der Platz des gerade geöffneten Fotos ist hervorgehoben. Wer mit einem Spielstand weiterspielt, startet in der Wohnung, mit gekauftem Penthouse im Penthouse. In Gebäuden schaltet die Kamera automatisch in die Ich-Ansicht (abschaltbar mit „Kamera wechselt automatisch“; mit dem Mausrad kannst du drinnen trotzdem in die Schulteransicht herauszoomen). Während einer Aufgabe bleibt die Tür zu.
+
+Im Penthouse und in der Villa dauert **Duschen** etwa zehn Sekunden: Die Kamera schaut von außen auf die Milchglas-Kabine, man sieht nur einen verschwommenen Umriss, dazu Wasser und Dampf. Danach gibt es 10 bis 14 % Kraft.
 
 ### Immobilien und die Villa im Valley
 
@@ -279,6 +283,10 @@ Vier Nebenaufgaben gibt es dort (Auftraggeber am Platz, auf der Karte mit „!�
 ### Autos und UNDER
 
 Steht oder rollt ein Auto aus dem Verkehr neben dir, übernimmst du es mit `E` (der Fahrer schimpft). Gefahren wird mit `W`/`S`/`A`/`D`, `E` hält an und lässt dich aussteigen; der Wagen bleibt stehen, und du kannst ihn wieder nehmen. Nimmst du ein anderes Auto, verschwindet das alte. Die Handy-App **UNDER** ist der Fahrdienst: Ziel antippen, nach ein paar Sekunden holt dich ein Wagen ab und bringt dich hin Der Wagen hält am Rand der nächsten Straße, mit `E` steigst du ein. Am Ziel steigst du am Straßenrand aus, und der Wagen fährt auf seiner Spur weiter. Die erste Fahrt ist gratis, danach kostet jede ein paar Dollar (ohne genug Geld keine Fahrt). Während einer Aufgabe nimmt UNDER keine Fahrten an.
+
+**Delgado Motors** (frei erfunden) ist ein Gebrauchtwagenhändler am Westende des Hafens, Ecke Bayfront Avenue (gelbes Autosymbol auf der Karte). Sieben Wagen stehen mit Preisschild in der Reihe, von 8.900 $ bis 46.000 $. `E` an einem Wagen zeigt Preis, Baujahr und km, nochmal `E` kauft ihn. Der Wagen gehört dir dauerhaft und bleibt dort stehen, wo du aussteigst (rotes Autosymbol). Kaufst du einen anderen, nimmt Verkäufer Rico deinen für 55 % des Kaufpreises in Zahlung; verkaufen kannst du ihn ihm auch. Die Handy-App **Mein Auto** zeigt, wo er steht, führt dich hin oder lässt ihn für 80 $ an die nächste Straße bringen.
+
+**Als UNDER-Fahrer Geld verdienen:** Im eigenen Auto (oder im Volta One der Villa) sitzen, Handy → UNDER → „Online gehen“. Eine Anfrage nennt Fahrgast, Straße und Fahrpreis, das Navi führt hin. Neben der Person anhalten, sie steigt ein; dann zum Ziel fahren und dort halten. Bezahlt wird nach Strecke, flotte Fahrten bringen Trinkgeld, ★-Premium-Fahrten zahlen mehr. Steigst du während einer Fahrt aus, geht der Fahrgast nach 30 Sekunden – ohne zu zahlen. UNDER ist frei erfunden, kein echter Fahrdienst.
 
 ### Kraft-Pegel
 
