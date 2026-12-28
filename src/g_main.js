@@ -753,7 +753,7 @@ buildDuoLab(); buildPortalNet();   // Möwen: jetzt in buildBirds (mit Flügelsc
 buildStreetSigns(); buildGraffiti();
 buildTraffic(); buildSignals(); buildParking();
 for (const c of traffic) dynamics.push(c.box);
-buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); framePortalPanels(); chunkStatic();
+buildPalms(); buildLamps(); buildBushes(); buildSky(); buildDogs(); buildBirds(); lbatHUD(); buildOuter(); buildCityWalls(); valleyEdgeSlopes(); dressBlankWalls(); framePortalPanels(); chunkStatic();
 initNPCs();
 for (const [k, B] of Object.entries(BATCH)) {
   if (!B.n) continue;

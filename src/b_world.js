@@ -776,14 +776,15 @@ function framePortalPanels() {
     const len = Math.max(dx, dz), y0 = b.min.y, y1 = b.max.y, uc = ax === 'x' ? cz : cx, low = y0 < 0.5;
     const place = (wU, hY, dD, u, y, dc, mat, col) => ax === 'x' ? G(mat, dD, hY, wU, dc, y, u, col) : G(mat, wU, hY, dD, u, y, dc, col);
     const wq = wallP ? wp : wn, B = BUILDINGS.find(q => wq.x > q.x0 - 0.05 && wq.x < q.x1 + 0.05 && wq.z > q.z0 - 0.05 && wq.z < q.z1 + 0.05);
-    const wall = B && B.col ? B.col : '#b9b2a8', lai = shade(wall, 0.9), lai2 = shade(wall, 0.97);
+    const glassy = B && B.fac === 'facade2';   // an Glasfassaden passt ein dunkler Metallrahmen (wie die Pfosten der Fassade) besser als Putz
+    const wall = glassy ? '#3b424b' : B && B.col ? B.col : '#b9b2a8', lai = shade(wall, glassy ? 1 : 0.9), lai2 = shade(wall, glassy ? 1.12 : 0.97);
     const T = Math.abs(outer - face), sw = 0.26, d = T + 0.05, dc = face + out * d / 2;
     // Laibung: Seiten und Sturz, dahinter eine zweite, breitere Stufe (wirkt wie ein Gesims statt wie ein aufgesetzter Kasten)
     const yb = low ? y0 - 0.02 : y0 - 0.12, side = y1 + sw - yb;
     for (const [w, dd, c] of [[sw, d, lai], [sw + 0.1, d - 0.03, lai2]]) {
       const dcc = face + out * dd / 2;
-      place(len + 2 * w, w, dd, uc, y1 + w / 2, dcc, 'plain', c);
-      for (const sg of [-1, 1]) place(w, side, dd, uc + sg * (len / 2 + w / 2), yb + side / 2, dcc, 'plain', c);
+      place(len + 2 * w, w, dd, uc, y1 + w / 2, dcc, glassy ? 'metal' : 'plain', c);
+      for (const sg of [-1, 1]) place(w, side, dd, uc + sg * (len / 2 + w / 2), yb + side / 2, dcc, glassy ? 'metal' : 'plain', c);
     }
     // Fensterbank unter der Platte (steht etwas vor)
     if (!low) place(len + 2 * sw + 0.12, 0.12, d + 0.07, uc, y0 - 0.06, face + out * (d + 0.07) / 2, 'concrete', '#c9c4bb');

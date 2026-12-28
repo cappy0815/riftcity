@@ -144,8 +144,8 @@ function buildCity() {
   const post = new THREE.CylinderGeometry(0.05, 0.06, 1.0, 8);
   for (let x = -146; x <= 60; x += 3) addGeo('plain', post, M4(x, 0.65, 166.8), '#e0e0e0');
   // Grenzmauern
-  addBox(-150, 0, -150, -147, 7, 167, 'concrete', { col: '#c9b8a6' });
-  addBox(147, 0, -150, 150, 7, -62, 'concrete', { col: '#c9b8a6' }); addBox(147, 0, -50, 150, 7, 94, 'concrete', { col: '#c9b8a6' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
+  addBox(-150, 0, -150, -147, 7, 167, 'brick', { col: '#e9d3b8' });
+  addBox(147, 0, -150, 150, 7, -62, 'brick', { col: '#e9d3b8' }); addBox(147, 0, -50, 150, 7, 94, 'brick', { col: '#e9d3b8' });   // Tor zum Duo-Labor; Süden offen: dahinter liegt Sunset Point
   // Nordseite zum Palmera Valley: nur eine niedrige Natursteinmauer mit Abdeckung, breite Öffnung am Taleingang (Neon Street),
   // damit man die Hügel schon aus der Stadt sieht und ohne harte Kante ins Tal kommt
   for (const [a0, a1] of [[-150, -66], [10, 150]]) { addBox(a0, 0, -150, a1, 2.2, -147, 'concrete', { col: '#c9b8a6' }); addBox(a0, 2.2, -150.15, a1, 2.42, -146.85, 'plain', { col: '#e2d6c6', solid: false }); }
@@ -474,15 +474,22 @@ function parkingLot() {
   sidewalkDecor(cx, cz, '');
 }
 
+const OUTER_TOWERS = [];   // Hochhäuser im Umland (Grundriss), damit die Außenbezirke drumherum bauen (q3_outer.js)
 function skyline() {
   for (let k = 0; k < 70; k++) {
     const a = rnd() * Math.PI * 1.3 - Math.PI * 1.15, r = 210 + rnd() * 260;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9 - 20;
-    if (z > 150) continue;
-    const w = 14 + rnd() * 26, h = 20 + rnd() * (r < 300 ? 70 : 110), fm = pick(['facade0', 'facade2', 'facade1']), fc = pick(['#c9a9b8', '#a9b8c9', '#d6b9a0', '#b0a6c8']);
+    const x0 = Math.cos(a) * r, z0 = Math.sin(a) * r * 0.9 - 20;
+    if (z0 > 150) continue;
+    const w0 = 14 + rnd() * 26, h = 20 + rnd() * (r < 300 ? 70 : 110), fm = pick(['facade0', 'facade2', 'facade1']), fc = pick(['#c9a9b8', '#a9b8c9', '#d6b9a0', '#b0a6c8']);
+    // auf ein Grundstück im Straßenraster der Außenbezirke setzen (Straßen alle 56 m wie in der Stadt), statt quer auf freier Fläche
+    const w = Math.min(w0, 36), bx = Math.round(x0 / 56) * 56, bz = Math.round(z0 / 56) * 56, m = 19.5 - w / 2;
+    const x = bx + clamp(x0 - bx, -m, m), z = bz + clamp(z0 - bz, -m, m);
     if (x + w / 2 > 140 && x - w / 2 < 262 && z + w / 2 > -142 && z - w / 2 < 16) continue;   // Platz für das Duo-Labor
     if (z - w / 2 < VAL.z1 + 4) continue;   // nördlich der Stadt liegt das Tal (Hochhäuser würden über die Kämme ragen)
+    if (x > 140 && z + w / 2 > 86) continue;   // östlich der Stadtmauer liegt dort schon Sunset Point bzw. das Meer
+    if (OUTER_TOWERS.some(t => x - w / 2 < t[2] + 3 && x + w / 2 > t[0] - 3 && z - w / 2 < t[3] + 3 && z + w / 2 > t[1] - 3)) continue;   // nicht ineinander
     addBox(x - w / 2, -0.1, z - w / 2, x + w / 2, h, z + w / 2, fm, { col: fc, solid: false, top: 'roof' });
+    OUTER_TOWERS.push([x - w / 2, z - w / 2, x + w / 2, z + w / 2, h]);
   }
   const mm = new THREE.MeshStandardMaterial({ color: '#7a5a78', roughness: 1, flatShading: true });
   for (let k = 0; k < 14; k++) { const m = new THREE.Mesh(new THREE.ConeGeometry(120 + rnd() * 140, 90 + rnd() * 120, 7), mm); m.position.set(-700 + k * 110 + rnd() * 40, 20, -720 - rnd() * 140); m.rotation.y = rnd() * 3; scene.add(m); }

@@ -140,6 +140,9 @@ function valleyBaseH(x, z) {
   h += Math.pow(clamp(1 - e / 46, 0, 1), 2) * 30;
   // zur Stadtmauer hin flacher
   h *= 0.18 + 0.82 * smooth01((-147 - z) / 44);
+  // und an der Mauer selbst auf Straßenhöhe auslaufen: vorher endete das Gelände dort bis zu 12 m über der Straße,
+  // und aus der Stadt sah man unter die Hügel (eine Kante ohne Unterseite, die Bäume wirkten wie kopfüber)
+  h *= smooth01((-146.5 - z) / 18);
   // flacher Platz am Taleingang
   const sq = Math.min(x - VSQ.x0, VSQ.x1 - x, z - VSQ.z0, VSQ.z1 + 10 - z);
   if (sq > -12) h *= 1 - smooth01((sq + 12) / 12);
@@ -192,6 +195,7 @@ function buildValleyHeights() {
     for (const q of pads) if (q.mine) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) h = q.y + (h - q.y) * smooth01((d - (q.r - 4)) / 4); }   // Villa-Grundstück bleibt eben
     { const d = Math.hypot(x - E.x, z - E.z); if (d < 19) { const mp = roadProj(VAL.road, x, z), ty = mp.d < 6 ? mp.y + (E.y - mp.y) * smooth01((mp.d - 3) / 3) : E.y; h = ty + (h - ty) * smooth01((d - 9) / 10); } }   // Wendeplatz am Ende der Valley Road (vorher stand dort eine Kante)
     if (i === 0 || j === 0 || i === nx - 1) h = -8;   // Außenkante: Schürze nach unten
+    if (j === nz - 1) h = Math.min(h, -0.4);   // Südkante liegt knapp unter dem Stadtboden
     H[j * nx + i] = h;
   }
   let m = 0; for (const v of H) if (v > m) m = v; VAL.maxH = m + 1;

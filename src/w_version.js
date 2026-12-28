@@ -1,6 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.22';
+const VERSION = '2026-12-28.23';
 const CHANGES = [
+  { v: '2026-12-28.23', en: [
+      "Outskirts: behind the city walls Palmera Bay continues in the same street grid – streets with crossings, courtyards with trees, low-rise houses with rooftop structures, car parks and small parks; the far towers now stand on plots along the streets instead of alone on an empty brown plain",
+      "City walls in the west and east: brick with light pilasters, cornice, plinth and coping instead of a bare 7 m concrete wall",
+      "Palmera Valley: at the north wall the hills now run down to street level – from the city you no longer look under the terrain (it used to end up to 12 m above the street, the trees looked upside down); at the east and west edge of the valley a grass slope leads down to the outskirts instead of a cut edge",
+      "Bank, RIFT FM broadcast centre and portal track: windows, pilasters, plinth and cornice on the street sides instead of blank walls; concrete looks calmer on walls; portal panels on glass facades sit in a dark metal frame"
+    ], de: [
+      "Umland: Hinter den Stadtmauern geht Palmera Bay im gleichen Straßenraster weiter – Straßen mit Zebrastreifen, Höfe mit Bäumen, niedrige Häuser mit Dachaufbauten, Parkplätze und kleine Parks; die Hochhäuser in der Ferne stehen jetzt auf Grundstücken an den Straßen statt einzeln auf einer leeren braunen Fläche",
+      "Stadtmauern im Westen und Osten: Klinker mit hellen Lisenen, Gesims, Sockel und Abdeckung statt einer glatten 7-m-Betonwand",
+      "Palmera Valley: An der Nordmauer laufen die Hügel jetzt bis auf Straßenhöhe aus – aus der Stadt sieht man nicht mehr unter das Gelände (es endete dort bis zu 12 m über der Straße, die Bäume wirkten kopfüber); an der Ost- und Westkante des Tals führt ein Grashang ins Umland statt einer Schnittkante",
+      "Bank, RIFT-FM-Sendezentrale und Portal-Übungsplatz: zur Straße hin Fenster, Lisenen, Sockel und Gesims statt glatter Wände; Beton wirkt an Wänden ruhiger; Portalplatten an Glasfassaden sitzen in einem dunklen Metallrahmen"
+    ] },
   { v: '2026-12-28.22', en: [
       "Beta characters: mix and match – choose top (or a dress), bottoms and shoes separately in the wardrobe. Women: 5 tops, 4 dresses, 5 bottoms (jeans, shorts, two mini skirts, long skirt), 6 shoes (heeled ankle boots, high heeled boots, knee boots, stiletto booties, pumps, ballet flats); men: 4 tops, 4 trousers, 2 shoes. The body and inner layers are hidden under each piece, heels lift the character; “Outfit” keeps ready-made combinations",
       "Portal panels on house walls now sit in a reveal in the house colour (the panel is set back like a window) with a slim metal edge and a sill – no more grey plate stuck on the facade; air conditioners and satellite dishes no longer hang on the panels"
