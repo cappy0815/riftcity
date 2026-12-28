@@ -49,6 +49,10 @@ Testfigur „Lina (MakeHuman)“ (assets/people/test/lina_makehuman.glb): gebaut
   Schuhe: „Booties_stiletto“ (toigo_stiletto_booties) von MRT aus dem MakeHuman-Paket „shoes01“ (CC0), schwarz umgefärbt.
   Bewegungen: die der Rocketbox-Figuren, beim Laden auf das MakeHuman-Skelett übertragen.
 
+Testfigur „Finn (MakeHuman)“ (assets/people/test/finn_makehuman.glb): gebaut mit MakeHuman/MPFB aus den
+  „MakeHuman system assets“ (CC0): Körper, Haut, Augen, Zähne, Zunge, Augenbrauen, Wimpern, Frisur „short02“,
+  Kleidung „male_casualsuit06“, Schuhe „shoes06“. Bewegungen wie bei Lina.
+
 Stimmen (assets/voice/): Sprachaufnahmen, erzeugt mit Piper (https://github.com/rhasspy/piper).
   Verwendete Stimmmodelle (https://huggingface.co/rhasspy/piper-voices):
   Englisch: en_US-ljspeech-high (LJ Speech Dataset, gemeinfrei), en_US-kristin-medium (gemeinfrei),

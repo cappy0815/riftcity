@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.10';
+const VERSION = '2026-12-28.11';
 const CHANGES = [
+  { v: '2026-12-28.11', en: [
+      "Second MakeHuman test figure: Test Finn (T-shirt, jeans, sneakers) walks up and down the pavement in front of the boutique and waves when you come close",
+      "Smaller download: the textures of both test figures are now WebP (Lina 2.1 MB instead of 5 MB)"
+    ], de: [
+      "Zweite MakeHuman-Testfigur: Test-Finn (T-Shirt, Jeans, Turnschuhe) läuft vor der Boutique auf dem Gehweg hin und her und winkt, wenn du näher kommst",
+      "Kleinere Downloads: Die Texturen beider Testfiguren sind jetzt WebP (Lina 2,1 MB statt 5 MB)"
+    ] },
   { v: '2026-12-28.10', en: [
       "Test Lina now walks through the boutique between the shop window and the till, stops, looks around and waves when you come close (walk cycle transferred to her MakeHuman skeleton)"
     ], de: [
