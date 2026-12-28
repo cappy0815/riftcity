@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.20';
+const VERSION = '2026-12-28.21';
 const CHANGES = [
+  { v: '2026-12-28.21', en: [
+      "Wardrobe “Random” for the beta characters: rolls outfit, hairstyle and usually colours too",
+      "Multiplayer: teammates now also see you sitting on the sofa (legs crossed or leaning back)"
+    ], de: [
+      "Kleiderschrank „Zufall“ bei den Beta-Figuren: würfelt Outfit, Frisur und meist auch Farben aus",
+      "Mehrspieler: Mitspieler sehen jetzt auch, wenn du auf dem Sofa sitzt (Beine übereinander bzw. zurückgelehnt)"
+    ] },
   { v: '2026-12-28.20', en: [
       "Beta characters: choose the hairstyle in the wardrobe (tab Hair) – women: long, ponytail, braid, side-swept bob, short bob or curls; men: short, medium, side fringe or very short. The hair colour stays with the character",
       "Outfit and hairstyle are now separate files, so every outfit works with every hairstyle"

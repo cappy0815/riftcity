@@ -112,7 +112,7 @@ function removeRemote(r) {
 }
 function applyRemoteState(r, s) {
   if (!s || !s.p) return;
-  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.holster = !!s.h; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
+  r.target.fromArray(s.p); r.tyaw = s.y || 0; r.pitch = s.pi || 0; r.crouch = !!s.c; r.holster = !!s.h; r.emote = s.e || null; r.sc = typeof s.sc === 'number' ? s.sc : null; r.sofa = Array.isArray(s.sf) && typeof s.sf[0] === 'number' ? { yaw: s.sf[0], kind: s.sf[1] === 2 ? 'sofaM' : 'sofaF' } : null; r.speed = s.v && r.sc == null ? Math.hypot(s.v[0], s.v[2]) : 0;
   r.body.half.y = r.crouch ? 0.55 : 0.9;
   if (!r.seen) { r.body.pos.copy(r.target); r.yaw = r.tyaw; r.seen = true; }
   (s.po || []).forEach((d, i) => {
@@ -149,7 +149,7 @@ function netTick(dt) {
   if (net.sendT <= 0) {
     net.sendT = 0.05;
     const b = player.body;
-    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, h: player.holster ? 1 : 0, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
+    send({ t: 'state', s: { p: b.pos.toArray().map(r3), y: r3(player.yaw), pi: r3(player.pitch), c: player.crouch, h: player.holster ? 1 : 0, e: player.emote ? player.emote.anim : 0, sc: player.ride ? r3(player.ride.yaw) : null, sf: SOFA.on ? [r3(SOFA.on.yaw), sofaPoseKind() === 'sofaM' ? 2 : 1] : 0, v: b.vel.toArray().map(v => Math.round(v * 10) / 10), po: myPortals.map(portalData) } });
   }
   net.crateT -= dt;
   if (net.crateT <= 0) {
@@ -164,7 +164,8 @@ function netTick(dt) {
     r.body.pos.lerp(r.target, Math.min(1, dt * 14));
     let dy = r.tyaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * Math.min(1, dt * 14);
     const rr = r.sc != null && r.scooter ? { body: r.scooter.userData.body, lean: 0 } : null;
-    animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, rr ? r.sc : r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined, holster: !!r.holster, ride: rr });
+    if (r.sofa) animateAvatar(r.avatar, r.body.pos, r.sofa.yaw, 0, 0, false, dt, { anim: 'sit', relaxed: true, mpose: r.sofa.kind });   // Mitspieler sitzt auf dem Sofa
+    else animateAvatar(r.avatar, r.sc != null ? _rp.copy(r.body.pos).setY(r.body.pos.y + 0.14) : r.body.pos, rr ? r.sc : r.yaw, r.pitch, r.speed, r.crouch, dt, { anim: r.emote || undefined, holster: !!r.holster, ride: rr });
   }
 }
 function chatLine(name, text) {

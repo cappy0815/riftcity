@@ -95,6 +95,12 @@ function randomOutfit() {
     o[cat] = ok[Math.floor(Math.random() * ok.length)][0];
   }
   delete o.bottom; delete o.shoes; delete o.cTop; delete o.cBot; delete o.cShoe;
+  const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mL = mhLooksOf(me);
+  if (mL) {   // neue Figuren: Outfit, Frisur und meist auch Farben auswürfeln
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    o.mh = pick(mL)[0]; o.mhHair = pick(MH_HAIRS[me])[0];
+    for (const k of ['cTop', 'cBot', 'cShoe']) if (Math.random() < 0.6) o[k] = pick(PEOPLE.CLOTH_COLORS)[0];
+  }
   setOutfit(o);
 }
 function openWardrobe() {
