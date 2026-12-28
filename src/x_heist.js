@@ -146,7 +146,7 @@ function copPath(k, target) {
     for (let i = tr.length - 1; i >= 0; i--) { const d = Math.hypot(tr[i].x - k.pos.x, tr[i].z - k.pos.z); if (d < bd) { bd = d; best = i; } }
     if (best >= 0) return tr.slice(best).map(p => p.clone()).concat([target.clone()]);
   }
-  const R = navRoute(k.pos, target);
+  const R = navRoute(k.pos, target, 'road');
   return R;
 }
 function updateCops(dt) {

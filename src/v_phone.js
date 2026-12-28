@@ -11,6 +11,7 @@ function phoneMode() { return settings.phone || (settings.notes === false ? 'off
 const PH_APPS = [
   ['notes', ['Notes', 'Notizen'], '#ffc93c', '<path d="M7 4h10a2 2 0 0 1 2 2v13l-4 3H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#d9a400" stroke-width="1.8" stroke-linecap="round"/>'],
   ['navi', ['Navigation', 'Navi'], '#2f8cff', '<path d="M12 3l7 18-7-4-7 4z" fill="#fff"/>'],
+  ['help', ['Help', 'Hilfe'], '#7c5cff', '<circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M9.4 9.6a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2v.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="#fff"/>'],
   ['radio', ['Radio', 'Radio'], '#ff4f8b', '<circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="13" r="2.4" fill="#fff"/><path d="M7 5l9-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
@@ -52,24 +53,26 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
 // Burger Bro's: Filialfinder mit Entfernung (über die Straßen) und Route fürs Navi
-function broDist(s) { const R = navRoute(player.body.pos, s.entry); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
+function broDist(s) { const R = navRoute(player.body.pos, s.entry, 'road'); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
 function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCALE() === 'de-DE' ? ',' : '.') + ' km' : (Math.round(d / 10) * 10) + ' m'; }
 function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
+  if (app === 'help') { helpView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
     const q = OWN_SC.s, S = state.ownSc || {};
     if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
     const sw = (k, cur, def) => SC_COLS.map(([id, hex, nm]) => `<button class="chip sw${(cur || def) === id ? ' on' : ''}" data-msc="${k}:${id}" title="${esc(L(nm[0], nm[1]))}" aria-label="${esc(L(nm[0], nm[1]))}" style="background:${hex}"></button>`).join('');
     el.innerHTML = `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td data-sc="bat"></td></tr><tr><td>${esc(L('Charging', 'Laden'))}</td><td data-sc="full"></td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td data-sc="where"></td></tr></table>`
-      + `<div class="phBtns"><button data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><button data-msc="call">${esc(L('Call it to me', 'Zu mir holen'))}</button></div>`
+      + `<div class="phBtns"><button data-msc="pos"${OWN_SC.showPos ? ' class="on"' : ''}>${esc(L('Position', 'Position'))}</button><button data-msc="route">${esc(L('Route', 'Route'))}</button><button data-msc="call">${esc(L('Call it', 'Herholen'))}</button></div>`
+      + (OWN_SC.showPos ? `<canvas class="scMap" data-sc="map" width="560" height="320"></canvas>` : '')
       + `<div class="scCol"><span>${esc(L('Frame', 'Rahmen'))}</span>${sw('cf', S.cf, 'black')}</div><div class="scCol"><span>${esc(L('Accents', 'Akzente'))}</span>${sw('ca', S.ca, 'gold')}</div>`
       + `<small>${esc(L('Charging: park it at any scooter station (it plugs in by itself) or take it inside at home – just stand next to it with the scooter when you go in.', 'Laden: an einer Roller-Station abstellen (steckt sich selbst an) oder zu Hause mit reinnehmen – einfach mit dem Roller neben dir reingehen.'))}</small>`;
     ownAppRefresh(); return;
@@ -143,6 +146,8 @@ $('note').addEventListener('click', e => {
     toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
   }
+  const hp = e.target.closest('[data-hp]');
+  if (hp) { sfx.ui('click'); helpClick(hp.dataset.hp); return; }
   const imm = e.target.closest('[data-immo]');
   if (imm) { if (imm.disabled) return; sfx.ui('click'); immoClick(imm.dataset.immo); return; }
   const msc = e.target.closest('[data-msc]');
@@ -150,6 +155,7 @@ $('note').addEventListener('click', e => {
     const v = msc.dataset.msc;
     if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
     else if (v === 'route' && OWN_SC.s) { ownScooterRoute(); return; }
+    else if (v === 'pos') { OWN_SC.showPos = !OWN_SC.showPos; sfx.ui('click'); }
     else if (/^c[fa]:/.test(v) && state.ownSc) { const [k, c] = v.split(':'); state.ownSc[k] = c; ownScooterPaint(); saveProgress(); sfx.ui('click'); }
     phoneAppView('myscoot'); return;
   }
@@ -191,11 +197,110 @@ const NAV = (() => {
   for (let k = 0; k < N; k++) for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (D[a][k] + D[k][b] < D[a][b]) { D[a][b] = D[a][k] + D[k][b]; NX[a][b] = NX[a][k]; }
   return { n, N, D, NX, P, id };
 })();
-function navRoute(from, to) {
-  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, navRouteCity);
-  return navRouteCity(from, to);
+// Wegwahl je nach Fortbewegung: zu Fuß auch durch Gassen und über Plätze (Raster-Suche), Roller bevorzugt Straßen, Auto nur Straßen
+const navMode = () => player.car ? 'car' : player.ride ? 'scooter' : 'walk';
+function navRoute(from, to, mode = navMode()) {
+  const city = (a, b) => mode === 'walk' ? (walkRoute(a, b) || navRouteRoad(a, b)) : mode === 'car' ? carRoute(a, b) : navRouteRoad(a, b);
+  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, city);
+  return city(from, to);
 }
-function navRouteCity(from, to) {
+// ---------- zu Fuß: Raster über die Stadt (1 m); begehbar = Boden da (kein Wasser), nichts Hohes im Weg ----------
+const WALK = { x0: -152, z0: -152, x1: 236, z1: 232, g: null, c: null, w: 0, h: 0, cache: null };
+function walkGrid() {
+  if (WALK.g) return WALK;
+  const w = WALK.w = WALK.x1 - WALK.x0, h = WALK.h = WALK.z1 - WALK.z0, top = new Float32Array(w * h).fill(-99), blk = new Uint8Array(w * h);
+  const each = (b, fn) => {
+    const i0 = Math.max(0, Math.ceil(b.min.x - WALK.x0 - 0.5)), i1 = Math.min(w - 1, Math.floor(b.max.x - WALK.x0 - 0.5));
+    const j0 = Math.max(0, Math.ceil(b.min.z - WALK.z0 - 0.5)), j1 = Math.min(h - 1, Math.floor(b.max.z - WALK.z0 - 0.5));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * w + i);
+  };
+  const ok = b => b.solid && !b.off && !b.terrain && !b.crate && b.tag !== 'car';
+  for (const b of colliders) if (ok(b) && b.max.y <= 0.5 && b.max.y > -0.8) each(b, k => { if (b.max.y > top[k]) top[k] = b.max.y; });   // Boden, Gehweg, Stufe
+  for (const b of colliders) if (ok(b) && b.max.y > 0.5 && b.min.y < 2.0) each(b, k => { if (b.max.y > top[k] + 0.45 && b.min.y < top[k] + 1.9) blk[k] = 1; });   // Wand, Mauer, Haus
+  const g = WALK.g = new Uint8Array(w * h), c = WALK.c = new Float32Array(w * h);
+  for (let k = 0; k < w * h; k++) g[k] = top[k] > -50 && !blk[k] ? 1 : 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; if (!g[k]) continue;
+    let nb = 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= w || j2 >= h || !g[j2 * w + i2]) nb++; }
+    c[k] = nb ? 1.8 : 1; }   // dicht an der Wand teurer: der Weg läuft mittig durch die Gasse
+  return WALK;
+}
+function walkCell(p) { const W = walkGrid(), i = Math.floor(p.x - W.x0), j = Math.floor(p.z - W.z0); return i < 0 || j < 0 || i >= W.w || j >= W.h ? -1 : j * W.w + i; }
+function walkSnap(k) {   // nächste begehbare Zelle (Ziel steht oft im Haus oder an der Wand)
+  const W = walkGrid(); if (k < 0) return -1; if (W.g[k]) return k;
+  const i0 = k % W.w, j0 = (k / W.w) | 0;
+  for (let r = 1; r <= 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj;
+    if (i >= 0 && j >= 0 && i < W.w && j < W.h && W.g[j * W.w + i]) return j * W.w + i;
+  }
+  return -1;
+}
+function walkLos(a, b) {   // freie Sicht im Raster (alle Zellen auf der Linie begehbar)
+  const W = WALK, ax = a % W.w + 0.5, az = ((a / W.w) | 0) + 0.5, bx = b % W.w + 0.5, bz = ((b / W.w) | 0) + 0.5, n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2.5);
+  for (let t = 1; t < n; t++) { const x = ax + (bx - ax) * t / n, z = az + (bz - az) * t / n; const k = Math.floor(z) * W.w + Math.floor(x); if (!W.g[k] || W.c[k] > 1.5) return false; }
+  return true;
+}
+function walkSearch(s, e) {   // A* mit acht Nachbarn, ohne Ecken zu schneiden
+  const W = WALK, N = W.w * W.h, gS = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const ex = e % W.w, ez = (e / W.w) | 0, H = k => { const dx = Math.abs(k % W.w - ex), dz = Math.abs(((k / W.w) | 0) - ez); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+  const heap = [], hv = []; const push = (k, f) => { heap.push(k); hv.push(f); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (hv[p] <= hv[i]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; i = p; } };
+  const pop = () => { const k = heap[0], lk = heap.pop(), lv = hv.pop(); if (heap.length) { heap[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && hv[l] < hv[m]) m = l; if (r < heap.length && hv[r] < hv[m]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hv[m], hv[i]] = [hv[i], hv[m]]; i = m; } } return k; };
+  gS[s] = 0; push(s, H(s)); let it = 0;
+  const D8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  while (heap.length && it++ < 400000) {
+    const k = pop(); if (k === e) break; if (done[k]) continue; done[k] = 1;
+    const i = k % W.w, j = (k / W.w) | 0;
+    for (const [di, dj, L] of D8) {
+      const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= W.w || j2 >= W.h) continue;
+      const k2 = j2 * W.w + i2; if (!W.g[k2] || done[k2]) continue;
+      if (di && dj && (!W.g[j * W.w + i2] || !W.g[j2 * W.w + i])) continue;
+      const ng = gS[k] + L * W.c[k2]; if (ng < gS[k2]) { gS[k2] = ng; from[k2] = k; push(k2, ng + H(k2)); }
+    }
+  }
+  if (from[e] < 0 && s !== e) return null;
+  const path = []; for (let k = e; k >= 0; k = k === s ? -1 : from[k]) path.push(k); return path.reverse();
+}
+function walkRoute(from, to) {
+  if (from.x < WALK.x0 || from.x > WALK.x1 || from.z < WALK.z0 || from.z > WALK.z1 || to.x < WALK.x0 || to.x > WALK.x1 || to.z < WALK.z0 || to.z > WALK.z1) return null;
+  const C = WALK.cache;
+  if (C && Math.hypot(C.to.x - to.x, C.to.z - to.z) < 1.5) {   // gleiches Ziel: alten Weg weiterbenutzen, solange man in seiner Nähe bleibt
+    let bi = -1, bd = 6;
+    for (let k = 1; k < C.pts.length; k++) { const a = C.pts[k - 1], b = C.pts[k], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = clamp(((from.x - a.x) * ex + (from.z - a.z) * ez) / L2, 0, 1), d = Math.hypot(from.x - a.x - ex * t, from.z - a.z - ez * t); if (d < bd) { bd = d; bi = k; } }
+    if (bi > 0) return [new Vector3(from.x, 0, from.z), ...C.pts.slice(bi)];
+  }
+  const s = walkSnap(walkCell(from)), e = walkSnap(walkCell(to)); if (s < 0 || e < 0) return null;
+  const path = walkSearch(s, e); if (!path) return null;
+  const keep = [path[0]]; let a = 0;
+  while (a < path.length - 1) { let b = a + 1; while (b + 1 < path.length && walkLos(path[a], path[b + 1])) b++; keep.push(path[b]); a = b; }
+  const pts = [new Vector3(from.x, 0, from.z), ...keep.slice(1, -1).map(k => new Vector3(WALK.x0 + k % WALK.w + 0.5, 0, WALK.z0 + ((k / WALK.w) | 0) + 0.5)), new Vector3(to.x, 0, to.z)];
+  WALK.cache = { to: to.clone(), pts };
+  return pts;
+}
+// ---------- Auto: nur Straßen – zur nächsten Straße, über die Kreuzungen, an der Straße beim Ziel raus ----------
+function carRoute(from, to) {
+  const n = ROADS.length, lo = ROADS[0], hi = ROADS[n - 1];
+  const onRoad = p => {   // nächster Punkt auf einer Straße und die beiden Kreuzungen des Abschnitts
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const x = ROADS[i], z = clamp(p.z, lo, hi), d = Math.hypot(p.x - x, p.z - z);
+      if (!best || d < best.d) { let j = 0; while (j < n - 2 && ROADS[j + 1] < z) j++; best = { d, x, z, a: NAV.id(i, j), b: NAV.id(i, j + 1) }; }
+      const z2 = ROADS[i], x2 = clamp(p.x, lo, hi), d2 = Math.hypot(p.x - x2, p.z - z2);
+      if (d2 < best.d) { let j = 0; while (j < n - 2 && ROADS[j + 1] < x2) j++; best = { d: d2, x: x2, z: z2, a: NAV.id(j, i), b: NAV.id(j + 1, i) }; }
+    }
+    return best;
+  };
+  const A = onRoad(from), B = onRoad(to), PA = new Vector3(A.x, 0, A.z), PB = new Vector3(B.x, 0, B.z);
+  const pts = [new Vector3(from.x, 0, from.z), PA];
+  const same = (A.a === B.a && A.b === B.b);
+  if (!same) {
+    let best = null;
+    for (const s of [A.a, A.b]) for (const e of [B.a, B.b]) { const c = PA.distanceTo(NAV.P[s]) + NAV.D[s][e] + NAV.P[e].distanceTo(PB); if (!best || c < best.c) best = { s, e, c }; }
+    let k = best.s; pts.push(NAV.P[k].clone()); while (k !== best.e) { k = NAV.NX[k][best.e]; pts.push(NAV.P[k].clone()); }
+  }
+  pts.push(PB, new Vector3(to.x, 0, to.z));
+  for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
+  return pts;
+}
+function navRouteRoad(from, to) {
   const near = q => NAV.P.map((p, k) => [k, Math.hypot(p.x - q.x, p.z - q.z)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   const direct = Math.hypot(to.x - from.x, to.z - from.z);
   let best = null;
@@ -290,7 +395,8 @@ function drawNavi(dt) {
   ctx.fillStyle = 'rgba(0,0,0,0.62)'; roundRect(ctx, 14, h - 112, w - 28, 98, 20); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = '700 27px system-ui, Arial'; fitText(ctx, N && N.street ? N.street : 'Palmera Bay', 32, h - 70, w - 64);
   ctx.fillStyle = '#9fd6ff'; ctx.font = '500 22px system-ui, Arial';
-  if (N) fitText(ctx, `${N.label} · ${fmtD(N.total)} · ${Math.max(1, Math.round(N.total / 4.5 / 60))} min`, 32, h - 36, w - 64);
+  if (N) { const md = navMode(), sp = md === 'car' ? 14 : md === 'scooter' ? 9 : 4.5, ic = md === 'car' ? L('car', 'Auto') : md === 'scooter' ? L('scooter', 'Roller') : L('on foot', 'zu Fuß');
+    fitText(ctx, `${N.label} · ${fmtD(N.total)} · ${Math.max(1, Math.round(N.total / sp / 60))} min ${ic}`, 32, h - 36, w - 64); }
 }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function fitText(ctx, t, x, y, maxW) { let s = t; while (s.length > 3 && ctx.measureText(s).width > maxW) s = s.slice(0, -2); ctx.fillText(s === t ? t : s.trimEnd() + '…', x, y); }

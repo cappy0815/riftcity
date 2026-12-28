@@ -159,11 +159,21 @@ Die Autos fahren auf einem Spurnetz und entscheiden an jeder Kreuzung neu: gerad
 
 Fußgänger gehen an den Ecken über den Zebrastreifen, wenn ihre Seite Rot für die Autos hat, und die Autos halten für sie an. Wie weit man die Leute sieht, hängt von der Grafikstufe ab.
 
+### Handy: Navi und Hilfe
+
+Die **Navi-App** wählt den Weg nach Fortbewegung: **zu Fuß** auch durch die schmalen Gassen zwischen den Häusern und quer über Plätze, mit dem **Roller** bevorzugt über Straßen, im **Auto** nur über Straßen. Unten steht, womit gerechnet wird (zu Fuß, Roller, Auto).
+
+Die **Hilfe-App** zeigt oben die laufende Aufgabe mit dem aktuellen Hinweis und allen Schritten, darunter die offenen Aufgaben (antippen: Schritte und „Route dorthin“) und Hilfethemen von Steuerung bis Speichern. Das Suchfeld durchsucht Aufgaben und Themen, z. B. „Portal“, „Geld“ oder „Roller“.
+
+### Testfigur: Lina als MakeHuman-Modell
+
+Neben der Boutique am Platz steht eine **Test-Lina**, gebaut mit MakeHuman (freie CC0-Teile), in selbst gebauten Pumps – zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur, Animationen fehlen noch.
+
 ### E-Scooter
 
 An neun orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point, am Portal-Übungsplatz und im Palmera Valley. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.
 
-**Eigener Roller:** In der Handy-App **„Mein Roller“** kannst du den **Palmera Glide** kaufen (1.500 $): doppelte Reichweite, **Farbe frei wählbar** (Rahmen und Akzente je 12 Farben, in der App). **Laden:** an einer Roller-Station abstellen – er steckt sich neben der Reihe selbst an, das Display am Lenker blinkt grün, die App zeigt Station, Akku und „voll in …“, und ist er voll, kommt eine Meldung; zum Abholen einfach wieder aufsteigen. Oder **mit nach Hause nehmen:** Steht er beim Reingehen (Wohnung, Penthouse, Büro, Villa) neben dir, kommt er mit rein und lädt dort; `E` am Roller nimmt ihn beim Rausgehen wieder mit. Die App holt ihn auch zu dir („Zu mir holen“) oder zeigt die Route dorthin – auch ins Palmera Valley und über die Zufahrten; auf der Karte ist er ein goldener Punkt.
+**Eigener Roller:** In der Handy-App **„Mein Roller“** kannst du den **Palmera Glide** kaufen (1.500 $): doppelte Reichweite, **Farbe frei wählbar** (Rahmen und Akzente je 12 Farben, in der App). **Laden:** an einer Roller-Station abstellen – er steckt sich neben der Reihe selbst an, das Display am Lenker blinkt grün, die App zeigt Station, Akku und „voll in …“, und ist er voll, kommt eine Meldung; zum Abholen einfach wieder aufsteigen. Oder **mit nach Hause nehmen:** Steht er beim Reingehen (Wohnung, Penthouse, Büro, Villa) neben dir, kommt er mit rein und lädt dort; `E` am Roller nimmt ihn beim Rausgehen wieder mit. **Position** zeigt ihn auf einer kleinen Karte mit Ort (Straße, Station, zu Hause, Valley); „Herholen“ holt ihn zu dir, „Route“ zeigt den Weg dorthin – auch ins Palmera Valley und über die Zufahrten; auf der Karte ist er ein goldener Punkt.
 
 **Durch Portale fahren:** Der Schwung bleibt erhalten, und die Fahrtrichtung dreht sich mit dem Portal. Fahr in ein Wandportal, und du kommst mit derselben Geschwindigkeit aus dem anderen heraus. Auf dem **Portal-Übungsplatz** (Parkplatz südöstlich vom Platz) gibt es zwei Fahrgassen mit Portalwänden an beiden Enden: Cyan auf die Ostwand der oberen Gasse, Pink auf die Westwand der unteren, und du fährst im Kreis durch die Wände.
 

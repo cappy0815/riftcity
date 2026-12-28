@@ -107,8 +107,8 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #power{position:absolute;left:22px;bottom:246px;width:240px;display:flex;align-items:center;gap:7px;font:700 14px var(--ui);color:#fff;text-shadow:0 1px 3px #000;transition:opacity .3s}#power i{width:20px;height:20px;color:#ffd23f;filter:drop-shadow(0 1px 2px #000)}#power .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden}#power b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fd17a,#7dffb0);transition:width .3s}#power.mid b{background:linear-gradient(90deg,#e8b21f,#ffd84a)}#power.low b{background:linear-gradient(90deg,#e8541f,#ff8a4a)}#power.low,#power.empty{animation:pwblink 1s infinite}#power.empty i{color:#ff4757}@keyframes pwblink{50%{opacity:.45}}#power span{min-width:86px;text-align:right;white-space:nowrap}
 #flyer{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.92) rotate(-2deg);opacity:0;transition:opacity .3s,transform .35s;pointer-events:none;z-index:7}#flyer.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}#flyer canvas{display:block;height:min(68vh,620px);width:auto;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #phApp{display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font:500 14px/1.4 system-ui,'Segoe UI',Arial,sans-serif;color:#fff}
-#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
-#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp,#note[data-v=myscoot] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
+#note[data-v=help] #phApp,#note[data-v=weather] #phApp,#note[data-v=stats] #phApp,#note[data-v=flash] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=immo] #phApp,#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=under] #phApp{display:flex}
+#note[data-v=bro] #phApp,#note[data-v=album] #phApp,#note[data-v=immo] #phApp,#note[data-v=myscoot] #phApp,#note[data-v=help] #phApp{justify-content:flex-start;overflow-y:auto;gap:8px;padding:12px 12px 14px}#note.dark[data-v=album] .scr{background:#0d0e12}#note.dark[data-v=under] .scr{background:#000}#note[data-v=under] #phApp{justify-content:flex-start;overflow-y:auto;gap:7px;padding:12px}
 #phApp .unHead{align-self:stretch;text-align:left;margin-bottom:4px}#phApp .unHead b{display:block;font:900 28px/1 'Arial Black',Arial;letter-spacing:-1px}#phApp .unHead span{font-size:14px;opacity:.75}
 #phApp .unRow{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#1c1c1e;cursor:pointer;text-align:left}#phApp .unRow:hover{background:#2c2c30}#phApp .unRow b{font:700 14px system-ui,Arial}#phApp .unRow span{font-size:12px;color:#9fe7a8;white-space:nowrap}#phApp .unFoot{font-size:10.5px;opacity:.5;margin-top:4px}
 #phApp .phTitle{align-self:flex-start;font:700 22px system-ui,Arial}#phApp .phTitle small{font-size:13px;opacity:.6;font-weight:600}#phApp .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
@@ -122,7 +122,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #phApp .broOrder{all:unset;cursor:pointer;margin-top:4px;padding:9px 18px;border-radius:22px;background:#ffc72c;color:#5a0a12;font:800 14px system-ui,Arial}#phApp .broOrder.wig{animation:wig .5s}#phApp .broFoot{font-size:11px;opacity:.75}
 #note.dark[data-v=weather] .scr{background:linear-gradient(180deg,#3aa0ff,#7fd0ff)}#note.dark[data-v=stats] .scr{background:#0f2a22}#note.dark[data-v=flash] .scr{background:#fff}#note.dark[data-v=flash] .sb,#note.dark[data-v=flash] .nbar{color:#555}#note[data-v=flash] #phApp{color:#555}
 #phApp .big{font:300 54px/1 system-ui,Arial;letter-spacing:-1px}#phApp .sun{width:70px;height:70px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 10px rgba(255,210,63,.35),0 0 40px #ffd23f}
-#phApp .scCol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%}#phApp .scCol span{width:100%;text-align:left;font:700 12px system-ui,Arial;opacity:.75}#phApp .scCol .chip.sw{width:22px;height:22px;min-height:0}#phApp .phBtns{margin:2px 0}#phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
+#phApp .scMap{width:100%;border-radius:10px;display:block}#phApp .phBtns button.on{outline:2px solid #ffc72c}#phApp .hpHead{align-self:stretch;display:flex;flex-direction:column;gap:6px;text-align:left}#phApp .hpHead b{font:800 22px system-ui,Arial}#phApp .hpHead input{all:unset;box-sizing:border-box;width:100%;padding:8px 12px;border-radius:10px;background:#2c2c30;color:#fff;font:500 14px system-ui,Arial}#phApp .hpSec{align-self:stretch;text-align:left;font:700 12px system-ui,Arial;opacity:.6;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}#phApp .hpCard{align-self:stretch;text-align:left;background:#1c1c1e;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35}#phApp .hpCard.now{background:#2a2350;border:1px solid #7c5cff}#phApp .hpCard.side .hpT b{color:#9fd6ff}#phApp .hpCard b{display:block;font-size:14px}#phApp .hpCard span{display:block;opacity:.8}#phApp .hpCard small{display:block;opacity:.6;margin-top:4px}#phApp .hpCard p{margin:6px 0 0}#phApp .hpCard ol{margin:6px 0 4px;padding-left:18px}#note #phApp .hpCard li{margin:2px 0;padding:0;border:0;position:static}#note #phApp .hpCard li:before{display:none}#phApp .hpCard details{margin-top:4px}#phApp .hpCard summary{cursor:pointer;opacity:.8}#phApp .hpT{all:unset;cursor:pointer;display:block;width:100%}#phApp .hpCard .chip{margin-top:4px}#phApp .hpCard kbd{font:700 11px system-ui;background:#3a3a40;border-radius:4px;padding:1px 4px}#phApp .scCol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%}#phApp .scCol span{width:100%;text-align:left;font:700 12px system-ui,Arial;opacity:.75}#phApp .scCol .chip.sw{width:22px;height:22px;min-height:0}#phApp .phBtns{margin:2px 0}#phApp table{border-collapse:collapse;width:100%;font-size:14px}#phApp td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}#phApp td+td{text-align:right;font-weight:700;color:#7dffb0}
 #phHome button.off i{filter:saturate(.85)}#phHome button.wig i{animation:wig .45s}@keyframes wig{20%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 #phHint{display:none;text-align:center;font:600 11px var(--ui);color:#8a8b92;padding:3px 0 0}#note:not(.hand) #phHint{display:block}
 #phBar{display:flex;justify-content:center;padding:6px 0 8px}#phBar i{width:84px;height:5px;border-radius:3px;background:#c8c8cf}#note.hand #phBar{cursor:pointer}#note.hand #phBar:hover i{background:#e0a500}
@@ -10462,7 +10462,7 @@ function buildScooters() {
   // (alle auf dem Gehweg, Reihe parallel zum Bordstein, Scooter schauen zur Straße)
   buildStation('plaza', -15, 20.3, 0);
   // über die ganze Stadt verteilt (Gehwege der Blöcke, Blockmitten liegen im 56-m-Raster)
-  buildStation('north', 8, -91.7, 0);
+  buildStation('north', 22, -91.7, 0);   // nicht vor die Penthouse-Tür (verdeckte deren Zeichen)
   buildStation('west', -90.6, 8, -Math.PI / 2);
   buildStation('east', 90.6, -8, Math.PI / 2);
   buildStation('nw', -60, -34.9, 0);
@@ -10796,6 +10796,32 @@ function ownAppRefresh() {
   const el = $('phApp'), q = OWN_SC.s; if (!el || !q) return;
   const set = (k, v) => { const e = el.querySelector(`[data-sc="${k}"]`); if (e && e.textContent !== v) e.textContent = v; };
   set('bat', `${Math.round(q.bat * 100)} %${q.charging ? ' ⚡' : ''}`); set('where', ownWhere()); set('full', ownFullIn());
+  if (OWN_SC.showPos) ownMapDraw(el.querySelector('[data-sc="map"]'));
+}
+// Wo steht er? Straße, Station, zu Hause oder Valley – für die App (Position) und die Karte darin
+function ownPlace() {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!q) return '–';
+  if (q.rider) return L('under you', 'unter dir');
+  if (S.home) { const R = HOME.rooms[S.home]; return L(`at home (${R ? R.name : ''})`, `zu Hause (${R ? R.name : ''})`); }
+  if (S.st) return stName(S.st);
+  const p = q.pos;
+  if (VAL.h && inValley(p)) { const v = valleyStreet(p.x, p.z); return v ? `Palmera Valley, ${v}` : 'Palmera Valley'; }
+  const on = streetAt(p.x, p.z, 1, 0); if (on) return on;
+  let best = null;   // sonst: an welcher Straße in der Nähe
+  for (let i = 0; i < ROADS.length; i++) for (const [d, name] of [[Math.abs(p.x - ROADS[i]), STREET_NS[i]], [Math.abs(p.z - ROADS[i]), STREET_EW[i]]]) if (!best || d < best[0]) best = [d, name];
+  return best && best[0] < 40 ? L(`near ${best[1]}`, `nahe ${best[1]}`) : L('off the streets', 'abseits der Straßen');
+}
+function ownMapDraw(cv) {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!cv || !q) return;
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height, R = S.home && HOME.rooms[S.home], c = R ? R.out.pos : q.pos, z = 1.6;
+  g.fillStyle = '#20232b'; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2, h / 2); g.scale(z, z); g.translate(-(c.x - MAP_X0) * MAP_S, -(c.z - MAP_Z0) * MAP_S); g.drawImage(mapImg, 0, 0);
+  const me = player.body.pos, mx = (me.x - MAP_X0) * MAP_S, my = (me.z - MAP_Z0) * MAP_S;
+  if (!HOME.in) drawBlip(g, mx, my, { kind: 'player', col: '#ffffff', yaw: player.yaw }, 1.1 / z);
+  drawBlip(g, (c.x - MAP_X0) * MAP_S, (c.z - MAP_Z0) * MAP_S, { kind: 'scooter', col: '#ffc72c' }, 1.5 / z);
+  g.restore();
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, h - 44, w, 44); g.fillStyle = '#fff'; g.font = '600 24px system-ui, Arial'; g.textBaseline = 'middle';
+  g.fillText(ownPlace(), 14, h - 22, w - 28);
 }
 function ownScooterRoute() {
   const S = state.ownSc || {}, q = OWN_SC.s; if (!q) return;
@@ -11326,6 +11352,7 @@ function phoneMode() { return settings.phone || (settings.notes === false ? 'off
 const PH_APPS = [
   ['notes', ['Notes', 'Notizen'], '#ffc93c', '<path d="M7 4h10a2 2 0 0 1 2 2v13l-4 3H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#d9a400" stroke-width="1.8" stroke-linecap="round"/>'],
   ['navi', ['Navigation', 'Navi'], '#2f8cff', '<path d="M12 3l7 18-7-4-7 4z" fill="#fff"/>'],
+  ['help', ['Help', 'Hilfe'], '#7c5cff', '<circle cx="12" cy="12" r="8.5" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M9.4 9.6a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2v.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="#fff"/>'],
   ['radio', ['Radio', 'Radio'], '#ff4f8b', '<circle cx="12" cy="13" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="13" r="2.4" fill="#fff"/><path d="M7 5l9-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
   ['camera', ['Camera', 'Kamera'], '#5b6474', '<rect x="3" y="7" width="18" height="12" rx="3" fill="#fff"/><path d="M8 7l1.5-2.5h5L16 7" fill="#fff"/><circle cx="12" cy="13" r="3.6" fill="#5b6474"/>'],
   ['album', ['Photos', 'Fotos'], '#ffffff', '<circle cx="12" cy="7" r="3.2" fill="#ffb020"/><circle cx="17" cy="12" r="3.2" fill="#ff4f8b"/><circle cx="12" cy="17" r="3.2" fill="#7d5bff"/><circle cx="7" cy="12" r="3.2" fill="#20c070"/><circle cx="12" cy="12" r="2" fill="#fff"/>'],
@@ -11367,24 +11394,26 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
 // Burger Bro's: Filialfinder mit Entfernung (über die Straßen) und Route fürs Navi
-function broDist(s) { const R = navRoute(player.body.pos, s.entry); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
+function broDist(s) { const R = navRoute(player.body.pos, s.entry, 'road'); let d = 0; for (let k = 1; k < R.length; k++) d += R[k - 1].distanceTo(R[k]); return d; }
 function fmtDist(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', LOCALE() === 'de-DE' ? ',' : '.') + ' km' : (Math.round(d / 10) * 10) + ' m'; }
 function broAppRefresh() { for (const s of BRO_SITES) { const e = $('phApp').querySelector(`[data-bro="${s.id}"] .d`); if (e) e.textContent = fmtDist(broDist(s)); } }
 function phoneAppView(app) {
   const el = $('phApp'), S = state.stats || {};
   if (app === 'under') { underView(el); return; }
   if (app === 'immo') { immoView(el); return; }
+  if (app === 'help') { helpView(el); return; }
   if (app === 'myscoot') {   // eigener Roller: kaufen, Akku, Laden, Farbe, herholen, Route
     const q = OWN_SC.s, S = state.ownSc || {};
     if (!state.ownSc) { el.innerHTML = `<b style="font-size:18px">Palmera Glide</b><span>${esc(L('Your own e-scooter: no rental, twice the range, colour of your choice, charges for free at every scooter station and at home. Call it to you from this app.', 'Dein eigener E-Scooter: keine Miete, doppelte Reichweite, Farbe nach Wahl, lädt kostenlos an jeder Roller-Station und zu Hause. Über diese App rufst du ihn zu dir.'))}</span><div class="big" style="font-size:30px">${OWN_SC.price.toLocaleString(LOCALE())} $</div><button class="chip" data-msc="buy">${esc(L('Buy', 'Kaufen'))}</button><small>${esc(L(`You have $${(state.money || 0).toLocaleString('en')}.`, `Du hast ${(state.money || 0).toLocaleString('de')} $.`))}</small>`; return; }
     const sw = (k, cur, def) => SC_COLS.map(([id, hex, nm]) => `<button class="chip sw${(cur || def) === id ? ' on' : ''}" data-msc="${k}:${id}" title="${esc(L(nm[0], nm[1]))}" aria-label="${esc(L(nm[0], nm[1]))}" style="background:${hex}"></button>`).join('');
     el.innerHTML = `<b style="font-size:18px">${esc(L('My Palmera Glide', 'Mein Palmera Glide'))}</b><table><tr><td>${esc(L('Battery', 'Akku'))}</td><td data-sc="bat"></td></tr><tr><td>${esc(L('Charging', 'Laden'))}</td><td data-sc="full"></td></tr><tr><td>${esc(L('Where', 'Wo'))}</td><td data-sc="where"></td></tr></table>`
-      + `<div class="phBtns"><button data-msc="route">${esc(L('Show route', 'Route zeigen'))}</button><button data-msc="call">${esc(L('Call it to me', 'Zu mir holen'))}</button></div>`
+      + `<div class="phBtns"><button data-msc="pos"${OWN_SC.showPos ? ' class="on"' : ''}>${esc(L('Position', 'Position'))}</button><button data-msc="route">${esc(L('Route', 'Route'))}</button><button data-msc="call">${esc(L('Call it', 'Herholen'))}</button></div>`
+      + (OWN_SC.showPos ? `<canvas class="scMap" data-sc="map" width="560" height="320"></canvas>` : '')
       + `<div class="scCol"><span>${esc(L('Frame', 'Rahmen'))}</span>${sw('cf', S.cf, 'black')}</div><div class="scCol"><span>${esc(L('Accents', 'Akzente'))}</span>${sw('ca', S.ca, 'gold')}</div>`
       + `<small>${esc(L('Charging: park it at any scooter station (it plugs in by itself) or take it inside at home – just stand next to it with the scooter when you go in.', 'Laden: an einer Roller-Station abstellen (steckt sich selbst an) oder zu Hause mit reinnehmen – einfach mit dem Roller neben dir reingehen.'))}</small>`;
     ownAppRefresh(); return;
@@ -11458,6 +11487,8 @@ $('note').addEventListener('click', e => {
     toast(W[k] ? L(`Photo hangs on place ${k + 1} of the photo wall${print ? ' (print: $5)' : ''}.`, `Das Foto hängt jetzt auf Platz ${k + 1} der Fotowand${print ? ' (Abzug: 5 $)' : ''}.`) : L('Photo taken off the wall.', 'Foto von der Wand genommen.'));
     phoneAppView('album'); return;
   }
+  const hp = e.target.closest('[data-hp]');
+  if (hp) { sfx.ui('click'); helpClick(hp.dataset.hp); return; }
   const imm = e.target.closest('[data-immo]');
   if (imm) { if (imm.disabled) return; sfx.ui('click'); immoClick(imm.dataset.immo); return; }
   const msc = e.target.closest('[data-msc]');
@@ -11465,6 +11496,7 @@ $('note').addEventListener('click', e => {
     const v = msc.dataset.msc;
     if (v === 'buy') buyScooter(); else if (v === 'call') callScooter();
     else if (v === 'route' && OWN_SC.s) { ownScooterRoute(); return; }
+    else if (v === 'pos') { OWN_SC.showPos = !OWN_SC.showPos; sfx.ui('click'); }
     else if (/^c[fa]:/.test(v) && state.ownSc) { const [k, c] = v.split(':'); state.ownSc[k] = c; ownScooterPaint(); saveProgress(); sfx.ui('click'); }
     phoneAppView('myscoot'); return;
   }
@@ -11506,11 +11538,110 @@ const NAV = (() => {
   for (let k = 0; k < N; k++) for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (D[a][k] + D[k][b] < D[a][b]) { D[a][b] = D[a][k] + D[k][b]; NX[a][b] = NX[a][k]; }
   return { n, N, D, NX, P, id };
 })();
-function navRoute(from, to) {
-  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, navRouteCity);
-  return navRouteCity(from, to);
+// Wegwahl je nach Fortbewegung: zu Fuß auch durch Gassen und über Plätze (Raster-Suche), Roller bevorzugt Straßen, Auto nur Straßen
+const navMode = () => player.car ? 'car' : player.ride ? 'scooter' : 'walk';
+function navRoute(from, to, mode = navMode()) {
+  const city = (a, b) => mode === 'walk' ? (walkRoute(a, b) || navRouteRoad(a, b)) : mode === 'car' ? carRoute(a, b) : navRouteRoad(a, b);
+  if (VAL.road.length && (inValley(from) || inValley(to))) return valleyRoute(from, to, city);
+  return city(from, to);
 }
-function navRouteCity(from, to) {
+// ---------- zu Fuß: Raster über die Stadt (1 m); begehbar = Boden da (kein Wasser), nichts Hohes im Weg ----------
+const WALK = { x0: -152, z0: -152, x1: 236, z1: 232, g: null, c: null, w: 0, h: 0, cache: null };
+function walkGrid() {
+  if (WALK.g) return WALK;
+  const w = WALK.w = WALK.x1 - WALK.x0, h = WALK.h = WALK.z1 - WALK.z0, top = new Float32Array(w * h).fill(-99), blk = new Uint8Array(w * h);
+  const each = (b, fn) => {
+    const i0 = Math.max(0, Math.ceil(b.min.x - WALK.x0 - 0.5)), i1 = Math.min(w - 1, Math.floor(b.max.x - WALK.x0 - 0.5));
+    const j0 = Math.max(0, Math.ceil(b.min.z - WALK.z0 - 0.5)), j1 = Math.min(h - 1, Math.floor(b.max.z - WALK.z0 - 0.5));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * w + i);
+  };
+  const ok = b => b.solid && !b.off && !b.terrain && !b.crate && b.tag !== 'car';
+  for (const b of colliders) if (ok(b) && b.max.y <= 0.5 && b.max.y > -0.8) each(b, k => { if (b.max.y > top[k]) top[k] = b.max.y; });   // Boden, Gehweg, Stufe
+  for (const b of colliders) if (ok(b) && b.max.y > 0.5 && b.min.y < 2.0) each(b, k => { if (b.max.y > top[k] + 0.45 && b.min.y < top[k] + 1.9) blk[k] = 1; });   // Wand, Mauer, Haus
+  const g = WALK.g = new Uint8Array(w * h), c = WALK.c = new Float32Array(w * h);
+  for (let k = 0; k < w * h; k++) g[k] = top[k] > -50 && !blk[k] ? 1 : 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; if (!g[k]) continue;
+    let nb = 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= w || j2 >= h || !g[j2 * w + i2]) nb++; }
+    c[k] = nb ? 1.8 : 1; }   // dicht an der Wand teurer: der Weg läuft mittig durch die Gasse
+  return WALK;
+}
+function walkCell(p) { const W = walkGrid(), i = Math.floor(p.x - W.x0), j = Math.floor(p.z - W.z0); return i < 0 || j < 0 || i >= W.w || j >= W.h ? -1 : j * W.w + i; }
+function walkSnap(k) {   // nächste begehbare Zelle (Ziel steht oft im Haus oder an der Wand)
+  const W = walkGrid(); if (k < 0) return -1; if (W.g[k]) return k;
+  const i0 = k % W.w, j0 = (k / W.w) | 0;
+  for (let r = 1; r <= 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj;
+    if (i >= 0 && j >= 0 && i < W.w && j < W.h && W.g[j * W.w + i]) return j * W.w + i;
+  }
+  return -1;
+}
+function walkLos(a, b) {   // freie Sicht im Raster (alle Zellen auf der Linie begehbar)
+  const W = WALK, ax = a % W.w + 0.5, az = ((a / W.w) | 0) + 0.5, bx = b % W.w + 0.5, bz = ((b / W.w) | 0) + 0.5, n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2.5);
+  for (let t = 1; t < n; t++) { const x = ax + (bx - ax) * t / n, z = az + (bz - az) * t / n; const k = Math.floor(z) * W.w + Math.floor(x); if (!W.g[k] || W.c[k] > 1.5) return false; }
+  return true;
+}
+function walkSearch(s, e) {   // A* mit acht Nachbarn, ohne Ecken zu schneiden
+  const W = WALK, N = W.w * W.h, gS = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const ex = e % W.w, ez = (e / W.w) | 0, H = k => { const dx = Math.abs(k % W.w - ex), dz = Math.abs(((k / W.w) | 0) - ez); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+  const heap = [], hv = []; const push = (k, f) => { heap.push(k); hv.push(f); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (hv[p] <= hv[i]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; i = p; } };
+  const pop = () => { const k = heap[0], lk = heap.pop(), lv = hv.pop(); if (heap.length) { heap[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && hv[l] < hv[m]) m = l; if (r < heap.length && hv[r] < hv[m]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hv[m], hv[i]] = [hv[i], hv[m]]; i = m; } } return k; };
+  gS[s] = 0; push(s, H(s)); let it = 0;
+  const D8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  while (heap.length && it++ < 400000) {
+    const k = pop(); if (k === e) break; if (done[k]) continue; done[k] = 1;
+    const i = k % W.w, j = (k / W.w) | 0;
+    for (const [di, dj, L] of D8) {
+      const i2 = i + di, j2 = j + dj; if (i2 < 0 || j2 < 0 || i2 >= W.w || j2 >= W.h) continue;
+      const k2 = j2 * W.w + i2; if (!W.g[k2] || done[k2]) continue;
+      if (di && dj && (!W.g[j * W.w + i2] || !W.g[j2 * W.w + i])) continue;
+      const ng = gS[k] + L * W.c[k2]; if (ng < gS[k2]) { gS[k2] = ng; from[k2] = k; push(k2, ng + H(k2)); }
+    }
+  }
+  if (from[e] < 0 && s !== e) return null;
+  const path = []; for (let k = e; k >= 0; k = k === s ? -1 : from[k]) path.push(k); return path.reverse();
+}
+function walkRoute(from, to) {
+  if (from.x < WALK.x0 || from.x > WALK.x1 || from.z < WALK.z0 || from.z > WALK.z1 || to.x < WALK.x0 || to.x > WALK.x1 || to.z < WALK.z0 || to.z > WALK.z1) return null;
+  const C = WALK.cache;
+  if (C && Math.hypot(C.to.x - to.x, C.to.z - to.z) < 1.5) {   // gleiches Ziel: alten Weg weiterbenutzen, solange man in seiner Nähe bleibt
+    let bi = -1, bd = 6;
+    for (let k = 1; k < C.pts.length; k++) { const a = C.pts[k - 1], b = C.pts[k], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = clamp(((from.x - a.x) * ex + (from.z - a.z) * ez) / L2, 0, 1), d = Math.hypot(from.x - a.x - ex * t, from.z - a.z - ez * t); if (d < bd) { bd = d; bi = k; } }
+    if (bi > 0) return [new Vector3(from.x, 0, from.z), ...C.pts.slice(bi)];
+  }
+  const s = walkSnap(walkCell(from)), e = walkSnap(walkCell(to)); if (s < 0 || e < 0) return null;
+  const path = walkSearch(s, e); if (!path) return null;
+  const keep = [path[0]]; let a = 0;
+  while (a < path.length - 1) { let b = a + 1; while (b + 1 < path.length && walkLos(path[a], path[b + 1])) b++; keep.push(path[b]); a = b; }
+  const pts = [new Vector3(from.x, 0, from.z), ...keep.slice(1, -1).map(k => new Vector3(WALK.x0 + k % WALK.w + 0.5, 0, WALK.z0 + ((k / WALK.w) | 0) + 0.5)), new Vector3(to.x, 0, to.z)];
+  WALK.cache = { to: to.clone(), pts };
+  return pts;
+}
+// ---------- Auto: nur Straßen – zur nächsten Straße, über die Kreuzungen, an der Straße beim Ziel raus ----------
+function carRoute(from, to) {
+  const n = ROADS.length, lo = ROADS[0], hi = ROADS[n - 1];
+  const onRoad = p => {   // nächster Punkt auf einer Straße und die beiden Kreuzungen des Abschnitts
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const x = ROADS[i], z = clamp(p.z, lo, hi), d = Math.hypot(p.x - x, p.z - z);
+      if (!best || d < best.d) { let j = 0; while (j < n - 2 && ROADS[j + 1] < z) j++; best = { d, x, z, a: NAV.id(i, j), b: NAV.id(i, j + 1) }; }
+      const z2 = ROADS[i], x2 = clamp(p.x, lo, hi), d2 = Math.hypot(p.x - x2, p.z - z2);
+      if (d2 < best.d) { let j = 0; while (j < n - 2 && ROADS[j + 1] < x2) j++; best = { d: d2, x: x2, z: z2, a: NAV.id(j, i), b: NAV.id(j + 1, i) }; }
+    }
+    return best;
+  };
+  const A = onRoad(from), B = onRoad(to), PA = new Vector3(A.x, 0, A.z), PB = new Vector3(B.x, 0, B.z);
+  const pts = [new Vector3(from.x, 0, from.z), PA];
+  const same = (A.a === B.a && A.b === B.b);
+  if (!same) {
+    let best = null;
+    for (const s of [A.a, A.b]) for (const e of [B.a, B.b]) { const c = PA.distanceTo(NAV.P[s]) + NAV.D[s][e] + NAV.P[e].distanceTo(PB); if (!best || c < best.c) best = { s, e, c }; }
+    let k = best.s; pts.push(NAV.P[k].clone()); while (k !== best.e) { k = NAV.NX[k][best.e]; pts.push(NAV.P[k].clone()); }
+  }
+  pts.push(PB, new Vector3(to.x, 0, to.z));
+  for (let k = pts.length - 1; k > 0; k--) if (pts[k].distanceTo(pts[k - 1]) < 1) pts.splice(k, 1);
+  return pts;
+}
+function navRouteRoad(from, to) {
   const near = q => NAV.P.map((p, k) => [k, Math.hypot(p.x - q.x, p.z - q.z)]).sort((a, b) => a[1] - b[1]).slice(0, 4);
   const direct = Math.hypot(to.x - from.x, to.z - from.z);
   let best = null;
@@ -11605,7 +11736,8 @@ function drawNavi(dt) {
   ctx.fillStyle = 'rgba(0,0,0,0.62)'; roundRect(ctx, 14, h - 112, w - 28, 98, 20); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = '700 27px system-ui, Arial'; fitText(ctx, N && N.street ? N.street : 'Palmera Bay', 32, h - 70, w - 64);
   ctx.fillStyle = '#9fd6ff'; ctx.font = '500 22px system-ui, Arial';
-  if (N) fitText(ctx, `${N.label} · ${fmtD(N.total)} · ${Math.max(1, Math.round(N.total / 4.5 / 60))} min`, 32, h - 36, w - 64);
+  if (N) { const md = navMode(), sp = md === 'car' ? 14 : md === 'scooter' ? 9 : 4.5, ic = md === 'car' ? L('car', 'Auto') : md === 'scooter' ? L('scooter', 'Roller') : L('on foot', 'zu Fuß');
+    fitText(ctx, `${N.label} · ${fmtD(N.total)} · ${Math.max(1, Math.round(N.total / sp / 60))} min ${ic}`, 32, h - 36, w - 64); }
 }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function fitText(ctx, t, x, y, maxW) { let s = t; while (s.length > 3 && ctx.measureText(s).width > maxW) s = s.slice(0, -2); ctx.fillText(s === t ? t : s.trimEnd() + '…', x, y); }
@@ -11617,6 +11749,105 @@ function drawManeuver(ctx, x, y, dir) {
   if (dir === 'u') { ctx.moveTo(10, 32); ctx.lineTo(10, -8); ctx.arc(-6, -8, 16, 0, Math.PI, true); ctx.lineTo(-22, 14); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-34, 4); ctx.lineTo(-22, 20); ctx.lineTo(-10, 4); ctx.stroke(); }
   else { ctx.moveTo(-6 * s, 32); ctx.lineTo(-6 * s, -2); ctx.quadraticCurveTo(-6 * s, -14, 6 * s, -14); ctx.lineTo(20 * s, -14); ctx.stroke(); ctx.beginPath(); ctx.moveTo(10 * s, -28); ctx.lineTo(26 * s, -14); ctx.lineTo(10 * s, 0); ctx.stroke(); }
   ctx.restore();
+}
+// ===================================================================
+// Teil V2: Hilfe-App im Handy – Hilfe zur laufenden Aufgabe, offene Aufgaben mit Route, Themen mit Suche
+// Die Schritte einer Aufgabe stammen aus deren eigenen Hinweistexten (dieselben wie auf dem Notizzettel).
+// ===================================================================
+const HELP = { q: '', open: null };
+// Hilfethemen: [Titel, Text]; Tasten kommen aus der aktuellen Belegung (K)
+const HELP_TOPICS = () => [
+  [['Moving around', 'Bewegen'], L(`Walk with ${K('forward')}${K('left')}${K('back')}${K('right')}, sprint with ${K('sprint')}, jump with ${K('jump')}, crouch with ${K('crouch')}. ${K('use')} uses things: doors, switches, people, vehicles. ${K('view')} switches between first person and shoulder view.`,
+    `Laufen mit ${K('forward')}${K('left')}${K('back')}${K('right')}, Sprinten mit ${K('sprint')}, Springen mit ${K('jump')}, Ducken mit ${K('crouch')}. ${K('use')} benutzt Dinge: Türen, Schalter, Leute, Fahrzeuge. ${K('view')} wechselt zwischen Ich- und Schulteransicht.`)],
+  [['Portals', 'Portale'], L(`${K('portalA')} shoots the cyan portal, ${K('portalB')} the pink one – only onto the bright portal panels. Walk, jump or ride through one and you come out of the other; your speed stays. ${K('closePortals')} closes both. Carried crates go through too.`,
+    `${K('portalA')} schießt das cyanfarbene Portal, ${K('portalB')} das pinke – nur auf die hellen Portalplatten. Durch eins hindurch (laufen, springen, fahren) kommst du aus dem anderen; der Schwung bleibt. ${K('closePortals')} schließt beide. Getragene Kisten gehen mit.`)],
+  [['Portal launcher', 'Portal-Launcher'], L(`${K('holster')} puts the launcher on your back; shooting takes it out again. Its battery is shown at the top right; charge it at the white SUNNY columns next to the scooter stations.`,
+    `${K('holster')} steckt den Launcher auf den Rücken; Schießen holt ihn wieder heraus. Der Akku steht oben rechts; laden an den weißen SUNNY-Säulen neben den Roller-Stationen.`)],
+  [['Missions', 'Aufgaben'], L(`Yellow markers on the map are missions, the others side jobs. Walk into a marker to start. ${K('restart')} (hold) restarts at the last checkpoint. The Notes app shows what is still open.`,
+    `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
+  [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
+    `${K('map')} halten zeigt die große Karte. Die Navi-App führt zur nächsten Aufgabe oder zu einem gewählten Ziel; zu Fuß auch durch Gassen und über Plätze, mit dem Roller bevorzugt über Straßen, im Auto nur über Straßen.`)],
+  [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, Radio, Camera and Album, Weather, Stats, Torch, My scooter, Real estate, UNDER (ride service), Burger Bro's and this help.`,
+    `${K('notes')} holt das Handy heraus. Apps: Notizen, Navi, Radio, Kamera und Album, Wetter, Statistik, Taschenlampe, Mein Roller, Immobilien, UNDER (Fahrdienst), Burger Bro's und diese Hilfe.`)],
+  [['E-scooters', 'E-Scooter'], L(`Rental scooters stand at the orange stations: ${K('use')} gets on and off, ${K('jump')} hops. Your own Palmera Glide ($1,500) is in the My scooter app: colour, position, route, call it to you. It charges at every station (just park it there) or at home when you take it inside.`,
+    `Leih-Roller stehen an den orangen Stationen: ${K('use')} auf- und absteigen, ${K('jump')} hüpfen. Den eigenen Palmera Glide (1.500 $) gibt es in der App „Mein Roller“: Farbe, Position, Route, herholen. Er lädt an jeder Station (einfach dort abstellen) oder zu Hause, wenn du ihn mit reinnimmst.`)],
+  [['Cars', 'Autos'], L(`${K('use')} next to a parked car gets in. Driving: ${K('forward')} gas, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer. UNDER in the phone calls a ride. Stealing cars calls the Palmera Bay Police.`,
+    `${K('use')} neben einem geparkten Auto steigt ein. Fahren: ${K('forward')} Gas, ${K('back')} Bremse/rückwärts, ${K('left')}${K('right')} lenken. UNDER im Handy ruft einen Fahrdienst. Wer Autos klaut, bekommt es mit der Palmera Bay Police zu tun.`)],
+  [['Power and sleep', 'Kraft und Schlaf'], L('The power bar at the bottom left drops slowly. Snacks from the fridge, swimming in the villa pool and sleeping refill it. You can go to bed from 8 pm.',
+    'Der Kraftbalken unten links sinkt langsam. Snacks aus dem Kühlschrank, Schwimmen im Villa-Pool und Schlafen füllen ihn auf. Ins Bett geht es ab 20 Uhr.')],
+  [['Home', 'Zuhause'], L('Your apartment is opposite the plaza (green house on the map): bed, fridge, wardrobe, mirror and a photo wall. Saved photos from the album can hang there.',
+    'Deine Wohnung liegt gegenüber vom Platz (grünes Haus auf der Karte): Bett, Kühlschrank, Kleiderschrank, Spiegel und eine Fotowand. Gespeicherte Fotos aus dem Album können dort hängen.')],
+  [['Real estate', 'Immobilien'], L('In the Real estate app you buy the penthouse ($150,000) or the villa Casa Palmera in the valley ($240,000), sell the apartment or turn it into an office that pays rent. The villa gets a pool, solar panels, a wallbox and an e-car as upgrades.',
+    'In der Immobilien-App kaufst du das Penthouse (150.000 $) oder die Villa Casa Palmera im Valley (240.000 $), verkaufst die Wohnung oder baust sie zum Büro um, das Miete bringt. Die Villa bekommt Pool, Solaranlage, Wallbox und E-Auto als Ausbau.')],
+  [['Wardrobe', 'Kleiderschrank'], L('In the boutique on the plaza or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
+    'In der Boutique am Platz oder über Pause → Kleiderschrank: Figur wählen, komplette Outfits oder Oberteil, Unterteil und Schuhe aus verschiedenen Outfits, Farben, Haarfarbe, Brille und Kopf. ✎ neben den Namen benennt deine Figur um.')],
+  [['Money', 'Geld'], L('Money comes from missions, side jobs, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
+    'Geld gibt es für Aufgaben, Nebenjobs, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
+  [['Palmera Valley', 'Palmera Valley'], L('North of the city (through the gate on Neon Street): hills, vineyard, lake, villas and side jobs. The Valley Road leads up to the radio mast.',
+    'Nördlich der Stadt (durchs Tor an der Neon Street): Hügel, Weinberg, See, Villen und Nebenjobs. Die Valley Road führt bis hoch zum Funkmast.')],
+  [['Multiplayer', 'Mehrspieler'], L(`In the menu under Multiplayer you play with friends in the same network. ${K('chat')} opens the chat. Co-op missions (pink markers) need two players.`,
+    `Im Menü unter Mehrspieler spielst du mit Freunden im selben Netzwerk. ${K('chat')} öffnet den Chat. Koop-Aufgaben (pinke Markierungen) brauchen zwei Spieler.`)],
+  [['Graphics and performance', 'Grafik und Leistung'], L('Settings → Graphics: Low (no shadows and effects, 75 % resolution), Medium or High. If the frame rate drops, the game first lowers effects and resolution by itself.',
+    'Einstellungen → Grafik: Niedrig (keine Schatten und Effekte, 75 % Auflösung), Mittel oder Hoch. Sinkt die Bildrate, nimmt das Spiel zuerst selbst Effekte und Auflösung zurück.')],
+  [['Saving', 'Speichern'], L('The game saves by itself in this browser (money, missions, outfits, homes). Another browser or computer starts fresh.',
+    'Das Spiel speichert selbst in diesem Browser (Geld, Aufgaben, Outfits, Wohnungen). Ein anderer Browser oder Rechner fängt neu an.')]
+];
+// Schritte einer Aufgabe: ihre Hinweistexte aus update(), in Ablaufreihenfolge (im Code stehen die späten Schritte oben)
+const helpPlain = h => String(h).replace(/<kbd>(.*?)<\/kbd>/g, '[$1]').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function missionSteps(m) {
+  if (m._steps) return m._steps[settings.lang === 'de' ? 1 : 0];
+  const src = String(m.update || ''), out = [[], []];
+  const re = /L\(\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*,\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*\)/g;
+  const clean = q => q.slice(1, -1).replace(/\$\{K\('(\w+)'\)\}/g, (_, a) => `[${bindLabel(a)}]`).replace(/\$\{[^}]*\}/g, '…').replace(/\\'/g, "'");
+  for (let r; (r = re.exec(src));) { out[0].push(helpPlain(clean(r[1]))); out[1].push(helpPlain(clean(r[2]))); }
+  for (const a of out) { a.reverse(); for (let k = a.length - 1; k > 0; k--) if (a.indexOf(a[k]) < k) a.splice(k, 1); }
+  m._steps = out; return out[settings.lang === 'de' ? 1 : 0];
+}
+const missionWhere = m => {
+  if (SIDE_WHERE[m.giver || m.id]) return tx(SIDE_WHERE[m.giver || m.id]);
+  const p = m.start; if (!p) return ''; const s = streetAt(p.x, p.z, 1, 0); return s || '';
+};
+const missionPos = m => m.start || (m.giver && typeof giverPos === 'function' ? giverPos(m.giver) : null);
+function helpView(el) {
+  const q = HELP.q.trim().toLowerCase(), norm = t => t.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+  const hit = t => !q || norm(t).includes(norm(q));
+  let html = `<div class="hpHead"><b>${esc(L('Help', 'Hilfe'))}</b><input id="hpQ" type="search" placeholder="${esc(L('Search help …', 'Hilfe durchsuchen …'))}" value="${esc(HELP.q)}"></div>`;
+  // 1. laufende Aufgabe
+  if (mission && !q) {
+    const st = missionSteps(mission);
+    html += `<div class="hpCard now"><b>${esc(L('Now', 'Jetzt'))}: ${esc(tx(mission.title))}</b><span>${esc(helpPlain(objHTML || ''))}</span>`
+      + (st.length > 1 ? `<details><summary>${esc(L('All steps of this mission', 'Alle Schritte dieser Aufgabe'))}</summary><ol>${st.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '')
+      + `<small>${esc(L(`Stuck? Hold ${bindLabel('restart')} to restart at the checkpoint.`, `Festgefahren? ${bindLabel('restart')} halten startet am Kontrollpunkt neu.`))}</small></div>`;
+  }
+  // 2. offene Aufgaben
+  const open = MISSIONS.map((m, i) => [m, i]).filter(([m, i]) => !state.done.includes(m.id) && (m.side || missionAvailable(i)) && m !== mission && !m.hidden);
+  const list = open.filter(([m]) => hit(tx(m.title) + ' ' + tx(m.sub || ['', '']) + ' ' + missionSteps(m).join(' ')));
+  if (list.length) {
+    html += `<div class="hpSec">${esc(q ? L('Missions', 'Aufgaben') : L('Open missions', 'Offene Aufgaben'))}</div>`;
+    for (const [m, i] of list.slice(0, q ? 12 : 30)) {
+      const st = missionSteps(m), wh = missionWhere(m), op = HELP.open === m.id;
+      html += `<div class="hpCard${m.side ? ' side' : ''}"><button class="hpT" data-hp="m:${i}"><b>${esc(tx(m.title))}</b><span>${esc(tx(m.sub || ['', '']))}${wh ? ' · ' + esc(wh) : ''}</span></button>`
+        + (op ? (st.length ? `<ol>${st.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '') + (missionPos(m) ? `<button class="chip" data-hp="r:${i}">${esc(L('Route there', 'Route dorthin'))}</button>` : '') : '') + `</div>`;
+    }
+  }
+  // 3. Themen
+  const T = HELP_TOPICS().filter(([t, b]) => hit(tx(t) + ' ' + helpPlain(b)));
+  if (T.length) {
+    html += `<div class="hpSec">${esc(L('Topics', 'Themen'))}</div>`;
+    for (const [t, b] of T) { const id = 't:' + tx(t), op = HELP.open === id || !!q; html += `<div class="hpCard"><button class="hpT" data-hp="${esc(id)}"><b>${esc(tx(t))}</b></button>${op ? `<p>${b}</p>` : ''}</div>`; }
+  }
+  if (q && !list.length && !T.length) html += `<div class="hpCard"><span>${esc(L('Nothing found. Try another word, e.g. “portal”, “money” or “scooter”.', 'Nichts gefunden. Versuch ein anderes Wort, z. B. „Portal“, „Geld“ oder „Roller“.'))}</span></div>`;
+  el.innerHTML = html;
+  const inp = el.querySelector('#hpQ');
+  if (inp) {
+    inp.oninput = () => { HELP.q = inp.value; const pos = inp.selectionStart; helpView(el); const i2 = el.querySelector('#hpQ'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') inp.blur(); };
+  }
+}
+function helpClick(v) {
+  if (v.startsWith('r:')) { const m = MISSIONS[+v.slice(2)], p = m && missionPos(m); if (p) { PHONE.dest = { pos: p.clone(), label: tx(m.title) }; phoneOpen('navi'); } return; }
+  const id = v.startsWith('m:') ? MISSIONS[+v.slice(2)]?.id : v;
+  HELP.open = HELP.open === id ? null : id; helpView($('phApp'));
 }
 // ===================================================================
 // Teil X: Bankraub – Fluchtwagen fahren, Polizei abhängen, im Versteck parken.
@@ -11766,7 +11997,7 @@ function copPath(k, target) {
     for (let i = tr.length - 1; i >= 0; i--) { const d = Math.hypot(tr[i].x - k.pos.x, tr[i].z - k.pos.z); if (d < bd) { bd = d; best = i; } }
     if (best >= 0) return tr.slice(best).map(p => p.clone()).concat([target.clone()]);
   }
-  const R = navRoute(k.pos, target);
+  const R = navRoute(k.pos, target, 'road');
   return R;
 }
 function updateCops(dt) {
@@ -13278,6 +13509,31 @@ function updateFarm(dt) {
     A.callT -= dt; if (A.callT <= 0) { A.callT = (cow ? 18 : 12) + Math.random() * 30; if (dp < 45) farmSound(A); }
   }
 }
+// ---------- Testfigur: Lina als MakeHuman-Modell (CC0), zum Vergleich mit den bisherigen Figuren ----------
+// Steht neben der Boutique am Platz, noch ohne Animation; die Pumps sind selbst gebaut (keine freien in den Paketen)
+const MHTEST = { root: null, pos: new Vector3(14.8, 0.15, 22.4), yaw: -0.35 };
+function buildMhTest() {
+  const url = (window.ASSET_URLS && window.ASSET_URLS['test/lina_makehuman.glb']) || 'assets/people/test/lina_makehuman.glb';
+  const ld = new ADD.GLTFLoader(); ld.setMeshoptDecoder(ADD.MeshoptDecoder);
+  ld.load(url, gl => {
+    const m = gl.scene; m.position.copy(MHTEST.pos); m.rotation.y = MHTEST.yaw;
+    m.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+      const mt = o.material, hairy = /bob|long|ponytail|short|braid|eyebrow|eyelash/.test(mt.name || '');
+      mt.transparent = false; mt.depthWrite = true; mt.alphaTest = hairy ? 0.45 : 0;   // im Export alles „durchsichtig“: sonst schienen Augen und Zähne durchs Gesicht
+    });
+    scene.add(m); MHTEST.root = m;
+  }, undefined, e => console.warn('MakeHuman-Testfigur', e));
+  // Schild davor
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: textTex(L('TEST · MakeHuman model', 'TEST · MakeHuman-Modell'), { w: 512, h: 192, size: 46, color: '#fff', bg: '#4a2a8a' }), toneMapped: false }));
+  const f = new Vector3(Math.sin(MHTEST.yaw), 0, Math.cos(MHTEST.yaw));
+  const r = new Vector3(Math.cos(MHTEST.yaw), 0, -Math.sin(MHTEST.yaw));   // Schild seitlich daneben (verdeckt die Schuhe nicht)
+  sg.position.copy(MHTEST.pos).addScaledVector(r, 0.95).addScaledVector(f, 0.25).setY(0.15 + 0.95); sg.rotation.y = MHTEST.yaw; scene.add(sg);
+  addBox(sg.position.x - 0.03, 0.15, sg.position.z - 0.03, sg.position.x + 0.03, 0.93, sg.position.z + 0.03, 'metal', { col: '#2a2d34' });
+  hotspot(MHTEST.pos.clone().setY(1.2), () => L('Test Lina (MakeHuman)', 'Test-Lina (MakeHuman)'), () => toast(L(
+    'Test figure built with MakeHuman (free CC0 assets) to compare with today\'s characters. She only stands for now – no animations yet. The pumps are self-made.',
+    'Testfigur aus MakeHuman (freie CC0-Teile) zum Vergleich mit den heutigen Figuren. Sie steht vorerst nur – Animationen fehlen noch. Die Pumps sind selbst gebaut.')));
+}
 // ===================================================================
 // Teil Z: Kraft-Pegel (Idee von Linus). Rennen und Springen kosten Kraft,
 // normales Gehen nur ganz wenig. Bei 0 % geht nur noch Gehen – kein Sprinten,
@@ -13340,8 +13596,21 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.6';
+const VERSION = '2026-12-28.7';
 const CHANGES = [
+  { v: '2026-12-28.7', en: [
+      "Navi by mode of travel: on foot it also uses the narrow alleys between houses and cuts across squares, on the scooter it prefers streets, in a car it only uses streets",
+      "New Help app: the current mission with its hint and all steps, open missions with a route, help topics and a search",
+      "My scooter app: Position shows your scooter on a small map with the place (street, station, at home, valley)",
+      "The scooter station in front of the penthouse moved along the street (it covered the entrance)",
+      "Test: Lina as a MakeHuman model stands next to the boutique on the plaza (comparison, no animations yet)"
+    ], de: [
+      "Navi je nach Fortbewegung: zu Fuß auch durch die schmalen Gassen zwischen den Häusern und quer über Plätze, mit dem Roller bevorzugt Straßen, im Auto nur Straßen",
+      "Neue Hilfe-App: laufende Aufgabe mit Hinweis und allen Schritten, offene Aufgaben mit Route, Hilfethemen und Suche",
+      "App „Mein Roller“: „Position“ zeigt den Roller auf einer kleinen Karte mit Ort (Straße, Station, zu Hause, Valley)",
+      "Die Roller-Station vor dem Penthouse ist ein Stück die Straße entlang gewandert (sie verdeckte den Eingang)",
+      "Test: Lina als MakeHuman-Modell steht neben der Boutique am Platz (zum Vergleich, noch ohne Animation)"
+    ] },
   { v: '2026-12-28.6', en: [
       "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",
       "Fix: in Palmera Valley you (and your scooter) sank about 15 cm into paved areas; the navigation route to your scooter no longer jumps back to the valley gate and now follows the driveways",
@@ -14548,7 +14817,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
-buildValley(); buildEstate();
+buildValley(); buildEstate(); buildMhTest();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -14577,7 +14846,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

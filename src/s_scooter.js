@@ -139,7 +139,7 @@ function buildScooters() {
   // (alle auf dem Gehweg, Reihe parallel zum Bordstein, Scooter schauen zur Straße)
   buildStation('plaza', -15, 20.3, 0);
   // über die ganze Stadt verteilt (Gehwege der Blöcke, Blockmitten liegen im 56-m-Raster)
-  buildStation('north', 8, -91.7, 0);
+  buildStation('north', 22, -91.7, 0);   // nicht vor die Penthouse-Tür (verdeckte deren Zeichen)
   buildStation('west', -90.6, 8, -Math.PI / 2);
   buildStation('east', 90.6, -8, Math.PI / 2);
   buildStation('nw', -60, -34.9, 0);
@@ -473,6 +473,32 @@ function ownAppRefresh() {
   const el = $('phApp'), q = OWN_SC.s; if (!el || !q) return;
   const set = (k, v) => { const e = el.querySelector(`[data-sc="${k}"]`); if (e && e.textContent !== v) e.textContent = v; };
   set('bat', `${Math.round(q.bat * 100)} %${q.charging ? ' ⚡' : ''}`); set('where', ownWhere()); set('full', ownFullIn());
+  if (OWN_SC.showPos) ownMapDraw(el.querySelector('[data-sc="map"]'));
+}
+// Wo steht er? Straße, Station, zu Hause oder Valley – für die App (Position) und die Karte darin
+function ownPlace() {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!q) return '–';
+  if (q.rider) return L('under you', 'unter dir');
+  if (S.home) { const R = HOME.rooms[S.home]; return L(`at home (${R ? R.name : ''})`, `zu Hause (${R ? R.name : ''})`); }
+  if (S.st) return stName(S.st);
+  const p = q.pos;
+  if (VAL.h && inValley(p)) { const v = valleyStreet(p.x, p.z); return v ? `Palmera Valley, ${v}` : 'Palmera Valley'; }
+  const on = streetAt(p.x, p.z, 1, 0); if (on) return on;
+  let best = null;   // sonst: an welcher Straße in der Nähe
+  for (let i = 0; i < ROADS.length; i++) for (const [d, name] of [[Math.abs(p.x - ROADS[i]), STREET_NS[i]], [Math.abs(p.z - ROADS[i]), STREET_EW[i]]]) if (!best || d < best[0]) best = [d, name];
+  return best && best[0] < 40 ? L(`near ${best[1]}`, `nahe ${best[1]}`) : L('off the streets', 'abseits der Straßen');
+}
+function ownMapDraw(cv) {
+  const q = OWN_SC.s, S = state.ownSc || {}; if (!cv || !q) return;
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height, R = S.home && HOME.rooms[S.home], c = R ? R.out.pos : q.pos, z = 1.6;
+  g.fillStyle = '#20232b'; g.fillRect(0, 0, w, h);
+  g.save(); g.translate(w / 2, h / 2); g.scale(z, z); g.translate(-(c.x - MAP_X0) * MAP_S, -(c.z - MAP_Z0) * MAP_S); g.drawImage(mapImg, 0, 0);
+  const me = player.body.pos, mx = (me.x - MAP_X0) * MAP_S, my = (me.z - MAP_Z0) * MAP_S;
+  if (!HOME.in) drawBlip(g, mx, my, { kind: 'player', col: '#ffffff', yaw: player.yaw }, 1.1 / z);
+  drawBlip(g, (c.x - MAP_X0) * MAP_S, (c.z - MAP_Z0) * MAP_S, { kind: 'scooter', col: '#ffc72c' }, 1.5 / z);
+  g.restore();
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, h - 44, w, 44); g.fillStyle = '#fff'; g.font = '600 24px system-ui, Arial'; g.textBaseline = 'middle';
+  g.fillText(ownPlace(), 14, h - 22, w - 28);
 }
 function ownScooterRoute() {
   const S = state.ownSc || {}, q = OWN_SC.s; if (!q) return;

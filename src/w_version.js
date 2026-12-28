@@ -1,6 +1,19 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.6';
+const VERSION = '2026-12-28.7';
 const CHANGES = [
+  { v: '2026-12-28.7', en: [
+      "Navi by mode of travel: on foot it also uses the narrow alleys between houses and cuts across squares, on the scooter it prefers streets, in a car it only uses streets",
+      "New Help app: the current mission with its hint and all steps, open missions with a route, help topics and a search",
+      "My scooter app: Position shows your scooter on a small map with the place (street, station, at home, valley)",
+      "The scooter station in front of the penthouse moved along the street (it covered the entrance)",
+      "Test: Lina as a MakeHuman model stands next to the boutique on the plaza (comparison, no animations yet)"
+    ], de: [
+      "Navi je nach Fortbewegung: zu Fuß auch durch die schmalen Gassen zwischen den Häusern und quer über Plätze, mit dem Roller bevorzugt Straßen, im Auto nur Straßen",
+      "Neue Hilfe-App: laufende Aufgabe mit Hinweis und allen Schritten, offene Aufgaben mit Route, Hilfethemen und Suche",
+      "App „Mein Roller“: „Position“ zeigt den Roller auf einer kleinen Karte mit Ort (Straße, Station, zu Hause, Valley)",
+      "Die Roller-Station vor dem Penthouse ist ein Stück die Straße entlang gewandert (sie verdeckte den Eingang)",
+      "Test: Lina als MakeHuman-Modell steht neben der Boutique am Platz (zum Vergleich, noch ohne Animation)"
+    ] },
   { v: '2026-12-28.6', en: [
       "Own e-scooter: choose frame and accent colours in the app; park it at any scooter station and it plugs in by itself (blinking green display, the app shows station, battery and time until full); or take it inside at home to charge",
       "Fix: in Palmera Valley you (and your scooter) sank about 15 cm into paved areas; the navigation route to your scooter no longer jumps back to the valley gate and now follows the driveways",

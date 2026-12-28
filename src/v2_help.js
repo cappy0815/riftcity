@@ -1,0 +1,99 @@
+// ===================================================================
+// Teil V2: Hilfe-App im Handy – Hilfe zur laufenden Aufgabe, offene Aufgaben mit Route, Themen mit Suche
+// Die Schritte einer Aufgabe stammen aus deren eigenen Hinweistexten (dieselben wie auf dem Notizzettel).
+// ===================================================================
+const HELP = { q: '', open: null };
+// Hilfethemen: [Titel, Text]; Tasten kommen aus der aktuellen Belegung (K)
+const HELP_TOPICS = () => [
+  [['Moving around', 'Bewegen'], L(`Walk with ${K('forward')}${K('left')}${K('back')}${K('right')}, sprint with ${K('sprint')}, jump with ${K('jump')}, crouch with ${K('crouch')}. ${K('use')} uses things: doors, switches, people, vehicles. ${K('view')} switches between first person and shoulder view.`,
+    `Laufen mit ${K('forward')}${K('left')}${K('back')}${K('right')}, Sprinten mit ${K('sprint')}, Springen mit ${K('jump')}, Ducken mit ${K('crouch')}. ${K('use')} benutzt Dinge: Türen, Schalter, Leute, Fahrzeuge. ${K('view')} wechselt zwischen Ich- und Schulteransicht.`)],
+  [['Portals', 'Portale'], L(`${K('portalA')} shoots the cyan portal, ${K('portalB')} the pink one – only onto the bright portal panels. Walk, jump or ride through one and you come out of the other; your speed stays. ${K('closePortals')} closes both. Carried crates go through too.`,
+    `${K('portalA')} schießt das cyanfarbene Portal, ${K('portalB')} das pinke – nur auf die hellen Portalplatten. Durch eins hindurch (laufen, springen, fahren) kommst du aus dem anderen; der Schwung bleibt. ${K('closePortals')} schließt beide. Getragene Kisten gehen mit.`)],
+  [['Portal launcher', 'Portal-Launcher'], L(`${K('holster')} puts the launcher on your back; shooting takes it out again. Its battery is shown at the top right; charge it at the white SUNNY columns next to the scooter stations.`,
+    `${K('holster')} steckt den Launcher auf den Rücken; Schießen holt ihn wieder heraus. Der Akku steht oben rechts; laden an den weißen SUNNY-Säulen neben den Roller-Stationen.`)],
+  [['Missions', 'Aufgaben'], L(`Yellow markers on the map are missions, the others side jobs. Walk into a marker to start. ${K('restart')} (hold) restarts at the last checkpoint. The Notes app shows what is still open.`,
+    `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
+  [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
+    `${K('map')} halten zeigt die große Karte. Die Navi-App führt zur nächsten Aufgabe oder zu einem gewählten Ziel; zu Fuß auch durch Gassen und über Plätze, mit dem Roller bevorzugt über Straßen, im Auto nur über Straßen.`)],
+  [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, Radio, Camera and Album, Weather, Stats, Torch, My scooter, Real estate, UNDER (ride service), Burger Bro's and this help.`,
+    `${K('notes')} holt das Handy heraus. Apps: Notizen, Navi, Radio, Kamera und Album, Wetter, Statistik, Taschenlampe, Mein Roller, Immobilien, UNDER (Fahrdienst), Burger Bro's und diese Hilfe.`)],
+  [['E-scooters', 'E-Scooter'], L(`Rental scooters stand at the orange stations: ${K('use')} gets on and off, ${K('jump')} hops. Your own Palmera Glide ($1,500) is in the My scooter app: colour, position, route, call it to you. It charges at every station (just park it there) or at home when you take it inside.`,
+    `Leih-Roller stehen an den orangen Stationen: ${K('use')} auf- und absteigen, ${K('jump')} hüpfen. Den eigenen Palmera Glide (1.500 $) gibt es in der App „Mein Roller“: Farbe, Position, Route, herholen. Er lädt an jeder Station (einfach dort abstellen) oder zu Hause, wenn du ihn mit reinnimmst.`)],
+  [['Cars', 'Autos'], L(`${K('use')} next to a parked car gets in. Driving: ${K('forward')} gas, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer. UNDER in the phone calls a ride. Stealing cars calls the Palmera Bay Police.`,
+    `${K('use')} neben einem geparkten Auto steigt ein. Fahren: ${K('forward')} Gas, ${K('back')} Bremse/rückwärts, ${K('left')}${K('right')} lenken. UNDER im Handy ruft einen Fahrdienst. Wer Autos klaut, bekommt es mit der Palmera Bay Police zu tun.`)],
+  [['Power and sleep', 'Kraft und Schlaf'], L('The power bar at the bottom left drops slowly. Snacks from the fridge, swimming in the villa pool and sleeping refill it. You can go to bed from 8 pm.',
+    'Der Kraftbalken unten links sinkt langsam. Snacks aus dem Kühlschrank, Schwimmen im Villa-Pool und Schlafen füllen ihn auf. Ins Bett geht es ab 20 Uhr.')],
+  [['Home', 'Zuhause'], L('Your apartment is opposite the plaza (green house on the map): bed, fridge, wardrobe, mirror and a photo wall. Saved photos from the album can hang there.',
+    'Deine Wohnung liegt gegenüber vom Platz (grünes Haus auf der Karte): Bett, Kühlschrank, Kleiderschrank, Spiegel und eine Fotowand. Gespeicherte Fotos aus dem Album können dort hängen.')],
+  [['Real estate', 'Immobilien'], L('In the Real estate app you buy the penthouse ($150,000) or the villa Casa Palmera in the valley ($240,000), sell the apartment or turn it into an office that pays rent. The villa gets a pool, solar panels, a wallbox and an e-car as upgrades.',
+    'In der Immobilien-App kaufst du das Penthouse (150.000 $) oder die Villa Casa Palmera im Valley (240.000 $), verkaufst die Wohnung oder baust sie zum Büro um, das Miete bringt. Die Villa bekommt Pool, Solaranlage, Wallbox und E-Auto als Ausbau.')],
+  [['Wardrobe', 'Kleiderschrank'], L('In the boutique on the plaza or via Pause → Wardrobe: pick a character, complete outfits, or top, bottoms and shoes from different outfits, colours, hair colour, glasses and hats. ✎ next to the names renames your character.',
+    'In der Boutique am Platz oder über Pause → Kleiderschrank: Figur wählen, komplette Outfits oder Oberteil, Unterteil und Schuhe aus verschiedenen Outfits, Farben, Haarfarbe, Brille und Kopf. ✎ neben den Namen benennt deine Figur um.')],
+  [['Money', 'Geld'], L('Money comes from missions, side jobs, cash bundles hidden in the city, the office rent and solar feed-in. The big map shows how many bundles you found.',
+    'Geld gibt es für Aufgaben, Nebenjobs, in der Stadt versteckte Geldbündel, die Büro-Miete und die Solar-Einspeisung. Die große Karte zeigt, wie viele Bündel du gefunden hast.')],
+  [['Palmera Valley', 'Palmera Valley'], L('North of the city (through the gate on Neon Street): hills, vineyard, lake, villas and side jobs. The Valley Road leads up to the radio mast.',
+    'Nördlich der Stadt (durchs Tor an der Neon Street): Hügel, Weinberg, See, Villen und Nebenjobs. Die Valley Road führt bis hoch zum Funkmast.')],
+  [['Multiplayer', 'Mehrspieler'], L(`In the menu under Multiplayer you play with friends in the same network. ${K('chat')} opens the chat. Co-op missions (pink markers) need two players.`,
+    `Im Menü unter Mehrspieler spielst du mit Freunden im selben Netzwerk. ${K('chat')} öffnet den Chat. Koop-Aufgaben (pinke Markierungen) brauchen zwei Spieler.`)],
+  [['Graphics and performance', 'Grafik und Leistung'], L('Settings → Graphics: Low (no shadows and effects, 75 % resolution), Medium or High. If the frame rate drops, the game first lowers effects and resolution by itself.',
+    'Einstellungen → Grafik: Niedrig (keine Schatten und Effekte, 75 % Auflösung), Mittel oder Hoch. Sinkt die Bildrate, nimmt das Spiel zuerst selbst Effekte und Auflösung zurück.')],
+  [['Saving', 'Speichern'], L('The game saves by itself in this browser (money, missions, outfits, homes). Another browser or computer starts fresh.',
+    'Das Spiel speichert selbst in diesem Browser (Geld, Aufgaben, Outfits, Wohnungen). Ein anderer Browser oder Rechner fängt neu an.')]
+];
+// Schritte einer Aufgabe: ihre Hinweistexte aus update(), in Ablaufreihenfolge (im Code stehen die späten Schritte oben)
+const helpPlain = h => String(h).replace(/<kbd>(.*?)<\/kbd>/g, '[$1]').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function missionSteps(m) {
+  if (m._steps) return m._steps[settings.lang === 'de' ? 1 : 0];
+  const src = String(m.update || ''), out = [[], []];
+  const re = /L\(\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*,\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*\)/g;
+  const clean = q => q.slice(1, -1).replace(/\$\{K\('(\w+)'\)\}/g, (_, a) => `[${bindLabel(a)}]`).replace(/\$\{[^}]*\}/g, '…').replace(/\\'/g, "'");
+  for (let r; (r = re.exec(src));) { out[0].push(helpPlain(clean(r[1]))); out[1].push(helpPlain(clean(r[2]))); }
+  for (const a of out) { a.reverse(); for (let k = a.length - 1; k > 0; k--) if (a.indexOf(a[k]) < k) a.splice(k, 1); }
+  m._steps = out; return out[settings.lang === 'de' ? 1 : 0];
+}
+const missionWhere = m => {
+  if (SIDE_WHERE[m.giver || m.id]) return tx(SIDE_WHERE[m.giver || m.id]);
+  const p = m.start; if (!p) return ''; const s = streetAt(p.x, p.z, 1, 0); return s || '';
+};
+const missionPos = m => m.start || (m.giver && typeof giverPos === 'function' ? giverPos(m.giver) : null);
+function helpView(el) {
+  const q = HELP.q.trim().toLowerCase(), norm = t => t.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+  const hit = t => !q || norm(t).includes(norm(q));
+  let html = `<div class="hpHead"><b>${esc(L('Help', 'Hilfe'))}</b><input id="hpQ" type="search" placeholder="${esc(L('Search help …', 'Hilfe durchsuchen …'))}" value="${esc(HELP.q)}"></div>`;
+  // 1. laufende Aufgabe
+  if (mission && !q) {
+    const st = missionSteps(mission);
+    html += `<div class="hpCard now"><b>${esc(L('Now', 'Jetzt'))}: ${esc(tx(mission.title))}</b><span>${esc(helpPlain(objHTML || ''))}</span>`
+      + (st.length > 1 ? `<details><summary>${esc(L('All steps of this mission', 'Alle Schritte dieser Aufgabe'))}</summary><ol>${st.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '')
+      + `<small>${esc(L(`Stuck? Hold ${bindLabel('restart')} to restart at the checkpoint.`, `Festgefahren? ${bindLabel('restart')} halten startet am Kontrollpunkt neu.`))}</small></div>`;
+  }
+  // 2. offene Aufgaben
+  const open = MISSIONS.map((m, i) => [m, i]).filter(([m, i]) => !state.done.includes(m.id) && (m.side || missionAvailable(i)) && m !== mission && !m.hidden);
+  const list = open.filter(([m]) => hit(tx(m.title) + ' ' + tx(m.sub || ['', '']) + ' ' + missionSteps(m).join(' ')));
+  if (list.length) {
+    html += `<div class="hpSec">${esc(q ? L('Missions', 'Aufgaben') : L('Open missions', 'Offene Aufgaben'))}</div>`;
+    for (const [m, i] of list.slice(0, q ? 12 : 30)) {
+      const st = missionSteps(m), wh = missionWhere(m), op = HELP.open === m.id;
+      html += `<div class="hpCard${m.side ? ' side' : ''}"><button class="hpT" data-hp="m:${i}"><b>${esc(tx(m.title))}</b><span>${esc(tx(m.sub || ['', '']))}${wh ? ' · ' + esc(wh) : ''}</span></button>`
+        + (op ? (st.length ? `<ol>${st.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '') + (missionPos(m) ? `<button class="chip" data-hp="r:${i}">${esc(L('Route there', 'Route dorthin'))}</button>` : '') : '') + `</div>`;
+    }
+  }
+  // 3. Themen
+  const T = HELP_TOPICS().filter(([t, b]) => hit(tx(t) + ' ' + helpPlain(b)));
+  if (T.length) {
+    html += `<div class="hpSec">${esc(L('Topics', 'Themen'))}</div>`;
+    for (const [t, b] of T) { const id = 't:' + tx(t), op = HELP.open === id || !!q; html += `<div class="hpCard"><button class="hpT" data-hp="${esc(id)}"><b>${esc(tx(t))}</b></button>${op ? `<p>${b}</p>` : ''}</div>`; }
+  }
+  if (q && !list.length && !T.length) html += `<div class="hpCard"><span>${esc(L('Nothing found. Try another word, e.g. “portal”, “money” or “scooter”.', 'Nichts gefunden. Versuch ein anderes Wort, z. B. „Portal“, „Geld“ oder „Roller“.'))}</span></div>`;
+  el.innerHTML = html;
+  const inp = el.querySelector('#hpQ');
+  if (inp) {
+    inp.oninput = () => { HELP.q = inp.value; const pos = inp.selectionStart; helpView(el); const i2 = el.querySelector('#hpQ'); if (i2) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (e) { } } };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') inp.blur(); };
+  }
+}
+function helpClick(v) {
+  if (v.startsWith('r:')) { const m = MISSIONS[+v.slice(2)], p = m && missionPos(m); if (p) { PHONE.dest = { pos: p.clone(), label: tx(m.title) }; phoneOpen('navi'); } return; }
+  const id = v.startsWith('m:') ? MISSIONS[+v.slice(2)]?.id : v;
+  HELP.open = HELP.open === id ? null : id; helpView($('phApp'));
+}
