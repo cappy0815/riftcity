@@ -259,7 +259,7 @@ function buildHelp() {
   $('helplinks').innerHTML = L('Always the latest version online: ', 'Immer die neueste Version online: ') + '<a href="https://cappy0815.github.io/riftcity/" target="_blank" rel="noopener">cappy0815.github.io/riftcity</a> · ' + L('More projects: ', 'Weitere Projekte: ') + '<a href="https://cappy0815.github.io/" target="_blank" rel="noopener">cappy0815.github.io</a>';
 }
 // Einstellungen
-function loadSetUI() { $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
+function loadSetUI() { $('sMhBeta').checked = !!settings.mhBeta; $('sAutoCam').checked = settings.autoCam !== false; $('sLang').value = settings.lang === 'de' ? 'de' : 'en'; $('sSens').value = settings.sens; $('sInv').checked = settings.invertY; $('sFov').value = settings.fov; $('sBob').checked = settings.bob; $('sQ').value = settings.quality; $('sVol').value = settings.volume; $('sMus').value = settings.music; $('sVoice').checked = settings.voices !== false; $('sNat').checked = settings.natVoices !== false; $('sPower').checked = settings.power !== false; $('sInvZoom').checked = !!settings.invZoom; natInfo(); }
 // Sprache umschalten (Schilder in der Stadt wechseln beim nächsten Start)
 function applyLang() {
   const de = settings.lang === 'de';
@@ -284,6 +284,7 @@ function exitGame() {
   setTimeout(() => { $('byebye').classList.add('hide'); toast(L('If the window stays open: press Alt+F4.', 'Falls das Fenster offen bleibt: Alt+F4 drücken.')); }, 3500);
 }
 if (KIOSK) for (const id of ['bExit', 'bExit2', 'kExit']) { $(id).classList.remove('hide'); $(id).onclick = exitGame; }
+$('sMhBeta').onchange = e => { settings.mhBeta = e.target.checked; saveSettings(); rebuildMyAvatar(); netLook(); };
 $('sAutoCam').onchange = e => { settings.autoCam = e.target.checked; saveSettings(); if (!settings.autoCam) CAM.auto = null; };
 $('sVoice').onchange = e => { settings.voices = e.target.checked; saveSettings(); if (!settings.voices) stopSpeech(); };
 $('sNat').onchange = e => { settings.natVoices = e.target.checked; saveSettings(); stopSpeech(); natInfo(); };

@@ -138,10 +138,10 @@ function makeAvatar(outfit, name, glowCol = '#26e6ff') {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(name, { w: 512, h: 96, size: 64, weight: '700', font: 'Oswald, Arial', color: glowCol, glow: '#000', stroke: '#000' }), depthWrite: false, depthTest: true }));
     sp.scale.set(2.4, 0.45, 1); sp.position.y = 2.15; g.add(sp);
   }
-  const model = PEOPLE.outfitModel(o.body, o.look);
-  PEOPLE.character(o, holder).then(P => {
+  const model = PEOPLE.outfitModel(o.body, o.look), mhf = mhFileFor(o);
+  (mhf ? mhCharacter(o, holder, mhf) : PEOPLE.character(o, holder)).then(P => {
     if (g.userData.disposed) return;
-    PEOPLE.attachAccessories(P, o, gm);
+    if (!P.mh) PEOPLE.attachAccessories(P, o, gm);
     Object.assign(g.userData, P, { ready: true });
     clearTimeout(warmT); warmT = setTimeout(() => { if (typeof warmPortalShaders === 'function') warmPortalShaders(); }, 800);   // neue Figur: Portal-Shader nachziehen
     if (g.userData.layer) g.traverse(x => x.layers.set(g.userData.layer));
@@ -338,6 +338,7 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
 // Finger um einen Griff krümmen
 // (absolut setzen: die Finger haben keine Animationsspur, sonst würde es sich jedes Bild aufaddieren)
 function curlFingers(B, f) {
+  if (B.__mh) { mhCurlFingers(B, f); return; }
   for (const S of ['R', 'L']) for (const k of [1, 2, 3, 4]) for (const [j, c] of [['', 0.85], ['1', 1.0], ['2', 0.6]]) {
     const fb = B[`Bip01_${S}_Finger${k}${j}`]; if (!fb) continue;
     if (fb.userData.z0 === undefined) fb.userData.z0 = fb.rotation.z;

@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.14';
+const VERSION = '2026-12-28.15';
 const CHANGES = [
+  { v: '2026-12-28.15', en: [
+      "Office: the chairs were all facing away from the desks – now every chair faces its desk or the meeting table",
+      "Beta: new characters made with MakeHuman. Settings → “New characters (MakeHuman, beta)”: Lina and Finn are then played as the new figures (aiming, launcher grip, first person, walking). All other characters stay as before for now",
+      "Lina and Finn (the test figures at the boutique) and the beta figures stand more naturally: a calm standing animation with weight shift instead of an almost frozen pose"
+    ], de: [
+      "Büro: Die Stühle standen alle vom Tisch abgewandt – jetzt schaut jeder Stuhl zu seinem Schreibtisch bzw. zum Besprechungstisch",
+      "Beta: neue Figuren aus MakeHuman. Einstellungen → „Neue Figuren (MakeHuman, Beta)“: Lina und Finn werden dann als neue Figuren gespielt (Zielen, Griff am Launcher, Ich-Ansicht, Laufen). Alle anderen Figuren bleiben vorerst wie bisher",
+      "Lina und Finn (Testfiguren an der Boutique) und die Beta-Figuren stehen natürlicher: ruhige Steh-Bewegung mit Gewichtsverlagerung statt fast starrer Haltung"
+    ] },
   { v: '2026-12-28.14', en: [
       "Fix shower: in first person the outline behind the frosted glass still showed your clothes (the body for the first-person view was in the picture). Now you see a blurred, skin-coloured outline, warmly lit"
     ], de: [

@@ -171,6 +171,8 @@ Die **Hilfe-App** zeigt oben die laufende Aufgabe mit dem aktuellen Hinweis und 
 
 In der Boutique läuft eine **Test-Lina** zwischen Schaufenster und Kasse hin und her, gebaut mit MakeHuman (freie CC0-Teile), in schwarzen Stiletto-Stiefeletten aus dem freien MakeHuman-Schuhpaket (CC0, echte Pumps gibt es dort nicht) – zum Vergleich mit den heutigen Figuren. Sie bewegt sich mit den Bewegungen der bisherigen Figuren (Gehen, Stehen, Umschauen, Winken, wenn du in ihrer Nähe bist); das Spiel überträgt sie beim Laden auf ihr MakeHuman-Skelett. Das Schild „TEST“ steht im rechten Schaufenster. Vor der Boutique läuft außerdem ein **Test-Finn** (MakeHuman, T-Shirt, Jeans, Turnschuhe) auf dem Gehweg hin und her. Das ist der erste Schritt des Umbaus auf MakeHuman.
 
+**Neue Figuren (Beta):** In den Einstellungen schaltet „Neue Figuren (MakeHuman, Beta)“ die MakeHuman-Version als Spielfigur ein. Bisher gibt es sie für **Lina** und **Finn**; alle anderen Figuren bleiben wie bisher. Zielen, Griff am Launcher, Ich-Ansicht und Laufen funktionieren; Accessoires (Brille, Hut) und der Kleiderschrank wirken bei den Beta-Figuren noch nicht.
+
 ### E-Scooter
 
 An neun orangen **Sungate-Ride**-Stationen stehen E-Scooter zum kostenlosen Ausleihen (Scooter-Symbol auf der Karte): am Platz, am Hotel, an der Baustelle, an der Sendezentrale, am Hafen, an der Strandbar, auf Sunset Point, am Portal-Übungsplatz und im Palmera Valley. Scooter anschauen und `E` drücken. `W` gibt Gas (bis gut 39 km/h), `S` bremst und fährt rückwärts, `A`/`D` lenken, die Leertaste lässt dich hüpfen, `E` steigt wieder ab. Unten in der Mitte zeigt ein Tacho die Geschwindigkeit.

@@ -109,7 +109,8 @@ function buildOfficeRoom(O) {
   const S = homeShell(H, O, def), X = O.x, Z = O.z;
   // Eingang (Tür Südwand bei x +3,2) und Gänge frei: Schreibtisch-Insel in der Mitte, Besprechungstisch vor dem Fernseher,
   // dein eigener Schreibtisch mit dem Auftrags-Rechner an der Westwand; überall mindestens 0,8 m Durchgang
-  const chair = (x, z, ry, col = '#2f8a4a') => { const b = M4(x, 0, z, ry); H.part('cloth', rb(0.5, 0.08, 0.5, 0.03), b, 0, 0.48, 0, col); H.part('cloth', rb(0.5, 0.5, 0.08, 0.03), b, 0, 0.76, 0.24, col);
+  // Stuhl: ry = Blickrichtung der sitzenden Person (ry 0 = Blick nach +z), Lehne auf der Gegenseite
+  const chair = (x, z, ry, col = '#2f8a4a') => { const b = M4(x, 0, z, ry); H.part('cloth', rb(0.5, 0.08, 0.5, 0.03), b, 0, 0.48, 0, col); H.part('cloth', rb(0.5, 0.5, 0.08, 0.03), b, 0, 0.76, -0.24, col);
     H.part('metal', new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), b, 0, 0.23, 0, '#2b2d33'); H.part('metal', new THREE.CylinderGeometry(0.26, 0.26, 0.03, 12), b, 0, 0.03, 0, '#2b2d33'); solid(x, z, 0.5, 0.5, 0.5); };
   const screen = (x, z, ry) => { H.add('plain', rb(0.62, 0.38, 0.03, 0.01), M4(x, 1.0, z, ry), '#1c1d22'); H.add('glow', new THREE.PlaneGeometry(0.56, 0.32), M4(x + Math.sin(ry) * 0.02, 1.0, z + Math.cos(ry) * 0.02, ry), '#bcd7f0');
     H.add('plain', rb(0.06, 0.24, 0.06, 0.01), M4(x, 0.86, z, ry), '#2b2d33'); };
