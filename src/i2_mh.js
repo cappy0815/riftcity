@@ -171,7 +171,7 @@ async function mhCharacter(o, holder, file) {
     layered ? mhMasks(g) : null, ...itemFiles.map(([c, f]) => mhLoadPlain(f).then(gl => [c, gl]).catch(() => null))]);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
   if (look) root.position.y = look[3];   // Absätze: Figur anheben
-  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes] || 0;
+  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes || ''] ?? 0;   // barfuß: '' (Damen mit kürzeren Beinen stehen tiefer)
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
   let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });

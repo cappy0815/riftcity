@@ -5544,7 +5544,9 @@ function ikArm(up, fo, ha, target, pole) {
 // Erzeugt beim Bau der MakeHuman-Figuren (run2.py): Höhe der Schuhe/Absätze je Outfit in Metern
 const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_kostuem": 0.0653, "f2_rock": 0.0534, "f2_sommer": 0.0653, "f3_abend": 0.0674, "f3_jeans": 0.0766, "f3_kleid": 0.1833, "f3_kostuem": 0.0674, "f3_rock": 0.0548, "f3_sommer": 0.0674, "f4_abend": 0.0638, "f4_jeans": 0.0723, "f4_kleid": 0.1741, "f4_kostuem": 0.0638, "f4_rock": 0.0523, "f4_sommer": 0.0638, "f5_abend": 0.0605, "f5_jeans": 0.0695, "f5_kleid": 0.1657, "f5_kostuem": 0.0605, "f5_rock": 0.0505, "f5_sommer": 0.0605, "f6_abend": 0.0674, "f6_jeans": 0.0766, "f6_kleid": 0.1833, "f6_kostuem": 0.0674, "f6_rock": 0.0548, "f6_sommer": 0.0674, "f_abend": 0.0632, "f_jeans": 0.0722, "f_kleid": 0.1741, "f_kostuem": 0.0632, "f_rock": 0.0522, "f_sommer": 0.0632, "m2_cargo": 0.0278, "m2_casual": 0.0181, "m2_jeans": 0.0278, "m2_polo": 0.0181, "m3_cargo": 0.0228, "m3_casual": 0.0156, "m3_jeans": 0.0228, "m3_polo": 0.0156, "m4_cargo": 0.0283, "m4_casual": 0.0184, "m4_jeans": 0.0283, "m4_polo": 0.0184, "m5_cargo": 0.0283, "m5_casual": 0.0184, "m5_jeans": 0.0283, "m5_polo": 0.0184, "m_cargo": 0.0331, "m_casual": 0.0204, "m_jeans": 0.0331, "m_polo": 0.0204};
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0047, "wedge": 0.1185}, "f3": {"ankle": 0.0189, "booties": 0.0686, "flats": 0.0073, "halfboots": 0.0783, "heelboots": 0.1867, "kneeboots": 0.0562, "pumps": 0.0686, "thigh": 0.0051, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+const MH_SLIFT = {"f": {"": -0.0745, "ankle": -0.0573, "booties": -0.0115, "flats": -0.0682, "halfboots": -0.0027, "heelboots": 0.0517, "kneeboots": -0.0225, "pumps": -0.0115, "thigh": -0.07, "wedge": 0.0267}, "f2": {"": -0.0745, "ankle": -0.0566, "booties": -0.0095, "flats": -0.0679, "halfboots": -0.0006, "heelboots": 0.0519, "kneeboots": -0.0214, "pumps": -0.0095, "thigh": -0.0699, "wedge": 0.0269}, "f3": {"": -0.0745, "ankle": -0.0557, "booties": -0.0061, "flats": -0.0673, "halfboots": 0.0035, "heelboots": 0.0514, "kneeboots": -0.0186, "pumps": -0.0061, "thigh": -0.0694, "wedge": 0.0264}, "f4": {"": -0.0745, "ankle": -0.0571, "booties": -0.011, "flats": -0.068, "halfboots": -0.0026, "heelboots": 0.0518, "kneeboots": -0.0225, "pumps": -0.011, "thigh": -0.07, "wedge": 0.0268}, "f5": {"": -0.0745, "ankle": -0.0581, "booties": -0.0143, "flats": -0.0684, "halfboots": -0.0054, "heelboots": 0.054, "kneeboots": -0.0243, "pumps": -0.0143, "thigh": -0.0703, "wedge": 0.029}, "f6": {"": -0.0745, "ankle": -0.056, "booties": -0.0073, "flats": -0.0674, "halfboots": 0.0017, "heelboots": 0.0514, "kneeboots": -0.0199, "pumps": -0.0073, "thigh": -0.0696, "wedge": 0.0264}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
 // ersetzen: Bewegungen werden beim Laden von einer Rocketbox-Figur übertragen, die Knochen bekommen
@@ -5718,7 +5720,7 @@ async function mhCharacter(o, holder, file) {
     layered ? mhMasks(g) : null, ...itemFiles.map(([c, f]) => mhLoadPlain(f).then(gl => [c, gl]).catch(() => null))]);
   const root = ADD.SkeletonUtils.clone(gl.scene); root.rotation.y = Math.PI;   // Modell schaut nach +z, Spielfiguren nach -z
   if (look) root.position.y = look[3];   // Absätze: Figur anheben
-  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes] || 0;
+  if (layered) root.position.y = (MH_SLIFT[k] || {})[parts.shoes || ''] ?? 0;   // barfuß: '' (Damen mit kürzeren Beinen stehen tiefer)
   holder.add(root); holder.updateMatrixWorld(true);
   const own = {}; root.traverse(b => { if (b.isBone) own[b.name] = b; });
   let body = null; root.traverse(m => { if (m.isSkinnedMesh && (!body || m.geometry.attributes.position.count > body.geometry.attributes.position.count)) body = m; });
@@ -16362,8 +16364,13 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.7';
+const VERSION = '2026-12-29.8';
 const CHANGES = [
+  { v: '2026-12-29.8', en: [
+      "Beta characters: the women have more natural proportions (legs and neck a little shorter), the high-heeled boots and wedges are lower, and the skin above the pumps no longer shows a seam at the ankle"
+    ], de: [
+      "Beta-Figuren: Die Damen haben natürlichere Proportionen (Beine und Hals etwas kürzer), die Absatzstiefel und Keilabsätze sind niedriger, und über den Pumps zeigt die Haut am Knöchel keine Naht mehr"
+    ] },
   { v: '2026-12-29.7', en: [
       "Two new side jobs for the portal launcher in the park: Laser Show (Lio needs his beam bent up to the mirror ball) and Locked Out (Luca's keys are inside his shed, the door only opens from the inside)"
     ], de: [

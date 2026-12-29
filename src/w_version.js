@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.7';
+const VERSION = '2026-12-29.8';
 const CHANGES = [
+  { v: '2026-12-29.8', en: [
+      "Beta characters: the women have more natural proportions (legs and neck a little shorter), the high-heeled boots and wedges are lower, and the skin above the pumps no longer shows a seam at the ankle"
+    ], de: [
+      "Beta-Figuren: Die Damen haben natürlichere Proportionen (Beine und Hals etwas kürzer), die Absatzstiefel und Keilabsätze sind niedriger, und über den Pumps zeigt die Haut am Knöchel keine Naht mehr"
+    ] },
   { v: '2026-12-29.7', en: [
       "Two new side jobs for the portal launcher in the park: Laser Show (Lio needs his beam bent up to the mirror ball) and Locked Out (Luca's keys are inside his shed, the door only opens from the inside)"
     ], de: [
