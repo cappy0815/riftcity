@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.8';
+const VERSION = '2026-12-29.9';
 const CHANGES = [
+  { v: '2026-12-29.9', en: [
+      "Beta characters: prettier faces (larger eyes, fuller lips, finer nose and chin for the women), natural eye colours instead of reddish brown, finer eyebrows in the hair colour",
+      "Beta characters stand more relaxed: arms slightly away from the body with a gentle bend in the elbows"
+    ], de: [
+      "Beta-Figuren: hübschere Gesichter (bei den Damen größere Augen, vollere Lippen, feinere Nase und Kinn), natürliche Augenfarben statt rötlichem Braun, feinere Augenbrauen in Haarfarbe",
+      "Beta-Figuren stehen lockerer: Arme etwas vom Körper weg, Ellbogen leicht gebeugt"
+    ] },
   { v: '2026-12-29.8', en: [
       "Beta characters: the women have more natural proportions (legs and neck a little shorter), the high-heeled boots and wedges are lower, and the skin above the pumps no longer shows a seam at the ankle"
     ], de: [

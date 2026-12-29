@@ -316,6 +316,7 @@ function backSurfaceZ(av, U, B) {
   if (!Z.length) return -1e9;
   Z.sort((a, b) => a - b); return Z[Math.floor(Z.length * 0.97)];   // einzelne abstehende Punkte (Kordeln, Haarspitzen) nicht mitzählen
 }
+const _hfz = new Vector3(), _hpw = new Vector3();
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
@@ -374,6 +375,18 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   U.mixer.update(dt);
   const piv = U.pivot, B = U.bones;
+  // neue Figuren: lockerere Arme (die übertragenen Clips lassen sie stocksteif am Körper hängen) – Oberarm etwas vom Körper weg,
+  // Ellbogen leicht gebeugt; Zielen, Sitzen und Sonderhaltungen setzen die Arme danach selbst
+  if (U.mh && !R && !opt.anim && (st === 'idle' || st === 'walk' || st === 'run' || st === 'sprint') && B.Bip01_L_UpperArm && B.Bip01_L_Forearm) {
+    av.updateMatrixWorld(true); _qh.copy(av.quaternion); _hlx.set(1, 0, 0).applyQuaternion(_qh); _hfz.set(0, 0, 1).applyQuaternion(_qh);
+    const sp = st === 'idle' ? 1 : 0.6;
+    for (const sd of ['L', 'R']) {
+      const ua = B[`Bip01_${sd}_UpperArm`], fa = B[`Bip01_${sd}_Forearm`]; if (!ua || !fa) continue;
+      ua.getWorldPosition(_hpw); av.worldToLocal(_hpw); const sg = Math.sign(_hpw.x) || 1;
+      rotateBoneWorld(ua, _qa.setFromAxisAngle(_hfz, sg * 0.075 * sp));
+      rotateBoneWorld(fa, _qa.setFromAxisAngle(_hlx, 0.2 * sp));
+    }
+  }
   if (U.heel && B.Bip01_L_Foot && !R) {   // hohe Absätze: Fuß im Spann strecken, Zehen bleiben flach
     av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
     for (const sd of ['L', 'R']) {
