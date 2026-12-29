@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.5';
+const VERSION = '2026-12-29.6';
 const CHANGES = [
+  { v: '2026-12-29.6', en: [
+      "Sungate test center: three new chambers – 07 Double (two cubes, two buttons, one cube up on a shelf), 08 Sprint (7 seconds across a lemonade pit) and 09 Relay (fetch the cube that powers the laser, then redirect the beam)"
+    ], de: [
+      "Sungate-Testzentrum: drei neue Kammern – 07 Doppelt (zwei Würfel, zwei Knöpfe, ein Würfel oben auf dem Regal), 08 Sprint (7 Sekunden über eine Limonadengrube) und 09 Staffel (den Würfel holen, der den Laser einschaltet, dann den Strahl umlenken)"
+    ] },
   { v: '2026-12-29.5', en: [
       "Sungate test center: the gate in the site fence really opens now (a fence panel was in the way)",
       "The way there: orange marker T on the map, Navi, directions with distance in the Notes app, and a help topic that SUNNY Chat also knows"

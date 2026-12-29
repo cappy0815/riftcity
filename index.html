@@ -9639,8 +9639,14 @@ const SUNNY_TEST = {
   d4: [['Just in time! The door and I are both impressed.', 'Gerade noch rechtzeitig! Die Tür und ich sind beeindruckt.']],
   t5: [['Chamber five. A laser. Completely harmless, it only looks dangerous. Send the beam through your portals to the receiver.', 'Kammer fünf. Ein Laser. Völlig harmlos, er sieht nur gefährlich aus. Schick den Strahl durch deine Portale zum Empfänger.']],
   d5: [['Beam received! You just redirected light through a hole in space. Write that on your CV.', 'Strahl empfangen! Du hast gerade Licht durch ein Loch im Raum umgeleitet. Schreib das in deinen Lebenslauf.']],
-  t6: [['Chamber six, the last one. The catapult plate throws you across the room. Where you land is up to your portals.', 'Kammer sechs, die letzte. Die Katapultplatte wirft dich quer durch den Raum. Wo du landest, entscheiden deine Portale.']],
-  d6: [['All six chambers passed! Catapult, laser, countdown – you have seen it all. The Sungate test center is proud of you. And so am I.', 'Alle sechs Kammern bestanden! Katapult, Laser, Countdown – du hast alles gesehen. Das Sungate-Testzentrum ist stolz auf dich. Und ich auch.']],
+  t6: [['Chamber six. The catapult plate throws you across the room. Where you land is up to your portals.', 'Kammer sechs. Die Katapultplatte wirft dich quer durch den Raum. Wo du landest, entscheiden deine Portale.']],
+  d6: [['Six chambers passed! Catapult, laser, countdown. But we did not stop building: three more chambers are waiting for you.', 'Sechs Kammern bestanden! Katapult, Laser, Countdown. Aber wir haben weitergebaut: Drei weitere Kammern warten auf dich.']],
+  t7: [['Chamber seven. Two buttons, two cubes. One cube is resting on a shelf. It likes it up there. Please disturb it anyway.', 'Kammer sieben. Zwei Knöpfe, zwei Würfel. Ein Würfel ruht oben auf dem Regal. Er mag es da oben. Bitte stör ihn trotzdem.']],
+  d7: [['Both buttons pressed! Two cubes, one plan. That is called teamwork, even if you did all the work.', 'Beide Knöpfe gedrückt! Zwei Würfel, ein Plan. Das nennt man Teamarbeit, auch wenn du alles allein gemacht hast.']],
+  t8: [['Chamber eight. Seven seconds, one pit full of lemonade. Swimming is not part of the test.', 'Kammer acht. Sieben Sekunden, eine Grube voller Limonade. Schwimmen gehört nicht zum Test.']],
+  d8: [['Fast and dry! The lemonade is a little disappointed.', 'Schnell und trocken! Die Limonade ist ein bisschen enttäuscht.']],
+  t9: [['Chamber nine, the last one. The laser only works with a cube on its button. The cube is on the wrong side. Of course it is.', 'Kammer neun, die letzte. Der Laser läuft nur mit einem Würfel auf seinem Knopf. Der Würfel liegt auf der falschen Seite. Natürlich.']],
+  d9: [['All nine chambers passed! Cubes, lasers, catapults and lemonade. The Sungate test center is proud of you. And so am I.', 'Alle neun Kammern bestanden! Würfel, Laser, Katapulte und Limonade. Das Sungate-Testzentrum ist stolz auf dich. Und ich auch.']],
   bath: [["Don't worry, that's not acid. It's lemonade. We tested it.", 'Keine Sorge, das ist keine Säure. Das ist Limonade. Haben wir getestet.']]
 };
 
@@ -9781,7 +9787,7 @@ function buildChambers() {
     TC.start3 = { pos: new Vector3(X + 12, 0, Z + 14), yaw: 0 };
     hotspot(new Vector3(X + 13.5, 1.3, Z + 15.4), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
   }
-  buildChambers2();
+  buildChambers2(); buildChambers3();
 }
 // Ausgang hinter einer Tür: kurzer Gang mit Lichtfeld (Tür in der Ostwand bei x1, Öffnung z0..z1)
 function exitEast(x1, z0, z1, n) {
@@ -9829,14 +9835,7 @@ function buildChambers2() {
     exitSouth(X + 15, X + 17.5, Z + 16, 5);
     TC.start5 = { pos: new Vector3(X + 5, 0, Z + 12), yaw: 0 };
     hotspot(new Vector3(X + 1.2, 1.3, Z + 15), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
-    // Strahl: bis zu 4 Teilstücke, jedes Bild neu gelegt
-    const beamMat = new THREE.MeshBasicMaterial({ color: '#ff2020', toneMapped: false });
-    const glowMat = new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-    TC.t5segs = [];
-    for (let k = 0; k < 4; k++) {
-      const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true), beamMat), b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 8, 1, true), glowMat);
-      g.add(a, b); g.visible = false; scene.add(g); TC.t5segs.push(g);
-    }
+    TC.t5segs = beamSegs();
   }
   // Kammer 6 – Katapult: die Platte wirft dich zur Ostwand; mit Portalen landest du oben auf dem Sims über dem Start
   { const X = 1300, Z = 300, W = 12;
@@ -9867,10 +9866,89 @@ function buildChambers2() {
     hotspot(new Vector3(X + 1.2, 1.3, Z + W - 1), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
   }
 }
+function buildChambers3() {
+  // Kammer 7 – Doppelt: zwei Würfel, zwei Knöpfe hinter dem Zaun; der zweite Würfel liegt oben auf dem Regal
+  { const X = 1300, Z = 360;
+    const sign = chamberShell(X, Z, X + 24, Z + 16, 10, L('Double', 'Doppelt'), '07', { gx: [Z + 6, Z + 8.5] });
+    addSign(sign, X + 0.52, 3, Z + 8, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 12, 0, Z, X + 12.1, 10, Z + 16, 'fence', { shoot: true });
+    addBox(X, 0, Z + 11, X + 5, 6, Z + 16, 'concrete', CW);   // Regal (oben 6 m)
+    TC.p7shelf = panel(X, 6, Z + 12, X + 0.3, 9.6, Z + 15);
+    TC.p7a = panel(X + 5, 0, Z, X + 8.5, 3.6, Z + 0.3);
+    TC.p7b = panel(X + 15, 0, Z + 15.7, X + 18.5, 3.6, Z + 16);
+    TC.crates.t7a = addCrate('t7CrateA', X + 8, 0, Z + 4, 'test7');
+    TC.crates.t7b = addCrate('t7CrateB', X + 2.5, 6, Z + 13.5, 'test7');
+    TC.buttons.t7a = addButton('t7BtnA', X + 16, 0, Z + 4);
+    TC.buttons.t7b = addButton('t7BtnB', X + 20, 0, Z + 11);
+    TC.doors.t7 = addDoor('t7Door', X + 23.6, 0, Z + 6.4, X + 23.9, 3, Z + 8.1, { col: '#ffc93c', stripe: true, cond: () => TC.buttons.t7a.pressed && TC.buttons.t7b.pressed });
+    exitEast(X + 24, Z + 6, Z + 8.5, 7);
+    TC.start7 = { pos: new Vector3(X + 3, 0, Z + 3), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 1), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+  }
+  // Kammer 8 – Sprint: der Schalter öffnet die Tür jenseits der Limonadengrube für 7 Sekunden
+  { const X = 1300, Z = 420, W = 12;
+    const sign = chamberShell(X, Z, X + 30, Z + W, 12, L('Sprint', 'Sprint'), '08', { fx1: X + 8, gx: [Z + 4.75, Z + 7.25] });
+    addSign(sign, X + 0.52, 3, Z + 3, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 22, -1, Z - 0.5, X + 30.5, 0, Z + W + 0.5, 'concrete', CF);   // Boden jenseits der Grube
+    addBox(X + 8, -8.4, Z - 0.5, X + 22, -8, Z + W + 0.5, 'concrete', CW);
+    addBox(X + 8, -8, Z - 0.5, X + 22, 0, Z, 'concrete', CW); addBox(X + 8, -8, Z + W, X + 22, 0, Z + W + 0.5, 'concrete', CW);
+    addBox(X + 8, -8, Z, X + 8.05, 0, Z + W, 'concrete', CW); addBox(X + 21.95, -8, Z, X + 22, 0, Z + W, 'concrete', CW);
+    const goo = new THREE.Mesh(new THREE.PlaneGeometry(14, W), new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb400', emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.92 }));
+    goo.rotation.x = -Math.PI / 2; goo.position.set(X + 15, -2.2, Z + W / 2); scene.add(goo);
+    addBox(X + 7.9, 0, Z, X + 8.1, 1.1, Z + W, 'fence', { shoot: true }); addBox(X + 21.9, 0, Z, X + 22.1, 1.1, Z + W, 'fence', { shoot: true });
+    TC.p8a = panel(X + 4, 0, Z + W - 0.3, X + 7.5, 3.6, Z + W);
+    TC.p8b = panel(X + 24, 0, Z + W - 0.3, X + 27.5, 3.6, Z + W);
+    TC.sw8 = addSwitch('t8Sw', X + 2.5, 0, Z + W - 1.5, Math.PI, L('Open the door (7 s)', 'Tür öffnen (7 s)'), () => { TC.t8until = performance.now() + 7000; TC.t8tick = 8; sfx.button(); });
+    TC.doors.t8 = addDoor('t8Door', X + 29.6, 0, Z + 5.15, X + 29.9, 3, Z + 6.85, { col: '#ffc93c', stripe: true, speed: 2.2, cond: () => performance.now() < (TC.t8until || 0) });
+    exitEast(X + 30, Z + 4.75, Z + 7.25, 8);
+    TC.c8X = X;
+    TC.start8 = { pos: new Vector3(X + 3, 0, Z + 4), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 1), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+  }
+  // Kammer 9 – Staffel: erst den Würfel hinter dem Zaun holen (er schaltet den Laser ein), dann den Strahl zum Empfänger lenken
+  { const X = 1300, Z = 480;
+    const sign = chamberShell(X, Z, X + 22, Z + 18, 10, L('Relay', 'Staffel'), '09', { gz: [X + 6, X + 8.5] });
+    addSign(sign, X + 0.52, 3, Z + 12, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 11, 0, Z, X + 11.1, 10, Z + 18, 'fence', { shoot: true });
+    TC.t9emit = new Vector3(X + 0.6, 1.5, Z + 4);
+    addBox(X, 0.9, Z + 3.4, X + 0.55, 2.1, Z + 4.6, 'metal', { col: '#2f343b' });
+    TC.t9lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), new THREE.MeshBasicMaterial({ color: '#401010', toneMapped: false }));
+    TC.t9lamp.position.set(X + 0.58, 1.5, Z + 4); TC.t9lamp.rotation.z = Math.PI / 2; scene.add(TC.t9lamp);
+    TC.buttons.t9 = addButton('t9Btn', X + 4, 0, Z + 10);
+    TC.crates.t9 = addCrate('t9Crate', X + 18, 0, Z + 9, 'test9');
+    TC.p9a = panel(X + 2, 0, Z, X + 5, 3.6, Z + 0.3);
+    TC.p9b = panel(X + 14, 0, Z + 17.7, X + 17.5, 3.6, Z + 18);
+    TC.p9east = panel(X + 21.7, 0, Z + 3.2, X + 22, 3.2, Z + 4.8);
+    TC.p9high = panel(X + 6.2, 5.5, Z + 17.7, X + 8.2, 8.5, Z + 18);
+    TC.t9catch = { min: new Vector3(X + 5.6, 5.6, Z - 0.1), max: new Vector3(X + 8.8, 8.4, Z + 0.8) };
+    addBox(X + 6, 5.8, Z, X + 8.4, 8.2, Z + 0.25, 'metal', { col: '#2f343b' });
+    TC.t9ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 40), new THREE.MeshBasicMaterial({ color: '#ff5050', toneMapped: false }));
+    TC.t9ring.position.set(X + 7.2, 7, Z + 0.3); scene.add(TC.t9ring);
+    TC.t9lens = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: '#401010', toneMapped: false }));
+    TC.t9lens.position.set(X + 7.2, 7, Z + 0.28); scene.add(TC.t9lens);
+    TC.doors.t9 = addDoor('t9Door', X + 6.4, 0, Z + 17.6, X + 8.1, 3, Z + 17.9, { col: '#ffc93c', stripe: true, cond: () => !!TC.t9on });
+    exitSouth(X + 6, X + 8.5, Z + 18, 9);
+    TC.start9 = { pos: new Vector3(X + 5, 0, Z + 13), yaw: 0 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 15), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+    TC.t9segs = beamSegs();
+  }
+}
+// Strahl: bis zu 4 Teilstücke, jedes Bild neu gelegt
+function beamSegs() {
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#ff2020', toneMapped: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const segs = [];
+  for (let k = 0; k < 4; k++) {
+    const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true), beamMat), b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 8, 1, true), glowMat);
+    g.add(a, b); g.visible = false; scene.add(g); segs.push(g);
+  }
+  return segs;
+}
 // Laser durch die Portale verfolgen: Rückgabe Endpunkt des Strahls
 const _t5o = new Vector3(), _t5d = new Vector3(), _t5q = new Vector3(), _t5M = new Matrix4(), _t5up = new Vector3(0, 1, 0);
-function t5Trace() {
-  const pts = [], o = _t5o.copy(TC.t5emit), d = _t5d.set(1, 0, 0);
+function t5Trace() { return beamTrace(TC.t5emit, 1, 0, 0, TC.t5segs); }
+function beamTrace(emit, dx, dy, dz, segs) {
+  const pts = [], o = _t5o.copy(emit), d = _t5d.set(dx, dy, dz);
   let end = null;
   for (let k = 0; k < 4; k++) {
     const h = raycast(o, d, 90, { shot: true, skip: b => b.tag === 'player' || !!b.crate });
@@ -9891,7 +9969,7 @@ function t5Trace() {
     }
     end = h ? h.point.clone() : o.clone().addScaledVector(d, 90); pts.push([o.clone(), end]); break;
   }
-  TC.t5segs.forEach((g, i) => {
+  segs.forEach((g, i) => {
     const s = pts[i]; g.visible = !!s; if (!s) return;
     const [A, B] = s, len = Math.max(0.01, A.distanceTo(B));
     g.position.copy(A).add(B).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(_t5up, _t5q.copy(B).sub(A).normalize()); g.scale.set(1, len, 1);
@@ -9968,7 +10046,49 @@ const TESTS = [
       if (b.pos.y > 9.6 && b.pos.x < X + 2.4) return { text: L('Landed on the ledge! The exit is right there.', 'Auf dem Sims gelandet! Der Ausgang ist gleich da.'), reach: TC.goal6, goal: TC.goal6 };
       return { text: L('The <em>catapult plate</em> throws you at the <em>panel on the east wall</em>. Put a portal there and the other one on the panel <em>up on the ledge</em> by the west wall (best aimed from the edge of the pit), then step on the plate.', 'Die <em>Katapultplatte</em> wirft dich auf die <em>Platte an der Ostwand</em>. Ein Portal dorthin, das andere auf die Platte <em>oben am Sims</em> an der Westwand (am besten von der Grubenkante aus zielen), dann auf die Katapultplatte treten.'), goal: TC.p6a.min.clone().add(TC.p6a.max).multiplyScalar(0.5) };
     },
-    after() { nextTest(5); } }
+    after() { nextTest(5); } },
+  { id: 'test7', test: true, title: ['Test 07: Double', 'Test 07: Doppelt'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 5500,
+    get cp() { return TC.start7; },
+    setup() { resetCrate(TC.crates.t7a, false); resetCrate(TC.crates.t7b, false); respawn(); sunnySay(SUNNY_TEST.t7[0], { force: true }); },
+    update() {
+      const A = TC.crates.t7a.body.pos, B = TC.crates.t7b.body.pos, bA = TC.buttons.t7a, bB = TC.buttons.t7b, fx = TC.start7.pos.x + 9.1;
+      if (bA.pressed && bB.pressed) return { text: L('Both buttons pressed, the door is open. Off to the exit!', 'Beide Knöpfe gedrückt, die Tür ist offen. Ab zum Ausgang!'), reach: TC.goal7, goal: TC.goal7 };
+      const goal = B.y > 5 ? B : A.x < fx ? A : B.x < fx ? B : !bA.pressed ? bA.pos : bB.pos;
+      return { text: L(`Two cubes on the <em>two buttons</em> behind the fence open the door. The second cube is up on the <em>shelf</em>: a portal on the panel above it and one on the panel on <em>your side</em> take you up. The panel <em>behind the fence</em> gets you and the cubes across (${K('use')} carries).`,
+        `Zwei Würfel auf den <em>zwei Knöpfen</em> hinter dem Zaun öffnen die Tür. Der zweite Würfel liegt oben auf dem <em>Regal</em>: Ein Portal auf die Platte darüber und eins auf die Platte auf <em>deiner Seite</em> bringen dich hoch. Über die Platte <em>hinter dem Zaun</em> kommen du und die Würfel rüber (${K('use')} trägt).`), goal };
+    },
+    after() { nextTest(6); } },
+  { id: 'test8', test: true, title: ['Test 08: Sprint', 'Test 08: Sprint'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 6000,
+    get cp() { return TC.start8; },
+    setup() { TC.t8until = 0; respawn(); sunnySay(SUNNY_TEST.t8[0], { force: true }); },
+    update() {
+      const p = player.body.pos, X = TC.c8X, left = Math.max(0, (TC.t8until || 0) - performance.now()) / 1000;
+      if (left > 0) { const s = Math.ceil(left); if (s !== TC.t8tick) { TC.t8tick = s; sfx.ui(s <= 3 ? 'error' : 'click'); } }
+      if (p.x > X + 29.4) return { text: L('Made it! On to the exit.', 'Geschafft! Ab zum Ausgang.'), reach: TC.goal8, goal: TC.goal8 };
+      if (left > 0) return { text: L(`Door open: <em>${Math.ceil(left)} s</em> – through the portal and across!`, `Tür offen: <em>${Math.ceil(left)} s</em> – durchs Portal und rüber!`), goal: TC.goal8, timer: left };
+      if (p.x > X + 22) return { text: L('Too late, the door is shut. Back through the portal and press the switch again.', 'Zu spät, die Tür ist zu. Zurück durchs Portal und den Schalter noch mal drücken.'), goal: TC.sw8.pos };
+      return { text: L(`The switch opens the door on the <em>far side of the pit</em> for <em>7 seconds</em>. Put one portal on the panel next to the switch and one on the panel <em>across the pit</em> first, then press the switch (${K('use')}).`,
+        `Der Schalter öffnet die Tür auf der <em>anderen Seite der Grube</em> für <em>7 Sekunden</em>. Erst ein Portal auf die Platte neben dem Schalter und eins auf die Platte <em>jenseits der Grube</em>, dann den Schalter drücken (${K('use')}).`), goal: TC.sw8.pos };
+    },
+    after() { nextTest(7); } },
+  { id: 'test9', test: true, title: ['Test 09: Relay', 'Test 09: Staffel'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 7000,
+    get cp() { return TC.start9; },
+    setup() { TC.t9on = false; resetCrate(TC.crates.t9, false); respawn(); sunnySay(SUNNY_TEST.t9[0], { force: true }); },
+    update() {
+      const powered = TC.buttons.t9.pressed, c = TC.t9catch;
+      TC.t9lamp.material.color.set(powered ? '#ff3030' : '#401010');
+      let hit = false;
+      if (powered) { const end = beamTrace(TC.t9emit, 1, 0, 0, TC.t9segs); hit = !!end && end.x > c.min.x && end.x < c.max.x && end.y > c.min.y && end.y < c.max.y && end.z > c.min.z && end.z < c.max.z; }
+      else for (const g of TC.t9segs) g.visible = false;
+      if (hit && !TC.t9on) { sfx.power(); sfx.button(); }
+      TC.t9on = hit; TC.t9ring.material.color.set(hit ? '#5dff8a' : '#ff5050'); TC.t9lens.material.color.set(hit ? '#bfffd0' : '#401010');
+      if (hit) return { text: L('Beam received, the door is open. Head to the exit!', 'Strahl empfangen, die Tür ist offen. Ab zum Ausgang!'), reach: TC.goal9, goal: TC.goal9 };
+      if (!powered) return { text: L(`The laser only runs with a cube on its <em>button</em>. The cube is <em>behind the fence</em>: one portal on the panel on your side, one on the panel behind the fence. Carry it back with ${K('use')}.`,
+        `Der Laser läuft nur mit einem Würfel auf seinem <em>Knopf</em>. Der Würfel liegt <em>hinter dem Zaun</em>: ein Portal auf die Platte auf deiner Seite, eins auf die Platte hinter dem Zaun. Trag ihn mit ${K('use')} zurück.`), goal: TC.crates.t9.body.pos.x > TC.start9.pos.x + 6 ? TC.crates.t9.body.pos : TC.buttons.t9.pos };
+      return { text: L('Laser on! It hits the <em>east wall</em>. One portal on the panel there, the other high up on the <em>south wall</em> above the exit, so the beam reaches the <em>receiver</em> on the north wall.', 'Laser an! Er trifft die <em>Ostwand</em>. Ein Portal auf die Platte dort, das andere hoch an die <em>Südwand</em> über dem Ausgang, damit der Strahl den <em>Empfänger</em> an der Nordwand trifft.'), goal: TC.t9ring.position };
+    },
+    cleanup() { for (const g of TC.t9segs) g.visible = false; TC.t9on = false; },
+    after() { for (const g of TC.t9segs) g.visible = false; nextTest(8); } }
 ];
 function nextTest(i) {
   $('map').style.visibility = 'hidden';
@@ -13384,8 +13504,8 @@ const HELP_TOPICS = () => [
     `${K('holster')} steckt den Launcher auf den Rücken; Schießen holt ihn wieder heraus. Der Akku steht oben rechts; laden an den weißen SUNNY-Säulen neben den Roller-Stationen.`)],
   [['Missions', 'Aufgaben'], L(`Yellow markers on the map are missions, the others side jobs. Walk into a marker to start. ${K('restart')} (hold) restarts at the last checkpoint. The Notes app shows what is still open.`,
     `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
-  [['Sungate test center', 'Sungate-Testzentrum'], L(`Opens when all main missions are done: the building grows on the construction site west of the plaza (Palmera Plaza). The entrance is on the south side, which is the lower side of the map: go through the open gate in the site fence and press ${K('use')} at the glass door under the canopy. The orange marker T on the map shows it, the Navi takes you there when no other mission is open, and UNDER has it as a destination. Inside are six test chambers one after another; the Notes app shows how many you have passed.`,
-    `Öffnet, wenn alle Hauptaufgaben erledigt sind: Das Gebäude wächst auf der Baustelle westlich vom Platz (Palmera Plaza). Der Eingang liegt an der Südseite, auf der Karte also unten: durchs offene Tor im Bauzaun und an der Glastür unter dem Vordach ${K('use')} drücken. Die orange Markierung T auf der Karte zeigt es, das Navi führt hin, wenn sonst keine Aufgabe offen ist, und bei UNDER ist es als Ziel drin. Drinnen warten sechs Testkammern nacheinander; die Notizen-App zeigt, wie viele du geschafft hast.`)],
+  [['Sungate test center', 'Sungate-Testzentrum'], L(`Opens when all main missions are done: the building grows on the construction site west of the plaza (Palmera Plaza). The entrance is on the south side, which is the lower side of the map: go through the open gate in the site fence and press ${K('use')} at the glass door under the canopy. The orange marker T on the map shows it, the Navi takes you there when no other mission is open, and UNDER has it as a destination. Inside are nine test chambers one after another; the Notes app shows how many you have passed.`,
+    `Öffnet, wenn alle Hauptaufgaben erledigt sind: Das Gebäude wächst auf der Baustelle westlich vom Platz (Palmera Plaza). Der Eingang liegt an der Südseite, auf der Karte also unten: durchs offene Tor im Bauzaun und an der Glastür unter dem Vordach ${K('use')} drücken. Die orange Markierung T auf der Karte zeigt es, das Navi führt hin, wenn sonst keine Aufgabe offen ist, und bei UNDER ist es als Ziel drin. Drinnen warten neun Testkammern nacheinander; die Notizen-App zeigt, wie viele du geschafft hast.`)],
   [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
     `${K('map')} halten zeigt die große Karte. Die Navi-App führt zur nächsten Aufgabe oder zu einem gewählten Ziel; zu Fuß auch durch Gassen und über Plätze, mit dem Roller bevorzugt über Straßen, im Auto nur über Straßen.`)],
   [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, SUNNY Chat (ask questions about the game – a simulated AI, offline and free), Radio, Camera and Album, Weather, Stats, Flashlight (lights the way at night; the launcher goes on your back), My car, My scooter, Real estate, UNDER (ride service and driving for UNDER), Burger Bro's and this help.`,
@@ -16140,8 +16260,13 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.5';
+const VERSION = '2026-12-29.6';
 const CHANGES = [
+  { v: '2026-12-29.6', en: [
+      "Sungate test center: three new chambers – 07 Double (two cubes, two buttons, one cube up on a shelf), 08 Sprint (7 seconds across a lemonade pit) and 09 Relay (fetch the cube that powers the laser, then redirect the beam)"
+    ], de: [
+      "Sungate-Testzentrum: drei neue Kammern – 07 Doppelt (zwei Würfel, zwei Knöpfe, ein Würfel oben auf dem Regal), 08 Sprint (7 Sekunden über eine Limonadengrube) und 09 Staffel (den Würfel holen, der den Laser einschaltet, dann den Strahl umlenken)"
+    ] },
   { v: '2026-12-29.5', en: [
       "Sungate test center: the gate in the site fence really opens now (a fence panel was in the way)",
       "The way there: orange marker T on the map, Navi, directions with distance in the Notes app, and a help topic that SUNNY Chat also knows"
