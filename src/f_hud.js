@@ -536,19 +536,23 @@ function noteContent() {
     const side = !!mission.side;
     return `<h5>${esc(tx(mission.title))}</h5><p class="sub">${side ? L('Side job', 'Nebenaufgabe') + ' · ' : ''}${esc(tx(mission.sub))}</p><p class="obj">${objHTML || '…'}</p>`;
   }
-  const li = [];
+  const li = [], coopLi = new Set();
   SOLO.forEach((m, i) => {
     const idx = MISSIONS.indexOf(m), done = state.done.includes(m.id);
     if (done) li.push(`<li class="ok">${esc(tx(m.title))}</li>`);
     else if (missionAvailable(idx)) li.push(`<li>${esc(tx(m.title))}: ${L('yellow marker', 'gelbe Markierung')} <em>${esc(m.label || String(idx + 1))}</em></li>`);
   });
-  for (const m of MISSIONS.filter(m => m.coop)) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
+  for (const m of MISSIONS.filter(m => m.coop)) coopLi.add(li.length), li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
   if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${L('construction site, south gate', 'Baustelle, Tor im Süden')}</li>`); }
   { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
+  // Reihenfolge: offene Aufgaben oben, erledigte unten; Koop-Aufgaben rutschen unter die offenen, solange niemand mitspielt
+  const coopOn = net.connected && net.players.size > 0;
+  const rank = (h, i) => h.startsWith('<li class="ok"') ? 2 : coopLi.has(i) && !coopOn ? 1 : 0;
+  const sorted = li.map((h, i) => [rank(h, i), i, h]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
   const extras = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
-  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${li.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length}</p>`;
+  return `<h5>${L('To do', 'To-do')}</h5><p class="sub">Palmera Bay</p><ul>${sorted.join('')}</ul><p class="foot">${L('Cash', 'Geldbündel')} ${state.cash.length}/12 · ${L('Extras', 'Extras')} ${extras}/${Object.keys(UNLOCK).length}</p>`;
 }
 function updateNote(dt) {
   if (PHONE.hand && (mode !== 'play' || photo.on)) { PHONE.hand = false; PHONE.view = null; $('note').classList.remove('hand'); }

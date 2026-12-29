@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.2';
+const VERSION = '2026-12-29.3';
 const CHANGES = [
+  { v: '2026-12-29.3', en: [
+      "Phone notes: open tasks at the top, finished ones at the bottom; co-op missions move below the open tasks while nobody plays with you"
+    ], de: [
+      "Handy-Notizen: offene Aufgaben oben, erledigte unten; Koop-Aufgaben rutschen unter die offenen, solange niemand mitspielt"
+    ] },
   { v: '2026-12-29.2', en: [
       "Glasses, caps and hats sit on the head again for all characters (they could end up floating behind the character)",
       "Knee and thigh boots: no more gaps at the top edge of the boot when walking"
