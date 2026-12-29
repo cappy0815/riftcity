@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.1';
+const VERSION = '2026-12-29.2';
 const CHANGES = [
+  { v: '2026-12-29.2', en: [
+      "Glasses, caps and hats sit on the head again for all characters (they could end up floating behind the character)",
+      "Knee and thigh boots: no more gaps at the top edge of the boot when walking"
+    ], de: [
+      "Brillen, Caps und Mützen sitzen wieder bei allen Figuren auf dem Kopf (sie konnten hinter der Figur schweben)",
+      "Knie- und Overknee-Stiefel: keine Lücken mehr am Stiefelrand beim Gehen"
+    ] },
   { v: '2026-12-29.1', en: [
       "Beta characters: new Body tab in the wardrobe – bust, hips and bottom for the women, muscles for the men; the clothes adapt",
       "Hair colour and glasses for the new characters",

@@ -1051,7 +1051,9 @@ const PEOPLE = (() => {
     const hq = new Quaternion(); P.root.getWorldQuaternion(hq);
     const fwd = new Vector3(0, 0, 1).applyQuaternion(hq), up = new Vector3(0, 1, 0), side = new Vector3().crossVectors(up, fwd).normalize();
     const eyeW = L.distanceTo(R);
-    const place = (obj, off) => { obj.position.copy(mid).addScaledVector(side, off.x).addScaledVector(up, off.y).addScaledVector(fwd, off.z); obj.quaternion.copy(hq); P.root.parent.add(obj); obj.updateMatrixWorld(true); head.attach(obj); };
+    // Lage in Weltkoordinaten bauen und direkt an den Kopf hängen (attach ohne Eltern nimmt die Lage als Welt-Lage).
+    // Früher erst unter root.parent: das stimmt nur, wenn dieser Knoten im Ursprung steht (bei MakeHuman-Figuren nicht)
+    const place = (obj, off) => { obj.position.copy(mid).addScaledVector(side, off.x).addScaledVector(up, off.y).addScaledVector(fwd, off.z); obj.quaternion.copy(hq); obj.updateMatrix(); head.updateWorldMatrix(true, false); head.attach(obj); };
     const acc = new THREE.MeshPhysicalMaterial({ color: '#111318', roughness: 0.12, metalness: 0.4, clearcoat: 1 });
     if (o.glasses !== 'keine') {
       const g = new THREE.Group();

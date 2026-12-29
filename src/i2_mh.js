@@ -202,7 +202,7 @@ async function mhCharacter(o, holder, file) {
       // sonst klafft am Rand des äußeren Teils eine Lücke
       // (nur Stiefel über Hosen, nur in der oberen Hälfte der Abdeckung, also am Schaftrand; Höhen über die Haut in Weltkoordinaten)
       if (outer.startsWith('shoes:')) {
-        root.updateMatrixWorld(true); const Y = new Float32Array(A.count), t = new Vector3(); let lo = 1e9, hi = -1e9;
+        root.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const Y = new Float32Array(A.count), t = new Vector3(); let lo = 1e9, hi = -1e9;
         for (let i = 0; i < A.count; i++) { inner.getVertexPosition(i, t); Y[i] = t.applyMatrix4(inner.matrixWorld).y; if (c[i]) { lo = Math.min(lo, Y[i]); hi = Math.max(hi, Y[i]); } }
         const mid = (lo + hi) / 2;
         for (let pass = 0; pass < 2; pass++) { const e = c.slice(); for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], d = ix[i + 2]; if (!(c[a] && c[b] && c[d])) for (const v of [a, b, d]) if (Y[v] > mid) e[v] = 0; } c.set(e); }
@@ -223,7 +223,7 @@ async function mhCharacter(o, holder, file) {
     const pants = worn[`bottom:${parts.bottom}`], boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? worn[`shoes:${parts.shoes}`] : null;
     const top = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? worn[`top:${parts.top}`] : null;
     if (pants && (boots || top)) {
-      root.updateMatrixWorld(true);
+      root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
       const wp = m => { const a = m.geometry.attributes.position, P = new Float32Array(a.count * 3), t = new Vector3(); for (let i = 0; i < a.count; i++) { m.getVertexPosition(i, t); t.applyMatrix4(m.matrixWorld); P[i * 3] = t.x; P[i * 3 + 1] = t.y; P[i * 3 + 2] = t.z; } return P; };
       const sideAx = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
       const sec = (c, x, z) => Math.floor(((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * 24) % 24;
@@ -412,16 +412,19 @@ function mhRetarget(tRoot, src, names) {
 function mhGlasses(root, bones, o) {
   let eyes = null; root.traverse(m => { if (!eyes && m.isMesh && /low-poly/i.test(m.name)) eyes = m; });
   if (!eyes) return;
-  root.updateMatrixWorld(true);
-  // gehäutete Punkte (Knochen eingerechnet) in Weltkoordinaten, links/rechts nach der Querachse der Figur getrennt
+  root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
+  // gehäutete Punkte (Knochen eingerechnet) in Weltkoordinaten, links/rechts nach der Querachse der Figur getrennt.
+  // Erst die Eltern, dann den ganzen Zweig neu rechnen: sonst stammen Augenpunkte und Kopfknochen aus verschiedenen Ständen
+  // (die Figur wird beim Anziehen gerade verschoben) und die Brille landete meterweit hinter der Figur
   const pa = eyes.geometry.attributes.position, v = new Vector3(), P = [], C = new Vector3(), side = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
   for (let i = 0; i < pa.count; i++) { eyes.getVertexPosition(i, v); v.applyMatrix4(eyes.matrixWorld); P.push(v.clone()); C.add(v); }
   C.divideScalar(Math.max(1, P.length));
   const Lc = new Vector3(), Rc = new Vector3(); let nl = 0, nr = 0;
   for (const q of P) { if (q.clone().sub(C).dot(side) > 0) { Lc.add(q); nl++; } else { Rc.add(q); nr++; } }
   if (!nl || !nr) return;
+  // Augenmitten direkt in Kopf-Koordinaten (gleicher Matrix-Stand wie die Punkte), als Kinder des Kopfknochens
   const head = bones.Bip01_Head, le = new THREE.Object3D(), re = new THREE.Object3D();
-  const par = root.parent || root; par.updateMatrixWorld(true); le.position.copy(par.worldToLocal(Lc.divideScalar(nl))); re.position.copy(par.worldToLocal(Rc.divideScalar(nr))); par.add(le, re); le.updateMatrixWorld(); re.updateMatrixWorld(); head.attach(le); head.attach(re);
+  le.position.copy(head.worldToLocal(Lc.divideScalar(nl))); re.position.copy(head.worldToLocal(Rc.divideScalar(nr))); head.add(le, re);
   PEOPLE.attachAccessories({ bones: { Bip01_Head: head, Bip01_LEye: le, Bip01_REye: re }, root }, { body: o.body, look: '', glasses: o.glasses, head: 'keine' }, null);
 }
 function mhHairPrep(meshes, hex = null) {
