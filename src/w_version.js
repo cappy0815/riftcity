@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.9';
+const VERSION = '2026-12-29.10';
 const CHANGES = [
+  { v: '2026-12-29.10', en: [
+      "Beta characters stand naturally: straight legs instead of bent knees, pelvis upright (no more hollow back with belly and bottom sticking out), arms hanging loosely",
+      "Pumps with trousers or leggings: no more holes and dark patches at the ankle"
+    ], de: [
+      "Beta-Figuren stehen natürlich: gerade Beine statt gebeugter Knie, aufgerichtetes Becken (kein Hohlkreuz mehr mit Bauch und Po raus), locker hängende Arme",
+      "Pumps zu Hose oder Leggings: keine Löcher und dunklen Flecken mehr am Knöchel"
+    ] },
   { v: '2026-12-29.9', en: [
       "Beta characters: prettier faces (larger eyes, fuller lips, finer nose and chin for the women), natural eye colours instead of reddish brown, finer eyebrows in the hair colour",
       "Beta characters stand more relaxed: arms slightly away from the body with a gentle bend in the elbows"

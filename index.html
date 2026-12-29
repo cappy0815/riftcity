@@ -5546,6 +5546,7 @@ const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
+// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 const MH_SLIFT = {"f": {"": -0.0745, "ankle": -0.0573, "booties": -0.0115, "flats": -0.0682, "halfboots": -0.0027, "heelboots": 0.0517, "kneeboots": -0.0225, "pumps": -0.0115, "thigh": -0.07, "wedge": 0.0267}, "f2": {"": -0.0745, "ankle": -0.0566, "booties": -0.0095, "flats": -0.0679, "halfboots": -0.0006, "heelboots": 0.0519, "kneeboots": -0.0214, "pumps": -0.0095, "thigh": -0.0699, "wedge": 0.0269}, "f3": {"": -0.0745, "ankle": -0.0557, "booties": -0.0061, "flats": -0.0673, "halfboots": 0.0035, "heelboots": 0.0514, "kneeboots": -0.0186, "pumps": -0.0061, "thigh": -0.0694, "wedge": 0.0264}, "f4": {"": -0.0745, "ankle": -0.0571, "booties": -0.011, "flats": -0.068, "halfboots": -0.0026, "heelboots": 0.0518, "kneeboots": -0.0225, "pumps": -0.011, "thigh": -0.07, "wedge": 0.0268}, "f5": {"": -0.0745, "ankle": -0.0581, "booties": -0.0143, "flats": -0.0684, "halfboots": -0.0054, "heelboots": 0.054, "kneeboots": -0.0243, "pumps": -0.0143, "thigh": -0.0703, "wedge": 0.029}, "f6": {"": -0.0745, "ankle": -0.056, "booties": -0.0073, "flats": -0.0674, "halfboots": 0.0017, "heelboots": 0.0514, "kneeboots": -0.0199, "pumps": -0.0073, "thigh": -0.0696, "wedge": 0.0264}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
@@ -5753,6 +5754,9 @@ async function mhCharacter(o, holder, file) {
       const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
       // Oberteil über Hose: das erledigt die weiche Saumkante weiter unten (die Maske blendete in der Bewegung auch sichtbare Hose unter dem Saum aus)
       if (outer.startsWith('top:') && key.slice(j + 1).startsWith('bottom:')) continue;
+      // Pumps sind aus Stiefeletten geschnitten: die Lagen-Tabelle kennt noch den ganzen Schaft und blendete die Hose bis zur Wade aus
+      // (darunter kam die Ersatzhaut mit Lücken heraus) – Hosen bleiben über den Pumps
+      if (outer === 'shoes:pumps' || key.endsWith('>shoes:pumps')) continue;   // auch umgekehrt: die Hose riss Löcher in die Haut über den Pumps
       const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
       const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
       const g0 = inner.geometry, ix = g0.index.array, keep = [];
@@ -5784,7 +5788,7 @@ async function mhCharacter(o, holder, file) {
     const wornL = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) (wornL[m.userData.mhId] = wornL[m.userData.mhId] || []).push(m); });
     const big = L => (L || []).reduce((a, b) => !a || b.geometry.attributes.position.count > a.geometry.attributes.position.count ? b : a, null);
     const pantsL = wornL[`bottom:${parts.bottom}`] || [], pants = big(pantsL);
-    const boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
+    const boots = parts.shoes && parts.shoes !== 'pumps' && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
     const topL = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? (wornL[`top:${parts.top}`] || []) : [];
     if (pants && (boots || topL.length)) {
       root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
@@ -5944,7 +5948,7 @@ const MH_AIM = (() => {
 })();
 // Ersatz-Bewegungen: das Rocketbox-„idle“ ist fast eine Standbild-Schleife (gemessen: unter 1° Bewegung an allen Gelenken),
 // „listen“ ist ein ruhiges Stehen mit Gewichtsverlagerung (6–11°) und wirkt deutlich lebendiger
-const MH_SUB = { idle: 'listen' };
+const MH_SUB = {};   // eigenes Stehen: 'listen' ließ die neuen Figuren mit gebeugten Knien und Hohlkreuz stehen
 function mhRetarget(tRoot, src, names) {
   const Q = () => new THREE.Quaternion(), V = () => new Vector3();
   let tSkel = null, sSkel = null;
@@ -6470,9 +6474,17 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     for (const sd of ['L', 'R']) {
       const ua = B[`Bip01_${sd}_UpperArm`], fa = B[`Bip01_${sd}_Forearm`]; if (!ua || !fa) continue;
       ua.getWorldPosition(_hpw); av.worldToLocal(_hpw); const sg = Math.sign(_hpw.x) || 1;
-      rotateBoneWorld(ua, _qa.setFromAxisAngle(_hfz, sg * 0.075 * sp));
-      rotateBoneWorld(fa, _qa.setFromAxisAngle(_hlx, 0.2 * sp));
+      rotateBoneWorld(ua, _qa.setFromAxisAngle(_hfz, sg * 0.05 * sp));
+      rotateBoneWorld(fa, _qa.setFromAxisAngle(_hlx, 0.08 * sp));
     }
+  }
+  // neue Figuren: Becken aufrichten (kein Hohlkreuz, Po und Bauch nicht raus), Oberkörper etwas nach vorn; die Beine behalten ihre Richtung
+  if (U.mh && !R && !opt.anim && st !== 'crouch' && B.Bip01_Pelvis && B.Bip01_Spine && B.Bip01_L_Thigh && B.Bip01_R_Thigh) {
+    const ph = 0.1, sf = 0.05;
+    av.updateMatrixWorld(true); _hlx.set(1, 0, 0).applyQuaternion(av.quaternion);
+    rotateBoneWorld(B.Bip01_Pelvis, _qa.setFromAxisAngle(_hlx, ph)); av.updateMatrixWorld(true);
+    for (const n of ['Bip01_L_Thigh', 'Bip01_R_Thigh']) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_hlx, -ph));
+    rotateBoneWorld(B.Bip01_Spine, _qa.setFromAxisAngle(_hlx, -(ph + sf))); av.updateMatrixWorld(true);
   }
   if (U.heel && B.Bip01_L_Foot && !R) {   // hohe Absätze: Fuß im Spann strecken, Zehen bleiben flach
     av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
@@ -16377,8 +16389,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.9';
+const VERSION = '2026-12-29.10';
 const CHANGES = [
+  { v: '2026-12-29.10', en: [
+      "Beta characters stand naturally: straight legs instead of bent knees, pelvis upright (no more hollow back with belly and bottom sticking out), arms hanging loosely",
+      "Pumps with trousers or leggings: no more holes and dark patches at the ankle"
+    ], de: [
+      "Beta-Figuren stehen natürlich: gerade Beine statt gebeugter Knie, aufgerichtetes Becken (kein Hohlkreuz mehr mit Bauch und Po raus), locker hängende Arme",
+      "Pumps zu Hose oder Leggings: keine Löcher und dunklen Flecken mehr am Knöchel"
+    ] },
   { v: '2026-12-29.9', en: [
       "Beta characters: prettier faces (larger eyes, fuller lips, finer nose and chin for the women), natural eye colours instead of reddish brown, finer eyebrows in the hair colour",
       "Beta characters stand more relaxed: arms slightly away from the body with a gentle bend in the elbows"

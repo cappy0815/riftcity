@@ -204,6 +204,9 @@ async function mhCharacter(o, holder, file) {
       const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
       // Oberteil über Hose: das erledigt die weiche Saumkante weiter unten (die Maske blendete in der Bewegung auch sichtbare Hose unter dem Saum aus)
       if (outer.startsWith('top:') && key.slice(j + 1).startsWith('bottom:')) continue;
+      // Pumps sind aus Stiefeletten geschnitten: die Lagen-Tabelle kennt noch den ganzen Schaft und blendete die Hose bis zur Wade aus
+      // (darunter kam die Ersatzhaut mit Lücken heraus) – Hosen bleiben über den Pumps
+      if (outer === 'shoes:pumps' || key.endsWith('>shoes:pumps')) continue;   // auch umgekehrt: die Hose riss Löcher in die Haut über den Pumps
       const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
       const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
       const g0 = inner.geometry, ix = g0.index.array, keep = [];
@@ -235,7 +238,7 @@ async function mhCharacter(o, holder, file) {
     const wornL = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) (wornL[m.userData.mhId] = wornL[m.userData.mhId] || []).push(m); });
     const big = L => (L || []).reduce((a, b) => !a || b.geometry.attributes.position.count > a.geometry.attributes.position.count ? b : a, null);
     const pantsL = wornL[`bottom:${parts.bottom}`] || [], pants = big(pantsL);
-    const boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
+    const boots = parts.shoes && parts.shoes !== 'pumps' && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
     const topL = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? (wornL[`top:${parts.top}`] || []) : [];
     if (pants && (boots || topL.length)) {
       root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
@@ -395,7 +398,7 @@ const MH_AIM = (() => {
 })();
 // Ersatz-Bewegungen: das Rocketbox-„idle“ ist fast eine Standbild-Schleife (gemessen: unter 1° Bewegung an allen Gelenken),
 // „listen“ ist ein ruhiges Stehen mit Gewichtsverlagerung (6–11°) und wirkt deutlich lebendiger
-const MH_SUB = { idle: 'listen' };
+const MH_SUB = {};   // eigenes Stehen: 'listen' ließ die neuen Figuren mit gebeugten Knien und Hohlkreuz stehen
 function mhRetarget(tRoot, src, names) {
   const Q = () => new THREE.Quaternion(), V = () => new Vector3();
   let tSkel = null, sSkel = null;

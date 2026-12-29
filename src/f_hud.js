@@ -383,9 +383,17 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     for (const sd of ['L', 'R']) {
       const ua = B[`Bip01_${sd}_UpperArm`], fa = B[`Bip01_${sd}_Forearm`]; if (!ua || !fa) continue;
       ua.getWorldPosition(_hpw); av.worldToLocal(_hpw); const sg = Math.sign(_hpw.x) || 1;
-      rotateBoneWorld(ua, _qa.setFromAxisAngle(_hfz, sg * 0.075 * sp));
-      rotateBoneWorld(fa, _qa.setFromAxisAngle(_hlx, 0.2 * sp));
+      rotateBoneWorld(ua, _qa.setFromAxisAngle(_hfz, sg * 0.05 * sp));
+      rotateBoneWorld(fa, _qa.setFromAxisAngle(_hlx, 0.08 * sp));
     }
+  }
+  // neue Figuren: Becken aufrichten (kein Hohlkreuz, Po und Bauch nicht raus), Oberkörper etwas nach vorn; die Beine behalten ihre Richtung
+  if (U.mh && !R && !opt.anim && st !== 'crouch' && B.Bip01_Pelvis && B.Bip01_Spine && B.Bip01_L_Thigh && B.Bip01_R_Thigh) {
+    const ph = 0.1, sf = 0.05;
+    av.updateMatrixWorld(true); _hlx.set(1, 0, 0).applyQuaternion(av.quaternion);
+    rotateBoneWorld(B.Bip01_Pelvis, _qa.setFromAxisAngle(_hlx, ph)); av.updateMatrixWorld(true);
+    for (const n of ['Bip01_L_Thigh', 'Bip01_R_Thigh']) rotateBoneWorld(B[n], _qa.setFromAxisAngle(_hlx, -ph));
+    rotateBoneWorld(B.Bip01_Spine, _qa.setFromAxisAngle(_hlx, -(ph + sf))); av.updateMatrixWorld(true);
   }
   if (U.heel && B.Bip01_L_Foot && !R) {   // hohe Absätze: Fuß im Spann strecken, Zehen bleiben flach
     av.updateMatrixWorld(true); U.root.getWorldQuaternion(_qh); _hlx.set(1, 0, 0).applyQuaternion(_qh);
