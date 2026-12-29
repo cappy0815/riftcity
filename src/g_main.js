@@ -759,7 +759,7 @@ buildHome();
 buildTestCenter();
 buildFun();
 buildDistrict();
-buildValley(); buildEstate(); buildDealer(); buildJobPCs(); buildMhTest();
+buildValley(); buildEstate(); buildDealer(); buildJobPCs(); buildMhTest(); buildPortalJobs();
 buildDetails();
 buildSecrets();
 buildScooters(); buildGetaway(); buildBurgers(); buildTower();
@@ -786,7 +786,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, tcWhere, blipsList, navGoal, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, tcWhere, blipsList, navGoal, queryBoxes, PJ, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

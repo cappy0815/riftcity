@@ -1,6 +1,11 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.6';
+const VERSION = '2026-12-29.7';
 const CHANGES = [
+  { v: '2026-12-29.7', en: [
+      "Two new side jobs for the portal launcher in the park: Laser Show (Lio needs his beam bent up to the mirror ball) and Locked Out (Luca's keys are inside his shed, the door only opens from the inside)"
+    ], de: [
+      "Zwei neue Nebenaufgaben für den Portal-Werfer im Park: Lasershow (Lio braucht seinen Strahl hoch zur Discokugel) und Ausgesperrt (Lucas Schlüssel liegen im Schuppen, die Tür geht nur von innen auf)"
+    ] },
   { v: '2026-12-29.6', en: [
       "Sungate test center: three new chambers – 07 Double (two cubes, two buttons, one cube up on a shelf), 08 Sprint (7 seconds across a lemonade pit) and 09 Relay (fetch the cube that powers the laser, then redirect the beam)"
     ], de: [
