@@ -210,11 +210,12 @@ function site() {
   addBox(-79, -1, -20, -76, 0.15, 20, 'sidewalk'); addBox(-36, -1, -20, -33, 0.15, 20, 'sidewalk');
   addBox(-76, -1, -20, -36, 0.15, 20, 'sand', { col: '#b4977a' });
   const F = { shoot: true };
-  addBox(-76, 0.15, -20, -36, 5, -19.9, 'fence', F); addBox(-76, 0.15, 19.9, -36, 5, 20, 'fence', F);
+  // Südzaun mit Lücke für das Schiebetor des Sungate-Testzentrums (x −69,2 bis −64,8, Tor in n_tests.js)
+  addBox(-76, 0.15, -20, -36, 5, -19.9, 'fence', F); addBox(-76, 0.15, 19.9, -69.2, 5, 20, 'fence', F); addBox(-64.8, 0.15, 19.9, -36, 5, 20, 'fence', F);
   addBox(-76, 0.15, -19.9, -75.9, 5, 19.9, 'fence', F);
   addBox(-36.1, 0.15, -19.9, -36, 5, -3, 'fence', F); addBox(-36.1, 0.15, 3, -36, 5, 19.9, 'fence', F);
   for (let z = -20; z <= 20; z += 5) { addBox(-36.15, 0.15, z - 0.08, -35.95, 5.2, z + 0.08, 'metal', { solid: false }); addBox(-76.05, 0.15, z - 0.08, -75.85, 5.2, z + 0.08, 'metal', { solid: false }); }
-  for (let x = -76; x <= -36; x += 5) { addBox(x - 0.08, 0.15, -20.05, x + 0.08, 5.2, -19.85, 'metal', { solid: false }); addBox(x - 0.08, 0.15, 19.85, x + 0.08, 5.2, 20.05, 'metal', { solid: false }); }
+  for (let x = -76; x <= -36; x += 5) { addBox(x - 0.08, 0.15, -20.05, x + 0.08, 5.2, -19.85, 'metal', { solid: false }); if (x < -69.3 || x > -64.7) addBox(x - 0.08, 0.15, 19.85, x + 0.08, 5.2, 20.05, 'metal', { solid: false }); }
   AREA.siteGate = addDoor('siteGate', -36.1, 0.15, -3, -36, 4.9, 3, { mat: 'fence', slide: new Vector3(0, 0, 6.2), speed: 0.6 });
   // Bauschild-Wand draußen
   addBox(-35, 0.15, 5, -34.4, 5, 15, 'concrete', { col: '#bdb6aa' });

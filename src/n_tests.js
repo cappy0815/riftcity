@@ -66,7 +66,8 @@ function buildTestCenter() {
   logo.position.set(CX + 1.2, 15.6, Z1 + 0.05); scene.add(logo); TC.logo = logo;
   const logoBack = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3, 0.25), new THREE.MeshStandardMaterial({ color: '#16213e', roughness: 0.6 })); logoBack.position.set(CX + 1.2, 15.6, Z1 - 0.1); scene.add(logoBack); TC.logoBack = logoBack;
   // Tor im Südzaun, öffnet zur Eröffnung
-  TC.gate = addDoor('sgGate', -69.2, 0.15, 19.9, -64.8, 5, 20, { mat: 'fence', slide: new Vector3(4.3, 0, 0), speed: 0.5 });
+  // knapp vor der Zaunlinie: offen schiebt es sich vor den Zaun (in derselben Ebene flackerten beide Gitter)
+  TC.gate = addDoor('sgGate', -69.2, 0.15, 20.06, -64.8, 5, 20.16, { mat: 'fence', slide: new Vector3(4.3, 0, 0), speed: 0.5 });
   hotspot(new Vector3(CX, 1.3, Z1 + 1.2), () => L('Enter the Sungate test center', 'Sungate-Testzentrum betreten'), () => enterTests()).tc = true;
   buildChambers();
   updateTestCenter(true);

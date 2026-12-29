@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.4';
+const VERSION = '2026-12-29.5';
 const CHANGES = [
+  { v: '2026-12-29.5', en: [
+      "Sungate test center: the gate in the site fence really opens now (a fence panel was in the way)",
+      "The way there: orange marker T on the map, Navi, directions with distance in the Notes app, and a help topic that SUNNY Chat also knows"
+    ], de: [
+      "Sungate-Testzentrum: Das Tor im Bauzaun geht jetzt wirklich auf (ein Zaunfeld stand im Weg)",
+      "Der Weg dorthin: orange Markierung T auf der Karte, Navi, Wegbeschreibung mit Entfernung in den Notizen und ein Hilfe-Thema, das auch SUNNY Chat kennt"
+    ] },
   { v: '2026-12-29.4', en: [
       "The original characters are the default again; the new MakeHuman characters can be switched on under Settings (beta)",
       "Beta characters: more realistic body sliders (own shapes for more and for less), clothes follow smoothly, no skin showing through, waistbands sit cleanly under tops, stronger shoe colours",

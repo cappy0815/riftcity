@@ -2684,11 +2684,12 @@ function site() {
   addBox(-79, -1, -20, -76, 0.15, 20, 'sidewalk'); addBox(-36, -1, -20, -33, 0.15, 20, 'sidewalk');
   addBox(-76, -1, -20, -36, 0.15, 20, 'sand', { col: '#b4977a' });
   const F = { shoot: true };
-  addBox(-76, 0.15, -20, -36, 5, -19.9, 'fence', F); addBox(-76, 0.15, 19.9, -36, 5, 20, 'fence', F);
+  // Südzaun mit Lücke für das Schiebetor des Sungate-Testzentrums (x −69,2 bis −64,8, Tor in n_tests.js)
+  addBox(-76, 0.15, -20, -36, 5, -19.9, 'fence', F); addBox(-76, 0.15, 19.9, -69.2, 5, 20, 'fence', F); addBox(-64.8, 0.15, 19.9, -36, 5, 20, 'fence', F);
   addBox(-76, 0.15, -19.9, -75.9, 5, 19.9, 'fence', F);
   addBox(-36.1, 0.15, -19.9, -36, 5, -3, 'fence', F); addBox(-36.1, 0.15, 3, -36, 5, 19.9, 'fence', F);
   for (let z = -20; z <= 20; z += 5) { addBox(-36.15, 0.15, z - 0.08, -35.95, 5.2, z + 0.08, 'metal', { solid: false }); addBox(-76.05, 0.15, z - 0.08, -75.85, 5.2, z + 0.08, 'metal', { solid: false }); }
-  for (let x = -76; x <= -36; x += 5) { addBox(x - 0.08, 0.15, -20.05, x + 0.08, 5.2, -19.85, 'metal', { solid: false }); addBox(x - 0.08, 0.15, 19.85, x + 0.08, 5.2, 20.05, 'metal', { solid: false }); }
+  for (let x = -76; x <= -36; x += 5) { addBox(x - 0.08, 0.15, -20.05, x + 0.08, 5.2, -19.85, 'metal', { solid: false }); if (x < -69.3 || x > -64.7) addBox(x - 0.08, 0.15, 19.85, x + 0.08, 5.2, 20.05, 'metal', { solid: false }); }
   AREA.siteGate = addDoor('siteGate', -36.1, 0.15, -3, -36, 4.9, 3, { mat: 'fence', slide: new Vector3(0, 0, 6.2), speed: 0.6 });
   // Bauschild-Wand draußen
   addBox(-35, 0.15, 5, -34.4, 5, 15, 'concrete', { col: '#bdb6aa' });
@@ -6680,7 +6681,7 @@ function noteContent() {
     else if (missionAvailable(idx)) li.push(`<li>${esc(tx(m.title))}: ${L('yellow marker', 'gelbe Markierung')} <em>${esc(m.label || String(idx + 1))}</em></li>`);
   });
   for (const m of MISSIONS.filter(m => m.coop)) coopLi.add(li.length), li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
-  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${L('construction site, south gate', 'Baustelle, Tor im Süden')}</li>`); }
+  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${tcWhere()}</li>`); }
   { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
@@ -6733,6 +6734,14 @@ function buildMapImage() {
 }
 const mapC = $('map'), mapG = mapC.getContext('2d');
 const BLIP_HOOKS = [];   // weitere Teile tragen hier eigene Kartensymbole ein
+// Weg zum Sungate-Testzentrum: Entfernung und Richtung vom Spieler, Eingang an der Südseite der Baustelle (auf der Karte unten)
+function tcWhere() {
+  const me = player.body.pos, dx = TC.entry.x - me.x, dz = TC.entry.z - me.z, d = Math.hypot(dx, dz);
+  const at = d < 25 ? L('right here', 'direkt hier') : `${fmtDist(d)} ${tx(compassName(dx, dz))}`;
+  return L(`construction site west of the plaza, ${at}. Entrance: the open gate in the site fence on the lower side of the map, then ${K('use')} at the glass door. Orange marker T, Navi and UNDER take you there.`,
+    `Baustelle westlich vom Platz, ${at}. Eingang: das offene Tor im Bauzaun auf der Kartenunterseite, dann ${K('use')} an der Glastür. Orange Markierung T, Navi und UNDER bringen dich hin.`);
+}
+const tcPending = () => state.tcOpen && TESTS.some(t => !state.done.includes(t.id));
 function blipsList() {
   const L = [];
   MISSIONS.forEach((m, i) => { if (startMarkers[i] ? startMarkers[i].visible : m.side && sideJobOpen(m.giver)) L.push({ p: m.start, kind: 'mission', label: m.side ? '!' : m.label || String(i + 1), col: m.side ? '#ffe07a' : m.color || '#ffc93a', edge: !m.side }); });
@@ -6744,6 +6753,7 @@ function blipsList() {
   for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || (d.kind === 'pent' && state.pent) || (d.kind === 'villa' && state.villa) ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
+  if (tcPending() && !(mission && mission.test)) L.push({ p: TC.entry, kind: 'mission', label: 'T', col: '#ff9a3d', edge: true });
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
   return L;
 }
@@ -9677,7 +9687,8 @@ function buildTestCenter() {
   logo.position.set(CX + 1.2, 15.6, Z1 + 0.05); scene.add(logo); TC.logo = logo;
   const logoBack = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3, 0.25), new THREE.MeshStandardMaterial({ color: '#16213e', roughness: 0.6 })); logoBack.position.set(CX + 1.2, 15.6, Z1 - 0.1); scene.add(logoBack); TC.logoBack = logoBack;
   // Tor im Südzaun, öffnet zur Eröffnung
-  TC.gate = addDoor('sgGate', -69.2, 0.15, 19.9, -64.8, 5, 20, { mat: 'fence', slide: new Vector3(4.3, 0, 0), speed: 0.5 });
+  // knapp vor der Zaunlinie: offen schiebt es sich vor den Zaun (in derselben Ebene flackerten beide Gitter)
+  TC.gate = addDoor('sgGate', -69.2, 0.15, 20.06, -64.8, 5, 20.16, { mat: 'fence', slide: new Vector3(4.3, 0, 0), speed: 0.5 });
   hotspot(new Vector3(CX, 1.3, Z1 + 1.2), () => L('Enter the Sungate test center', 'Sungate-Testzentrum betreten'), () => enterTests()).tc = true;
   buildChambers();
   updateTestCenter(true);
@@ -13273,6 +13284,7 @@ function navGoal() {
   if (PHONE.dest) return PHONE.dest;   // selbst gewähltes Ziel (z. B. eine Burger-Bro's-Filiale)
   const me = player.body.pos; let best = null;
   startMarkers.forEach((g, i) => { if (!g || !g.visible || !missionAvailable(i)) return; const d = g.position.distanceTo(me); if (!best || d < best.d) best = { d, pos: g.position, label: tx(MISSIONS[i].title) }; });
+  if (!best && tcPending()) best = { d: TC.entry.distanceTo(me), pos: TC.entry, label: L('Sungate test center', 'Sungate-Testzentrum') };
   return best;
 }
 function navUpdate() {
@@ -13372,6 +13384,8 @@ const HELP_TOPICS = () => [
     `${K('holster')} steckt den Launcher auf den Rücken; Schießen holt ihn wieder heraus. Der Akku steht oben rechts; laden an den weißen SUNNY-Säulen neben den Roller-Stationen.`)],
   [['Missions', 'Aufgaben'], L(`Yellow markers on the map are missions, the others side jobs. Walk into a marker to start. ${K('restart')} (hold) restarts at the last checkpoint. The Notes app shows what is still open.`,
     `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
+  [['Sungate test center', 'Sungate-Testzentrum'], L(`Opens when all main missions are done: the building grows on the construction site west of the plaza (Palmera Plaza). The entrance is on the south side, which is the lower side of the map: go through the open gate in the site fence and press ${K('use')} at the glass door under the canopy. The orange marker T on the map shows it, the Navi takes you there when no other mission is open, and UNDER has it as a destination. Inside are six test chambers one after another; the Notes app shows how many you have passed.`,
+    `Öffnet, wenn alle Hauptaufgaben erledigt sind: Das Gebäude wächst auf der Baustelle westlich vom Platz (Palmera Plaza). Der Eingang liegt an der Südseite, auf der Karte also unten: durchs offene Tor im Bauzaun und an der Glastür unter dem Vordach ${K('use')} drücken. Die orange Markierung T auf der Karte zeigt es, das Navi führt hin, wenn sonst keine Aufgabe offen ist, und bei UNDER ist es als Ziel drin. Drinnen warten sechs Testkammern nacheinander; die Notizen-App zeigt, wie viele du geschafft hast.`)],
   [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
     `${K('map')} halten zeigt die große Karte. Die Navi-App führt zur nächsten Aufgabe oder zu einem gewählten Ziel; zu Fuß auch durch Gassen und über Plätze, mit dem Roller bevorzugt über Straßen, im Auto nur über Straßen.`)],
   [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, SUNNY Chat (ask questions about the game – a simulated AI, offline and free), Radio, Camera and Album, Weather, Stats, Flashlight (lights the way at night; the launcher goes on your back), My car, My scooter, Real estate, UNDER (ride service and driving for UNDER), Burger Bro's and this help.`,
@@ -13483,7 +13497,7 @@ const AK_SYN = { roller: 'scooter', tretroller: 'scooter', escooter: 'scooter', 
   karte: 'map', navigation: 'navi', route: 'navi', freunde: 'multiplayer', mehrspieler: 'multiplayer', lan: 'multiplayer', koop: 'multiplayer', coop: 'multiplayer',
   ruckelt: 'grafik', ruckeln: 'grafik', langsam: 'grafik', fps: 'grafik', lag: 'grafik', graphics: 'grafik', speichern: 'speichern', save: 'speichern', saved: 'speichern',
   portale: 'portal', portals: 'portal', launcher: 'launcher', springen: 'bewegen', laufen: 'bewegen', sprinten: 'bewegen', ducken: 'bewegen', steuerung: 'bewegen', tasten: 'bewegen', controls: 'bewegen',
-  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley' };
+  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley', testzentrum: 'sungate', testcenter: 'sungate', testkammer: 'sungate', testkammern: 'sungate', kammer: 'sungate', kammern: 'sungate', chamber: 'sungate', chambers: 'sungate', sudtor: 'sungate', tor: 'sungate', gate: 'sungate' };
 const akTokens = t => akNorm(t).split(/[^a-z0-9$]+/).filter(w => w.length >= 3 && !AK_STOP.has(w)).map(w => AK_SYN[w] || w);
 // Treffer zählen: Titelwort 4, Wortanfang/-teil im Titel 3, im Text 1
 function akScore(qt, title, body) {
@@ -16126,8 +16140,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.4';
+const VERSION = '2026-12-29.5';
 const CHANGES = [
+  { v: '2026-12-29.5', en: [
+      "Sungate test center: the gate in the site fence really opens now (a fence panel was in the way)",
+      "The way there: orange marker T on the map, Navi, directions with distance in the Notes app, and a help topic that SUNNY Chat also knows"
+    ], de: [
+      "Sungate-Testzentrum: Das Tor im Bauzaun geht jetzt wirklich auf (ein Zaunfeld stand im Weg)",
+      "Der Weg dorthin: orange Markierung T auf der Karte, Navi, Wegbeschreibung mit Entfernung in den Notizen und ein Hilfe-Thema, das auch SUNNY Chat kennt"
+    ] },
   { v: '2026-12-29.4', en: [
       "The original characters are the default again; the new MakeHuman characters can be switched on under Settings (beta)",
       "Beta characters: more realistic body sliders (own shapes for more and for less), clothes follow smoothly, no skin showing through, waistbands sit cleanly under tops, stronger shoe colours",
@@ -17593,7 +17614,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, tcWhere, blipsList, navGoal, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

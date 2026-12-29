@@ -596,7 +596,7 @@ function noteContent() {
     else if (missionAvailable(idx)) li.push(`<li>${esc(tx(m.title))}: ${L('yellow marker', 'gelbe Markierung')} <em>${esc(m.label || String(idx + 1))}</em></li>`);
   });
   for (const m of MISSIONS.filter(m => m.coop)) coopLi.add(li.length), li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
-  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${L('construction site, south gate', 'Baustelle, Tor im Süden')}</li>`); }
+  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${tcWhere()}</li>`); }
   { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
@@ -649,6 +649,14 @@ function buildMapImage() {
 }
 const mapC = $('map'), mapG = mapC.getContext('2d');
 const BLIP_HOOKS = [];   // weitere Teile tragen hier eigene Kartensymbole ein
+// Weg zum Sungate-Testzentrum: Entfernung und Richtung vom Spieler, Eingang an der Südseite der Baustelle (auf der Karte unten)
+function tcWhere() {
+  const me = player.body.pos, dx = TC.entry.x - me.x, dz = TC.entry.z - me.z, d = Math.hypot(dx, dz);
+  const at = d < 25 ? L('right here', 'direkt hier') : `${fmtDist(d)} ${tx(compassName(dx, dz))}`;
+  return L(`construction site west of the plaza, ${at}. Entrance: the open gate in the site fence on the lower side of the map, then ${K('use')} at the glass door. Orange marker T, Navi and UNDER take you there.`,
+    `Baustelle westlich vom Platz, ${at}. Eingang: das offene Tor im Bauzaun auf der Kartenunterseite, dann ${K('use')} an der Glastür. Orange Markierung T, Navi und UNDER bringen dich hin.`);
+}
+const tcPending = () => state.tcOpen && TESTS.some(t => !state.done.includes(t.id));
 function blipsList() {
   const L = [];
   MISSIONS.forEach((m, i) => { if (startMarkers[i] ? startMarkers[i].visible : m.side && sideJobOpen(m.giver)) L.push({ p: m.start, kind: 'mission', label: m.side ? '!' : m.label || String(i + 1), col: m.side ? '#ffe07a' : m.color || '#ffc93a', edge: !m.side }); });
@@ -660,6 +668,7 @@ function blipsList() {
   for (const d of HOME.doors) if (!(d.kind === 'apt' && state.aptSold)) L.push({ p: d.pos, kind: 'home', col: d.kind === 'apt' || (d.kind === 'pent' && state.pent) || (d.kind === 'villa' && state.villa) ? '#6fe08a' : '#ffc93c' });
   for (const p of portals) if (p.placed) L.push({ p: p.pos, kind: 'portal', col: '#' + p.color.getHexString(), n: [p.n.x, p.n.z], r: [p.right.x, p.right.z], floor: Math.abs(p.n.y) > 0.5, mine: myPortals.includes(p) });
   for (const f of BLIP_HOOKS) f(L);
+  if (tcPending() && !(mission && mission.test)) L.push({ p: TC.entry, kind: 'mission', label: 'T', col: '#ff9a3d', edge: true });
   for (const r of net.players.values()) if (r.body) L.push({ p: r.body.pos, kind: 'player', col: PALETTES[r.color % 8][0], yaw: r.yaw, label: r.name });
   return L;
 }

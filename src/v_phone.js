@@ -365,6 +365,7 @@ function navGoal() {
   if (PHONE.dest) return PHONE.dest;   // selbst gewähltes Ziel (z. B. eine Burger-Bro's-Filiale)
   const me = player.body.pos; let best = null;
   startMarkers.forEach((g, i) => { if (!g || !g.visible || !missionAvailable(i)) return; const d = g.position.distanceTo(me); if (!best || d < best.d) best = { d, pos: g.position, label: tx(MISSIONS[i].title) }; });
+  if (!best && tcPending()) best = { d: TC.entry.distanceTo(me), pos: TC.entry, label: L('Sungate test center', 'Sungate-Testzentrum') };
   return best;
 }
 function navUpdate() {
