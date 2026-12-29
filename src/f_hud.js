@@ -49,6 +49,7 @@ function sanitizeOutfit(o) {
   if (o.mh && /^[a-z0-9_]{1,24}$/.test(String(o.mh))) r.mh = String(o.mh);   // Outfit der neuen MakeHuman-Figuren
   if (o.mhHair && /^[a-z0-9_]{1,24}$/.test(String(o.mhHair))) r.mhHair = String(o.mhHair);   // und ihre Frisur
   for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) if (k in o && /^[a-z0-9_]{0,24}$/.test(String(o[k]))) r[k] = String(o[k]);   // einzeln gewählte Teile
+  for (const k of MH_BODY_KEYS) if (k in o) { const v = Number(o[k]); if (Number.isFinite(v) && v) r[k] = Math.round(clamp(v, -1, 1) * 100) / 100; }   // Körper-Regler der neuen Figuren
   return r;
 }
 
@@ -350,7 +351,11 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   }
   if (fp && !U.clip) {   // Ich-Ansicht: alles über dem Hals abschneiden (eigene Materialkopien, beidseitig)
     U.clip = new THREE.Plane(new Vector3(0, -1, 0), 0);
-    const cp = m => { const c = m.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [U.clip]; return c; };
+    const cp = m => {   // clone() übernimmt eigene Shader-Anpassungen nicht (Farben je Teil, Haarfarbe): mitnehmen
+      const c = m.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [U.clip];
+      if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; }
+      return c;
+    };
     U.root.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(cp) : cp(o.material); });
   }
   if (opt.relaxed || opt.anim || opt.holster || R || !B.Bip01_R_UpperArm) {

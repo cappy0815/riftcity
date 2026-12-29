@@ -50,7 +50,8 @@ Neue Figuren (MakeHuman, Beta) in assets/people/mh3/ (je Figur ein Körper und j
   ponytail01, short01–04 aus „MakeHuman system assets“ (CC0); Haarfarben und Hauttöne im Spiel angepasst.
   Weitere Frisuren (Haarfarbe je Figur angepasst):
     CC BY (https://creativecommons.org/licenses/by/4.0/), Paket hair02 bzw. hair03 der MakeHuman-Community:
-      elvs_hazel_hair, elvs_daisy_hair, elvs_lady_hippy_hair, elvs_ashley_may_hair, elvs_braid_bun von Elvaerwyn;
+      elvs_hazel_hair, elvs_daisy_hair, elvs_lady_hippy_hair, elvs_ashley_may_hair, elvs_braid_bun,
+      elvs_grump_hair, elvs_keylth_hair, elvs_maxwell_hair von Elvaerwyn;
       culturalibre_hair_17 von culturalibre
     CC0, Paket hair01 der MakeHuman-Community: toigo_blunt_bob_with_bangs von MRT/MargaretToigo;
       elvs_double_mh_braid und elvs_unkempt_french_braid (im Paket als CC0 geführt; der Dateikopf nennt den

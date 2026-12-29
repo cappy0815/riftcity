@@ -19,7 +19,8 @@ const MH_HF = [['long01', ['Long', 'Lang']], ['ponytail01', ['Ponytail', 'Pferde
   ['hazel', ['Long waves', 'Lange Wellen']], ['daisy', ['Long layers', 'Lang gestuft']], ['hippy', ['Very long', 'Sehr lang']], ['curls', ['Curly mane', 'Lockenmähne']],
   ['waves', ['Shoulder-length waves', 'Schulterlang wellig']], ['fringebob', ['Bob with fringe', 'Bob mit Pony']],
   ['lbraid', ['Long braid', 'Langer Zopf']], ['fbraid', ['French braid', 'Flechtzopf']], ['braidbun', ['Braided bun', 'Flechtdutt']]];
-const MH_HM = [['short01', ['Short', 'Kurz']], ['short02', ['Medium', 'Mittellang']], ['short03', ['Side fringe', 'Seitenscheitel']], ['short04', ['Very short', 'Sehr kurz']]];
+const MH_HM = [['short01', ['Short', 'Kurz']], ['short02', ['Medium', 'Mittellang']], ['short03', ['Side fringe', 'Seitenscheitel']], ['short04', ['Very short', 'Sehr kurz']],
+  ['slick', ['Slicked back', 'Zurückgekämmt']], ['quiff', ['Quiff', 'Tolle']], ['mlong', ['Ponytail', 'Pferdeschwanz']]];
 const MH_HAIR_DEF = { f: 'bob01', f2: 'afro01', f3: 'long01', f4: 'ponytail01', f5: 'ponytail01', f6: 'long01', m: 'short04', m2: 'short02', m3: 'short01', m4: 'short04', m5: 'short02' };
 const MH_KEYS = ['f', 'f2', 'f3', 'f4', 'f5', 'f6', 'm', 'm2', 'm3', 'm4', 'm5'];
 const MH_LOOKS = Object.fromEntries(MH_KEYS.map(k => [k, (k[0] === 'f' ? MH_F : MH_M).map(([id, n]) => [id, n, `mh2/${k}_${id}.glb`, MH_LIFT[`${k}_${id}`] || 0])]));
@@ -128,6 +129,19 @@ function mhMeanLum(tex) {   // mittlere Helligkeit der Stofftextur (linear), ein
   } catch (e) { }
   return (tex.userData.meanLum = v);
 }
+// Körper-Regler (Morph-Targets aus dem Bau): Wert −1…+1 im Outfit, nach unten schwächer (die Varianten sind für „mehr“ gebaut)
+const MH_BODY = { f: [['bBust', 'bust', ['Bust', 'Oberweite']], ['bHips', 'hips', ['Hips', 'Hüfte']], ['bButt', 'butt', ['Bottom', 'Po']]], m: [['bMuscle', 'muscle', ['Muscles', 'Muskeln']]] };
+const MH_BODY_KEYS = ['bBust', 'bHips', 'bButt', 'bMuscle'];
+const mhBodyW = v => { v = Number(v) || 0; return v >= 0 ? Math.min(1, v) : Math.max(-1, v) * 0.6; };
+function mhBodyApply(root, o) {
+  const B = MH_BODY[o.body === 'm' ? 'm' : 'f'];
+  root.traverse(m => {
+    if (!m.morphTargetDictionary || !m.morphTargetInfluences) return;
+    for (const [key, name] of B) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = mhBodyW(o[key]); }
+  });
+}
+// Haarfarbe: wie bei der Kleidung Zielfarbe × Helligkeit der Haartextur ('natur' = gebaute Farbe der Figur)
+const mhHairHex = o => o && o.hair && o.hair !== 'natur' ? PEOPLE.HAIR[o.hair] || null : null;
 function mhTint(mat, hex) {
   const key = mat.uuid + hex; if (MH_TINT.has(key)) return MH_TINT.get(key);
   const m = mat.clone(), col = new THREE.Color(hex), mean = mat.map ? mhMeanLum(mat.map) : 0.5;
@@ -157,10 +171,13 @@ async function mhCharacter(o, holder, file) {
   // Lagen und Frisur: Knochen gleichen Namens, gleiche Ruhehaltung (gleicher Körper, gleiche Haltung beim Bau)
   const attach = (src, cat) => {
     const hs = ADD.SkeletonUtils.clone(src.scene), list = []; hs.traverse(m => { if (m.isSkinnedMesh) list.push(m); });
-    for (const m of list) { m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); m.userData.mhCat = cat; m.userData.mhId = parts && parts[cat] ? `${cat}:${parts[cat]}` : ''; body.parent.add(m); }
+    for (const m of list) {
+      m.bind(new THREE.Skeleton(m.skeleton.bones.map(b => own[b.name] || b), m.skeleton.boneInverses), body.bindMatrix); m.userData.mhCat = cat; m.userData.mhId = parts && parts[cat] ? `${cat}:${parts[cat]}` : ''; body.parent.add(m);
+      if (cat !== 'hair' && m.material && !m.material.side) m.material.side = THREE.DoubleSide;   // Kleidung beidseitig: an Öffnungen (Stiefelschaft, Ärmel, Saum) sieht man die Innenseite statt durchs Teil hindurch
+    }
   };
   let hairSway = null;
-  if (hairGl) { const before = body.parent.children.length; attach(hairGl, 'hair'); hairSway = mhHairPrep(body.parent.children.slice(before).filter(m => m.isSkinnedMesh)); }
+  if (hairGl) { const before = body.parent.children.length; attach(hairGl, 'hair'); hairSway = mhHairPrep(body.parent.children.slice(before).filter(m => m.isSkinnedMesh), mhHairHex(o)); }
   for (const it of items) if (it) attach(it[1], it[0]);
   const MHID = body.geometry.attributes._MHID || body.geometry.attributes._mhid;   // der Blender-Export schreibt eigene Attribute groß
   if (layered && masks && MHID) {   // Körper unter der Kleidung ausblenden (Dreiecke mit ausgeblendeten Punkten)
@@ -169,6 +186,7 @@ async function mhCharacter(o, holder, file) {
     for (let i = 0; i < MHID.count; i++) hid[i] = hide.has(Math.round(MHID.getX(i))) ? 1 : 0;
     for (let i = 0; i < ix.length; i += 3) if (!hid[ix[i]] && !hid[ix[i + 1]] && !hid[ix[i + 2]]) keep.push(ix[i], ix[i + 1], ix[i + 2]);
     const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+    g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative;   // Körper-Regler (Morph-Targets) mitnehmen
     g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.boundingBox = g0.boundingBox; body.geometry = g1;
   }
   // Teil über Teil: Dreiecke des inneren Teils ausblenden, die ganz unter dem äußeren liegen (z. B. Hosenbund unter dem Shirt)
@@ -180,18 +198,93 @@ async function mhCharacter(o, holder, file) {
       const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
       const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
       const g0 = inner.geometry, ix = g0.index.array, keep = [];
+      // zwei Dreiecksreihen vor dem Rand der Abdeckung nicht ausblenden: in der Bewegung (Knie, Hüfte) verschieben sich die Teile gegeneinander,
+      // sonst klafft am Rand des äußeren Teils eine Lücke
+      // (nur Stiefel über Hosen, nur in der oberen Hälfte der Abdeckung, also am Schaftrand; Höhen über die Haut in Weltkoordinaten)
+      if (outer.startsWith('shoes:')) {
+        root.updateMatrixWorld(true); const Y = new Float32Array(A.count), t = new Vector3(); let lo = 1e9, hi = -1e9;
+        for (let i = 0; i < A.count; i++) { inner.getVertexPosition(i, t); Y[i] = t.applyMatrix4(inner.matrixWorld).y; if (c[i]) { lo = Math.min(lo, Y[i]); hi = Math.max(hi, Y[i]); } }
+        const mid = (lo + hi) / 2;
+        for (let pass = 0; pass < 2; pass++) { const e = c.slice(); for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], d = ix[i + 2]; if (!(c[a] && c[b] && c[d])) for (const v of [a, b, d]) if (Y[v] > mid) e[v] = 0; } c.set(e); }
+      }
       for (let i = 0; i < ix.length; i += 3) if (!(c[ix[i]] && c[ix[i + 1]] && c[ix[i + 2]])) keep.push(ix[i], ix[i + 1], ix[i + 2]);
       const g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+      g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative;
       g1.setIndex(keep); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups; inner.geometry = g1;
+    }
+  }
+  // Lagen sauber schneiden (Shader verwirft, was unter einem äußeren Teil liegt), nur wo die Lagen-Tabelle das äußere Teil kennt:
+  // – Hose im Stiefel: unterhalb des Stiefelrands (Leggings in weißen Stiefeletten, Jeans in Overknees)
+  // – Hose unter dem Oberteil: oberhalb des Oberteil-Saums (Bund, Schlitz und Gürtelschlaufen drückten durch den Saum)
+  // Randhöhen je Richtung um die Bein- bzw. Körperachse (24 Abschnitte), gemessen in der Ruhehaltung über die Haut in Weltkoordinaten
+  // (die Punkte sind je Netz quantisiert, die Umrechnung steckt in den Bindematrizen)
+  if (layered && masks && parts.bottom) {
+    const worn = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) worn[m.userData.mhId] = m; });
+    const pants = worn[`bottom:${parts.bottom}`], boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? worn[`shoes:${parts.shoes}`] : null;
+    const top = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? worn[`top:${parts.top}`] : null;
+    if (pants && (boots || top)) {
+      root.updateMatrixWorld(true);
+      const wp = m => { const a = m.geometry.attributes.position, P = new Float32Array(a.count * 3), t = new Vector3(); for (let i = 0; i < a.count; i++) { m.getVertexPosition(i, t); t.applyMatrix4(m.matrixWorld); P[i * 3] = t.x; P[i * 3 + 1] = t.y; P[i * 3 + 2] = t.z; } return P; };
+      const sideAx = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+      const sec = (c, x, z) => Math.floor(((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * 24) % 24;
+      const fill = h => { for (let k = 0; k < 24; k++) if (Math.abs(h[k]) > 1e8) { let best = h[k]; for (let d = 1; d < 12 && Math.abs(best) > 1e8; d++) best = Math.abs(h[(k + d) % 24]) < 1e8 ? h[(k + d) % 24] : h[(k + 24 - d) % 24]; h[k] = best; } };
+      const PP = wp(pants), n = PP.length / 3, tk = new Float32Array(n).fill(1);
+      if (boots && boots.geometry.index) {   // Stiefelrand: offene Randpunkte in den obersten 12 cm, je Bein
+        const SP = wp(boots), six = boots.geometry.index.array, ec = new Map(), key = (a, b) => a < b ? a * 1e6 + b : b * 1e6 + a;
+        let maxY = -1e9, minY = 1e9; for (let i = 1; i < SP.length; i += 3) { maxY = Math.max(maxY, SP[i]); minY = Math.min(minY, SP[i]); }
+        // nur Stiefeletten und Halbstiefel (Schaft bis 30 cm): am Knie verformen sich Hose und Stiefel in der Animation verschieden, dort bleibt die Lagen-Maske
+        if (maxY - minY < 0.3) for (let i = 0; i < six.length; i += 3) for (const [a, b] of [[six[i], six[i + 1]], [six[i + 1], six[i + 2]], [six[i + 2], six[i]]]) { const k = key(a, b); ec.set(k, (ec.get(k) || 0) + 1); }
+        const rimV = new Set(); for (const [k, c] of ec) { if (c !== 1) continue; const a = Math.floor(k / 1e6), b = k - a * 1e6; for (const v of [a, b]) if (SP[v * 3 + 1] > maxY - 0.12) rimV.add(v); }
+        const C = new Vector3(); for (const v of rimV) { C.x += SP[v * 3]; C.z += SP[v * 3 + 2]; } C.divideScalar(Math.max(1, rimV.size));
+        const sideOf = (x, z) => ((x - C.x) * sideAx.x + (z - C.z) * sideAx.z) > 0 ? 1 : 0, legs = [{ x: 0, z: 0, n: 0 }, { x: 0, z: 0, n: 0 }];
+        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])]; L.x += SP[v * 3]; L.z += SP[v * 3 + 2]; L.n++; }
+        for (const L of legs) { L.x /= Math.max(1, L.n); L.z /= Math.max(1, L.n); L.h = new Float32Array(24).fill(1e9); }
+        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])], k = sec(L, SP[v * 3], SP[v * 3 + 2]); L.h[k] = Math.min(L.h[k], SP[v * 3 + 1]); }
+        if (legs[0].n && legs[1].n) {
+          for (const L of legs) { fill(L.h); const h0 = L.h.slice(); for (let k = 0; k < 24; k++) L.h[k] = Math.min(h0[(k + 23) % 24], h0[k], h0[(k + 1) % 24]); }   // vorsichtig: tiefster Rand der Nachbarabschnitte
+          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2]; if (y > maxY + 0.03) continue; const L = legs[sideOf(x, z)]; tk[i] = Math.min(tk[i], y - (L.h[sec(L, x, z)] - 0.008)); }
+        }
+      }
+      if (top) {   // Saum des Oberteils: tiefster Punkt je Richtung nahe der Körperachse (Ärmel und Hände außen vor), Mitte = Hosenbund
+        const TP = wp(top); let pMax = -1e9; for (let i = 1; i < PP.length; i += 3) pMax = Math.max(pMax, PP[i]);
+        const c = { x: 0, z: 0 }; let nc = 0; for (let i = 0; i < n; i++) if (PP[i * 3 + 1] > pMax - 0.08) { c.x += PP[i * 3]; c.z += PP[i * 3 + 2]; nc++; }
+        if (nc) {
+          c.x /= nc; c.z /= nc; const hem = new Float32Array(24).fill(1e9);
+          // Punkte an Armknochen (Ärmel, Bündchen neben der Hüfte) zählen nicht zum Saum
+          const si = top.geometry.attributes.skinIndex, sw = top.geometry.attributes.skinWeight, armB = top.skeleton.bones.map(b => /arm|hand|clav|finger|thumb|index|middle|ring|pinky/i.test(b.name));
+          const armW = i => { if (!si || !sw) return 0; let w = 0; for (let j = 0; j < 4; j++) if (armB[si.getComponent(i, j)]) w += sw.getComponent(i, j); return w; };
+          for (let i = 0; i < TP.length; i += 3) { const dx = TP[i] - c.x, dz = TP[i + 2] - c.z; if (dx * dx + dz * dz > 0.21 * 0.21 || armW(i / 3) > 0.2) continue; const k = sec(c, TP[i], TP[i + 2]); hem[k] = Math.min(hem[k], TP[i + 1]); }
+          fill(hem);
+          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2], dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 0.3 * 0.3) continue; const h = hem[sec(c, x, z)]; if (h < 1e8) tk[i] = Math.min(tk[i], (h + 0.035) - y); }
+        }
+      }
+      let any = false; for (let i = 0; i < n; i++) if (tk[i] < 0) { any = true; break; }
+      if (any) {
+        const g0 = pants.geometry, g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+        g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative; g1.setIndex(g0.index); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups;
+        g1.setAttribute('mhTuck', new THREE.BufferAttribute(tk, 1)); pants.geometry = g1; pants.userData.tuck = true;
+      }
     }
   }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
+  root.traverse(m => {   // eingesteckte Hose: Teile unter dem Stiefelrand verwerfen (an ein vorhandenes Umfärben angehängt)
+    if (!m.isSkinnedMesh || !m.userData.tuck) return;
+    const mat = m.material.clone(), own = Object.prototype.hasOwnProperty.call(m.material, 'onBeforeCompile'), prev = own ? m.material.onBeforeCompile : null, pk = own ? m.material.customProgramCacheKey() : '';
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev.call(mat, sh, r);
+      sh.vertexShader = 'attribute float mhTuck; varying float vTuck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTuck = mhTuck;');
+      sh.fragmentShader = 'varying float vTuck;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vTuck < 0.0) discard;');
+    };
+    mat.customProgramCacheKey = () => pk + '|mhTuck'; m.material = mat;
+  });
   // Pumps: die Haut über der Pumps-Kante hat beim Bau die Texturkoordinaten der Körperhaut bekommen und trägt jetzt das Hautmaterial des Körpers
   root.traverse(m => { if (m.isSkinnedMesh && /pumpskin/.test(m.material.name || '')) { m.material = body.material; m.userData.skinPatch = true; } });
   const bones = {}; for (const [t, s] of Object.entries(MH_MAP)) if (own[t]) bones[s] = own[t];
   Object.defineProperty(bones, '__mh', { value: true, enumerable: false });
+  mhBodyApply(root, o);
+  if (o.glasses && o.glasses !== 'keine' && bones.Bip01_Head) mhGlasses(root, bones, o);
   const mixer = new THREE.AnimationMixer(root), actions = {};
   for (const [k, c] of Object.entries(clips)) actions[k] = mixer.clipAction(c);
   await PEOPLE.precompile(root);
@@ -315,20 +408,39 @@ function mhRetarget(tRoot, src, names) {
 // Eine gedämpfte Feder folgt dem Kopf; ihr Abstand zum Kopf verschiebt die Haarpunkte im Vertex-Shader, je tiefer unter dem
 // Scheitel, desto stärker (Spitzen schwingen, der Ansatz bleibt). Dazu Drehen (Spitzen fliegen nach außen) und etwas Wind.
 // Keine echte Strähnen-Physik: die Frisur bewegt sich als Ganzes, ohne Kollision mit Schultern oder Rücken.
-function mhHairPrep(meshes) {
+// Brille für die neuen Figuren: Augenmitten aus dem Augennetz (Ruhehaltung), als Hilfspunkte am Kopf, dann das Zubehör der alten Figuren
+function mhGlasses(root, bones, o) {
+  let eyes = null; root.traverse(m => { if (!eyes && m.isMesh && /low-poly/i.test(m.name)) eyes = m; });
+  if (!eyes) return;
+  root.updateMatrixWorld(true);
+  // gehäutete Punkte (Knochen eingerechnet) in Weltkoordinaten, links/rechts nach der Querachse der Figur getrennt
+  const pa = eyes.geometry.attributes.position, v = new Vector3(), P = [], C = new Vector3(), side = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+  for (let i = 0; i < pa.count; i++) { eyes.getVertexPosition(i, v); v.applyMatrix4(eyes.matrixWorld); P.push(v.clone()); C.add(v); }
+  C.divideScalar(Math.max(1, P.length));
+  const Lc = new Vector3(), Rc = new Vector3(); let nl = 0, nr = 0;
+  for (const q of P) { if (q.clone().sub(C).dot(side) > 0) { Lc.add(q); nl++; } else { Rc.add(q); nr++; } }
+  if (!nl || !nr) return;
+  const head = bones.Bip01_Head, le = new THREE.Object3D(), re = new THREE.Object3D();
+  const par = root.parent || root; par.updateMatrixWorld(true); le.position.copy(par.worldToLocal(Lc.divideScalar(nl))); re.position.copy(par.worldToLocal(Rc.divideScalar(nr))); par.add(le, re); le.updateMatrixWorld(); re.updateMatrixWorld(); head.attach(le); head.attach(re);
+  PEOPLE.attachAccessories({ bones: { Bip01_Head: head, Bip01_LEye: le, Bip01_REye: re }, root }, { body: o.body, look: '', glasses: o.glasses, head: 'keine' }, null);
+}
+function mhHairPrep(meshes, hex = null) {
   if (!meshes.length) return null;
   const S = { list: [], p: null, v: new Vector3(), off: new Vector3(), yaw: null, yr: 0, t: Math.random() * 20 };
   for (const m of meshes) {
     m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, top = bb.max.y - 0.08;
     const u = { hSw: { value: new Vector3() }, hTop: { value: top }, hLen: { value: Math.max(0.2, top - bb.min.y) } };
     const mat = m.material.clone(), prev = mat.onBeforeCompile;
+    if (hex) { u.hCol = { value: new THREE.Color(hex) }; u.hMean = { value: m.material.map ? mhMeanLum(m.material.map) : 0.5 }; mat.color.set('#ffffff'); }
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(mat, sh, r);
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'uniform vec3 hSw; uniform float hTop; uniform float hLen;\n' + sh.vertexShader.replace('#include <skinning_vertex>',
         '#include <skinning_vertex>\n  { float hw = clamp((hTop - position.y) / hLen, 0.0, 1.0); transformed += hSw * (hw * hw); }');
+      if (hex) sh.fragmentShader = 'uniform vec3 hCol; uniform float hMean;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = hCol * clamp(l / hMean, 0.0, 2.2); }');
     };
-    mat.customProgramCacheKey = () => 'mhHairSway';
+    mat.customProgramCacheKey = () => hex ? 'mhHairSwayT' : 'mhHairSway';
     m.material = mat; S.list.push([m, u]);
   }
   return S;

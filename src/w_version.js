@@ -1,6 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-28.28';
+const VERSION = '2026-12-29.1';
 const CHANGES = [
+  { v: '2026-12-29.1', en: [
+      "Beta characters: new Body tab in the wardrobe – bust, hips and bottom for the women, muscles for the men; the clothes adapt",
+      "Hair colour and glasses for the new characters",
+      "Lina looks more like the original Lina again: honey-blonde hair, grey-green eyes, light brows, slimmer face",
+      "Clothes sit better: leggings and jeans tuck cleanly into boots, waistbands no longer poke through tops; in first-person view clothes keep their colours"
+    ], de: [
+      "Beta-Figuren: neuer Reiter „Körper“ im Kleiderschrank – Oberweite, Hüfte und Po bei den Frauen, Muskeln bei den Männern; die Kleidung passt sich an",
+      "Haarfarbe und Brillen für die neuen Figuren",
+      "Lina sieht wieder mehr wie die alte Lina aus: honigblondes Haar, graugrüne Augen, helle Brauen, schmaleres Gesicht",
+      "Kleidung sitzt besser: Leggings und Jeans stecken sauber in Stiefeln, Hosenbünde drücken nicht mehr durch Oberteile; in der Ich-Ansicht behalten die Teile ihre Farben"
+    ] },
   { v: '2026-12-28.28', en: [
       "Beta characters: the women have their slim, sporty figure back (a little more bust); the pumps no longer look stuck on, the skin above them matches the leg",
       "First-person view: the eye height follows the character's size and heels – no more looking into your own chest",

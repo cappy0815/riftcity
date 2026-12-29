@@ -11,15 +11,15 @@ function setOutfit(o) {
 }
 // Reiter statt langer Liste: alles passt ohne Scrollen auf den Bildschirm
 const WARD_TABS = [
-  ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']],
+  ['look', ['Outfit', 'Outfit']], ['top', ['Top', 'Oberteil']], ['bottom', ['Bottoms', 'Unterteil']], ['shoes', ['Shoes', 'Schuhe']], ['body', ['Body', 'Körper']],
   ['head', ['Head', 'Kopf']], ['glasses', ['Glasses', 'Brille']], ['hair', ['Hair', 'Haare']], ['color', ['Colours', 'Farben']], ['launcher', ['Launcher', 'Launcher']]
 ];
 function buildWardUI() {
   const o = currentOutfit(), g = o.body, parts = PEOPLE.partsOf(o);
   const me = PEOPLE.HEROES[state.char] ? state.char : 'f', mhL = mhLooksOf(me);
-  const MH_TABS = MH_LAYERS ? ['look', 'top', 'bottom', 'shoes', 'hair', 'color', 'launcher'] : ['look', 'hair', 'color', 'launcher'];   // neue Figuren: komplette Outfits, Farben je Teil, Launcher
-  if (mhL && ward.tab && !MH_TABS.includes(ward.tab)) ward.tab = 'look';
-  const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS;
+  const MH_TABS = MH_LAYERS ? ['look', 'top', 'bottom', 'shoes', 'body', 'hair', 'glasses', 'color', 'launcher'] : ['look', 'hair', 'glasses', 'color', 'launcher'];   // neue Figuren: Teile, Körper, Frisur und Haarfarbe, Brille, Farben je Teil, Launcher
+  if (ward.tab && (mhL ? !MH_TABS.includes(ward.tab) : ward.tab === 'body')) ward.tab = 'look';
+  const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS.filter(([k]) => k !== 'body');
   $('wchars').innerHTML = ward.ren
     ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
     : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
@@ -45,8 +45,13 @@ function buildWardUI() {
     else { html = MI.shoes.map(([id, l]) => chip('mhShoe', id, l, MP.shoes === id)).join(''); note = L('Shoes; heels lift the character.', 'Schuhe; Absätze heben die Figur an.'); }
   } else if (tab === 'hair' && mhL) {
     const H = MH_HAIRS[me] || [], cur = (mhHairOf(o) || [])[0];
-    html = H.map(([id, l]) => chip('mhHair', id, l, cur === id)).join('');
-    note = L('Hairstyle; the hair colour belongs to the character.', 'Frisur; die Haarfarbe gehört zur Figur.');
+    const hs = (id, hex, l) => `<button class="chip${hex ? ' sw' : ''}${(o.hair || 'natur') === id ? ' on' : ''}" data-cat="hair" data-id="${id}" title="${esc(tx(l))}" aria-label="${esc(tx(l))}"${hex ? ` style="background:${hex}"` : ''}>${hex ? '' : esc(tx(l))}</button>`;
+    html = H.map(([id, l]) => chip('mhHair', id, l, cur === id)).join('') + `</div><div class="chips crow"><span class="clab">${esc(L('Colour', 'Farbe'))}</span>` + WARD.hair.items.map(([id, l]) => hs(id, PEOPLE.HAIR[id], l)).join('');
+    note = L('Hairstyle and hair colour (Natural = the character\'s own colour).', 'Frisur und Haarfarbe (Natur = die eigene Farbe der Figur).');
+  } else if (tab === 'body' && mhL) {   // Körper-Regler: live am Modell, gespeichert beim Loslassen
+    html = MH_BODY[g === 'm' ? 'm' : 'f'].map(([key, , l]) => `<label class="srow"><span class="clab">${esc(tx(l))}</span><input type="range" min="-100" max="100" step="1" value="${Math.round((Number(o[key]) || 0) * 100)}" data-bk="${key}" aria-label="${esc(tx(l))}"><output>${Math.round((Number(o[key]) || 0) * 100)}</output></label>`).join('')
+      + `<button class="chip" data-bk="reset">${esc(L('Reset', 'Zurücksetzen'))}</button>`;
+    note = g === 'm' ? L('More or less muscle; the clothes adapt.', 'Mehr oder weniger Muskeln; die Kleidung passt sich an.') : L('Bust, hips and bottom; the clothes adapt.', 'Oberweite, Hüfte und Po; die Kleidung passt sich an.');
   } else if (tab === 'look') {
     html = lookChips('look', id => o.look === id && !o.bottom && !o.shoes);
     note = L('A complete outfit. Under Top, Bottoms and Shoes you can mix the pieces.', 'Ein komplettes Outfit. Unter Oberteil, Unterteil und Schuhe kannst du die Teile mischen.');
@@ -81,7 +86,16 @@ function buildWardUI() {
   });
   { const i = $('wren'); if (i) i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') renSave(i.value); else if (e.key === 'Escape') { ward.ren = false; buildWardUI(); } }; }
   $('wtabs').querySelectorAll('.wt').forEach(b => b.onclick = () => { ward.tab = b.dataset.tab; ward.showL = ward.tab === 'launcher'; buildWardUI(); sfx.ui('select'); });
+  // Körper-Regler: beim Ziehen sofort an beiden Figuren (Außen- und Ich-Ansicht), beim Loslassen speichern (ohne Neuladen)
+  const bodyLive = n => { for (const av of [myAvatar, typeof fpBody !== 'undefined' ? fpBody : null]) if (av && av.userData && av.userData.root) mhBodyApply(av.userData.root, n); };
+  $('wbody').querySelectorAll('input[data-bk]').forEach(inp => {
+    const k = inp.dataset.bk, out = inp.parentElement.querySelector('output');
+    inp.oninput = () => { const n = Object.assign({}, currentOutfit(), { [k]: Number(inp.value) / 100 }); if (out) out.textContent = inp.value; bodyLive(n); };
+    inp.onchange = () => { state.outfits = state.outfits || {}; state.outfits[state.char] = sanitizeOutfit(Object.assign({}, currentOutfit(), { [k]: Number(inp.value) / 100 })); saveProgress(); };
+    inp.onkeydown = e => e.stopPropagation();
+  });
   $('wbody').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.bk === 'reset') { const n = Object.assign({}, currentOutfit()); for (const k of MH_BODY_KEYS) delete n[k]; setOutfit(n); sfx.ui('select'); return; }
     if (b.classList.contains('lock')) { $('whint').innerHTML = `${LOCK_SVG}${L('Still locked.', 'Noch gesperrt.')} ${esc(b.dataset.hint || '')}`; return; }
     const cur = currentOutfit(), n = Object.assign({}, cur), cat = b.dataset.cat, id = b.dataset.id;
     if (cat === 'mh') { n.mh = id; for (const k of ['mhTop', 'mhBot', 'mhDress', 'mhShoe']) delete n[k]; const pc = (MH_PRESET[cur.body === 'm' ? 'm' : 'f'][id] || {}).col; if (pc) Object.assign(n, pc); }   // Vorlage mit Farbe (z. B. weiße Stiefel)
