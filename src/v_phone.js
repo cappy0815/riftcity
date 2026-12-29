@@ -24,7 +24,6 @@ const PH_APPS = [
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
-  ['off', ['Pocket', 'Wegstecken'], '#2b2f3a', '<path d="M5 9h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 3v9m-3-3l3 3 3-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>']
 ];
 function buildPhoneHome() {
   const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
@@ -55,7 +54,8 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar' || app === 'ask') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'flash') { flashSet(!FLASH.on); return; }
+  if (app === 'weather' || app === 'stats' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar' || app === 'ask') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -111,8 +111,42 @@ function phoneAppView(app) {
   else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`
     + `<button class="chip" data-stats="reset" style="margin:8px 0">${esc(L('Reset and archive', 'Zurücksetzen und archivieren'))}</button>`
     + ((state.statsArch || []).length ? `<b>${esc(L('Archive', 'Archiv'))}</b><table>${state.statsArch.slice(0, 6).map(A => `<tr><td>${new Date(A.t).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${new Date(A.t).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}</td><td>${(A.steps || 0).toLocaleString(LOCALE())} ${esc(L('steps', 'Schritte'))}</td></tr>`).join('')}</table>` : '');
-  else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
+  else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L(`Lights up where you look. Tap the app again, shoot or take the launcher out (${bindLabel('holster')}) to switch it off.`, `Leuchtet dahin, wo du hinschaust. Aus: die App nochmal antippen, schießen oder den Launcher ziehen (${bindLabel('holster')}).`))}</span>`;
 }
+// ---------- Taschenlampe: echtes Licht aus dem Handy ----------
+// Das Handy kommt in die rechte Hand (vor die Brust), der Launcher auf den Rücken; das Licht folgt dem Blick.
+// Aus: App nochmal antippen, schießen oder Launcher ziehen, einsteigen, nach Hause gehen
+const FLASH = { on: false, light: null, wasHol: false, t: 0 };
+const _flF = new Vector3(), _flP = new Vector3();
+function flashSet(on) {
+  if (on === FLASH.on) { phoneHand(false); return; }
+  if (on && (player.car || player.ride || HOME.in || SOFA.on)) { sfx.ui('error'); toast(L('Not here – the flashlight only works on foot outside.', 'Hier nicht – die Taschenlampe geht nur zu Fuß draußen.')); return; }
+  FLASH.on = on; noteT = 0;
+  if (on) {
+    FLASH.wasHol = player.holster; toggleHolster(true, true);
+    if (!FLASH.light) {   // einmal anlegen und danach nur noch dimmen (sonst müssten alle Materialien neu übersetzt werden)
+      FLASH.light = new THREE.SpotLight('#fff1dc', 0, 32, 0.5, 0.6, 1.6); FLASH.light.castShadow = false;
+      scene.add(FLASH.light, FLASH.light.target);
+    }
+    phoneAppView('flash'); playSnd('switch', { vol: 0.25, rate: 1.8 });
+  } else {
+    if (FLASH.light) FLASH.light.intensity = 0;
+    if (!FLASH.wasHol && player.holster && !player.car && !player.ride) toggleHolster(false, true);
+    playSnd('switch', { vol: 0.2, rate: 1.6 });
+  }
+  phoneHand(false);
+}
+function flashTick(dt) {
+  if (!FLASH.on) return;
+  if (!player.holster || player.car || player.ride || HOME.in || SOFA.on || mode !== 'play') { FLASH.wasHol = true; flashSet(false); return; }
+  const L = FLASH.light; if (!L) return;
+  camera.getWorldDirection(_flF);
+  const hp = myAvatar && myAvatar.visible && myAvatar.userData.flashP;   // Außenansicht: aus der Hand, sonst knapp rechts unter der Kamera
+  if (hp) _flP.copy(hp); else _flP.copy(camera.position).addScaledVector(_flF, 0.25).add(_flE.set(0.14, -0.2, 0).applyQuaternion(camera.quaternion));
+  L.position.copy(_flP); L.target.position.copy(_flP).addScaledVector(_flF, 12); L.target.updateMatrixWorld();
+  FLASH.t = Math.min(1, FLASH.t + dt * 8); L.intensity = 60 * FLASH.t;
+}
+const _flE = new Vector3();
 // Foto groß über dem ganzen Bild (Klick oder Esc schließt)
 function photoBig(url) {
   let o = document.getElementById('phBig');

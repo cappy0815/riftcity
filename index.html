@@ -512,6 +512,8 @@ const LOCALE = () => settings.lang === 'de' ? 'de-DE' : 'en-US';
 settings.binds = Object.assign(JSON.parse(JSON.stringify(PRESETS.standard)), settings.binds || {});
 for (const [a] of ACTIONS) if (!Array.isArray(settings.binds[a]) || settings.binds[a].length !== 2) settings.binds[a] = PRESETS.standard[a].slice();
 const saveSettings = () => store.set('settings', settings);
+// 29.4: die bisherigen Figuren sind wieder Standard; wer die MakeHuman-Beta an hatte, bekommt sie einmal ausgeschaltet (in den Einstellungen wieder einschaltbar)
+if (!settings.mhOff294) { if (settings.mhBeta) settings.mhBetaWas = true; settings.mhBeta = false; settings.mhOff294 = 1; saveSettings(); }
 
 let layoutMap = null;
 try { navigator.keyboard?.getLayoutMap?.().then(m => { layoutMap = m; }).catch(() => { }); } catch (e) { }
@@ -5541,14 +5543,6 @@ function ikArm(up, fo, ha, target, pole) {
 // Erzeugt beim Bau der MakeHuman-Figuren (run2.py): Höhe der Schuhe/Absätze je Outfit in Metern
 const MH_LIFT = {"f2_abend": 0.0653, "f2_jeans": 0.0742, "f2_kleid": 0.179, "f2_kostuem": 0.0653, "f2_rock": 0.0534, "f2_sommer": 0.0653, "f3_abend": 0.0674, "f3_jeans": 0.0766, "f3_kleid": 0.1833, "f3_kostuem": 0.0674, "f3_rock": 0.0548, "f3_sommer": 0.0674, "f4_abend": 0.0638, "f4_jeans": 0.0723, "f4_kleid": 0.1741, "f4_kostuem": 0.0638, "f4_rock": 0.0523, "f4_sommer": 0.0638, "f5_abend": 0.0605, "f5_jeans": 0.0695, "f5_kleid": 0.1657, "f5_kostuem": 0.0605, "f5_rock": 0.0505, "f5_sommer": 0.0605, "f6_abend": 0.0674, "f6_jeans": 0.0766, "f6_kleid": 0.1833, "f6_kostuem": 0.0674, "f6_rock": 0.0548, "f6_sommer": 0.0674, "f_abend": 0.0632, "f_jeans": 0.0722, "f_kleid": 0.1741, "f_kostuem": 0.0632, "f_rock": 0.0522, "f_sommer": 0.0632, "m2_cargo": 0.0278, "m2_casual": 0.0181, "m2_jeans": 0.0278, "m2_polo": 0.0181, "m3_cargo": 0.0228, "m3_casual": 0.0156, "m3_jeans": 0.0228, "m3_polo": 0.0156, "m4_cargo": 0.0283, "m4_casual": 0.0184, "m4_jeans": 0.0283, "m4_polo": 0.0184, "m5_cargo": 0.0283, "m5_casual": 0.0184, "m5_jeans": 0.0283, "m5_polo": 0.0184, "m_cargo": 0.0331, "m_casual": 0.0204, "m_jeans": 0.0331, "m_polo": 0.0204};
 // Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
-// Absatzhöhe je Figur und Schuh im Kleiderschrank mit Lagen (aus den Bau-Logs von items.py), nur vollständig gebaute Figuren
 const MH_SLIFT = {"f": {"ankle": 0.0173, "booties": 0.0632, "flats": 0.0063, "halfboots": 0.0722, "heelboots": 0.1741, "kneeboots": 0.0522, "pumps": 0.0632, "thigh": 0.0045, "wedge": 0.1188}, "f2": {"ankle": 0.0179, "booties": 0.0653, "flats": 0.0066, "halfboots": 0.0742, "heelboots": 0.179, "kneeboots": 0.0534, "pumps": 0.0653, "thigh": 0.0047, "wedge": 0.1185}, "f3": {"ankle": 0.0189, "booties": 0.0686, "flats": 0.0073, "halfboots": 0.0783, "heelboots": 0.1867, "kneeboots": 0.0562, "pumps": 0.0686, "thigh": 0.0051, "wedge": 0.1184}, "f4": {"ankle": 0.0175, "booties": 0.0638, "flats": 0.0065, "halfboots": 0.0723, "heelboots": 0.1741, "kneeboots": 0.0523, "pumps": 0.0638, "thigh": 0.0045, "wedge": 0.1189}, "f5": {"ankle": 0.0164, "booties": 0.0605, "flats": 0.0061, "halfboots": 0.0695, "heelboots": 0.1657, "kneeboots": 0.0505, "pumps": 0.0605, "thigh": 0.0043, "wedge": 0.1192}, "f6": {"ankle": 0.0186, "booties": 0.0674, "flats": 0.0071, "halfboots": 0.0766, "heelboots": 0.1833, "kneeboots": 0.0548, "pumps": 0.0674, "thigh": 0.0049, "wedge": 0.1184}, "m": {"biker": 0.0331, "sneakers": 0.0204}, "m2": {"biker": 0.0278, "sneakers": 0.0181}, "m3": {"biker": 0.0228, "sneakers": 0.0156}, "m4": {"biker": 0.0283, "sneakers": 0.0184}, "m5": {"biker": 0.0283, "sneakers": 0.0184}};
 // ===================================================================
 // Teil I2: MakeHuman-Figuren (Beta). Eine MakeHuman-Figur (CC0-Teile, gebaut mit MPFB) kann die Spielfigur
@@ -5676,8 +5670,10 @@ function mhMeanLum(tex) {   // mittlere Helligkeit der Stofftextur (linear), ein
   try {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 32, 32);
     const d = g.getImageData(0, 0, 32, 32).data; let s = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const f = x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; s += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); n++; }
-    if (n) v = Math.max(0.02, s / n);
+    // Median statt Mittelwert: Glanzlichter auf dunklem Leder heben den Mittelwert, dann blieb ein gefärbter schwarzer Stiefel fast schwarz
+    const Ls = [];
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const f = x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; Ls.push(0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2])); }
+    if (Ls.length) { Ls.sort((a, b) => a - b); v = Math.max(0.012, Ls[Ls.length >> 1]); }
   } catch (e) { }
   return (tex.userData.meanLum = v);
 }
@@ -5689,7 +5685,12 @@ function mhBodyApply(root, o) {
   const B = MH_BODY[o.body === 'm' ? 'm' : 'f'];
   root.traverse(m => {
     if (!m.morphTargetDictionary || !m.morphTargetInfluences) return;
-    for (const [key, name] of B) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = mhBodyW(o[key]); }
+    // Plus: Ziel <name>; Minus: eigenes Ziel <name>N (gibt es das nicht, das Plus-Ziel rückwärts, gedämpft)
+    for (const [key, name] of B) {
+      const v = Math.max(-1, Math.min(1, Number(o[key]) || 0)), i = m.morphTargetDictionary[name], j = m.morphTargetDictionary[name + 'N'];
+      if (i !== undefined) m.morphTargetInfluences[i] = v >= 0 || j === undefined ? mhBodyW(v) : 0;
+      if (j !== undefined) m.morphTargetInfluences[j] = v < 0 ? -v : 0;
+    }
   });
 }
 // Haarfarbe: wie bei der Kleidung Zielfarbe × Helligkeit der Haartextur ('natur' = gebaute Farbe der Figur)
@@ -5747,6 +5748,8 @@ async function mhCharacter(o, holder, file) {
     for (const key in masks) {
       const j = key.indexOf('>'); if (j < 0) continue;
       const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
+      // Oberteil über Hose: das erledigt die weiche Saumkante weiter unten (die Maske blendete in der Bewegung auch sichtbare Hose unter dem Saum aus)
+      if (outer.startsWith('top:') && key.slice(j + 1).startsWith('bottom:')) continue;
       const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
       const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
       const g0 = inner.geometry, ix = g0.index.array, keep = [];
@@ -5770,54 +5773,105 @@ async function mhCharacter(o, holder, file) {
   // – Hose unter dem Oberteil: oberhalb des Oberteil-Saums (Bund, Schlitz und Gürtelschlaufen drückten durch den Saum)
   // Randhöhen je Richtung um die Bein- bzw. Körperachse (24 Abschnitte), gemessen in der Ruhehaltung über die Haut in Weltkoordinaten
   // (die Punkte sind je Netz quantisiert, die Umrechnung steckt in den Bindematrizen)
+  // Schnitte in der Stehhaltung berechnen (nicht in der Ruhepose des Modells): dort sitzt der Saum vorn bis zu 10 cm anders zur Hose
+  let idleMx = null;
+  if (layered && masks && parts.bottom) { const c = clips.idle || clips.stand || clips.wait || Object.values(clips)[0]; if (c) { idleMx = new THREE.AnimationMixer(root); idleMx.clipAction(c).play(); idleMx.update(0.4); root.updateMatrixWorld(true); } }
   if (layered && masks && parts.bottom) {
-    const worn = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) worn[m.userData.mhId] = m; });
-    const pants = worn[`bottom:${parts.bottom}`], boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? worn[`shoes:${parts.shoes}`] : null;
-    const top = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? worn[`top:${parts.top}`] : null;
-    if (pants && (boots || top)) {
+    // ein Kleidungsstück kann aus mehreren Netzen bestehen (Hose + Knopf, Nieten, Gürtelschlaufen): alle bekommen den Schnitt
+    const wornL = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) (wornL[m.userData.mhId] = wornL[m.userData.mhId] || []).push(m); });
+    const big = L => (L || []).reduce((a, b) => !a || b.geometry.attributes.position.count > a.geometry.attributes.position.count ? b : a, null);
+    const pantsL = wornL[`bottom:${parts.bottom}`] || [], pants = big(pantsL);
+    const boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
+    const topL = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? (wornL[`top:${parts.top}`] || []) : [];
+    if (pants && (boots || topL.length)) {
       root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
       const wp = m => { const a = m.geometry.attributes.position, P = new Float32Array(a.count * 3), t = new Vector3(); for (let i = 0; i < a.count; i++) { m.getVertexPosition(i, t); t.applyMatrix4(m.matrixWorld); P[i * 3] = t.x; P[i * 3 + 1] = t.y; P[i * 3 + 2] = t.z; } return P; };
       const sideAx = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
       const sec = (c, x, z) => Math.floor(((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * 24) % 24;
-      const fill = h => { for (let k = 0; k < 24; k++) if (Math.abs(h[k]) > 1e8) { let best = h[k]; for (let d = 1; d < 12 && Math.abs(best) > 1e8; d++) best = Math.abs(h[(k + d) % 24]) < 1e8 ? h[(k + d) % 24] : h[(k + 24 - d) % 24]; h[k] = best; } };
-      const PP = wp(pants), n = PP.length / 3, tk = new Float32Array(n).fill(1);
-      if (boots && boots.geometry.index) {   // Stiefelrand: offene Randpunkte in den obersten 12 cm, je Bein
+      const fill = h => { const N = h.length; for (let k = 0; k < N; k++) if (Math.abs(h[k]) > 1e8) { let best = h[k]; for (let d = 1; d < N / 2 && Math.abs(best) > 1e8; d++) best = Math.abs(h[(k + d) % N]) < 1e8 ? h[(k + d) % N] : h[(k + N - d) % N]; h[k] = best; } };
+      const boneW = (m, re) => { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, B = m.skeleton.bones.map(b => re.test(b.name)); return i => { if (!si || !sw) return 0; let w = 0; for (let j = 0; j < 4; j++) if (B[si.getComponent(i, j)]) w += sw.getComponent(i, j); return w; }; };
+      const PPm = pantsL.map(wp), PP = PPm[pantsL.indexOf(pants)];
+      // Stiefelrand: offene Randpunkte in den obersten 12 cm, je Bein
+      let legs = null, bootMaxY = 0;
+      if (boots && boots.geometry.index) {
         const SP = wp(boots), six = boots.geometry.index.array, ec = new Map(), key = (a, b) => a < b ? a * 1e6 + b : b * 1e6 + a;
         let maxY = -1e9, minY = 1e9; for (let i = 1; i < SP.length; i += 3) { maxY = Math.max(maxY, SP[i]); minY = Math.min(minY, SP[i]); }
         // nur Stiefeletten und Halbstiefel (Schaft bis 30 cm): am Knie verformen sich Hose und Stiefel in der Animation verschieden, dort bleibt die Lagen-Maske
         if (maxY - minY < 0.3) for (let i = 0; i < six.length; i += 3) for (const [a, b] of [[six[i], six[i + 1]], [six[i + 1], six[i + 2]], [six[i + 2], six[i]]]) { const k = key(a, b); ec.set(k, (ec.get(k) || 0) + 1); }
         const rimV = new Set(); for (const [k, c] of ec) { if (c !== 1) continue; const a = Math.floor(k / 1e6), b = k - a * 1e6; for (const v of [a, b]) if (SP[v * 3 + 1] > maxY - 0.12) rimV.add(v); }
         const C = new Vector3(); for (const v of rimV) { C.x += SP[v * 3]; C.z += SP[v * 3 + 2]; } C.divideScalar(Math.max(1, rimV.size));
-        const sideOf = (x, z) => ((x - C.x) * sideAx.x + (z - C.z) * sideAx.z) > 0 ? 1 : 0, legs = [{ x: 0, z: 0, n: 0 }, { x: 0, z: 0, n: 0 }];
-        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])]; L.x += SP[v * 3]; L.z += SP[v * 3 + 2]; L.n++; }
-        for (const L of legs) { L.x /= Math.max(1, L.n); L.z /= Math.max(1, L.n); L.h = new Float32Array(24).fill(1e9); }
-        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])], k = sec(L, SP[v * 3], SP[v * 3 + 2]); L.h[k] = Math.min(L.h[k], SP[v * 3 + 1]); }
-        if (legs[0].n && legs[1].n) {
-          for (const L of legs) { fill(L.h); const h0 = L.h.slice(); for (let k = 0; k < 24; k++) L.h[k] = Math.min(h0[(k + 23) % 24], h0[k], h0[(k + 1) % 24]); }   // vorsichtig: tiefster Rand der Nachbarabschnitte
-          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2]; if (y > maxY + 0.03) continue; const L = legs[sideOf(x, z)]; tk[i] = Math.min(tk[i], y - (L.h[sec(L, x, z)] - 0.008)); }
+        const sideOf = (x, z) => ((x - C.x) * sideAx.x + (z - C.z) * sideAx.z) > 0 ? 1 : 0, L2 = [{ x: 0, z: 0, n: 0 }, { x: 0, z: 0, n: 0 }];
+        for (const v of rimV) { const L = L2[sideOf(SP[v * 3], SP[v * 3 + 2])]; L.x += SP[v * 3]; L.z += SP[v * 3 + 2]; L.n++; }
+        for (const L of L2) { L.x /= Math.max(1, L.n); L.z /= Math.max(1, L.n); L.h = new Float32Array(24).fill(1e9); }
+        for (const v of rimV) { const L = L2[sideOf(SP[v * 3], SP[v * 3 + 2])], k = sec(L, SP[v * 3], SP[v * 3 + 2]); L.h[k] = Math.min(L.h[k], SP[v * 3 + 1]); }
+        if (L2[0].n && L2[1].n) {
+          for (const L of L2) { fill(L.h); const h0 = L.h.slice(); for (let k = 0; k < 24; k++) L.h[k] = Math.min(h0[(k + 23) % 24], h0[k], h0[(k + 1) % 24]); }   // vorsichtig: tiefster Rand der Nachbarabschnitte
+          legs = { L: L2, sideOf }; bootMaxY = maxY;
         }
       }
-      if (top) {   // Saum des Oberteils: tiefster Punkt je Richtung nahe der Körperachse (Ärmel und Hände außen vor), Mitte = Hosenbund
-        const TP = wp(top); let pMax = -1e9; for (let i = 1; i < PP.length; i += 3) pMax = Math.max(pMax, PP[i]);
-        const c = { x: 0, z: 0 }; let nc = 0; for (let i = 0; i < n; i++) if (PP[i * 3 + 1] > pMax - 0.08) { c.x += PP[i * 3]; c.z += PP[i * 3 + 2]; nc++; }
+      // Saum des Oberteils: tiefster Punkt je Richtung (72 Richtungen, geglättet, dazwischen weich verbunden), Ärmel und Hände außen vor; Mitte = Hosenbund
+      let hemAt = null, c = null;
+      if (topL.length) {
+        let pMax = -1e9; for (let i = 1; i < PP.length; i += 3) pMax = Math.max(pMax, PP[i]);
+        c = { x: 0, z: 0 }; let nc = 0; for (let i = 0; i < PP.length / 3; i++) if (PP[i * 3 + 1] > pMax - 0.08) { c.x += PP[i * 3]; c.z += PP[i * 3 + 2]; nc++; }
         if (nc) {
-          c.x /= nc; c.z /= nc; const hem = new Float32Array(24).fill(1e9);
-          // Punkte an Armknochen (Ärmel, Bündchen neben der Hüfte) zählen nicht zum Saum
-          const si = top.geometry.attributes.skinIndex, sw = top.geometry.attributes.skinWeight, armB = top.skeleton.bones.map(b => /arm|hand|clav|finger|thumb|index|middle|ring|pinky/i.test(b.name));
-          const armW = i => { if (!si || !sw) return 0; let w = 0; for (let j = 0; j < 4; j++) if (armB[si.getComponent(i, j)]) w += sw.getComponent(i, j); return w; };
-          for (let i = 0; i < TP.length; i += 3) { const dx = TP[i] - c.x, dz = TP[i + 2] - c.z; if (dx * dx + dz * dz > 0.21 * 0.21 || armW(i / 3) > 0.2) continue; const k = sec(c, TP[i], TP[i + 2]); hem[k] = Math.min(hem[k], TP[i + 1]); }
+          c.x /= nc; c.z /= nc;
+          const NH = 72, hem = new Float32Array(NH).fill(1e9), secF = (x, z) => ((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * NH;
+          for (const tm of topL) {
+            // Punkte an Arm- und Beinknochen zählen nicht: Ärmel und Bündchen neben der Hüfte, und Stoff, der mit den Oberschenkeln in den Körper taucht
+            const TP = wp(tm), armW = boneW(tm, /arm|hand|clav|finger|thumb|index|middle|ring|pinky/i), tLegW = boneW(tm, /thigh|calf/i);
+            for (let i = 0; i < TP.length; i += 3) { const dx = TP[i] - c.x, dz = TP[i + 2] - c.z; if (dx * dx + dz * dz > 0.35 * 0.35 || armW(i / 3) > 0.2 || tLegW(i / 3) > 0.25) continue;
+              const k = Math.floor(secF(TP[i], TP[i + 2])) % NH; hem[k] = Math.min(hem[k], TP[i + 1]); }
+          }
           fill(hem);
-          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2], dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 0.3 * 0.3) continue; const h = hem[sec(c, x, z)]; if (h < 1e8) tk[i] = Math.min(tk[i], (h + 0.035) - y); }
+          // der Saum hat nur etwa alle zwei Richtungen einen Punkt: erst die untere Hüllkurve (±2 Richtungen), dann glätten
+          const he = new Float32Array(NH); for (let k = 0; k < NH; k++) { let v = 1e9; for (let d = -2; d <= 2; d++) v = Math.min(v, hem[(k + d + NH) % NH]); he[k] = v; }
+          const hs = new Float32Array(NH); for (let k = 0; k < NH; k++) hs[k] = (he[(k + NH - 1) % NH] + 2 * he[k] + he[(k + 1) % NH]) / 4;
+          hemAt = (x, z) => { const f = secF(x, z) - 0.5, k0 = Math.floor(f), t = f - k0; return hs[(k0 + NH) % NH] * (1 - t) + hs[(k0 + 1 + NH) % NH] * t; };
         }
       }
-      let any = false; for (let i = 0; i < n; i++) if (tk[i] < 0) { any = true; break; }
-      if (any) {
-        const g0 = pants.geometry, g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
-        g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative; g1.setIndex(g0.index); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups;
-        g1.setAttribute('mhTuck', new THREE.BufferAttribute(tk, 1)); pants.geometry = g1; pants.userData.tuck = true;
+      // Abstand zur Haut (nächster Punkt des Körpers, Raster 3 cm) für das Einziehen unter dem Saum
+      let bodyNear = null;
+      if (hemAt && body && body.isSkinnedMesh) {
+        const BP = wp(body), CS = 0.03, grid = new Map(), cell = (x, y, z) => `${Math.floor(x / CS)},${Math.floor(y / CS)},${Math.floor(z / CS)}`;
+        for (let i = 0; i < BP.length; i += 3) { const k = cell(BP[i], BP[i + 1], BP[i + 2]); (grid.get(k) || grid.set(k, []).get(k)).push(BP[i], BP[i + 1], BP[i + 2]); }
+        bodyNear = (x, y, z) => {
+          const gx = Math.floor(x / CS), gy = Math.floor(y / CS), gz = Math.floor(z / CS); let best = 1e9;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) {
+            const L = grid.get(`${gx + a},${gy + b},${gz + d}`); if (!L) continue;
+            for (let k = 0; k < L.length; k += 3) { const ex = L[k] - x, ey = L[k + 1] - y, ez = L[k + 2] - z, q = ex * ex + ey * ey + ez * ez; if (q < best) best = q; }
+          }
+          return Math.sqrt(best);
+        };
       }
+      pantsL.forEach((pm, j) => {
+        const P = PPm[j], n = P.length / 3, tk = new Float32Array(n).fill(1), sk = new Float32Array(n), legW = boneW(pm, /thigh|calf|foot|toe/i);
+        for (let i = 0; i < n; i++) {
+          const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+          if (legs && y <= bootMaxY + 0.03) { const L = legs.L[legs.sideOf(x, z)]; tk[i] = Math.min(tk[i], y - (L.h[sec(L, x, z)] - 0.008)); }
+          if (hemAt) {
+            const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 0.3 * 0.3) continue;
+            const h = hemAt(x, z); if (h > 1e8) continue;
+            const lw = legW(i);
+            // was an den Oberschenkeln hängt (Schritt), verschiebt sich in der Bewegung gegen den Saum: erst 5 cm darüber schneiden
+            tk[i] = Math.min(tk[i], (h + (lw >= 0.5 ? 0.05 : 0.02)) - y);
+            // unter dem Oberteil die Hose nach innen ziehen (ab dem Saum, 1,5 cm darüber voll): der dicke Bund steht sonst vor dem Stoff;
+            // nicht an den Beinen (Schritt): die gehen mit den Oberschenkeln, dort käme sonst die Haut heraus
+            if (lw < 0.5) sk[i] = Math.max(0, Math.min(1, (y - (h + 0.004)) / 0.016)) * 0.022;   // erst am Saum anfangen: darunter ist die Hose sichtbar
+          }
+        }
+        // nie tiefer einziehen, als Haut darunter liegt (am Schritt liegt die Hose dicht an, dort kam sonst die Haut heraus)
+        // nur im Mittelstreifen (Schlitz vorn, Naht hinten): seitlich braucht der dicke Bund den vollen Einzug, dort verdeckt das Oberteil die Haut
+        if (bodyNear) { const sc = pm.matrixWorld.getMaxScaleOnAxis() || 1; for (let i = 0; i < n; i++) if (sk[i] > 0 && Math.abs((P[i * 3] - c.x) * sideAx.x + (P[i * 3 + 2] - c.z) * sideAx.z) < 0.08) sk[i] = Math.min(sk[i], Math.max(0, bodyNear(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) - 0.015) / sc); }
+        let any = false; for (let i = 0; i < n; i++) if (tk[i] < 0 || sk[i] > 0) { any = true; break; }
+        if (!any) return;
+        const g0 = pm.geometry, g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+        g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative; g1.setIndex(g0.index); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups;
+        g1.setAttribute('mhTuck', new THREE.BufferAttribute(tk, 1)); g1.setAttribute('mhShrink', new THREE.BufferAttribute(sk, 1)); pm.geometry = g1; pm.userData.tuck = true;
+      });
     }
   }
+  if (idleMx) { idleMx.stopAllAction(); idleMx.uncacheRoot(root); }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
@@ -5826,10 +5880,11 @@ async function mhCharacter(o, holder, file) {
     const mat = m.material.clone(), own = Object.prototype.hasOwnProperty.call(m.material, 'onBeforeCompile'), prev = own ? m.material.onBeforeCompile : null, pk = own ? m.material.customProgramCacheKey() : '';
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(mat, sh, r);
-      sh.vertexShader = 'attribute float mhTuck; varying float vTuck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTuck = mhTuck;');
+      sh.vertexShader = 'attribute float mhTuck; attribute float mhShrink; varying float vTuck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTuck = mhTuck;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed -= normalize(objectNormal) * mhShrink;');
       sh.fragmentShader = 'varying float vTuck;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vTuck < 0.0) discard;');
     };
-    mat.customProgramCacheKey = () => pk + '|mhTuck'; m.material = mat;
+    mat.customProgramCacheKey = () => pk + '|mhTuck2'; m.material = mat;
   });
   // Pumps: die Haut über der Pumps-Kante hat beim Bau die Texturkoordinaten der Körperhaut bekommen und trägt jetzt das Hautmaterial des Körpers
   root.traverse(m => { if (m.isSkinnedMesh && /pumpskin/.test(m.material.name || '')) { m.material = body.material; m.userData.skinPatch = true; } });
@@ -6297,6 +6352,54 @@ function modelPose(av, B, kind) {
     tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
   }
 }
+// Taschenlampe: rechte Hand vor die Brust (mit dem Blick etwas höher/tiefer), Handy in der Hand, Lichtquelle an der Handyrückseite
+const _faT = new Vector3(), _faP = new Vector3(), _faS = new Vector3(), _faQ = new Quaternion();
+function flashArm(av, U, B, on, pitch) {
+  if (!on || !B.Bip01_R_UpperArm || !B.Bip01_R_Forearm || !B.Bip01_R_Hand || !B.Bip01_Spine2) { if (U.flashPh) U.flashPh.visible = false; U.flashP = null; return; }
+  if (!U.flashPh) {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.148, 0.009), new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.35, metalness: 0.3 }));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.136), new THREE.MeshBasicMaterial({ color: '#b9c0cf' })); scr.position.z = 0.0047;
+    const led = new THREE.Mesh(new THREE.CircleGeometry(0.005, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); led.position.set(-0.022, 0.058, -0.0047); led.rotation.y = Math.PI;
+    g.add(body, scr, led); g.userData.noBack = true; av.add(g); U.flashPh = g;
+  }
+  av.updateMatrixWorld(true);
+  const side = av.worldToLocal(B.Bip01_R_UpperArm.getWorldPosition(_faS)).x >= 0 ? 1 : -1;
+  const chest = av.worldToLocal(B.Bip01_Spine2.getWorldPosition(_faP));
+  const p = clamp(pitch, -0.8, 0.8);
+  // Ziel in Figur-Koordinaten (vorn = -z), dann in Welt; Ellbogen nach außen-unten
+  _faT.set(chest.x + side * 0.13, chest.y + 0.02 + p * 0.12, chest.z - 0.3).applyAxisAngle(_up, -U.leg); av.localToWorld(_faT);
+  _pole.set(side * 0.8, -1, 0.35).applyAxisAngle(_up, -U.leg).applyQuaternion(av.quaternion).normalize();
+  ikArm(B.Bip01_R_UpperArm, B.Bip01_R_Forearm, B.Bip01_R_Hand, _faT.clone(), _pole.clone());
+  curlFingers(B, 0.7);
+  // Handy etwas vor der Hand, Bildschirm zur Figur, mit dem Blick gekippt
+  av.updateMatrixWorld(true); B.Bip01_R_Hand.getWorldPosition(_faP); av.worldToLocal(_faP);
+  const ph = U.flashPh; ph.visible = true;
+  ph.position.copy(_faP).add(_faS.set(-side * 0.03, 0.035, -0.045).applyAxisAngle(_up, -U.leg));
+  ph.quaternion.setFromAxisAngle(_up, -U.leg).multiply(_faQ.setFromAxisAngle(_faS.set(1, 0, 0), -0.25 + p * 0.6));
+  ph.updateMatrixWorld(true);
+  U.flashP = (U.flashP || new Vector3()).set(-0.022, 0.058, -0.012); ph.localToWorld(U.flashP);
+}
+// hinterste Stelle von Körper und Kleidung am oberen Rücken (Figur-Koordinaten wie beim Werfer: +z = hinten), aus den gehäuteten Punkten
+const _bsV = new Vector3();
+function backSurfaceZ(av, U, B) {
+  if (!B.Bip01_Spine2 || !B.Bip01_Neck) return -1e9;
+  av.updateMatrixWorld(true);
+  const loc = v => av.worldToLocal(v).applyAxisAngle(_up, U.leg);
+  // nur zwischen Schulterblättern und Taille, wo der Werfer aufliegt (Kapuze, Kragen und Haare im Nacken zählen nicht)
+  const y0 = loc(B.Bip01_Spine2.getWorldPosition(_bsV)).y - 0.2, y1 = loc(B.Bip01_Neck.getWorldPosition(_bsV)).y - 0.09;
+  const Z = [];
+  av.traverse(m => {
+    if (!m.isSkinnedMesh || !m.visible || m === U.launcher || !m.geometry.attributes.position) return;
+    let o = m; while (o && o !== av) { if (o === U.launcher || o.userData.noBack) return; o = o.parent; }
+    const n = m.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 6000));
+    for (let i = 0; i < n; i += step) {
+      m.getVertexPosition(i, _bsV); loc(_bsV.applyMatrix4(m.matrixWorld));
+      if (_bsV.y > y0 && _bsV.y < y1 && Math.abs(_bsV.x) < 0.16) Z.push(_bsV.z);
+    }
+  });
+  if (!Z.length) return -1e9;
+  Z.sort((a, b) => a - b); return Z[Math.floor(Z.length * 0.97)];   // einzelne abstehende Punkte (Kordeln, Haarspitzen) nicht mitzählen
+}
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
@@ -6394,15 +6497,20 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     if (!opt.relaxed && !fp && B.Bip01_Spine2 && B.Bip01_Neck) {
       B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg); const bz = _sh.z;
       B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg);
-      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125).applyAxisAngle(_up, -U.leg);
+      // Abstand zum Rücken an der echten Kleidung messen (einmal je Figur): dicke Jacken und Kapuzen sind weiter hinten als der Knochen,
+      // sonst steckt der Werfer im Stoff und wirkt durchsichtig
+      if (U.backZ === undefined && U.ready) U.backZ = backSurfaceZ(av, U, B);
+      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(Math.max(bz, _sh.z) + 0.125, (U.backZ ?? -1e9) + 0.06)).applyAxisAngle(_up, -U.leg);
       piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); if (U.leg) piv.quaternion.premultiply(_qa.setFromAxisAngle(_up, -U.leg));
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
+    flashArm(av, U, B, !R && opt.flash && !opt.anim && !opt.mpose, pitch);
     if (opt.mpose) { U.sofaPos = pos; modelPose(av, B, opt.mpose); } else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }
+  if (U.flashPh) { U.flashPh.visible = false; U.flashP = null; }
   const L = opt.fpL || U.launcher;
   piv.visible = !opt.fpL;
   av.updateMatrixWorld(true);
@@ -6585,7 +6693,7 @@ function noteContent() {
 }
 function updateNote(dt) {
   if (PHONE.hand && (mode !== 'play' || photo.on)) { PHONE.hand = false; PHONE.view = null; $('note').classList.remove('hand'); }
-  const el = $('note'), app = PHONE.hand ? PHONE.view : phoneMode(), show = (PHONE.hand || app !== 'off') && !photo.on && mode === 'play';
+  const el = $('note'), app = PHONE.hand ? PHONE.view : FLASH.on ? 'flash' : phoneMode(), show = (PHONE.hand || app !== 'off') && !photo.on && mode === 'play';
   // Aufgabe als Untertitel: nach jeder Änderung ein paar Sekunden, und dauerhaft, solange das Handy nicht die Notizen zeigt
   objShowT -= dt;
   $('obj').classList.toggle('on', !!objHTML && mode === 'play' && !photo.on && (objShowT > 0 || (!!mission && app !== 'notes')));
@@ -7043,14 +7151,19 @@ function natInfo() {
   const lg = settings.lang === 'de' ? 'de' : 'en', f = natVoices(lg, 'f').length, m = natVoices(lg, 'm').length;
   el.textContent = settings.natVoices === false ? '' : f + m ? L(`(found: ${f} female, ${m} male)`, `(gefunden: ${f} weiblich, ${m} männlich)`) : L('(none found – e.g. Microsoft Edge has them)', '(keine gefunden – z. B. Microsoft Edge hat welche)');
 }
+// Chromes „Google Deutsch“ und „Google US English“ sind Frauenstimmen, ohne dass es im Namen steht
+const isFemaleV = v => FEMALE_VOICE.test(v.name) || /^google (deutsch|us english|français|español|italiano)/i.test(v.name);
+const isMaleV = v => MALE_VOICE.test(v.name) && !isFemaleV(v);
 function browserSay(text, who, vol) {
   if (!voice.ok) return;
   const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE();
-  const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang));
-  const pool = lv.filter(v => who.gender === 'm' ? !FEMALE_VOICE.test(v.name) || MALE_VOICE.test(v.name) : !MALE_VOICE.test(v.name) || FEMALE_VOICE.test(v.name));
+  const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang) && !CHILD_VOICE.test(v.name));
+  // nur Stimmen, deren Geschlecht sicher passt; ein Mann ohne passende Stimme bleibt lieber stumm (die Sprechblase steht ja da)
+  const pool = lv.filter(v => who.gender === 'm' ? isMaleV(v) : !isMaleV(v));
+  if (!pool.length) return;
   // Chrome: die Google-Stimmen (aus dem Netz) klingen deutlich natürlicher als die alten Windows-Stimmen (Hedda, Stefan …)
   const good = v => /google|natural|neural|online/i.test(v.name), best = pool.filter(good);
-  const list = best.length ? best : pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
+  const list = best.length ? best : pool; u.voice = list[Math.abs(who.seed | 0) % list.length];
   u.rate = 1.04; u.volume = clamp(vol * settings.volume * 1.2, 0, 1);
   speechSynthesis.speak(u);
 }
@@ -7387,9 +7500,13 @@ const resLine = v => typeof v === 'function' ? v() : v;
 // Zeile(n) in die aktuelle Sprache: Text, [en, de] oder Liste aus solchen Teilen
 const lineParts = line => typeof line === 'string' ? [line] : (Array.isArray(line) && typeof line[0] === 'string') ? [tx(line)] : line.map(x => typeof x === 'string' ? x : tx(resLine(x)));
 const npcName = n => tx(n.name);
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
 function pickNpcModel(i) {
-  const all = [...PEOPLE.NPC.f, ...PEOPLE.NPC.m];
-  return all[(i * 7 + 3) % all.length];
+  // Qualität „niedrig“: nur jede dritte Figur (weniger Texturen im Grafikspeicher)
+  const all = [...PEOPLE.NPC.f, ...PEOPLE.NPC.m].filter((_, j) => settings.quality !== 'niedrig' || j % 3 === 0);
+  // Schrittweite teilerfremd zur Anzahl, sonst kommen immer dieselben vier Figuren (7 bei 28 Modellen)
+  let st = 11; while (gcd(st, all.length) !== 1) st++;
+  return all[(i * st + 3) % all.length];
 }
 // Weg um einen Block: Punkt und Richtung bei Strecke s
 function ringAt(cx, cz, s) {
@@ -7501,6 +7618,9 @@ function npcReact(n, { anim, line, look, t = 3, face = false, voice = true, vol 
 // Sprechblasen
 const bubbles = []; let npcSayT = -1e9;
 function npcSay(n, text, voice = true, vol) {
+  // spricht gerade jemand anderes (Passant, SUNNY, Radio-DJ), bleibt diese Person still: sonst steht ihre Blase zur Stimme der anderen
+  // und es klingt, als spräche ein Mann mit Frauenstimme (wichtige Sätze mit 'force' unterbrechen dagegen)
+  if (voice && voice !== 'force' && speaking()) return;
   let b = n.bubble;
   if (!b) { b = document.createElement('div'); b.className = 'bubble'; b.style.display = 'none'; $('hud').appendChild(b); n.bubble = b; bubbles.push(n); }
   const parts = lineParts(text), full = parts.join(' ');
@@ -12812,7 +12932,6 @@ const PH_APPS = [
   ['weather', ['Weather', 'Wetter'], '#3aa0ff', '<circle cx="10" cy="10" r="5" fill="#ffd23f"/><path d="M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.2 3.2 0 0 0 7 19z" fill="#fff"/>'],
   ['stats', ['Steps', 'Schritte'], '#20b26b', '<path d="M8 3c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5zM16 9c2 0 3 3 3 6s-1 4-3 4-3-2-3-5 1-5 3-5z" fill="#fff"/>'],
   ['flash', ['Flashlight', 'Taschenlampe'], '#3b3f4a', '<path d="M9 2h6l-1 7h-4z" fill="#fff"/><rect x="9.5" y="9" width="5" height="12" rx="1.5" fill="#fff"/>'],
-  ['off', ['Pocket', 'Wegstecken'], '#2b2f3a', '<path d="M5 9h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 3v9m-3-3l3 3 3-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>']
 ];
 function buildPhoneHome() {
   const logo = PHONE.logoURL || (PHONE.logoURL = broTextures().logo.image.toDataURL('image/png'));
@@ -12843,7 +12962,8 @@ function phoneOpen(app) {
     const b = $('phApp').querySelector('.broOrder'); if (b) { b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); }
     toast(tx(rr([["Burger Bro's app: ordering coming soon. Very soon. Someday.", "Burger-Bro's-App: Bestellen bald möglich. Ganz bald. Irgendwann."], ['The app is still frying. Please wait.', 'Die App frittiert noch. Bitte warten.'], ['Update required: please update your appetite.', 'Update erforderlich: Bitte aktualisiere deinen Hunger.']]))); return;
   }
-  if (app === 'weather' || app === 'stats' || app === 'flash' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar' || app === 'ask') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
+  if (app === 'flash') { flashSet(!FLASH.on); return; }
+  if (app === 'weather' || app === 'stats' || app === 'myscoot' || app === 'immo' || app === 'help' || app === 'mycar' || app === 'ask') { PHONE.view = app; noteT = 0; phoneAppView(app); return; }
   settings.phone = app; settings.notes = true; saveSettings(); PHONE.view = app; noteT = 0; PHONE.routeT = 0; $('noteIn').scrollTop = 0;
 }
 // kleine Spaß-Apps
@@ -12899,8 +13019,42 @@ function phoneAppView(app) {
   else if (app === 'stats') el.innerHTML = `<b style="font-size:18px">${esc(L('Your day in Palmera Bay', 'Dein Tag in Palmera Bay'))}</b><table><tr><td>${esc(L('Steps', 'Schritte'))}</td><td>${(S.steps || 0).toLocaleString(LOCALE())}</td></tr><tr><td>${esc(L('Portals opened', 'Portale geöffnet'))}</td><td>${S.portals || 0}</td></tr><tr><td>${esc(L('Through portals', 'Durch Portale'))}</td><td>${S.tele || 0}</td></tr><tr><td>${esc(L('Scooter kilometres', 'Scooter-Kilometer'))}</td><td>${((S.ride || 0) / 1000).toFixed(1)}</td></tr><tr><td>${esc(L('Power', 'Kraft'))}</td><td>${Math.round(powerVal())} %</td></tr></table>`
     + `<button class="chip" data-stats="reset" style="margin:8px 0">${esc(L('Reset and archive', 'Zurücksetzen und archivieren'))}</button>`
     + ((state.statsArch || []).length ? `<b>${esc(L('Archive', 'Archiv'))}</b><table>${state.statsArch.slice(0, 6).map(A => `<tr><td>${new Date(A.t).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${new Date(A.t).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}</td><td>${(A.steps || 0).toLocaleString(LOCALE())} ${esc(L('steps', 'Schritte'))}</td></tr>`).join('')}</table>` : '');
-  else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L('Unfortunately it only lights up the phone.', 'Leuchtet leider nur das Handy an.'))}</span>`;
+  else el.innerHTML = `<b style="font-size:20px">${esc(L('Flashlight on', 'Taschenlampe an'))}</b><span>${esc(L(`Lights up where you look. Tap the app again, shoot or take the launcher out (${bindLabel('holster')}) to switch it off.`, `Leuchtet dahin, wo du hinschaust. Aus: die App nochmal antippen, schießen oder den Launcher ziehen (${bindLabel('holster')}).`))}</span>`;
 }
+// ---------- Taschenlampe: echtes Licht aus dem Handy ----------
+// Das Handy kommt in die rechte Hand (vor die Brust), der Launcher auf den Rücken; das Licht folgt dem Blick.
+// Aus: App nochmal antippen, schießen oder Launcher ziehen, einsteigen, nach Hause gehen
+const FLASH = { on: false, light: null, wasHol: false, t: 0 };
+const _flF = new Vector3(), _flP = new Vector3();
+function flashSet(on) {
+  if (on === FLASH.on) { phoneHand(false); return; }
+  if (on && (player.car || player.ride || HOME.in || SOFA.on)) { sfx.ui('error'); toast(L('Not here – the flashlight only works on foot outside.', 'Hier nicht – die Taschenlampe geht nur zu Fuß draußen.')); return; }
+  FLASH.on = on; noteT = 0;
+  if (on) {
+    FLASH.wasHol = player.holster; toggleHolster(true, true);
+    if (!FLASH.light) {   // einmal anlegen und danach nur noch dimmen (sonst müssten alle Materialien neu übersetzt werden)
+      FLASH.light = new THREE.SpotLight('#fff1dc', 0, 32, 0.5, 0.6, 1.6); FLASH.light.castShadow = false;
+      scene.add(FLASH.light, FLASH.light.target);
+    }
+    phoneAppView('flash'); playSnd('switch', { vol: 0.25, rate: 1.8 });
+  } else {
+    if (FLASH.light) FLASH.light.intensity = 0;
+    if (!FLASH.wasHol && player.holster && !player.car && !player.ride) toggleHolster(false, true);
+    playSnd('switch', { vol: 0.2, rate: 1.6 });
+  }
+  phoneHand(false);
+}
+function flashTick(dt) {
+  if (!FLASH.on) return;
+  if (!player.holster || player.car || player.ride || HOME.in || SOFA.on || mode !== 'play') { FLASH.wasHol = true; flashSet(false); return; }
+  const L = FLASH.light; if (!L) return;
+  camera.getWorldDirection(_flF);
+  const hp = myAvatar && myAvatar.visible && myAvatar.userData.flashP;   // Außenansicht: aus der Hand, sonst knapp rechts unter der Kamera
+  if (hp) _flP.copy(hp); else _flP.copy(camera.position).addScaledVector(_flF, 0.25).add(_flE.set(0.14, -0.2, 0).applyQuaternion(camera.quaternion));
+  L.position.copy(_flP); L.target.position.copy(_flP).addScaledVector(_flF, 12); L.target.updateMatrixWorld();
+  FLASH.t = Math.min(1, FLASH.t + dt * 8); L.intensity = 60 * FLASH.t;
+}
+const _flE = new Vector3();
 // Foto groß über dem ganzen Bild (Klick oder Esc schließt)
 function photoBig(url) {
   let o = document.getElementById('phBig');
@@ -13220,8 +13374,8 @@ const HELP_TOPICS = () => [
     `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
   [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
     `${K('map')} halten zeigt die große Karte. Die Navi-App führt zur nächsten Aufgabe oder zu einem gewählten Ziel; zu Fuß auch durch Gassen und über Plätze, mit dem Roller bevorzugt über Straßen, im Auto nur über Straßen.`)],
-  [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, SUNNY Chat (ask questions about the game – a simulated AI, offline and free), Radio, Camera and Album, Weather, Stats, Torch, My car, My scooter, Real estate, UNDER (ride service and driving for UNDER), Burger Bro's and this help.`,
-    `${K('notes')} holt das Handy heraus. Apps: Notizen, Navi, SUNNY Chat (Fragen zum Spiel stellen – eine simulierte KI, offline und kostenlos), Radio, Kamera und Album, Wetter, Statistik, Taschenlampe, Mein Auto, Mein Roller, Immobilien, UNDER (Fahrdienst und selbst fahren), Burger Bro's und diese Hilfe.`)],
+  [['Phone', 'Handy'], L(`${K('notes')} takes the phone out. Apps: Notes, Navi, SUNNY Chat (ask questions about the game – a simulated AI, offline and free), Radio, Camera and Album, Weather, Stats, Flashlight (lights the way at night; the launcher goes on your back), My car, My scooter, Real estate, UNDER (ride service and driving for UNDER), Burger Bro's and this help.`,
+    `${K('notes')} holt das Handy heraus. Apps: Notizen, Navi, SUNNY Chat (Fragen zum Spiel stellen – eine simulierte KI, offline und kostenlos), Radio, Kamera und Album, Wetter, Statistik, Taschenlampe (leuchtet nachts den Weg, der Launcher kommt dafür auf den Rücken), Mein Auto, Mein Roller, Immobilien, UNDER (Fahrdienst und selbst fahren), Burger Bro's und diese Hilfe.`)],
   [['E-scooters', 'E-Scooter'], L(`Rental scooters stand at the orange stations: ${K('use')} gets on and off, ${K('jump')} hops. Your own Palmera Glide ($1,500) is in the My scooter app: colour, position, route, call it to you. It charges at every station (just park it there) or at home when you take it inside.`,
     `Leih-Roller stehen an den orangen Stationen: ${K('use')} auf- und absteigen, ${K('jump')} hüpfen. Den eigenen Palmera Glide (1.500 $) gibt es in der App „Mein Roller“: Farbe, Position, Route, herholen. Er lädt an jeder Station (einfach dort abstellen) oder zu Hause, wenn du ihn mit reinnimmst.`)],
   [['Cars', 'Autos'], L(`${K('use')} next to a parked car gets in. Driving: ${K('forward')} gas, ${K('back')} brake/reverse, ${K('left')}${K('right')} steer. UNDER in the phone calls a ride. Stealing cars calls the Palmera Bay Police.`,
@@ -13849,16 +14003,21 @@ function dropOwnCar() {
   OWN.car = null;
 }
 // ---------- UNDER ----------
+// „Zuhause“ ist die beste eigene Bleibe: Villa vor Penthouse vor der ersten Wohnung (verkauft oder zum Büro umgebaut zählt sie nicht)
+const HOME_NAMES = { villa: ['Casa Palmera', 'Casa Palmera'], pent: ['Penthouse', 'Penthouse'], apt: ['apartment', 'Wohnung'] };
+function homeNow() { return state.villa ? 'villa' : state.pent ? 'pent' : !state.aptSold && !state.aptOffice ? 'apt' : null; }
+const homeDoor = k => (HOME.doors.find(d => d.kind === k) || {}).pos;
 const UNDER_DEST = () => [
   ['plaza', ['Palmera Plaza', 'Palmera Plaza'], AREA.spawn.pos],
-  ['home', ['Home', 'Zuhause'], (HOME.doors.find(d => d.kind === 'apt') || {}).pos],
+  ...(() => { const k = homeNow(); return k ? [['home', [`Home (${HOME_NAMES[k][0]})`, `Zuhause (${HOME_NAMES[k][1]})`], homeDoor(k)]] : []; })(),
+  ['pent', ['Penthouse', 'Penthouse'], state.pent && homeNow() !== 'pent' ? homeDoor('pent') : null],
   ['tower', ['Palmera Tower', 'Palmera Tower'], new Vector3(TOWER.x - 9, 0.2, TOWER.z)],
   ['harbor', ['Harbor', 'Hafen'], new Vector3(26, 0.15, 162)],
   ['beach', ["Beach (Burger Bro's)", "Strand (Burger Bro's)"], (BRO_SITES.find(s => s.id === 'beach') || {}).entry],
   ['tests', ['Sungate test center', 'Sungate-Testzentrum'], TC.entry],
   ['sunset', ['Sunset Point', 'Sunset Point'], new Vector3(210, 0.15, 203)],
   ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)],
-  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out ? VILLA.out.pos : null]
+  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out && homeNow() !== 'villa' ? VILLA.out.pos : null]
 ].filter(d => d[2]);
 const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte', 'Nico'];
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }
@@ -15967,8 +16126,23 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.3';
+const VERSION = '2026-12-29.4';
 const CHANGES = [
+  { v: '2026-12-29.4', en: [
+      "The original characters are the default again; the new MakeHuman characters can be switched on under Settings (beta)",
+      "Beta characters: more realistic body sliders (own shapes for more and for less), clothes follow smoothly, no skin showing through, waistbands sit cleanly under tops, stronger shoe colours",
+      "Phone: the flashlight really lights the way at night (launcher goes on your back); “Pocket” removed",
+      "UNDER: “Home” takes you to where you live – penthouse, later the villa",
+      "The launcher on your back no longer sinks into thick jackets",
+      "Passers-by: many more different people; no speech bubble over someone else's voice any more"
+    ], de: [
+      "Die bisherigen Figuren sind wieder Standard; die neuen MakeHuman-Figuren lassen sich in den Einstellungen einschalten (Beta)",
+      "Beta-Figuren: realistischere Körperregler (eigene Formen für mehr und für weniger), Kleidung folgt glatt, keine Haut mehr durch den Stoff, Hosenbund sitzt sauber unter Oberteilen, kräftigere Schuhfarben",
+      "Handy: die Taschenlampe leuchtet nachts wirklich (Launcher kommt auf den Rücken); „Wegstecken“ entfernt",
+      "UNDER: „Zuhause“ bringt dich dahin, wo du wohnst – Penthouse, später die Villa",
+      "Der Launcher auf dem Rücken steckt nicht mehr in dicken Jacken",
+      "Passanten: viel mehr verschiedene Leute; keine Sprechblase mehr zur Stimme einer anderen Person"
+    ] },
   { v: '2026-12-29.3', en: [
       "Phone notes: open tasks at the top, finished ones at the bottom; co-op missions move below the open tasks while nobody plays with you"
     ], de: [
@@ -17108,7 +17282,7 @@ function tick(dt) {
       if (player.dead <= 0) { player.respawned = false; $('fade').style.opacity = 0; $('hurt').style.boxShadow = 'inset 0 0 160px 40px rgba(255,30,30,0)'; }
     }
 
-    updateMissions(dt); updateNote(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateBoutique(dt); updateDealer(dt); updateShower(dt); updateMhTest(dt); updateJobs(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
+    updateMissions(dt); updateNote(dt); flashTick(dt); updatePower(dt); updateWatch(dt); updateTower(dt); updateValley(dt); updateEstate(dt); updateBoutique(dt); updateDealer(dt); updateShower(dt); updateMhTest(dt); updateJobs(dt); updateCars(dt); updateDebug(dt); updateTime(dt); updateIndoorCam(); updateSky(dt); updateDogs(dt); updateBirds(dt); updateSungate(dt); updateHome(dt); updateFun(dt); updateDistrict(dt); updateSecrets(dt); updateScooters(dt);
     const b = player.body, hs = Math.hypot(b.vel.x, b.vel.z);
     const bd = Math.hypot(b.pos.x - AREA.boutique.x, b.pos.z - AREA.boutique.z);
     if (bd < 1.2 && !ward.inside && player.dead <= 0 && Math.abs(b.pos.y - 1.05) < 0.6) { ward.inside = true; openWardrobe(); }
@@ -17221,7 +17395,7 @@ function updateCamera(dt) {
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
     if (SOFA.on) animateAvatar(myAvatar, b.pos, SOFA.on.yaw, 0, 0, false, dt, { anim: 'sit', relaxed: true, mpose: sofaPoseKind() });   // auf dem Sofa: fester Platz, Launcher weg
-    else animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
+    else animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, flash: FLASH.on, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
     const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on && !SOFA.on;   // unter der Dusche: nur die Figur für die Außenansicht
     if (fpBody) fpBody.visible = !!fpOn;
@@ -17232,7 +17406,7 @@ function updateCamera(dt) {
       const dn = clamp((-player.pitch - 0.2) / 0.85, 0, 1), back = dn * dn * (3 - 2 * dn) * 0.36 - 0.02;
       _cp.set(b.pos.x + Math.sin(player.yaw) * back, b.pos.y + player.eye + up - eyeB + bob - player.landKick * 0.4 - dn * 0.04, b.pos.z + Math.cos(player.yaw) * back);
       if (RD) animateAvatar(fpBody, _rp.copy(b.pos).setY(b.pos.y + up), player.ride.yaw, 0, 0, false, dt, { fp: true, ride: RD });   // Fahren: Hände am Lenker
-      else if (away) animateAvatar(fpBody, _cp, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, fp: true, relaxed: true });   // weggesteckt: Arme frei
+      else if (away) animateAvatar(fpBody, _cp, player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir, fp: true, relaxed: true, flash: FLASH.on });   // weggesteckt: Arme frei (mit Taschenlampe: Handy vor der Brust)
       else animateAvatar(fpBody, _cp, player.yaw - 0.55, player.pitch, hs, player.crouch, dt, { air: inAir && !player.ride, fpL: viewHand });
     }
   }
@@ -17419,7 +17593,7 @@ requestAnimationFrame(frame);
 
 // Test-Schnittstelle (für automatische Tests)
 window.RIFT = {
-  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
+  DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
   THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,

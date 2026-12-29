@@ -268,6 +268,54 @@ function modelPose(av, B, kind) {
     tilt(B.Bip01_Head, _mpF, -0.1); hand(1, B.Bip01_Head, 0.07, 0.04, 0.11, 0.7, -1, 0.1); hand(-1, B.Bip01_Pelvis, 0.21, 0.07, 0.0, 1, -0.2, -0.7);
   }
 }
+// Taschenlampe: rechte Hand vor die Brust (mit dem Blick etwas höher/tiefer), Handy in der Hand, Lichtquelle an der Handyrückseite
+const _faT = new Vector3(), _faP = new Vector3(), _faS = new Vector3(), _faQ = new Quaternion();
+function flashArm(av, U, B, on, pitch) {
+  if (!on || !B.Bip01_R_UpperArm || !B.Bip01_R_Forearm || !B.Bip01_R_Hand || !B.Bip01_Spine2) { if (U.flashPh) U.flashPh.visible = false; U.flashP = null; return; }
+  if (!U.flashPh) {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.148, 0.009), new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.35, metalness: 0.3 }));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.136), new THREE.MeshBasicMaterial({ color: '#b9c0cf' })); scr.position.z = 0.0047;
+    const led = new THREE.Mesh(new THREE.CircleGeometry(0.005, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); led.position.set(-0.022, 0.058, -0.0047); led.rotation.y = Math.PI;
+    g.add(body, scr, led); g.userData.noBack = true; av.add(g); U.flashPh = g;
+  }
+  av.updateMatrixWorld(true);
+  const side = av.worldToLocal(B.Bip01_R_UpperArm.getWorldPosition(_faS)).x >= 0 ? 1 : -1;
+  const chest = av.worldToLocal(B.Bip01_Spine2.getWorldPosition(_faP));
+  const p = clamp(pitch, -0.8, 0.8);
+  // Ziel in Figur-Koordinaten (vorn = -z), dann in Welt; Ellbogen nach außen-unten
+  _faT.set(chest.x + side * 0.13, chest.y + 0.02 + p * 0.12, chest.z - 0.3).applyAxisAngle(_up, -U.leg); av.localToWorld(_faT);
+  _pole.set(side * 0.8, -1, 0.35).applyAxisAngle(_up, -U.leg).applyQuaternion(av.quaternion).normalize();
+  ikArm(B.Bip01_R_UpperArm, B.Bip01_R_Forearm, B.Bip01_R_Hand, _faT.clone(), _pole.clone());
+  curlFingers(B, 0.7);
+  // Handy etwas vor der Hand, Bildschirm zur Figur, mit dem Blick gekippt
+  av.updateMatrixWorld(true); B.Bip01_R_Hand.getWorldPosition(_faP); av.worldToLocal(_faP);
+  const ph = U.flashPh; ph.visible = true;
+  ph.position.copy(_faP).add(_faS.set(-side * 0.03, 0.035, -0.045).applyAxisAngle(_up, -U.leg));
+  ph.quaternion.setFromAxisAngle(_up, -U.leg).multiply(_faQ.setFromAxisAngle(_faS.set(1, 0, 0), -0.25 + p * 0.6));
+  ph.updateMatrixWorld(true);
+  U.flashP = (U.flashP || new Vector3()).set(-0.022, 0.058, -0.012); ph.localToWorld(U.flashP);
+}
+// hinterste Stelle von Körper und Kleidung am oberen Rücken (Figur-Koordinaten wie beim Werfer: +z = hinten), aus den gehäuteten Punkten
+const _bsV = new Vector3();
+function backSurfaceZ(av, U, B) {
+  if (!B.Bip01_Spine2 || !B.Bip01_Neck) return -1e9;
+  av.updateMatrixWorld(true);
+  const loc = v => av.worldToLocal(v).applyAxisAngle(_up, U.leg);
+  // nur zwischen Schulterblättern und Taille, wo der Werfer aufliegt (Kapuze, Kragen und Haare im Nacken zählen nicht)
+  const y0 = loc(B.Bip01_Spine2.getWorldPosition(_bsV)).y - 0.2, y1 = loc(B.Bip01_Neck.getWorldPosition(_bsV)).y - 0.09;
+  const Z = [];
+  av.traverse(m => {
+    if (!m.isSkinnedMesh || !m.visible || m === U.launcher || !m.geometry.attributes.position) return;
+    let o = m; while (o && o !== av) { if (o === U.launcher || o.userData.noBack) return; o = o.parent; }
+    const n = m.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 6000));
+    for (let i = 0; i < n; i += step) {
+      m.getVertexPosition(i, _bsV); loc(_bsV.applyMatrix4(m.matrixWorld));
+      if (_bsV.y > y0 && _bsV.y < y1 && Math.abs(_bsV.x) < 0.16) Z.push(_bsV.z);
+    }
+  });
+  if (!Z.length) return -1e9;
+  Z.sort((a, b) => a - b); return Z[Math.floor(Z.length * 0.97)];   // einzelne abstehende Punkte (Kordeln, Haarspitzen) nicht mitzählen
+}
 function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
   const U = av.userData, R = opt.ride;
   av.position.set(pos.x, pos.y - (crouch ? 0.55 : 0.9) + (U.heel ? U.heel.lift : 0), pos.z);   // hohe Absätze heben die Figur an
@@ -365,15 +413,20 @@ function animateAvatar(av, pos, yaw, pitch, speed, crouch, dt, opt = {}) {
     if (!opt.relaxed && !fp && B.Bip01_Spine2 && B.Bip01_Neck) {
       B.Bip01_Spine2.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg); const bz = _sh.z;
       B.Bip01_Neck.getWorldPosition(_sh); av.worldToLocal(_sh).applyAxisAngle(_up, U.leg);
-      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(bz, _sh.z) + 0.125).applyAxisAngle(_up, -U.leg);
+      // Abstand zum Rücken an der echten Kleidung messen (einmal je Figur): dicke Jacken und Kapuzen sind weiter hinten als der Knochen,
+      // sonst steckt der Werfer im Stoff und wirkt durchsichtig
+      if (U.backZ === undefined && U.ready) U.backZ = backSurfaceZ(av, U, B);
+      piv.position.set(_sh.x + 0.06, _sh.y - 0.07, Math.max(Math.max(bz, _sh.z) + 0.125, (U.backZ ?? -1e9) + 0.06)).applyAxisAngle(_up, -U.leg);
       piv.rotation.set(-Math.PI / 2, 0, -0.22, 'ZYX'); if (U.leg) piv.quaternion.premultiply(_qa.setFromAxisAngle(_up, -U.leg));
       piv.scale.setScalar(0.85); piv.visible = true;
     }
     if (R && B.Bip01_R_UpperArm) rideIK(av, U, B, R);
+    flashArm(av, U, B, !R && opt.flash && !opt.anim && !opt.mpose, pitch);
     if (opt.mpose) { U.sofaPos = pos; modelPose(av, B, opt.mpose); } else if (MP_BONES.size && av === myAvatar) modelPoseReset();
     if (U.clip && B.Bip01_Neck) { B.Bip01_Neck.getWorldPosition(_sh); U.clip.constant = _sh.y + 0.02; }
     return;
   }
+  if (U.flashPh) { U.flashPh.visible = false; U.flashP = null; }
   const L = opt.fpL || U.launcher;
   piv.visible = !opt.fpL;
   av.updateMatrixWorld(true);
@@ -556,7 +609,7 @@ function noteContent() {
 }
 function updateNote(dt) {
   if (PHONE.hand && (mode !== 'play' || photo.on)) { PHONE.hand = false; PHONE.view = null; $('note').classList.remove('hand'); }
-  const el = $('note'), app = PHONE.hand ? PHONE.view : phoneMode(), show = (PHONE.hand || app !== 'off') && !photo.on && mode === 'play';
+  const el = $('note'), app = PHONE.hand ? PHONE.view : FLASH.on ? 'flash' : phoneMode(), show = (PHONE.hand || app !== 'off') && !photo.on && mode === 'play';
   // Aufgabe als Untertitel: nach jeder Änderung ein paar Sekunden, und dauerhaft, solange das Handy nicht die Notizen zeigt
   objShowT -= dt;
   $('obj').classList.toggle('on', !!objHTML && mode === 'play' && !photo.on && (objShowT > 0 || (!!mission && app !== 'notes')));
@@ -1014,14 +1067,19 @@ function natInfo() {
   const lg = settings.lang === 'de' ? 'de' : 'en', f = natVoices(lg, 'f').length, m = natVoices(lg, 'm').length;
   el.textContent = settings.natVoices === false ? '' : f + m ? L(`(found: ${f} female, ${m} male)`, `(gefunden: ${f} weiblich, ${m} männlich)`) : L('(none found – e.g. Microsoft Edge has them)', '(keine gefunden – z. B. Microsoft Edge hat welche)');
 }
+// Chromes „Google Deutsch“ und „Google US English“ sind Frauenstimmen, ohne dass es im Namen steht
+const isFemaleV = v => FEMALE_VOICE.test(v.name) || /^google (deutsch|us english|français|español|italiano)/i.test(v.name);
+const isMaleV = v => MALE_VOICE.test(v.name) && !isFemaleV(v);
 function browserSay(text, who, vol) {
   if (!voice.ok) return;
   const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE();
-  const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang));
-  const pool = lv.filter(v => who.gender === 'm' ? !FEMALE_VOICE.test(v.name) || MALE_VOICE.test(v.name) : !MALE_VOICE.test(v.name) || FEMALE_VOICE.test(v.name));
+  const pre = settings.lang === 'de' ? /^de/i : /^en/i, lv = voice.list.filter(v => pre.test(v.lang) && !CHILD_VOICE.test(v.name));
+  // nur Stimmen, deren Geschlecht sicher passt; ein Mann ohne passende Stimme bleibt lieber stumm (die Sprechblase steht ja da)
+  const pool = lv.filter(v => who.gender === 'm' ? isMaleV(v) : !isMaleV(v));
+  if (!pool.length) return;
   // Chrome: die Google-Stimmen (aus dem Netz) klingen deutlich natürlicher als die alten Windows-Stimmen (Hedda, Stefan …)
   const good = v => /google|natural|neural|online/i.test(v.name), best = pool.filter(good);
-  const list = best.length ? best : pool.length ? pool : lv; if (list.length) u.voice = list[Math.abs(who.seed | 0) % list.length];
+  const list = best.length ? best : pool; u.voice = list[Math.abs(who.seed | 0) % list.length];
   u.rate = 1.04; u.volume = clamp(vol * settings.volume * 1.2, 0, 1);
   speechSynthesis.speak(u);
 }

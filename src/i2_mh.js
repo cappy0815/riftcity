@@ -124,8 +124,10 @@ function mhMeanLum(tex) {   // mittlere Helligkeit der Stofftextur (linear), ein
   try {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 32, 32);
     const d = g.getImageData(0, 0, 32, 32).data; let s = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const f = x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; s += 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); n++; }
-    if (n) v = Math.max(0.02, s / n);
+    // Median statt Mittelwert: Glanzlichter auf dunklem Leder heben den Mittelwert, dann blieb ein gefärbter schwarzer Stiefel fast schwarz
+    const Ls = [];
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const f = x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; Ls.push(0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2])); }
+    if (Ls.length) { Ls.sort((a, b) => a - b); v = Math.max(0.012, Ls[Ls.length >> 1]); }
   } catch (e) { }
   return (tex.userData.meanLum = v);
 }
@@ -137,7 +139,12 @@ function mhBodyApply(root, o) {
   const B = MH_BODY[o.body === 'm' ? 'm' : 'f'];
   root.traverse(m => {
     if (!m.morphTargetDictionary || !m.morphTargetInfluences) return;
-    for (const [key, name] of B) { const i = m.morphTargetDictionary[name]; if (i !== undefined) m.morphTargetInfluences[i] = mhBodyW(o[key]); }
+    // Plus: Ziel <name>; Minus: eigenes Ziel <name>N (gibt es das nicht, das Plus-Ziel rückwärts, gedämpft)
+    for (const [key, name] of B) {
+      const v = Math.max(-1, Math.min(1, Number(o[key]) || 0)), i = m.morphTargetDictionary[name], j = m.morphTargetDictionary[name + 'N'];
+      if (i !== undefined) m.morphTargetInfluences[i] = v >= 0 || j === undefined ? mhBodyW(v) : 0;
+      if (j !== undefined) m.morphTargetInfluences[j] = v < 0 ? -v : 0;
+    }
   });
 }
 // Haarfarbe: wie bei der Kleidung Zielfarbe × Helligkeit der Haartextur ('natur' = gebaute Farbe der Figur)
@@ -195,6 +202,8 @@ async function mhCharacter(o, holder, file) {
     for (const key in masks) {
       const j = key.indexOf('>'); if (j < 0) continue;
       const outer = key.slice(0, j), inner = worn[key.slice(j + 1)]; if (!worn[outer] || !inner) continue;
+      // Oberteil über Hose: das erledigt die weiche Saumkante weiter unten (die Maske blendete in der Bewegung auch sichtbare Hose unter dem Saum aus)
+      if (outer.startsWith('top:') && key.slice(j + 1).startsWith('bottom:')) continue;
       const A = inner.geometry.attributes._MHID || inner.geometry.attributes._mhid; if (!A || !inner.geometry.index) continue;
       const cov = mhRuns(masks[key]), c = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) c[i] = cov.has(Math.round(A.getX(i))) ? 1 : 0;
       const g0 = inner.geometry, ix = g0.index.array, keep = [];
@@ -218,54 +227,105 @@ async function mhCharacter(o, holder, file) {
   // – Hose unter dem Oberteil: oberhalb des Oberteil-Saums (Bund, Schlitz und Gürtelschlaufen drückten durch den Saum)
   // Randhöhen je Richtung um die Bein- bzw. Körperachse (24 Abschnitte), gemessen in der Ruhehaltung über die Haut in Weltkoordinaten
   // (die Punkte sind je Netz quantisiert, die Umrechnung steckt in den Bindematrizen)
+  // Schnitte in der Stehhaltung berechnen (nicht in der Ruhepose des Modells): dort sitzt der Saum vorn bis zu 10 cm anders zur Hose
+  let idleMx = null;
+  if (layered && masks && parts.bottom) { const c = clips.idle || clips.stand || clips.wait || Object.values(clips)[0]; if (c) { idleMx = new THREE.AnimationMixer(root); idleMx.clipAction(c).play(); idleMx.update(0.4); root.updateMatrixWorld(true); } }
   if (layered && masks && parts.bottom) {
-    const worn = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) worn[m.userData.mhId] = m; });
-    const pants = worn[`bottom:${parts.bottom}`], boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? worn[`shoes:${parts.shoes}`] : null;
-    const top = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? worn[`top:${parts.top}`] : null;
-    if (pants && (boots || top)) {
+    // ein Kleidungsstück kann aus mehreren Netzen bestehen (Hose + Knopf, Nieten, Gürtelschlaufen): alle bekommen den Schnitt
+    const wornL = {}; root.traverse(m => { if (m.isSkinnedMesh && m.userData.mhId) (wornL[m.userData.mhId] = wornL[m.userData.mhId] || []).push(m); });
+    const big = L => (L || []).reduce((a, b) => !a || b.geometry.attributes.position.count > a.geometry.attributes.position.count ? b : a, null);
+    const pantsL = wornL[`bottom:${parts.bottom}`] || [], pants = big(pantsL);
+    const boots = parts.shoes && masks[`shoes:${parts.shoes}>bottom:${parts.bottom}`] ? big(wornL[`shoes:${parts.shoes}`]) : null;
+    const topL = parts.top && masks[`top:${parts.top}>bottom:${parts.bottom}`] ? (wornL[`top:${parts.top}`] || []) : [];
+    if (pants && (boots || topL.length)) {
       root.updateWorldMatrix(true, false); root.updateMatrixWorld(true);
       const wp = m => { const a = m.geometry.attributes.position, P = new Float32Array(a.count * 3), t = new Vector3(); for (let i = 0; i < a.count; i++) { m.getVertexPosition(i, t); t.applyMatrix4(m.matrixWorld); P[i * 3] = t.x; P[i * 3 + 1] = t.y; P[i * 3 + 2] = t.z; } return P; };
       const sideAx = new Vector3(1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
       const sec = (c, x, z) => Math.floor(((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * 24) % 24;
-      const fill = h => { for (let k = 0; k < 24; k++) if (Math.abs(h[k]) > 1e8) { let best = h[k]; for (let d = 1; d < 12 && Math.abs(best) > 1e8; d++) best = Math.abs(h[(k + d) % 24]) < 1e8 ? h[(k + d) % 24] : h[(k + 24 - d) % 24]; h[k] = best; } };
-      const PP = wp(pants), n = PP.length / 3, tk = new Float32Array(n).fill(1);
-      if (boots && boots.geometry.index) {   // Stiefelrand: offene Randpunkte in den obersten 12 cm, je Bein
+      const fill = h => { const N = h.length; for (let k = 0; k < N; k++) if (Math.abs(h[k]) > 1e8) { let best = h[k]; for (let d = 1; d < N / 2 && Math.abs(best) > 1e8; d++) best = Math.abs(h[(k + d) % N]) < 1e8 ? h[(k + d) % N] : h[(k + N - d) % N]; h[k] = best; } };
+      const boneW = (m, re) => { const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, B = m.skeleton.bones.map(b => re.test(b.name)); return i => { if (!si || !sw) return 0; let w = 0; for (let j = 0; j < 4; j++) if (B[si.getComponent(i, j)]) w += sw.getComponent(i, j); return w; }; };
+      const PPm = pantsL.map(wp), PP = PPm[pantsL.indexOf(pants)];
+      // Stiefelrand: offene Randpunkte in den obersten 12 cm, je Bein
+      let legs = null, bootMaxY = 0;
+      if (boots && boots.geometry.index) {
         const SP = wp(boots), six = boots.geometry.index.array, ec = new Map(), key = (a, b) => a < b ? a * 1e6 + b : b * 1e6 + a;
         let maxY = -1e9, minY = 1e9; for (let i = 1; i < SP.length; i += 3) { maxY = Math.max(maxY, SP[i]); minY = Math.min(minY, SP[i]); }
         // nur Stiefeletten und Halbstiefel (Schaft bis 30 cm): am Knie verformen sich Hose und Stiefel in der Animation verschieden, dort bleibt die Lagen-Maske
         if (maxY - minY < 0.3) for (let i = 0; i < six.length; i += 3) for (const [a, b] of [[six[i], six[i + 1]], [six[i + 1], six[i + 2]], [six[i + 2], six[i]]]) { const k = key(a, b); ec.set(k, (ec.get(k) || 0) + 1); }
         const rimV = new Set(); for (const [k, c] of ec) { if (c !== 1) continue; const a = Math.floor(k / 1e6), b = k - a * 1e6; for (const v of [a, b]) if (SP[v * 3 + 1] > maxY - 0.12) rimV.add(v); }
         const C = new Vector3(); for (const v of rimV) { C.x += SP[v * 3]; C.z += SP[v * 3 + 2]; } C.divideScalar(Math.max(1, rimV.size));
-        const sideOf = (x, z) => ((x - C.x) * sideAx.x + (z - C.z) * sideAx.z) > 0 ? 1 : 0, legs = [{ x: 0, z: 0, n: 0 }, { x: 0, z: 0, n: 0 }];
-        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])]; L.x += SP[v * 3]; L.z += SP[v * 3 + 2]; L.n++; }
-        for (const L of legs) { L.x /= Math.max(1, L.n); L.z /= Math.max(1, L.n); L.h = new Float32Array(24).fill(1e9); }
-        for (const v of rimV) { const L = legs[sideOf(SP[v * 3], SP[v * 3 + 2])], k = sec(L, SP[v * 3], SP[v * 3 + 2]); L.h[k] = Math.min(L.h[k], SP[v * 3 + 1]); }
-        if (legs[0].n && legs[1].n) {
-          for (const L of legs) { fill(L.h); const h0 = L.h.slice(); for (let k = 0; k < 24; k++) L.h[k] = Math.min(h0[(k + 23) % 24], h0[k], h0[(k + 1) % 24]); }   // vorsichtig: tiefster Rand der Nachbarabschnitte
-          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2]; if (y > maxY + 0.03) continue; const L = legs[sideOf(x, z)]; tk[i] = Math.min(tk[i], y - (L.h[sec(L, x, z)] - 0.008)); }
+        const sideOf = (x, z) => ((x - C.x) * sideAx.x + (z - C.z) * sideAx.z) > 0 ? 1 : 0, L2 = [{ x: 0, z: 0, n: 0 }, { x: 0, z: 0, n: 0 }];
+        for (const v of rimV) { const L = L2[sideOf(SP[v * 3], SP[v * 3 + 2])]; L.x += SP[v * 3]; L.z += SP[v * 3 + 2]; L.n++; }
+        for (const L of L2) { L.x /= Math.max(1, L.n); L.z /= Math.max(1, L.n); L.h = new Float32Array(24).fill(1e9); }
+        for (const v of rimV) { const L = L2[sideOf(SP[v * 3], SP[v * 3 + 2])], k = sec(L, SP[v * 3], SP[v * 3 + 2]); L.h[k] = Math.min(L.h[k], SP[v * 3 + 1]); }
+        if (L2[0].n && L2[1].n) {
+          for (const L of L2) { fill(L.h); const h0 = L.h.slice(); for (let k = 0; k < 24; k++) L.h[k] = Math.min(h0[(k + 23) % 24], h0[k], h0[(k + 1) % 24]); }   // vorsichtig: tiefster Rand der Nachbarabschnitte
+          legs = { L: L2, sideOf }; bootMaxY = maxY;
         }
       }
-      if (top) {   // Saum des Oberteils: tiefster Punkt je Richtung nahe der Körperachse (Ärmel und Hände außen vor), Mitte = Hosenbund
-        const TP = wp(top); let pMax = -1e9; for (let i = 1; i < PP.length; i += 3) pMax = Math.max(pMax, PP[i]);
-        const c = { x: 0, z: 0 }; let nc = 0; for (let i = 0; i < n; i++) if (PP[i * 3 + 1] > pMax - 0.08) { c.x += PP[i * 3]; c.z += PP[i * 3 + 2]; nc++; }
+      // Saum des Oberteils: tiefster Punkt je Richtung (72 Richtungen, geglättet, dazwischen weich verbunden), Ärmel und Hände außen vor; Mitte = Hosenbund
+      let hemAt = null, c = null;
+      if (topL.length) {
+        let pMax = -1e9; for (let i = 1; i < PP.length; i += 3) pMax = Math.max(pMax, PP[i]);
+        c = { x: 0, z: 0 }; let nc = 0; for (let i = 0; i < PP.length / 3; i++) if (PP[i * 3 + 1] > pMax - 0.08) { c.x += PP[i * 3]; c.z += PP[i * 3 + 2]; nc++; }
         if (nc) {
-          c.x /= nc; c.z /= nc; const hem = new Float32Array(24).fill(1e9);
-          // Punkte an Armknochen (Ärmel, Bündchen neben der Hüfte) zählen nicht zum Saum
-          const si = top.geometry.attributes.skinIndex, sw = top.geometry.attributes.skinWeight, armB = top.skeleton.bones.map(b => /arm|hand|clav|finger|thumb|index|middle|ring|pinky/i.test(b.name));
-          const armW = i => { if (!si || !sw) return 0; let w = 0; for (let j = 0; j < 4; j++) if (armB[si.getComponent(i, j)]) w += sw.getComponent(i, j); return w; };
-          for (let i = 0; i < TP.length; i += 3) { const dx = TP[i] - c.x, dz = TP[i + 2] - c.z; if (dx * dx + dz * dz > 0.21 * 0.21 || armW(i / 3) > 0.2) continue; const k = sec(c, TP[i], TP[i + 2]); hem[k] = Math.min(hem[k], TP[i + 1]); }
+          c.x /= nc; c.z /= nc;
+          const NH = 72, hem = new Float32Array(NH).fill(1e9), secF = (x, z) => ((Math.atan2(z - c.z, x - c.x) + Math.PI) / (2 * Math.PI)) * NH;
+          for (const tm of topL) {
+            // Punkte an Arm- und Beinknochen zählen nicht: Ärmel und Bündchen neben der Hüfte, und Stoff, der mit den Oberschenkeln in den Körper taucht
+            const TP = wp(tm), armW = boneW(tm, /arm|hand|clav|finger|thumb|index|middle|ring|pinky/i), tLegW = boneW(tm, /thigh|calf/i);
+            for (let i = 0; i < TP.length; i += 3) { const dx = TP[i] - c.x, dz = TP[i + 2] - c.z; if (dx * dx + dz * dz > 0.35 * 0.35 || armW(i / 3) > 0.2 || tLegW(i / 3) > 0.25) continue;
+              const k = Math.floor(secF(TP[i], TP[i + 2])) % NH; hem[k] = Math.min(hem[k], TP[i + 1]); }
+          }
           fill(hem);
-          for (let i = 0; i < n; i++) { const x = PP[i * 3], y = PP[i * 3 + 1], z = PP[i * 3 + 2], dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 0.3 * 0.3) continue; const h = hem[sec(c, x, z)]; if (h < 1e8) tk[i] = Math.min(tk[i], (h + 0.035) - y); }
+          // der Saum hat nur etwa alle zwei Richtungen einen Punkt: erst die untere Hüllkurve (±2 Richtungen), dann glätten
+          const he = new Float32Array(NH); for (let k = 0; k < NH; k++) { let v = 1e9; for (let d = -2; d <= 2; d++) v = Math.min(v, hem[(k + d + NH) % NH]); he[k] = v; }
+          const hs = new Float32Array(NH); for (let k = 0; k < NH; k++) hs[k] = (he[(k + NH - 1) % NH] + 2 * he[k] + he[(k + 1) % NH]) / 4;
+          hemAt = (x, z) => { const f = secF(x, z) - 0.5, k0 = Math.floor(f), t = f - k0; return hs[(k0 + NH) % NH] * (1 - t) + hs[(k0 + 1 + NH) % NH] * t; };
         }
       }
-      let any = false; for (let i = 0; i < n; i++) if (tk[i] < 0) { any = true; break; }
-      if (any) {
-        const g0 = pants.geometry, g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
-        g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative; g1.setIndex(g0.index); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups;
-        g1.setAttribute('mhTuck', new THREE.BufferAttribute(tk, 1)); pants.geometry = g1; pants.userData.tuck = true;
+      // Abstand zur Haut (nächster Punkt des Körpers, Raster 3 cm) für das Einziehen unter dem Saum
+      let bodyNear = null;
+      if (hemAt && body && body.isSkinnedMesh) {
+        const BP = wp(body), CS = 0.03, grid = new Map(), cell = (x, y, z) => `${Math.floor(x / CS)},${Math.floor(y / CS)},${Math.floor(z / CS)}`;
+        for (let i = 0; i < BP.length; i += 3) { const k = cell(BP[i], BP[i + 1], BP[i + 2]); (grid.get(k) || grid.set(k, []).get(k)).push(BP[i], BP[i + 1], BP[i + 2]); }
+        bodyNear = (x, y, z) => {
+          const gx = Math.floor(x / CS), gy = Math.floor(y / CS), gz = Math.floor(z / CS); let best = 1e9;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) {
+            const L = grid.get(`${gx + a},${gy + b},${gz + d}`); if (!L) continue;
+            for (let k = 0; k < L.length; k += 3) { const ex = L[k] - x, ey = L[k + 1] - y, ez = L[k + 2] - z, q = ex * ex + ey * ey + ez * ez; if (q < best) best = q; }
+          }
+          return Math.sqrt(best);
+        };
       }
+      pantsL.forEach((pm, j) => {
+        const P = PPm[j], n = P.length / 3, tk = new Float32Array(n).fill(1), sk = new Float32Array(n), legW = boneW(pm, /thigh|calf|foot|toe/i);
+        for (let i = 0; i < n; i++) {
+          const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+          if (legs && y <= bootMaxY + 0.03) { const L = legs.L[legs.sideOf(x, z)]; tk[i] = Math.min(tk[i], y - (L.h[sec(L, x, z)] - 0.008)); }
+          if (hemAt) {
+            const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 0.3 * 0.3) continue;
+            const h = hemAt(x, z); if (h > 1e8) continue;
+            const lw = legW(i);
+            // was an den Oberschenkeln hängt (Schritt), verschiebt sich in der Bewegung gegen den Saum: erst 5 cm darüber schneiden
+            tk[i] = Math.min(tk[i], (h + (lw >= 0.5 ? 0.05 : 0.02)) - y);
+            // unter dem Oberteil die Hose nach innen ziehen (ab dem Saum, 1,5 cm darüber voll): der dicke Bund steht sonst vor dem Stoff;
+            // nicht an den Beinen (Schritt): die gehen mit den Oberschenkeln, dort käme sonst die Haut heraus
+            if (lw < 0.5) sk[i] = Math.max(0, Math.min(1, (y - (h + 0.004)) / 0.016)) * 0.022;   // erst am Saum anfangen: darunter ist die Hose sichtbar
+          }
+        }
+        // nie tiefer einziehen, als Haut darunter liegt (am Schritt liegt die Hose dicht an, dort kam sonst die Haut heraus)
+        // nur im Mittelstreifen (Schlitz vorn, Naht hinten): seitlich braucht der dicke Bund den vollen Einzug, dort verdeckt das Oberteil die Haut
+        if (bodyNear) { const sc = pm.matrixWorld.getMaxScaleOnAxis() || 1; for (let i = 0; i < n; i++) if (sk[i] > 0 && Math.abs((P[i * 3] - c.x) * sideAx.x + (P[i * 3 + 2] - c.z) * sideAx.z) < 0.08) sk[i] = Math.min(sk[i], Math.max(0, bodyNear(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) - 0.015) / sc); }
+        let any = false; for (let i = 0; i < n; i++) if (tk[i] < 0 || sk[i] > 0) { any = true; break; }
+        if (!any) return;
+        const g0 = pm.geometry, g1 = new THREE.BufferGeometry(); for (const a in g0.attributes) g1.setAttribute(a, g0.attributes[a]);
+        g1.morphAttributes = g0.morphAttributes; g1.morphTargetsRelative = g0.morphTargetsRelative; g1.setIndex(g0.index); g1.boundingSphere = g0.boundingSphere; g1.groups = g0.groups;
+        g1.setAttribute('mhTuck', new THREE.BufferAttribute(tk, 1)); g1.setAttribute('mhShrink', new THREE.BufferAttribute(sk, 1)); pm.geometry = g1; pm.userData.tuck = true;
+      });
     }
   }
+  if (idleMx) { idleMx.stopAllAction(); idleMx.uncacheRoot(root); }
   const cols = [o.cTop, o.cBot, o.cShoe].map(id => (PEOPLE.CLOTH_COLORS.find(c => c[0] === id) || [])[1] || null);
   const CI = { top: 0, dress: 0, bottom: 1, shoes: 2 };
   if (cols.some(Boolean)) root.traverse(m => { if (!m.isSkinnedMesh || /pumpskin/.test(m.material.name || '')) return; const c = m.userData.mhCat ? (CI[m.userData.mhCat] ?? -1) : mhCat(m.name || m.material.name); if (c >= 0 && cols[c]) m.material = mhTint(m.material, cols[c]); });
@@ -274,10 +334,11 @@ async function mhCharacter(o, holder, file) {
     const mat = m.material.clone(), own = Object.prototype.hasOwnProperty.call(m.material, 'onBeforeCompile'), prev = own ? m.material.onBeforeCompile : null, pk = own ? m.material.customProgramCacheKey() : '';
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev.call(mat, sh, r);
-      sh.vertexShader = 'attribute float mhTuck; varying float vTuck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTuck = mhTuck;');
+      sh.vertexShader = 'attribute float mhTuck; attribute float mhShrink; varying float vTuck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTuck = mhTuck;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed -= normalize(objectNormal) * mhShrink;');
       sh.fragmentShader = 'varying float vTuck;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vTuck < 0.0) discard;');
     };
-    mat.customProgramCacheKey = () => pk + '|mhTuck'; m.material = mat;
+    mat.customProgramCacheKey = () => pk + '|mhTuck2'; m.material = mat;
   });
   // Pumps: die Haut über der Pumps-Kante hat beim Bau die Texturkoordinaten der Körperhaut bekommen und trägt jetzt das Hautmaterial des Körpers
   root.traverse(m => { if (m.isSkinnedMesh && /pumpskin/.test(m.material.name || '')) { m.material = body.material; m.userData.skinPatch = true; } });

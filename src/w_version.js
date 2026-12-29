@@ -1,6 +1,21 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.3';
+const VERSION = '2026-12-29.4';
 const CHANGES = [
+  { v: '2026-12-29.4', en: [
+      "The original characters are the default again; the new MakeHuman characters can be switched on under Settings (beta)",
+      "Beta characters: more realistic body sliders (own shapes for more and for less), clothes follow smoothly, no skin showing through, waistbands sit cleanly under tops, stronger shoe colours",
+      "Phone: the flashlight really lights the way at night (launcher goes on your back); “Pocket” removed",
+      "UNDER: “Home” takes you to where you live – penthouse, later the villa",
+      "The launcher on your back no longer sinks into thick jackets",
+      "Passers-by: many more different people; no speech bubble over someone else's voice any more"
+    ], de: [
+      "Die bisherigen Figuren sind wieder Standard; die neuen MakeHuman-Figuren lassen sich in den Einstellungen einschalten (Beta)",
+      "Beta-Figuren: realistischere Körperregler (eigene Formen für mehr und für weniger), Kleidung folgt glatt, keine Haut mehr durch den Stoff, Hosenbund sitzt sauber unter Oberteilen, kräftigere Schuhfarben",
+      "Handy: die Taschenlampe leuchtet nachts wirklich (Launcher kommt auf den Rücken); „Wegstecken“ entfernt",
+      "UNDER: „Zuhause“ bringt dich dahin, wo du wohnst – Penthouse, später die Villa",
+      "Der Launcher auf dem Rücken steckt nicht mehr in dicken Jacken",
+      "Passanten: viel mehr verschiedene Leute; keine Sprechblase mehr zur Stimme einer anderen Person"
+    ] },
   { v: '2026-12-29.3', en: [
       "Phone notes: open tasks at the top, finished ones at the bottom; co-op missions move below the open tasks while nobody plays with you"
     ], de: [

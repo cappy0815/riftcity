@@ -84,16 +84,21 @@ function dropOwnCar() {
   OWN.car = null;
 }
 // ---------- UNDER ----------
+// „Zuhause“ ist die beste eigene Bleibe: Villa vor Penthouse vor der ersten Wohnung (verkauft oder zum Büro umgebaut zählt sie nicht)
+const HOME_NAMES = { villa: ['Casa Palmera', 'Casa Palmera'], pent: ['Penthouse', 'Penthouse'], apt: ['apartment', 'Wohnung'] };
+function homeNow() { return state.villa ? 'villa' : state.pent ? 'pent' : !state.aptSold && !state.aptOffice ? 'apt' : null; }
+const homeDoor = k => (HOME.doors.find(d => d.kind === k) || {}).pos;
 const UNDER_DEST = () => [
   ['plaza', ['Palmera Plaza', 'Palmera Plaza'], AREA.spawn.pos],
-  ['home', ['Home', 'Zuhause'], (HOME.doors.find(d => d.kind === 'apt') || {}).pos],
+  ...(() => { const k = homeNow(); return k ? [['home', [`Home (${HOME_NAMES[k][0]})`, `Zuhause (${HOME_NAMES[k][1]})`], homeDoor(k)]] : []; })(),
+  ['pent', ['Penthouse', 'Penthouse'], state.pent && homeNow() !== 'pent' ? homeDoor('pent') : null],
   ['tower', ['Palmera Tower', 'Palmera Tower'], new Vector3(TOWER.x - 9, 0.2, TOWER.z)],
   ['harbor', ['Harbor', 'Hafen'], new Vector3(26, 0.15, 162)],
   ['beach', ["Beach (Burger Bro's)", "Strand (Burger Bro's)"], (BRO_SITES.find(s => s.id === 'beach') || {}).entry],
   ['tests', ['Sungate test center', 'Sungate-Testzentrum'], TC.entry],
   ['sunset', ['Sunset Point', 'Sunset Point'], new Vector3(210, 0.15, 203)],
   ['valley', ['Palmera Valley', 'Palmera Valley'], new Vector3(-36, 0.05, -158)],
-  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out ? VILLA.out.pos : null]
+  ['villa', ['Casa Palmera (your villa)', 'Casa Palmera (deine Villa)'], state.villa && VILLA.out && homeNow() !== 'villa' ? VILLA.out.pos : null]
 ].filter(d => d[2]);
 const UNDER_DRIVERS = ['Sam', 'Aylin', 'Marco', 'Jo', 'Priya', 'Kemal', 'Lotte', 'Nico'];
 function underPrice(p) { return 6 + Math.round(Math.hypot(p.x - player.body.pos.x, p.z - player.body.pos.z) * 0.035); }

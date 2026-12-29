@@ -42,6 +42,8 @@ const LOCALE = () => settings.lang === 'de' ? 'de-DE' : 'en-US';
 settings.binds = Object.assign(JSON.parse(JSON.stringify(PRESETS.standard)), settings.binds || {});
 for (const [a] of ACTIONS) if (!Array.isArray(settings.binds[a]) || settings.binds[a].length !== 2) settings.binds[a] = PRESETS.standard[a].slice();
 const saveSettings = () => store.set('settings', settings);
+// 29.4: die bisherigen Figuren sind wieder Standard; wer die MakeHuman-Beta an hatte, bekommt sie einmal ausgeschaltet (in den Einstellungen wieder einschaltbar)
+if (!settings.mhOff294) { if (settings.mhBeta) settings.mhBetaWas = true; settings.mhBeta = false; settings.mhOff294 = 1; saveSettings(); }
 
 let layoutMap = null;
 try { navigator.keyboard?.getLayoutMap?.().then(m => { layoutMap = m; }).catch(() => { }); } catch (e) { }

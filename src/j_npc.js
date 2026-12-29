@@ -108,9 +108,13 @@ const resLine = v => typeof v === 'function' ? v() : v;
 // Zeile(n) in die aktuelle Sprache: Text, [en, de] oder Liste aus solchen Teilen
 const lineParts = line => typeof line === 'string' ? [line] : (Array.isArray(line) && typeof line[0] === 'string') ? [tx(line)] : line.map(x => typeof x === 'string' ? x : tx(resLine(x)));
 const npcName = n => tx(n.name);
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
 function pickNpcModel(i) {
-  const all = [...PEOPLE.NPC.f, ...PEOPLE.NPC.m];
-  return all[(i * 7 + 3) % all.length];
+  // Qualität „niedrig“: nur jede dritte Figur (weniger Texturen im Grafikspeicher)
+  const all = [...PEOPLE.NPC.f, ...PEOPLE.NPC.m].filter((_, j) => settings.quality !== 'niedrig' || j % 3 === 0);
+  // Schrittweite teilerfremd zur Anzahl, sonst kommen immer dieselben vier Figuren (7 bei 28 Modellen)
+  let st = 11; while (gcd(st, all.length) !== 1) st++;
+  return all[(i * st + 3) % all.length];
 }
 // Weg um einen Block: Punkt und Richtung bei Strecke s
 function ringAt(cx, cz, s) {
@@ -222,6 +226,9 @@ function npcReact(n, { anim, line, look, t = 3, face = false, voice = true, vol 
 // Sprechblasen
 const bubbles = []; let npcSayT = -1e9;
 function npcSay(n, text, voice = true, vol) {
+  // spricht gerade jemand anderes (Passant, SUNNY, Radio-DJ), bleibt diese Person still: sonst steht ihre Blase zur Stimme der anderen
+  // und es klingt, als spräche ein Mann mit Frauenstimme (wichtige Sätze mit 'force' unterbrechen dagegen)
+  if (voice && voice !== 'force' && speaking()) return;
   let b = n.bubble;
   if (!b) { b = document.createElement('div'); b.className = 'bubble'; b.style.display = 'none'; $('hud').appendChild(b); n.bubble = b; bubbles.push(n); }
   const parts = lineParts(text), full = parts.join(' ');
