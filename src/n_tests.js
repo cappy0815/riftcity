@@ -24,8 +24,14 @@ const SUNNY_TEST = {
   d7: [['Both buttons pressed! Two cubes, one plan. That is called teamwork, even if you did all the work.', 'Beide Knöpfe gedrückt! Zwei Würfel, ein Plan. Das nennt man Teamarbeit, auch wenn du alles allein gemacht hast.']],
   t8: [['Chamber eight. Seven seconds, one pit full of lemonade. Swimming is not part of the test.', 'Kammer acht. Sieben Sekunden, eine Grube voller Limonade. Schwimmen gehört nicht zum Test.']],
   d8: [['Fast and dry! The lemonade is a little disappointed.', 'Schnell und trocken! Die Limonade ist ein bisschen enttäuscht.']],
-  t9: [['Chamber nine, the last one. The laser only works with a cube on its button. The cube is on the wrong side. Of course it is.', 'Kammer neun, die letzte. Der Laser läuft nur mit einem Würfel auf seinem Knopf. Der Würfel liegt auf der falschen Seite. Natürlich.']],
-  d9: [['All nine chambers passed! Cubes, lasers, catapults and lemonade. The Sungate test center is proud of you. And so am I.', 'Alle neun Kammern bestanden! Würfel, Laser, Katapulte und Limonade. Das Sungate-Testzentrum ist stolz auf dich. Und ich auch.']],
+  t9: [['Chamber nine. The laser only works with a cube on its button. The cube is on the wrong side. Of course it is.', 'Kammer neun. Der Laser läuft nur mit einem Würfel auf seinem Knopf. Der Würfel liegt auf der falschen Seite. Natürlich.']],
+  d9: [['Nine chambers passed! Three more are ready, but each one only opens after a certain job in town. Ask me in the chat which one.', 'Neun Kammern bestanden! Drei weitere sind fertig, aber jede öffnet erst nach einer bestimmten Aufgabe in der Stadt. Frag mich im Chat, welche.']],
+  t10: [['Chamber ten. You helped Lio with his laser show, so this should feel familiar. Except the receiver hangs from the ceiling.', 'Kammer zehn. Du hast Lio bei seiner Lasershow geholfen, das kommt dir also bekannt vor. Nur hängt der Empfänger an der Decke.']],
+  d10: [['Straight up! Physics says thank you.', 'Senkrecht nach oben! Die Physik sagt danke.']],
+  t11: [['Chamber eleven. Two cages. The cube is in one, the button in the other. You know how locked doors work by now.', 'Kammer elf. Zwei Käfige. Der Würfel ist im einen, der Knopf im anderen. Wie verschlossene Türen funktionieren, weißt du ja inzwischen.']],
+  d11: [['Out of both cages! Luca would be proud.', 'Raus aus beiden Käfigen! Luca wäre stolz.']],
+  t12: [['Chamber twelve, the last one. Two ID scanners, and each one wants a different face. You know that trick from the harbor.', 'Kammer zwölf, die letzte. Zwei Ausweisscanner, und jeder will ein anderes Gesicht. Den Trick kennst du vom Hafen.']],
+  d12: [['All twelve chambers passed! Cubes, lasers, cages and two faces. The Sungate test center is proud of you. And so am I.', 'Alle zwölf Kammern bestanden! Würfel, Laser, Käfige und zwei Gesichter. Das Sungate-Testzentrum ist stolz auf dich. Und ich auch.']],
   bath: [["Don't worry, that's not acid. It's lemonade. We tested it.", 'Keine Sorge, das ist keine Säure. Das ist Limonade. Haben wir getestet.']]
 };
 
@@ -166,7 +172,7 @@ function buildChambers() {
     TC.start3 = { pos: new Vector3(X + 12, 0, Z + 14), yaw: 0 };
     hotspot(new Vector3(X + 13.5, 1.3, Z + 15.4), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
   }
-  buildChambers2(); buildChambers3();
+  buildChambers2(); buildChambers3(); buildChambers4();
 }
 // Ausgang hinter einer Tür: kurzer Gang mit Lichtfeld (Tür in der Ostwand bei x1, Öffnung z0..z1)
 function exitEast(x1, z0, z1, n) {
@@ -310,6 +316,90 @@ function buildChambers3() {
     TC.start9 = { pos: new Vector3(X + 5, 0, Z + 13), yaw: 0 };
     hotspot(new Vector3(X + 1.2, 1.3, Z + 15), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
     TC.t9segs = beamSegs();
+  }
+}
+// Kammern 10–12: jede öffnet erst nach einer Nebenaufgabe in der Stadt (Lasershow, Ausgesperrt, Undercover)
+function t10Ring(x, y, z) {
+  TC.t10ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.09, 10, 40), new THREE.MeshBasicMaterial({ color: '#ff5050', toneMapped: false }));
+  TC.t10ring.rotation.x = Math.PI / 2; TC.t10ring.position.set(x, y, z); scene.add(TC.t10ring);
+  TC.t10lens = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: '#401010', toneMapped: false }));
+  TC.t10lens.rotation.x = Math.PI / 2; TC.t10lens.position.set(x, y + 0.02, z); scene.add(TC.t10lens);
+}
+function t12Scanner(x, y, z, ry, k) {
+  addBox(x - 0.25, y, z - 0.25, x + 0.25, y + 1.1, z + 0.25, 'metal', { col: '#2f343b' });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshBasicMaterial({ color: '#ff4040', toneMapped: false }));
+  scr.position.set(x - Math.sin(ry) * 0.26, y + 1.2, z - Math.cos(ry) * 0.26); scr.rotation.y = ry + Math.PI; scene.add(scr);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.06), new THREE.MeshStandardMaterial({ color: '#2f343b', roughness: 0.5 }));
+  cap.position.set(x - Math.sin(ry) * 0.22, y + 1.2, z - Math.cos(ry) * 0.22); cap.rotation.y = ry; scene.add(cap);
+  TC['t12scr' + k] = scr; TC['t12pos' + k] = new Vector3(x, y, z);
+  hotspot(new Vector3(x, y + 1.2, z), () => L(`Scan ID (scanner ${k})`, `Ausweis scannen (Scanner ${k})`), () => t12Scan(k)).tc = true;
+}
+function t12Scan(k) {
+  if (!(mission && mission.id === 'test12')) return;
+  const me = state.char, other = k === 'A' ? TC.t12b : TC.t12a;
+  if (other === me) {
+    sfx.ui('error');
+    showHelp(L(`Scanner ${k}: <b>${esc(charName(me))}</b> is already registered at the other scanner. This one needs a second person: open the menu (Esc), go to the <b>Wardrobe</b> and pick another character.`,
+      `Scanner ${k}: <b>${esc(charName(me))}</b> ist schon am anderen Scanner erfasst. Dieser braucht eine zweite Person: Menü öffnen (Esc), <b>Kleiderschrank</b>, eine andere Figur wählen.`), 10);
+    return;
+  }
+  TC[k === 'A' ? 't12a' : 't12b'] = me; TC['t12scr' + k].material.color.set('#5dff8a'); sfx.button();
+  toast(L(`Scanner ${k}: ${charName(me)} registered.`, `Scanner ${k}: ${charName(me)} erfasst.`));
+  if (TC.t12a && TC.t12b && !TC.t12ok) { TC.t12ok = true; sfx.power(); }
+}
+function buildChambers4() {
+  // Kammer 10 – Senkrecht: Laser über die Ostwand in ein Bodenportal, von dort nach oben in den Empfänger an der Decke
+  { const X = 1300, Z = 540;
+    const sign = chamberShell(X, Z, X + 20, Z + 16, 12, L('Vertical', 'Senkrecht'), '10', { gz: [X + 4, X + 6.5] });
+    addSign(sign, X + 0.52, 3, Z + 12, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 11, 0, Z, X + 11.1, 12, Z + 16, 'fence', { shoot: true });
+    TC.t10emit = new Vector3(X + 0.6, 1.5, Z + 4);
+    addBox(X, 0.9, Z + 3.4, X + 0.55, 2.1, Z + 4.6, 'metal', { col: '#2f343b' });
+    TC.t10lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), new THREE.MeshBasicMaterial({ color: '#401010', toneMapped: false }));
+    TC.t10lamp.position.set(X + 0.58, 1.5, Z + 4); TC.t10lamp.rotation.z = Math.PI / 2; scene.add(TC.t10lamp);
+    TC.p10east = panel(X + 19.7, 0, Z + 3.2, X + 20, 3.2, Z + 4.8);
+    TC.p10floor = panel(X + 14.5, 0, Z + 9.5, X + 17.5, 0.07, Z + 12.5);
+    addBox(X + 15.1, 11.3, Z + 10.1, X + 16.9, 12, Z + 11.9, 'metal', { col: '#2f343b' });   // Empfänger an der Decke
+    t10Ring(X + 16, 11.24, Z + 11);
+    TC.t10catch = { min: new Vector3(X + 14.3, 10.6, Z + 9.3), max: new Vector3(X + 17.7, 12.1, Z + 12.7) };
+    TC.doors.t10 = addDoor('t10Door', X + 4.4, 0, Z + 15.6, X + 6.1, 3, Z + 15.9, { col: '#ffc93c', stripe: true, cond: () => !!TC.t10on });
+    exitSouth(X + 4, X + 6.5, Z + 16, 10);
+    TC.start10 = { pos: new Vector3(X + 4, 0, Z + 9), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 14), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+    TC.t10segs = beamSegs();
+  }
+  // Kammer 11 – Zwei Käfige: Würfel im Käfig A (Nordwest), Knopf im Käfig B (Südost), beide mit Gitter
+  { const X = 1300, Z = 600; TC.c11 = { X, Z };
+    const sign = chamberShell(X, Z, X + 24, Z + 16, 10, L('Two cages', 'Zwei Käfige'), '11', { gx: [Z + 8, Z + 10.5] });
+    addSign(sign, X + 0.52, 3, Z + 10, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 2, 0, Z + 10, X + 2.2, 3.2, Z + 16, 'concrete', CW);
+    addBox(X + 2, 0, Z + 10, X + 8, 3.2, Z + 10.2, 'fence', { shoot: true }); addBox(X + 7.8, 0, Z + 10, X + 8, 3.2, Z + 16, 'fence', { shoot: true });
+    addBox(X + 2, 3.2, Z + 10, X + 8, 3.45, Z + 16, 'concrete', CW);
+    TC.p11a = panel(X + 3, 0, Z + 15.7, X + 7, 3, Z + 16);
+    TC.crates.t11 = addCrate('t11Crate', X + 5, 0, Z + 12.5, 'test11');
+    addBox(X + 16, 0, Z, X + 16.2, 3.2, Z + 6, 'fence', { shoot: true }); addBox(X + 16, 0, Z + 5.8, X + 22, 3.2, Z + 6, 'fence', { shoot: true });
+    addBox(X + 21.8, 0, Z, X + 22, 3.2, Z + 6, 'concrete', CW); addBox(X + 16, 3.2, Z, X + 22, 3.45, Z + 6, 'concrete', CW);
+    TC.p11b = panel(X + 17, 0, Z, X + 21, 3, Z + 0.3);
+    TC.buttons.t11 = addButton('t11Btn', X + 19, 0, Z + 3.2);
+    TC.p11w = panel(X, 0, Z + 2, X + 0.3, 3.4, Z + 6);
+    TC.doors.t11 = addDoor('t11Door', X + 23.6, 0, Z + 8.4, X + 23.9, 3, Z + 10.1, { col: '#ffc93c', stripe: true, cond: () => TC.buttons.t11.pressed });
+    exitEast(X + 24, Z + 8, Z + 10.5, 11);
+    TC.start11 = { pos: new Vector3(X + 4, 0, Z + 5), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 7.5), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
+  }
+  // Kammer 12 – Zwei Gesichter: zwei Ausweisscanner, jeder will eine andere Figur; Scanner B steht oben auf der Empore
+  { const X = 1300, Z = 660;
+    const sign = chamberShell(X, Z, X + 22, Z + 16, 10, L('Two faces', 'Zwei Gesichter'), '12', { gz: [X + 6, X + 8.5] });
+    addSign(sign, X + 0.52, 3, Z + 12, 1.6, 2, Math.PI / 2, false);
+    addBox(X + 15, 0, Z + 8, X + 22, 4, Z + 16, 'concrete', CW);   // Empore, oben 4 m
+    TC.p12up = panel(X + 21.7, 4.3, Z + 10, X + 22, 7.6, Z + 14);
+    TC.p12w = panel(X, 0, Z + 2, X + 0.3, 3.4, Z + 6);
+    t12Scanner(X + 4, 0, Z + 13, Math.PI / 2, 'A');
+    t12Scanner(X + 16.8, 4, Z + 15.1, -Math.PI / 2, 'B');
+    TC.doors.t12 = addDoor('t12Door', X + 6.4, 0, Z + 15.6, X + 8.1, 3, Z + 15.9, { col: '#ffc93c', stripe: true, cond: () => !!TC.t12ok });
+    exitSouth(X + 6, X + 8.5, Z + 16, 12);
+    TC.start12 = { pos: new Vector3(X + 4, 0, Z + 4), yaw: -Math.PI / 2 };
+    hotspot(new Vector3(X + 1.2, 1.3, Z + 8), () => L('Leave the test center', 'Testzentrum verlassen'), () => leaveTests()).tc = true;
   }
 }
 // Strahl: bis zu 4 Teilstücke, jedes Bild neu gelegt
@@ -467,16 +557,69 @@ const TESTS = [
       return { text: L('Laser on! It hits the <em>east wall</em>. One portal on the panel there, the other high up on the <em>south wall</em> above the exit, so the beam reaches the <em>receiver</em> on the north wall.', 'Laser an! Er trifft die <em>Ostwand</em>. Ein Portal auf die Platte dort, das andere hoch an die <em>Südwand</em> über dem Ausgang, damit der Strahl den <em>Empfänger</em> an der Nordwand trifft.'), goal: TC.t9ring.position };
     },
     cleanup() { for (const g of TC.t9segs) g.visible = false; TC.t9on = false; },
-    after() { for (const g of TC.t9segs) g.visible = false; nextTest(8); } }
+    after() { for (const g of TC.t9segs) g.visible = false; nextTest(8); } },
+  { id: 'test10', test: true, need: 'laser', title: ['Test 10: Vertical', 'Test 10: Senkrecht'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 7500,
+    get cp() { return TC.start10; },
+    setup() { TC.t10on = false; respawn(); sunnySay(SUNNY_TEST.t10[0], { force: true }); },
+    update() {
+      const c = TC.t10catch, end = beamTrace(TC.t10emit, 1, 0, 0, TC.t10segs);
+      TC.t10lamp.material.color.set('#ff3030');
+      const hit = !!end && end.x > c.min.x && end.x < c.max.x && end.y > c.min.y && end.y < c.max.y && end.z > c.min.z && end.z < c.max.z;
+      if (hit && !TC.t10on) { sfx.power(); sfx.button(); }
+      TC.t10on = hit; TC.t10ring.material.color.set(hit ? '#5dff8a' : '#ff5050'); TC.t10lens.material.color.set(hit ? '#bfffd0' : '#401010');
+      if (hit) return { text: L('Beam received, the door is open. Head to the exit!', 'Strahl empfangen, die Tür ist offen. Ab zum Ausgang!'), reach: TC.goal10, goal: TC.goal10 };
+      const a = onPanel(TC.p10east), b = onPanel(TC.p10floor);
+      return { text: L(`The laser hits the <em>east wall</em> behind the fence: one portal on the panel there${a ? ' ✓' : ''}. The receiver hangs from the <em>ceiling</em>: put the other portal on the <em>floor panel</em> right below it${b ? ' ✓' : ''}, so the beam shoots straight up.`,
+        `Der Laser trifft die <em>Ostwand</em> hinter dem Zaun: ein Portal auf die Platte dort${a ? ' ✓' : ''}. Der Empfänger hängt an der <em>Decke</em>: Setz das andere Portal auf die <em>Bodenplatte</em> direkt darunter${b ? ' ✓' : ''}, dann schießt der Strahl senkrecht nach oben.`),
+        goal: !a ? TC.p10east.min.clone().add(TC.p10east.max).multiplyScalar(0.5) : TC.p10floor.min.clone().add(TC.p10floor.max).multiplyScalar(0.5) };
+    },
+    cleanup() { for (const g of TC.t10segs) g.visible = false; TC.t10on = false; TC.t10lamp.material.color.set('#401010'); },
+    after() { for (const g of TC.t10segs) g.visible = false; nextTest(9); } },
+  { id: 'test11', test: true, need: 'keys', title: ['Test 11: Two cages', 'Test 11: Zwei Käfige'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 8000,
+    get cp() { return TC.start11; },
+    setup() { resetCrate(TC.crates.t11, false); respawn(); sunnySay(SUNNY_TEST.t11[0], { force: true }); },
+    update() {
+      const { X, Z } = TC.c11, me = player.body.pos, cube = TC.crates.t11, held = player.held === cube;
+      const inB = me.x > X + 16 && me.x < X + 22 && me.z > Z && me.z < Z + 6, inA = me.x > X + 2 && me.x < X + 8 && me.z > Z + 10 && me.z < Z + 16;
+      const mid = p => p.min.clone().add(p.max).multiplyScalar(0.5);
+      if (TC.buttons.t11.pressed) {
+        if (inB) return { text: L('Cube on the button, the door is open! Get out of the cage: one portal on the panel on the <em>west wall</em>, then walk through.', 'Würfel auf dem Knopf, die Tür ist offen! Raus aus dem Käfig: ein Portal auf die Platte an der <em>Westwand</em>, dann durchgehen.'), goal: mid(TC.p11w) };
+        return { text: L('Cube on the button, the door is open. Off to the exit!', 'Würfel auf dem Knopf, die Tür ist offen. Ab zum Ausgang!'), reach: TC.goal11, goal: TC.goal11 };
+      }
+      if (held || inA) return { text: L(`Now into the <em>cage with the button</em>. First shoot a portal through both grilles onto the panel inside it, then pick up the cube (${K('use')}) and walk through the portal behind you with it. Put the cube on the button.`,
+        `Jetzt in den <em>Käfig mit dem Knopf</em>. Schieß zuerst ein Portal durch beide Gitter auf die Platte darin, dann nimm den Würfel (${K('use')}) und geh mit ihm durch das Portal hinter dir. Stell ihn auf den Knopf.`), goal: onPanel(TC.p11b) ? cube.body.pos : mid(TC.p11b) };
+      return { text: L('The cube is locked in the <em>cage on the left</em>, the button in the <em>cage on the right</em>. One portal on the panel on the <em>west wall</em>, the other through the grille onto the panel inside the <em>cube cage</em>.',
+        'Der Würfel ist im <em>linken Käfig</em> eingesperrt, der Knopf im <em>rechten Käfig</em>. Ein Portal auf die Platte an der <em>Westwand</em>, das andere durchs Gitter auf die Platte im <em>Würfel-Käfig</em>.'), goal: cube.body.pos };
+    },
+    after() { nextTest(10); } },
+  { id: 'test12', test: true, need: 'spy', title: ['Test 12: Two faces', 'Test 12: Zwei Gesichter'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 9000,
+    get cp() { return TC.start12; },
+    setup() { TC.t12a = TC.t12b = null; TC.t12ok = false; TC.t12scrA.material.color.set('#ff4040'); TC.t12scrB.material.color.set('#ff4040'); respawn(); sunnySay(SUNNY_TEST.t12[0], { force: true }); },
+    update() {
+      if (TC.t12ok) return { text: L('Both scanners accepted, two different faces. The door is open!', 'Beide Scanner haben angenommen, zwei verschiedene Gesichter. Die Tür ist offen!'), reach: TC.goal12, goal: TC.goal12 };
+      const posA = TC.t12posA, posB = TC.t12posB, upWay = L('one portal on the panel on the <em>west wall</em>, the other on the panel above the <em>gallery</em>', 'ein Portal auf die Platte an der <em>Westwand</em>, das andere auf die Platte über der <em>Empore</em>');
+      if (!TC.t12a && !TC.t12b) return { text: L(`Two <em>ID scanners</em>, and each one wants a <em>different person</em>. Start at scanner A (${K('use')}). Scanner B is up on the gallery: ${upWay}.`, `Zwei <em>Ausweisscanner</em>, und jeder will eine <em>andere Person</em>. Fang an Scanner A an (${K('use')}). Scanner B steht oben auf der Empore: ${upWay}.`), goal: posA };
+      const who = TC.t12a || TC.t12b, todo = TC.t12a ? 'B' : 'A';
+      if (state.char === who) return { text: L(`Scanner ${TC.t12a ? 'A' : 'B'} has <b>${esc(charName(who))}</b>. Scanner ${todo} wants someone else: open the menu (Esc), go to the <em>Wardrobe</em> and pick another character.`, `Scanner ${TC.t12a ? 'A' : 'B'} hat <b>${esc(charName(who))}</b>. Scanner ${todo} will jemand anderen: Öffne das Menü (Esc), geh in den <em>Kleiderschrank</em> und wähl eine andere Figur.`) };
+      return { text: todo === 'B' ? L(`New face! Up to scanner B on the gallery: ${upWay}. Then scan (${K('use')}).`, `Neues Gesicht! Hoch zu Scanner B auf der Empore: ${upWay}. Dann scannen (${K('use')}).`) : L(`New face! Scan at scanner A (${K('use')}).`, `Neues Gesicht! Scanne an Scanner A (${K('use')}).`), goal: todo === 'B' ? posB : posA };
+    },
+    cleanup() { TC.t12ok = false; },
+    after() { nextTest(11); } }
 ];
+// Kammern mit Voraussetzung: erst nach der passenden Nebenaufgabe
+const TC_NEED = { laser: ['Laser Show (Lio, park)', 'Lasershow (Lio, Park)'], keys: ['Locked Out (Luca, park)', 'Ausgesperrt (Luca, Park)'], spy: ['Undercover (Hanne, harbor)', 'Undercover (Hanne, Hafen)'] };
+const tcNext = () => TESTS.find(t => !state.done.includes(t.id));
+const tcLocked = t => !!(t && t.need && !state.done.includes(t.need));
+const tcLockText = t => L(`<b>${tx(t.title)}</b> is still locked. It opens once you have done the side job <b>${tx(TC_NEED[t.need])}</b>.`, `<b>${tx(t.title)}</b> ist noch gesperrt. Sie öffnet, sobald du die Nebenaufgabe <b>${tx(TC_NEED[t.need])}</b> erledigt hast.`);
 function nextTest(i) {
   $('map').style.visibility = 'hidden';
   sunnySay(SUNNY_TEST['d' + (i + 1)][0], { force: true });
-  setTimeout(() => fadeTo(() => { closeMyPortals(); dropCrate(); if (i + 1 < TESTS.length) startMission(TESTS[i + 1]); else outOfTests(); }), 5200);
+  setTimeout(() => fadeTo(() => { closeMyPortals(); dropCrate(); const n = TESTS[i + 1]; if (n && !tcLocked(n)) startMission(n); else { outOfTests(); if (n) setTimeout(() => showHelp(tcLockText(n), 10), 600); } }), 5200);
 }
 function enterTests() {
   if (mission) return;
   const k = TESTS.findIndex(t => !state.done.includes(t.id)), t = TESTS[k < 0 ? 0 : k];
+  if (tcLocked(t)) { sfx.ui('error'); showHelp(tcLockText(t), 10); return; }
   fadeTo(() => { closeMyPortals(); dropCrate(); $('map').style.visibility = 'hidden'; startMission(t); });
 }
 function outOfTests() { player.checkpoint = { pos: TC.entry.clone(), yaw: 0 }; respawn(); $('map').style.visibility = ''; }

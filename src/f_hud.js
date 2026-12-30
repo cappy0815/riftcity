@@ -629,7 +629,7 @@ function noteContent() {
     else if (missionAvailable(idx)) li.push(`<li>${esc(tx(m.title))}: ${L('yellow marker', 'gelbe Markierung')} <em>${esc(m.label || String(idx + 1))}</em></li>`);
   });
   for (const m of MISSIONS.filter(m => m.coop)) coopLi.add(li.length), li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${L('co-op, pink marker', 'Koop, pinke Markierung')} <em>${esc(m.label)}</em></li>`);
-  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${tcWhere()}</li>`); }
+  if (state.tcOpen) { const td = TESTS.filter(t => state.done.includes(t.id)).length; li.push(td >= TESTS.length ? `<li class="ok">${L('Sungate test center', 'Sungate-Testzentrum')}</li>` : `<li>${L('Sungate test center', 'Sungate-Testzentrum')} (${td}/${TESTS.length}): ${tcLocked(tcNext()) ? L(`next chamber opens after the side job ${tx(TC_NEED[tcNext().need])}`, `die nächste Kammer öffnet nach der Nebenaufgabe ${tx(TC_NEED[tcNext().need])}`) : tcWhere()}</li>`); }
   { const n = (state.coins || []).length; li.push(`<li${n >= COIN_GOAL ? ' class="ok"' : ''}>${L('Sun coins on the rooftops', 'Sonnenmünzen auf den Dächern')}: ${n}/${COIN_GOAL}${n < COIN_GOAL ? ' – ' + L('the binoculars on Palmera Tower (east end of the beach) show them', 'das Fernglas auf dem Palmera Tower (Strand, Ostende) zeigt sie dir') : ''}</li>`); }
   li.push(`<li>${L('Beach fun: arcade at the Sunset Shack, Portal Hoops, fishing at the harbor', 'Strandspaß: Automat in der Sunset-Shack-Bar, Portal-Korb, Angeln am Hafen')}${state.hoopsHi ? ` (${L('record', 'Rekord')} ${state.hoopsHi})` : ''}</li>`);
   for (const m of SIDE_MISSIONS) li.push(state.done.includes(m.id) ? `<li class="ok">${esc(tx(m.title))}</li>` : `<li>${esc(tx(m.title))}: ${esc(tx(SIDE_WHO[m.giver]))}, ${esc(tx(SIDE_WHERE[m.giver]))}</li>`);
@@ -689,7 +689,7 @@ function tcWhere() {
   return L(`construction site west of the plaza, ${at}. Entrance: the open gate in the site fence on the lower side of the map, then ${K('use')} at the glass door. Orange marker T, Navi and UNDER take you there.`,
     `Baustelle westlich vom Platz, ${at}. Eingang: das offene Tor im Bauzaun auf der Kartenunterseite, dann ${K('use')} an der Glastür. Orange Markierung T, Navi und UNDER bringen dich hin.`);
 }
-const tcPending = () => state.tcOpen && TESTS.some(t => !state.done.includes(t.id));
+const tcPending = () => state.tcOpen && !!tcNext() && !tcLocked(tcNext());
 function blipsList() {
   const L = [];
   MISSIONS.forEach((m, i) => { if (startMarkers[i] ? startMarkers[i].visible : m.side && sideJobOpen(m.giver)) L.push({ p: m.start, kind: 'mission', label: m.side ? '!' : m.label || String(i + 1), col: m.side ? '#ffe07a' : m.color || '#ffc93a', edge: !m.side }); });

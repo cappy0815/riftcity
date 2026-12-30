@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-30.4';
+const VERSION = '2026-12-31.1';
 const CHANGES = [
+  { v: '2026-12-31.1', en: [
+      "Sungate test center: three new chambers. 10 “Vertical” (laser through a floor portal up to the ceiling) opens after Laser Show, 11 “Two cages” after Locked Out, 12 “Two faces” (two ID scanners, two different characters) after Undercover",
+      "If the next chamber is still locked, the glass door and the Notes app tell you which side job opens it"
+    ], de: [
+      "Sungate-Testzentrum: drei neue Kammern. 10 „Senkrecht“ (Laser durchs Bodenportal hoch zur Decke) öffnet nach der Lasershow, 11 „Zwei Käfige“ nach Ausgesperrt, 12 „Zwei Gesichter“ (zwei Ausweisscanner, zwei verschiedene Figuren) nach Undercover",
+      "Ist die nächste Kammer noch gesperrt, sagen Glastür und Notizen-App, welche Nebenaufgabe sie öffnet"
+    ] },
   { v: '2026-12-30.4', en: [
       "Harbor: five yachts are now moored stern-to at the quay, and the Palmera Express tour boat docks at Pier B every few minutes and sounds its horn",
       "New side job “Undercover” with Hanne at the harbor office: Crabby on Pier B remembers your face, so you have to come back as another character",
