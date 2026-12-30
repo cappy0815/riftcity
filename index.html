@@ -8408,6 +8408,7 @@ function setThird(on, quiet) {
   if (on === settings.third && !CAM.toFP) return;
   if (on) { settings.third = true; CAM.toFP = false; camDist = 0.05; }
   else { CAM.toFP = true; }
+  ZOOM.level = 1; zoomInd();   // Fernglas-Zoom gehört zur Ich-Ansicht: beim Umschalten zurück auf normal
   if (!quiet) { saveSettings(); toast(on ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
 }
 // In Gebäuden (Wohnung, Penthouse, Burger Bro's, Sungate-Testzentrum) automatisch in die Ich-Ansicht, draußen wieder zurück
@@ -11505,8 +11506,12 @@ Object.assign(SIDE_WHERE, { laser: ['park, west lawn', 'Park, Westwiese'], keys:
 const PJ_MISSIONS = [
   { id: 'laser', side: true, giver: 'laser', title: ['Laser Show', 'Lasershow'], sub: ['Light up the mirror ball', 'Die Discokugel zum Leuchten bringen'], reward: 2400, replay: true,
     intro: ["Hey! Tonight's park party needs its laser show, but my laser only hits that grey wall. Could you send the beam up to the mirror ball with your portals?", 'Hey! Die Party heute Abend im Park braucht ihre Lasershow, aber mein Laser trifft nur die graue Wand. Kannst du den Strahl mit deinen Portalen hoch zur Discokugel schicken?'],
-    hint: ['One portal on the panel on the grey wall, where the laser hits. The other one on the high panel on the tower, facing the mirror ball.', 'Ein Portal auf die Platte an der grauen Wand, wo der Laser auftrifft. Das andere oben auf die Platte am Turm, die zur Discokugel zeigt.'],
+    hint: ['The laser goes into one portal and comes out of the other. So: one portal on the white panel on the grey wall, on the side facing the laser. The other one high up on the white panel on the tower, which faces the mirror ball. The panels glow until a portal is on them.', 'Der Laser geht in das eine Portal hinein und kommt aus dem anderen heraus. Also: ein Portal auf die weiße Platte an der grauen Wand, auf der Seite zum Laser hin. Das andere oben auf die weiße Platte am Turm, die zur Discokugel zeigt. Die Platten leuchten, bis ein Portal drauf ist.'],
     thanks: ['Look at that ball sparkle! Best show in Palmera Bay. Here, that is for you.', 'Guck dir die Kugel an, wie sie funkelt! Beste Show in Palmera Bay. Hier, das ist für dich.'],
+    steps: [['Talk to Lio on the west lawn of the park.', 'Sprich Lio auf der Westwiese im Park an.'],
+      ['Portal 1 on the white panel on the grey wall, on the side facing the laser box.', 'Portal 1 auf die weiße Platte an der grauen Wand, auf der Seite zum Laserkasten hin.'],
+      ['Portal 2 on the white panel high up on the tower, it faces the mirror ball.', 'Portal 2 auf die weiße Platte oben am Turm, sie zeigt zur Discokugel.'],
+      ['The beam goes into one portal and out of the other one onto the receiver: the show starts.', 'Der Strahl geht ins eine Portal hinein und aus dem anderen auf den Empfänger: Die Show beginnt.']],
     setup() { mstate.okT = 0; },
     update(dt) {
       PJ.lamp.material.color.set('#ff3030');
@@ -11515,6 +11520,7 @@ const PJ_MISSIONS = [
       if (hit && !(mstate.okT > 0)) { sfx.power(); sfx.button(); }
       PJ.ring.material.color.set(hit ? '#5dff8a' : '#ff5050');
       if (hit) {
+        rallyFrame(0, null); rallyFrame(1, null);
         mstate.okT += dt; PJ.ball.rotation.y += dt * 4;
         if (Math.random() < dt * 6) burst(PJ.ball.position.clone().add(new Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.3) * 1.5, (Math.random() - 0.5) * 2)), ['#ff3fb4', '#43e6ff', '#ffe066', '#7dff6a'][Math.floor(Math.random() * 4)], 10, 3, 0.5);
         if (mstate.okT > 2) return { done: true };
@@ -11522,30 +11528,38 @@ const PJ_MISSIONS = [
       }
       mstate.okT = 0;
       const a = onPanel(PJ.p1), b = onPanel(PJ.p2);
+      rallyFrame(0, a ? null : PJ.p1); rallyFrame(1, b ? null : PJ.p2);   // leuchtende Rahmen an den Platten, solange dort ein Portal fehlt
       return { text: L(`The laser hits the <em>grey wall</em>. Put one portal on the panel there${a ? ' ✓' : ''} and the other one on the <em>high panel on the tower</em>${b ? ' ✓' : ''}, so the beam reaches the <em>mirror ball</em>.`,
         `Der Laser trifft die <em>graue Wand</em>. Ein Portal auf die Platte dort${a ? ' ✓' : ''}, das andere auf die <em>hohe Platte am Turm</em>${b ? ' ✓' : ''}, damit der Strahl die <em>Discokugel</em> erreicht.`), goal: !a ? PJ.p1.min.clone().add(PJ.p1.max).multiplyScalar(0.5) : PJ.ball.position };
     },
-    cleanup() { for (const g of PJ.segs) g.visible = false; PJ.lamp.material.color.set('#401010'); PJ.ring.material.color.set('#ff5050'); } },
+    cleanup() { for (const g of PJ.segs) g.visible = false; PJ.lamp.material.color.set('#401010'); PJ.ring.material.color.set('#ff5050'); rallyFrame(0, null); rallyFrame(1, null); } },
   { id: 'keys', side: true, giver: 'keys', title: ['Locked Out', 'Ausgesperrt'], sub: ["Luca's keys are in the shed", 'Lucas Schlüssel liegen im Schuppen'], reward: 1500, replay: true,
     intro: ['I locked myself out of my shed, and the keys are on the table inside. The door only opens from the inside. You have portals, right?', 'Ich hab mich aus meinem Schuppen ausgesperrt, und die Schlüssel liegen drinnen auf dem Tisch. Die Tür geht nur von innen auf. Du hast doch Portale, oder?'],
-    hint: ['One portal on the panel on the back wall of the shed, the other one through the window grille onto the panel inside. Then grab the keys and open the door with the switch.', 'Ein Portal auf die Platte an der Rückwand vom Schuppen, das andere durchs Fenstergitter auf die Platte drinnen. Dann die Schlüssel schnappen und die Tür mit dem Schalter öffnen.'],
+    hint: ['One portal on the white panel on the outside of the back wall, the other one through the window grille on the side onto the white panel inside. Walk into the portal on the back wall, grab the keys and open the door with the switch next to it. The panels glow until a portal is on them.', 'Ein Portal auf die weiße Platte außen an der Rückwand, das andere durchs Fenstergitter an der Seite auf die weiße Platte drinnen. Lauf in das Portal an der Rückwand, schnapp dir die Schlüssel und öffne die Tür mit dem Schalter daneben. Die Platten leuchten, bis ein Portal drauf ist.'],
     thanks: ['My keys! And the door is open again. You are a lifesaver. Here you go.', 'Meine Schlüssel! Und die Tür ist auch wieder offen. Du bist meine Rettung. Hier, bitte.'],
+    steps: [['Talk to Luca in front of his wooden shed in the park.', 'Sprich Luca vor seinem Holzschuppen im Park an.'],
+      ['Portal 1 on the white panel on the outside of the back wall.', 'Portal 1 auf die weiße Platte außen an der Rückwand.'],
+      ['Portal 2 through the window grille on the side onto the white panel inside.', 'Portal 2 durchs Fenstergitter an der Seite auf die weiße Platte drinnen.'],
+      ['Walk into the portal on the back wall and walk over the keys on the table.', 'Lauf in das Portal an der Rückwand und über die Schlüssel auf dem Tisch.'],
+      ['Open the door with the switch next to it (or go back through the portal) and bring the keys to Luca.', 'Öffne die Tür mit dem Schalter daneben (oder geh durchs Portal zurück) und bring Luca die Schlüssel.']],
     setup() { mstate.has = false; PJ.open = false; PJ.keys.visible = true; PJ.keys.position.copy(PJ.keysAt); },
     update(dt) {
       const b = player.body.pos, h = giverPos('keys'), inside = b.x > -58 && b.x < -53 && b.z > 45 && b.z < 50;
       if (!mstate.has) {
         PJ.keys.rotation.y += dt * 1.5;
         if (b.distanceTo(_pjv.copy(PJ.keysAt).setY(b.y)) < 1.3 && Math.abs(b.y - PJ.keysAt.y) < 1.2) { mstate.has = true; PJ.keys.visible = false; sfx.pick(); toast(L('Got the keys!', 'Schlüssel geschnappt!')); }
-        if (inside) return { text: L('Grab the <em>keys</em> on the table.', 'Schnapp dir die <em>Schlüssel</em> auf dem Tisch.'), goal: PJ.keysAt };
+        if (inside) { rallyFrame(0, null); rallyFrame(1, null); return { text: L('Grab the <em>keys</em> on the table.', 'Schnapp dir die <em>Schlüssel</em> auf dem Tisch.'), goal: PJ.keysAt }; }
         const a = onPanel(PJ.pOut), c = onPanel(PJ.pIn);
+        rallyFrame(0, a ? null : PJ.pOut); rallyFrame(1, c ? null : PJ.pIn);
         return { text: L(`The keys are inside the <em>shed</em>. One portal on the panel on its <em>back wall</em>${a ? ' ✓' : ''}, the other one through the <em>window grille</em> onto the panel inside${c ? ' ✓' : ''}.`,
           `Die Schlüssel liegen im <em>Schuppen</em>. Ein Portal auf die Platte an der <em>Rückwand</em>${a ? ' ✓' : ''}, das andere durchs <em>Fenstergitter</em> auf die Platte drinnen${c ? ' ✓' : ''}.`), goal: !a ? PJ.pOut.min.clone().add(PJ.pOut.max).multiplyScalar(0.5) : PJ.keysAt };
       }
+      rallyFrame(0, null); rallyFrame(1, null);
       if (b.distanceTo(_pjv.copy(h).setY(b.y)) < 2.6 && !inside) return { done: true };
       if (inside && !PJ.open) return { text: L(`Open the door with the <em>switch</em> next to it (${K('use')}), or go back through your portal.`, `Öffne die Tür mit dem <em>Schalter</em> daneben (${K('use')}) oder geh durch dein Portal zurück.`), goal: PJ.sw.pos };
       return { text: L('Bring the keys to <em>Luca</em> in front of the shed.', 'Bring die Schlüssel zu <em>Luca</em> vor dem Schuppen.'), goal: h };
     },
-    cleanup() { PJ.open = true; PJ.keys.visible = false; PJ.keys.position.copy(PJ.keysAt); } }
+    cleanup() { PJ.open = true; PJ.keys.visible = false; PJ.keys.position.copy(PJ.keysAt); rallyFrame(0, null); rallyFrame(1, null); } }
 ];
 const _pjv = new Vector3();
 for (const m of PJ_MISSIONS) {
@@ -13707,6 +13721,10 @@ const HELP_TOPICS = () => [
     `${K('holster')} steckt den Launcher auf den Rücken; Schießen holt ihn wieder heraus. Der Akku steht oben rechts; laden an den weißen SUNNY-Säulen neben den Roller-Stationen.`)],
   [['Missions', 'Aufgaben'], L(`Yellow markers on the map are missions, the others side jobs. Walk into a marker to start. ${K('restart')} (hold) restarts at the last checkpoint. The Notes app shows what is still open.`,
     `Gelbe Markierungen auf der Karte sind Aufgaben, die anderen Nebenjobs. In die Markierung laufen startet sie. ${K('restart')} (halten) startet am letzten Kontrollpunkt neu. Die Notizen-App zeigt, was noch offen ist.`)],
+  [['Laser Show (Lio, park)', 'Lasershow (Lio, Park)'], L(`Lio stands on the west lawn of the park, next to a laser box, a grey wall and a tall tower with a mirror ball behind it. Talk to him (${K('use')}). His laser shines onto the grey wall. A laser goes into one portal and comes out of the other one: put one portal on the white panel on the grey wall (on the side facing the laser) and the other one on the white panel high up on the tower (it faces the mirror ball). Then the beam hits the receiver under the ball and the show starts. During the job the panels glow until a portal sits on them.`,
+    `Lio steht auf der Westwiese im Park, bei einem Laserkasten, einer grauen Wand und einem hohen Turm, dahinter die Discokugel. Sprich ihn an (${K('use')}). Sein Laser strahlt auf die graue Wand. Ein Laser geht in das eine Portal hinein und kommt aus dem anderen heraus: Ein Portal auf die weiße Platte an der grauen Wand (auf der Seite zum Laser hin), das andere auf die weiße Platte oben am Turm (sie zeigt zur Discokugel). Dann trifft der Strahl den Empfänger unter der Kugel und die Show beginnt. Während der Aufgabe leuchten die Platten, bis ein Portal drauf ist.`)],
+  [['Locked Out (Luca, park)', 'Ausgesperrt (Luca, Park)'], L(`Luca stands in front of his wooden shed in the park, north of the carousel. His keys are on the table inside, and during the job the door is shut. Put one portal on the white panel on the outside of the back wall and shoot the other one through the window grille on the side onto the white panel inside. Walk into the portal on the back wall, pick up the keys by walking over them, open the door with the switch next to it (or walk back through the portal) and bring the keys to Luca. Outside the job the door stays open and the switch always works.`,
+    `Luca steht vor seinem Holzschuppen im Park, nördlich vom Karussell. Seine Schlüssel liegen drinnen auf dem Tisch, während der Aufgabe ist die Tür zu. Ein Portal auf die weiße Platte außen an der Rückwand, das andere durchs Fenstergitter an der Seite auf die weiße Platte innen. Lauf in das Portal an der Rückwand, nimm die Schlüssel (einfach drüberlaufen), öffne die Tür mit dem Schalter daneben (oder geh durchs Portal zurück) und bring die Schlüssel zu Luca. Außerhalb der Aufgabe steht die Tür offen und der Schalter funktioniert immer.`)],
   [['Sungate test center', 'Sungate-Testzentrum'], L(`Opens when all main missions are done: the building grows on the construction site west of the plaza (Palmera Plaza). The entrance is on the south side, which is the lower side of the map: go through the open gate in the site fence and press ${K('use')} at the glass door under the canopy. The orange marker T on the map shows it, the Navi takes you there when no other mission is open, and UNDER has it as a destination. Inside are nine test chambers one after another; the Notes app shows how many you have passed.`,
     `Öffnet, wenn alle Hauptaufgaben erledigt sind: Das Gebäude wächst auf der Baustelle westlich vom Platz (Palmera Plaza). Der Eingang liegt an der Südseite, auf der Karte also unten: durchs offene Tor im Bauzaun und an der Glastür unter dem Vordach ${K('use')} drücken. Die orange Markierung T auf der Karte zeigt es, das Navi führt hin, wenn sonst keine Aufgabe offen ist, und bei UNDER ist es als Ziel drin. Drinnen warten neun Testkammern nacheinander; die Notizen-App zeigt, wie viele du geschafft hast.`)],
   [['Map and navigation', 'Karte und Navi'], L(`Hold ${K('map')} for the big map. The Navi app guides you to the next mission or a destination you chose; on foot it also uses alleys and squares, on the scooter it prefers streets, in a car it only uses streets.`,
@@ -13746,6 +13764,7 @@ const HELP_TOPICS = () => [
 // Schritte einer Aufgabe: ihre Hinweistexte aus update(), in Ablaufreihenfolge (im Code stehen die späten Schritte oben)
 const helpPlain = h => String(h).replace(/<kbd>(.*?)<\/kbd>/g, '[$1]').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 function missionSteps(m) {
+  if (m.steps) return m.steps.map(t => helpPlain(tx(t)));   // ausdrücklich in der richtigen Reihenfolge angegeben
   if (m._steps) return m._steps[settings.lang === 'de' ? 1 : 0];
   const src = String(m.update || ''), out = [[], []];
   const re = /L\(\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*,\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*')\s*\)/g;
@@ -13820,7 +13839,7 @@ const AK_SYN = { roller: 'scooter', tretroller: 'scooter', escooter: 'scooter', 
   karte: 'map', navigation: 'navi', route: 'navi', freunde: 'multiplayer', mehrspieler: 'multiplayer', lan: 'multiplayer', koop: 'multiplayer', coop: 'multiplayer',
   ruckelt: 'grafik', ruckeln: 'grafik', langsam: 'grafik', fps: 'grafik', lag: 'grafik', graphics: 'grafik', speichern: 'speichern', save: 'speichern', saved: 'speichern',
   portale: 'portal', portals: 'portal', launcher: 'launcher', springen: 'bewegen', laufen: 'bewegen', sprinten: 'bewegen', ducken: 'bewegen', steuerung: 'bewegen', tasten: 'bewegen', controls: 'bewegen',
-  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley', testzentrum: 'sungate', testcenter: 'sungate', testkammer: 'sungate', testkammern: 'sungate', kammer: 'sungate', kammern: 'sungate', chamber: 'sungate', chambers: 'sungate', sudtor: 'sungate', tor: 'sungate', gate: 'sungate' };
+  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley', testzentrum: 'sungate', testcenter: 'sungate', testkammer: 'sungate', testkammern: 'sungate', kammer: 'sungate', kammern: 'sungate', chamber: 'sungate', chambers: 'sungate', sudtor: 'sungate', tor: 'sungate', gate: 'sungate', lasershow: 'laser', discokugel: 'laser', mirror: 'laser', lio: 'laser', schuppen: 'ausgesperrt', schlussel: 'ausgesperrt', shed: 'locked', keys: 'locked', luca: 'ausgesperrt' };
 const akTokens = t => akNorm(t).split(/[^a-z0-9$]+/).filter(w => w.length >= 3 && !AK_STOP.has(w)).map(w => AK_SYN[w] || w);
 // Treffer zählen: Titelwort 4, Wortanfang/-teil im Titel 3, im Text 1
 function akScore(qt, title, body) {
@@ -16463,8 +16482,15 @@ function launcherCharge(free) {
   state.lbat = 100; LBAT.warn = LBAT.empty = false; lbatHUD(); saveProgress();
 }
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-30.1';
+const VERSION = '2026-12-30.2';
 const CHANGES = [
+  { v: '2026-12-30.2', en: [
+      "Switching between first-person and over-the-shoulder view resets the binocular zoom",
+      "Laser Show and Locked Out are easier to follow: the panels glow until a portal sits on them, clearer hints, help topics, and SUNNY Chat explains them step by step"
+    ], de: [
+      "Beim Wechsel zwischen Ich- und Schulteransicht wird der Fernglas-Zoom zurückgesetzt",
+      "Lasershow und Ausgesperrt sind leichter zu verstehen: Die Platten leuchten, bis ein Portal drauf ist, klarere Hinweise, eigene Hilfe-Themen, und SUNNY Chat erklärt sie Schritt für Schritt"
+    ] },
   { v: '2026-12-30.1', en: [
       "Portal Hoops is much easier: the aim assist works from up to 18 m and with a rough look at the basket, close shots now drop in from above, a throw through a portal is steered to the basket too (3 points), rounds last 90 seconds",
       "The yachts in the bay are proper sailboats now: hull with a pointed bow, teak deck, cabin, mast and boom, curved mainsail and jib, rigging and railing",

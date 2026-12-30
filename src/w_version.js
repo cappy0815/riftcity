@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-30.1';
+const VERSION = '2026-12-30.2';
 const CHANGES = [
+  { v: '2026-12-30.2', en: [
+      "Switching between first-person and over-the-shoulder view resets the binocular zoom",
+      "Laser Show and Locked Out are easier to follow: the panels glow until a portal sits on them, clearer hints, help topics, and SUNNY Chat explains them step by step"
+    ], de: [
+      "Beim Wechsel zwischen Ich- und Schulteransicht wird der Fernglas-Zoom zurückgesetzt",
+      "Lasershow und Ausgesperrt sind leichter zu verstehen: Die Platten leuchten, bis ein Portal drauf ist, klarere Hinweise, eigene Hilfe-Themen, und SUNNY Chat erklärt sie Schritt für Schritt"
+    ] },
   { v: '2026-12-30.1', en: [
       "Portal Hoops is much easier: the aim assist works from up to 18 m and with a rough look at the basket, close shots now drop in from above, a throw through a portal is steered to the basket too (3 points), rounds last 90 seconds",
       "The yachts in the bay are proper sailboats now: hull with a pointed bow, teak deck, cabin, mast and boom, curved mainsail and jib, rigging and railing",

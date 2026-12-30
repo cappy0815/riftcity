@@ -53,8 +53,12 @@ Object.assign(SIDE_WHERE, { laser: ['park, west lawn', 'Park, Westwiese'], keys:
 const PJ_MISSIONS = [
   { id: 'laser', side: true, giver: 'laser', title: ['Laser Show', 'Lasershow'], sub: ['Light up the mirror ball', 'Die Discokugel zum Leuchten bringen'], reward: 2400, replay: true,
     intro: ["Hey! Tonight's park party needs its laser show, but my laser only hits that grey wall. Could you send the beam up to the mirror ball with your portals?", 'Hey! Die Party heute Abend im Park braucht ihre Lasershow, aber mein Laser trifft nur die graue Wand. Kannst du den Strahl mit deinen Portalen hoch zur Discokugel schicken?'],
-    hint: ['One portal on the panel on the grey wall, where the laser hits. The other one on the high panel on the tower, facing the mirror ball.', 'Ein Portal auf die Platte an der grauen Wand, wo der Laser auftrifft. Das andere oben auf die Platte am Turm, die zur Discokugel zeigt.'],
+    hint: ['The laser goes into one portal and comes out of the other. So: one portal on the white panel on the grey wall, on the side facing the laser. The other one high up on the white panel on the tower, which faces the mirror ball. The panels glow until a portal is on them.', 'Der Laser geht in das eine Portal hinein und kommt aus dem anderen heraus. Also: ein Portal auf die weiße Platte an der grauen Wand, auf der Seite zum Laser hin. Das andere oben auf die weiße Platte am Turm, die zur Discokugel zeigt. Die Platten leuchten, bis ein Portal drauf ist.'],
     thanks: ['Look at that ball sparkle! Best show in Palmera Bay. Here, that is for you.', 'Guck dir die Kugel an, wie sie funkelt! Beste Show in Palmera Bay. Hier, das ist für dich.'],
+    steps: [['Talk to Lio on the west lawn of the park.', 'Sprich Lio auf der Westwiese im Park an.'],
+      ['Portal 1 on the white panel on the grey wall, on the side facing the laser box.', 'Portal 1 auf die weiße Platte an der grauen Wand, auf der Seite zum Laserkasten hin.'],
+      ['Portal 2 on the white panel high up on the tower, it faces the mirror ball.', 'Portal 2 auf die weiße Platte oben am Turm, sie zeigt zur Discokugel.'],
+      ['The beam goes into one portal and out of the other one onto the receiver: the show starts.', 'Der Strahl geht ins eine Portal hinein und aus dem anderen auf den Empfänger: Die Show beginnt.']],
     setup() { mstate.okT = 0; },
     update(dt) {
       PJ.lamp.material.color.set('#ff3030');
@@ -63,6 +67,7 @@ const PJ_MISSIONS = [
       if (hit && !(mstate.okT > 0)) { sfx.power(); sfx.button(); }
       PJ.ring.material.color.set(hit ? '#5dff8a' : '#ff5050');
       if (hit) {
+        rallyFrame(0, null); rallyFrame(1, null);
         mstate.okT += dt; PJ.ball.rotation.y += dt * 4;
         if (Math.random() < dt * 6) burst(PJ.ball.position.clone().add(new Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.3) * 1.5, (Math.random() - 0.5) * 2)), ['#ff3fb4', '#43e6ff', '#ffe066', '#7dff6a'][Math.floor(Math.random() * 4)], 10, 3, 0.5);
         if (mstate.okT > 2) return { done: true };
@@ -70,30 +75,38 @@ const PJ_MISSIONS = [
       }
       mstate.okT = 0;
       const a = onPanel(PJ.p1), b = onPanel(PJ.p2);
+      rallyFrame(0, a ? null : PJ.p1); rallyFrame(1, b ? null : PJ.p2);   // leuchtende Rahmen an den Platten, solange dort ein Portal fehlt
       return { text: L(`The laser hits the <em>grey wall</em>. Put one portal on the panel there${a ? ' ✓' : ''} and the other one on the <em>high panel on the tower</em>${b ? ' ✓' : ''}, so the beam reaches the <em>mirror ball</em>.`,
         `Der Laser trifft die <em>graue Wand</em>. Ein Portal auf die Platte dort${a ? ' ✓' : ''}, das andere auf die <em>hohe Platte am Turm</em>${b ? ' ✓' : ''}, damit der Strahl die <em>Discokugel</em> erreicht.`), goal: !a ? PJ.p1.min.clone().add(PJ.p1.max).multiplyScalar(0.5) : PJ.ball.position };
     },
-    cleanup() { for (const g of PJ.segs) g.visible = false; PJ.lamp.material.color.set('#401010'); PJ.ring.material.color.set('#ff5050'); } },
+    cleanup() { for (const g of PJ.segs) g.visible = false; PJ.lamp.material.color.set('#401010'); PJ.ring.material.color.set('#ff5050'); rallyFrame(0, null); rallyFrame(1, null); } },
   { id: 'keys', side: true, giver: 'keys', title: ['Locked Out', 'Ausgesperrt'], sub: ["Luca's keys are in the shed", 'Lucas Schlüssel liegen im Schuppen'], reward: 1500, replay: true,
     intro: ['I locked myself out of my shed, and the keys are on the table inside. The door only opens from the inside. You have portals, right?', 'Ich hab mich aus meinem Schuppen ausgesperrt, und die Schlüssel liegen drinnen auf dem Tisch. Die Tür geht nur von innen auf. Du hast doch Portale, oder?'],
-    hint: ['One portal on the panel on the back wall of the shed, the other one through the window grille onto the panel inside. Then grab the keys and open the door with the switch.', 'Ein Portal auf die Platte an der Rückwand vom Schuppen, das andere durchs Fenstergitter auf die Platte drinnen. Dann die Schlüssel schnappen und die Tür mit dem Schalter öffnen.'],
+    hint: ['One portal on the white panel on the outside of the back wall, the other one through the window grille on the side onto the white panel inside. Walk into the portal on the back wall, grab the keys and open the door with the switch next to it. The panels glow until a portal is on them.', 'Ein Portal auf die weiße Platte außen an der Rückwand, das andere durchs Fenstergitter an der Seite auf die weiße Platte drinnen. Lauf in das Portal an der Rückwand, schnapp dir die Schlüssel und öffne die Tür mit dem Schalter daneben. Die Platten leuchten, bis ein Portal drauf ist.'],
     thanks: ['My keys! And the door is open again. You are a lifesaver. Here you go.', 'Meine Schlüssel! Und die Tür ist auch wieder offen. Du bist meine Rettung. Hier, bitte.'],
+    steps: [['Talk to Luca in front of his wooden shed in the park.', 'Sprich Luca vor seinem Holzschuppen im Park an.'],
+      ['Portal 1 on the white panel on the outside of the back wall.', 'Portal 1 auf die weiße Platte außen an der Rückwand.'],
+      ['Portal 2 through the window grille on the side onto the white panel inside.', 'Portal 2 durchs Fenstergitter an der Seite auf die weiße Platte drinnen.'],
+      ['Walk into the portal on the back wall and walk over the keys on the table.', 'Lauf in das Portal an der Rückwand und über die Schlüssel auf dem Tisch.'],
+      ['Open the door with the switch next to it (or go back through the portal) and bring the keys to Luca.', 'Öffne die Tür mit dem Schalter daneben (oder geh durchs Portal zurück) und bring Luca die Schlüssel.']],
     setup() { mstate.has = false; PJ.open = false; PJ.keys.visible = true; PJ.keys.position.copy(PJ.keysAt); },
     update(dt) {
       const b = player.body.pos, h = giverPos('keys'), inside = b.x > -58 && b.x < -53 && b.z > 45 && b.z < 50;
       if (!mstate.has) {
         PJ.keys.rotation.y += dt * 1.5;
         if (b.distanceTo(_pjv.copy(PJ.keysAt).setY(b.y)) < 1.3 && Math.abs(b.y - PJ.keysAt.y) < 1.2) { mstate.has = true; PJ.keys.visible = false; sfx.pick(); toast(L('Got the keys!', 'Schlüssel geschnappt!')); }
-        if (inside) return { text: L('Grab the <em>keys</em> on the table.', 'Schnapp dir die <em>Schlüssel</em> auf dem Tisch.'), goal: PJ.keysAt };
+        if (inside) { rallyFrame(0, null); rallyFrame(1, null); return { text: L('Grab the <em>keys</em> on the table.', 'Schnapp dir die <em>Schlüssel</em> auf dem Tisch.'), goal: PJ.keysAt }; }
         const a = onPanel(PJ.pOut), c = onPanel(PJ.pIn);
+        rallyFrame(0, a ? null : PJ.pOut); rallyFrame(1, c ? null : PJ.pIn);
         return { text: L(`The keys are inside the <em>shed</em>. One portal on the panel on its <em>back wall</em>${a ? ' ✓' : ''}, the other one through the <em>window grille</em> onto the panel inside${c ? ' ✓' : ''}.`,
           `Die Schlüssel liegen im <em>Schuppen</em>. Ein Portal auf die Platte an der <em>Rückwand</em>${a ? ' ✓' : ''}, das andere durchs <em>Fenstergitter</em> auf die Platte drinnen${c ? ' ✓' : ''}.`), goal: !a ? PJ.pOut.min.clone().add(PJ.pOut.max).multiplyScalar(0.5) : PJ.keysAt };
       }
+      rallyFrame(0, null); rallyFrame(1, null);
       if (b.distanceTo(_pjv.copy(h).setY(b.y)) < 2.6 && !inside) return { done: true };
       if (inside && !PJ.open) return { text: L(`Open the door with the <em>switch</em> next to it (${K('use')}), or go back through your portal.`, `Öffne die Tür mit dem <em>Schalter</em> daneben (${K('use')}) oder geh durch dein Portal zurück.`), goal: PJ.sw.pos };
       return { text: L('Bring the keys to <em>Luca</em> in front of the shed.', 'Bring die Schlüssel zu <em>Luca</em> vor dem Schuppen.'), goal: h };
     },
-    cleanup() { PJ.open = true; PJ.keys.visible = false; PJ.keys.position.copy(PJ.keysAt); } }
+    cleanup() { PJ.open = true; PJ.keys.visible = false; PJ.keys.position.copy(PJ.keysAt); rallyFrame(0, null); rallyFrame(1, null); } }
 ];
 const _pjv = new Vector3();
 for (const m of PJ_MISSIONS) {

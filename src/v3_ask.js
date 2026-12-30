@@ -18,7 +18,7 @@ const AK_SYN = { roller: 'scooter', tretroller: 'scooter', escooter: 'scooter', 
   karte: 'map', navigation: 'navi', route: 'navi', freunde: 'multiplayer', mehrspieler: 'multiplayer', lan: 'multiplayer', koop: 'multiplayer', coop: 'multiplayer',
   ruckelt: 'grafik', ruckeln: 'grafik', langsam: 'grafik', fps: 'grafik', lag: 'grafik', graphics: 'grafik', speichern: 'speichern', save: 'speichern', saved: 'speichern',
   portale: 'portal', portals: 'portal', launcher: 'launcher', springen: 'bewegen', laufen: 'bewegen', sprinten: 'bewegen', ducken: 'bewegen', steuerung: 'bewegen', tasten: 'bewegen', controls: 'bewegen',
-  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley', testzentrum: 'sungate', testcenter: 'sungate', testkammer: 'sungate', testkammern: 'sungate', kammer: 'sungate', kammern: 'sungate', chamber: 'sungate', chambers: 'sungate', sudtor: 'sungate', tor: 'sungate', gate: 'sungate' };
+  handy: 'phone', telefon: 'phone', apps: 'phone', uber: 'under', taxi: 'under', fahrdienst: 'under', fahrer: 'under', tal: 'valley', testzentrum: 'sungate', testcenter: 'sungate', testkammer: 'sungate', testkammern: 'sungate', kammer: 'sungate', kammern: 'sungate', chamber: 'sungate', chambers: 'sungate', sudtor: 'sungate', tor: 'sungate', gate: 'sungate', lasershow: 'laser', discokugel: 'laser', mirror: 'laser', lio: 'laser', schuppen: 'ausgesperrt', schlussel: 'ausgesperrt', shed: 'locked', keys: 'locked', luca: 'ausgesperrt' };
 const akTokens = t => akNorm(t).split(/[^a-z0-9$]+/).filter(w => w.length >= 3 && !AK_STOP.has(w)).map(w => AK_SYN[w] || w);
 // Treffer zählen: Titelwort 4, Wortanfang/-teil im Titel 3, im Text 1
 function akScore(qt, title, body) {

@@ -501,6 +501,7 @@ function setThird(on, quiet) {
   if (on === settings.third && !CAM.toFP) return;
   if (on) { settings.third = true; CAM.toFP = false; camDist = 0.05; }
   else { CAM.toFP = true; }
+  ZOOM.level = 1; zoomInd();   // Fernglas-Zoom gehört zur Ich-Ansicht: beim Umschalten zurück auf normal
   if (!quiet) { saveSettings(); toast(on ? L('Over-the-shoulder view', 'Schulteransicht') : L('First-person view', 'Ich-Ansicht')); }
 }
 // In Gebäuden (Wohnung, Penthouse, Burger Bro's, Sungate-Testzentrum) automatisch in die Ich-Ansicht, draußen wieder zurück
