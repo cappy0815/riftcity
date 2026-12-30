@@ -488,7 +488,7 @@ function curlFingers(B, f) {
   }
 }
 // Auf dem Scooter: Füße hintereinander aufs Trittbrett, Oberkörper leicht vor, Hände an die Lenkergriffe
-const _rk = new Vector3(), _rt = new Vector3(), _rf = new Vector3();
+const _rk = new Vector3(), _rt = new Vector3(), _rf = new Vector3(), _rhP = new Vector3(), _rhA = new Vector3(), _rhT = new Vector3(), _rhW = new Vector3(), _rhQ = new Quaternion();
 function rideIK(av, U, B, R) {
   const sb = R.body; sb.updateMatrixWorld(true);
   _rf.set(0, 0, -1).applyQuaternion(av.quaternion);   // vorn
@@ -517,6 +517,18 @@ function rideIK(av, U, B, R) {
     _pole.set(sx * 0.9, -0.5, 0.5).applyQuaternion(av.quaternion).normalize();
     ikArm(UA, FA, HA, wrist, _pole);
     if (FI) aimBone(HA, FI, sb.localToWorld(_rt.set(sx * 0.215, 0.985, -0.37)));
+    // Hand um die Unterarmachse drehen: Handrücken nach oben, Daumen innen unter den Griff (Lenker liegt quer)
+    const TH = B[`Bip01_${S}_Finger0`];
+    if (FI && TH) {
+      HA.getWorldPosition(_rhP); FI.getWorldPosition(_rhA); _rhA.sub(_rhP).normalize();
+      TH.getWorldPosition(_rhT); _rhT.sub(_rhP); _rhT.addScaledVector(_rhA, -_rhT.dot(_rhA));
+      _rhW.set(-sx, -0.35, 0.1).applyQuaternion(sb.getWorldQuaternion(_rhQ)); _rhW.addScaledVector(_rhA, -_rhW.dot(_rhA));
+      if (_rhT.lengthSq() > 1e-8 && _rhW.lengthSq() > 1e-8) {
+        _rhT.normalize(); _rhW.normalize();
+        const ang = Math.atan2(_rhP.crossVectors(_rhT, _rhW).dot(_rhA), _rhT.dot(_rhW));
+        rotateBoneWorld(HA, _rhQ.setFromAxisAngle(_rhA, ang));
+      }
+    }
   }
   curlFingers(B, 1.1);
 }

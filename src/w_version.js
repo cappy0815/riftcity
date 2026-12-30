@@ -1,6 +1,8 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-30.2';
+const VERSION = '2026-12-30.3';
 const CHANGES = [
+  { v: '2026-12-30.3', en: ["On the scooter the hands now grip the handlebar properly: backs of the hands up, fingers around the grips"],
+    de: ["Auf dem Roller greifen die Hände jetzt richtig um den Lenker: Handrücken oben, Finger um die Griffe"] },
   { v: '2026-12-30.2', en: [
       "Switching between first-person and over-the-shoulder view resets the binocular zoom",
       "Laser Show and Locked Out are easier to follow: the panels glow until a portal sits on them, clearer hints, help topics, and SUNNY Chat explains them step by step"
