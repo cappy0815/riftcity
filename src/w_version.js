@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-29.10';
+const VERSION = '2026-12-30.1';
 const CHANGES = [
+  { v: '2026-12-30.1', en: [
+      "Portal Hoops is much easier: the aim assist works from up to 18 m and with a rough look at the basket, close shots now drop in from above, a throw through a portal is steered to the basket too (3 points), rounds last 90 seconds",
+      "The yachts in the bay are proper sailboats now: hull with a pointed bow, teak deck, cabin, mast and boom, curved mainsail and jib, rigging and railing",
+      "Luca's shed in the park: the door stands open outside the job and the switch inside always works (you could get stuck), the keys only lie there during the job, and the dogs no longer run through the walls"
+    ], de: [
+      "Portal-Korb ist deutlich leichter: Die Wurfhilfe greift bis 18 m und schon bei grobem Hinschauen, kurze Würfe fallen jetzt von oben in den Korb, auch ein Wurf durchs Portal wird zum Korb gelenkt (3 Punkte), eine Runde dauert 90 Sekunden",
+      "Die Yachten in der Bucht sind jetzt richtige Segelboote: Rumpf mit spitzem Bug, Teakdeck, Kajüte, Mast und Baum, gewölbtes Großsegel und Fock, Wanten und Reling",
+      "Lucas Schuppen im Park: Außerhalb der Aufgabe steht die Tür offen und der Schalter innen funktioniert immer (man konnte festsitzen), die Schlüssel liegen nur während der Aufgabe da, und die Hunde laufen nicht mehr durch die Wände"
+    ] },
   { v: '2026-12-29.10', en: [
       "Beta characters stand naturally: straight legs instead of bent knees, pelvis upright (no more hollow back with belly and bottom sticking out), arms hanging loosely",
       "Pumps with trousers or leggings: no more holes and dark patches at the ankle"

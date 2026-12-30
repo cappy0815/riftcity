@@ -39,8 +39,9 @@ function buildPortalJobs() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 20), gold); ring.rotation.x = Math.PI / 2; keys.add(ring);
   for (const [dx, a] of [[0.09, 0.3], [0.07, -0.5]]) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.008, 0.03), gold); k.position.set(dx, 0, 0.02); k.rotation.y = a; keys.add(k); }
   keys.position.copy(PJ.keysAt); scene.add(keys); PJ.keys = keys;
-  PJ.sw = addSwitch('pjSw', -57.3, 0.15, 49.4, Math.PI, L('Open the shed door', 'Schuppentür öffnen'), () => { PJ.open = true; sfx.door(PJ.door.mesh.position); });
-  PJ.sw.enabled = false;
+  // Schalter innen geht immer (sonst saß man ohne Portale im Schuppen fest); außerhalb der Aufgabe steht die Tür offen, die Schlüssel liegen nur während der Aufgabe da
+  PJ.sw = addSwitch('pjSw', -57.3, 0.15, 49.4, Math.PI, () => PJ.open ? L('Close the shed door', 'Schuppentür schließen') : L('Open the shed door', 'Schuppentür öffnen'), () => { PJ.open = !PJ.open; sfx.door(PJ.door.mesh.position); });
+  PJ.open = true; keys.visible = false;
 }
 
 NPC_SPOTS.still.push(
@@ -77,7 +78,7 @@ const PJ_MISSIONS = [
     intro: ['I locked myself out of my shed, and the keys are on the table inside. The door only opens from the inside. You have portals, right?', 'Ich hab mich aus meinem Schuppen ausgesperrt, und die Schlüssel liegen drinnen auf dem Tisch. Die Tür geht nur von innen auf. Du hast doch Portale, oder?'],
     hint: ['One portal on the panel on the back wall of the shed, the other one through the window grille onto the panel inside. Then grab the keys and open the door with the switch.', 'Ein Portal auf die Platte an der Rückwand vom Schuppen, das andere durchs Fenstergitter auf die Platte drinnen. Dann die Schlüssel schnappen und die Tür mit dem Schalter öffnen.'],
     thanks: ['My keys! And the door is open again. You are a lifesaver. Here you go.', 'Meine Schlüssel! Und die Tür ist auch wieder offen. Du bist meine Rettung. Hier, bitte.'],
-    setup() { mstate.has = false; PJ.open = false; PJ.sw.enabled = true; PJ.keys.visible = true; PJ.keys.position.copy(PJ.keysAt); },
+    setup() { mstate.has = false; PJ.open = false; PJ.keys.visible = true; PJ.keys.position.copy(PJ.keysAt); },
     update(dt) {
       const b = player.body.pos, h = giverPos('keys'), inside = b.x > -58 && b.x < -53 && b.z > 45 && b.z < 50;
       if (!mstate.has) {
@@ -92,7 +93,7 @@ const PJ_MISSIONS = [
       if (inside && !PJ.open) return { text: L(`Open the door with the <em>switch</em> next to it (${K('use')}), or go back through your portal.`, `Öffne die Tür mit dem <em>Schalter</em> daneben (${K('use')}) oder geh durch dein Portal zurück.`), goal: PJ.sw.pos };
       return { text: L('Bring the keys to <em>Luca</em> in front of the shed.', 'Bring die Schlüssel zu <em>Luca</em> vor dem Schuppen.'), goal: h };
     },
-    cleanup() { PJ.sw.enabled = false; PJ.keys.visible = true; PJ.keys.position.copy(PJ.keysAt); } }
+    cleanup() { PJ.open = true; PJ.keys.visible = false; PJ.keys.position.copy(PJ.keysAt); } }
 ];
 const _pjv = new Vector3();
 for (const m of PJ_MISSIONS) {

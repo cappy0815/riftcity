@@ -125,20 +125,11 @@ function buildDistrict() {
     palm(x + 6.2, z + 11); palm(x - 6.5, z + 11);
     parkedCar(x - 9.5, z - 1, 0, i % 2 ? 'sport' : 'suv', i % 2 ? '#111113' : '#f2f2f2', 0.15);
   });
-  // Yachten in der Bucht
-  for (const [x, z, ry, s] of [[205, 268, 0.4, 1.2], [300, 205, -1.2, 1], [118, 205, 1.9, 0.9], [262, 252, 2.4, 0.8]]) {
-    const b = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.1, 10, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#f8f8f6', roughness: 0.3, side: THREE.DoubleSide }));
-    hull.rotation.z = Math.PI / 2; hull.rotation.y = Math.PI / 2; hull.scale.set(1, 1, 0.9); hull.position.y = 0.4; b.add(hull);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.15, 9.2), new THREE.MeshStandardMaterial({ color: '#b98a5a', roughness: 0.7 })); deck.position.y = 0.45; b.add(deck);
-    const cab = new THREE.Mesh(roundedBoxGeo(2.2, 1.2, 4, 0.3, 2), new THREE.MeshStandardMaterial({ color: '#f4f1ec', roughness: 0.4 })); cab.position.set(0, 1.1, -0.5); b.add(cab);
-    const win = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.4, 3.2), MATERIALS.glass); win.position.set(0, 1.25, -0.5); b.add(win);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 9, 6), rimMat); mast.position.set(0, 5, 1); b.add(mast);
-    const sail = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new Vector3(0, 1.6, 1.2), new Vector3(0, 9.2, 1.1), new Vector3(0, 1.6, 4.4)]), new THREE.MeshStandardMaterial({ color: '#fbfaf7', side: THREE.DoubleSide, roughness: 0.8 }));
-    sail.geometry.computeVertexNormals(); b.add(sail);
-    b.position.set(x, -0.55, z); b.rotation.y = ry; b.scale.setScalar(s); b.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(b);
+  // Segelyachten in der Bucht
+  [[205, 268, 0.4, 1.2, 0], [300, 205, -1.2, 1, 1], [118, 205, 1.9, 0.9, 2], [262, 252, 2.4, 0.8, 3]].forEach(([x, z, ry, s, k]) => {
+    const b = makeSailboat(k); b.position.set(x, WATER_Y + 0.02, z); b.rotation.y = ry; b.scale.setScalar(s); scene.add(b);
     SP.boats.push({ b, ph: rnd() * 6 });
-  }
+  });
   // ein paar Leute am Platz
   NPC_SPOTS.still.push([PX - 2, PZ + 6, Math.PI, 'look'], [PX + 3.2, PZ + 4.5, -2.3, 'talk'], [PX + 2.2, PZ + 5.6, 0.85, 'listen'], [PX - 9, PZ - 6, 1.2, 'phone']);
 }
@@ -149,7 +140,7 @@ function updateDistrict(dt) {
     for (const G of SP.gondolas) { const b = G.a + a, R = 14; G.g.position.set(SP.wheel.position.x, SP.wheel.position.y + Math.cos(b) * R, SP.wheel.position.z + Math.sin(b) * R); }
     SP.lightM.color.set(HOME.night ? '#ffe1a8' : '#ffd38a').multiplyScalar(HOME.night ? 2.6 : 1);
   }
-  for (const B of SP.boats) { B.b.position.y = -0.55 + Math.sin(t * 0.8 + B.ph) * 0.12; B.b.rotation.z = Math.sin(t * 0.6 + B.ph) * 0.03; }
+  for (const B of SP.boats) { B.b.position.y = WATER_Y + 0.02 + Math.sin(t * 0.8 + B.ph) * 0.08; B.b.rotation.z = Math.sin(t * 0.6 + B.ph) * 0.035; B.b.rotation.x = Math.sin(t * 0.5 + B.ph * 1.7) * 0.015; }
 }
 // Karte: Halbinsel, Rasen und Promenade
 function drawDistrictMap(g) {
@@ -158,4 +149,79 @@ function drawDistrictMap(g) {
   poly(SP.poly, '#d6bd88'); poly(SP.inner, '#4f8a3a');
   g.strokeStyle = '#e8cdb4'; g.lineWidth = 5 * MAP_S / 2; g.beginPath();
   SP.pts.filter(([x, z]) => z > 108 && x > 143).forEach(([x, z, nx, nz], i) => { const [a, b] = T([x + nx * 8.5, z + nz * 8.5]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke();
+}
+
+// ---------- Segelyacht (10 m): Rumpf mit spitzem Bug, Wasserpass-Streifen, Teakdeck, Kajüte, Mast mit Baum, Großsegel mit Bauch, Fock, Wanten ----------
+function makeSailboat(k = 0) {
+  const pal = [
+    { hull: '#f6f6f3', band: '#13294b', sail: '#fbfaf5', jib: '#fbfaf5', trim: '#13294b' },
+    { hull: '#13294b', band: '#e9e4d6', sail: '#f4eee0', jib: '#f4eee0', trim: '#c9a25a' },
+    { hull: '#f6f6f3', band: '#b3262d', sail: '#fbfaf5', jib: '#ffd25e', trim: '#b3262d' },
+    { hull: '#1f4a3c', band: '#f0ead8', sail: '#f7f2e6', jib: '#f7f2e6', trim: '#d8b25a' }][k % 4];
+  const g = new THREE.Group(), L = 10, B = 3.3, NS = 26, NK = 14;
+  const half = u => { const z = u * 2 - 1; return z > 0 ? B / 2 * Math.pow(1 - z, 0.55) * (1 - 0.15 * z) : B / 2 * (1 - 0.22 * z * z); };   // halbe Breite: vorn spitz, hinten breites Heck
+  const sheer = u => 0.95 + 0.35 * Math.pow(Math.max(0, u * 2 - 1), 2) + 0.06 * Math.pow(Math.max(0, 1 - u * 2), 2);   // Deckslinie steigt zum Bug
+  const draft = u => 0.75 * Math.sin(Math.PI * Math.min(1, u * 1.08)) + 0.1;
+  const pos = [], col = [], idx = [], cH = new THREE.Color(pal.hull), cB = new THREE.Color(pal.band), cA = new THREE.Color('#7a1f1f');
+  for (let i = 0; i <= NS; i++) {
+    const u = i / NS, z = (u - 0.5) * L, w = Math.max(0.01, half(u)), h = sheer(u), d = draft(u);
+    for (let j = 0; j <= NK; j++) {
+      const f = -Math.PI / 2 + Math.PI * j / NK, c = Math.cos(f), x = w * Math.sin(f) * (0.75 + 0.25 * Math.pow(c, 0.3)), y = h - (h + d) * Math.pow(c, 1.6);
+      pos.push(x, y, z); const cc = y < -0.02 ? cA : y < 0.22 ? cB : cH; col.push(cc.r, cc.g, cc.b);
+    }
+  }
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NK; j++) { const a = i * (NK + 1) + j, b2 = a + NK + 1; idx.push(a, b2, a + 1, a + 1, b2, b2 + 1); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+  const hull = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.05, side: THREE.DoubleSide })); g.add(hull);
+  // Heckspiegel
+  const tr = new THREE.Shape(); for (let j = 0; j <= NK; j++) { const q = j * 3; j ? tr.lineTo(pos[q], pos[q + 1]) : tr.moveTo(pos[q], pos[q + 1]); }
+  const trans = new THREE.Mesh(new THREE.ShapeGeometry(tr), new THREE.MeshStandardMaterial({ color: pal.hull, roughness: 0.3, side: THREE.DoubleSide })); trans.position.z = -L / 2; g.add(trans);
+  // Teakdeck (Umriss der Deckskante)
+  const dk = new THREE.Shape(); for (let i = 0; i <= NS; i++) { const u = i / NS; dk[i ? 'lineTo' : 'moveTo'](half(u) * 0.98, (u - 0.5) * L); } for (let i = NS; i >= 0; i--) { const u = i / NS; dk.lineTo(-half(u) * 0.98, (u - 0.5) * L); }
+  const deckG = new THREE.ShapeGeometry(dk, 1); deckG.rotateX(Math.PI / 2);
+  const deck = new THREE.Mesh(deckG, new THREE.MeshStandardMaterial({ color: '#b8875a', roughness: 0.75, side: THREE.DoubleSide })); deck.position.y = 0.97; g.add(deck);
+  // Fußleiste und Relingsdraht
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.4 }, o)), steel = M('#c9ced6', { metalness: 0.8, roughness: 0.3 });
+  const rail = []; for (const sd of [-1, 1]) for (let i = 2; i <= NS - 3; i += 3) { const u = i / NS, x = sd * half(u) * 0.93, z = (u - 0.5) * L, y = sheer(u); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 5), steel); st.position.set(x, y + 0.3, z); g.add(st); rail.push(new Vector3(x, y + 0.6, z)); }
+  // Kajüte mit Fensterband, Cockpit dahinter
+  const cab = new THREE.Mesh(roundedBoxGeo(1.9, 0.55, 3.6, 0.18, 2), M('#f4f2ec', { roughness: 0.35 })); cab.position.set(0, 1.25, 0.4); g.add(cab);
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 2.4), M('#1b2430', { roughness: 0.1, metalness: 0.4 })); w.position.set(sd * 0.96, 1.3, 0.4); g.add(w); }
+  const cock = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.3, 2.4), M('#8f6a46', { roughness: 0.8 })); cock.position.set(0, 0.88, -2.9); g.add(cock);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), steel); wheel.position.set(0, 1.45, -3.6); g.add(wheel);
+  // Mast, Baum, Saling
+  const mastH = 13, mx = 0, mz = 1.6;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, mastH, 8), M('#d9dde3', { metalness: 0.6, roughness: 0.35 })); mast.position.set(mx, 1 + mastH / 2, mz); g.add(mast);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 6), M('#d9dde3', { metalness: 0.6, roughness: 0.35 })); boom.rotation.x = Math.PI / 2; boom.position.set(mx, 2.25, mz - 2.1); g.add(boom);
+  const spr = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.06), steel); spr.position.set(mx, 1 + mastH * 0.58, mz); g.add(spr);
+  // Großsegel: Gitter zwischen Mast (Vorliek) und Baum (Unterliek) mit leichtem Bauch zur Leeseite
+  const sp = [], si = [], NU = 10, NV = 12, top = 1 + mastH - 0.4, foot = 2.35;
+  for (let a = 0; a <= NV; a++) for (let c = 0; c <= NU; c++) {
+    const v = a / NV, uu = c / NU, y = foot + (top - foot) * v, len = 4.0 * (1 - v) + 0.25 * v, z = mz - 0.1 - uu * len;
+    const belly = 0.42 * Math.sin(Math.PI * uu) * Math.sin(Math.PI * Math.min(1, v * 1.1 + 0.05)) * (1 - 0.6 * v);
+    sp.push(mx + belly, y, z);
+  }
+  for (let a = 0; a < NV; a++) for (let c = 0; c < NU; c++) { const p0 = a * (NU + 1) + c, p1 = p0 + NU + 1; si.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals();
+  const sailM = M(pal.sail, { roughness: 0.85, side: THREE.DoubleSide }); g.add(new THREE.Mesh(sg, sailM));
+  // Fock: vom Vorstag (Bug zur Mastspitze) nach achtern, ebenfalls gewölbt
+  const bow = new Vector3(0, sheer(1) + 0.05, L / 2 - 0.15), head = new Vector3(mx, 1 + mastH * 0.86, mz + 0.05), clew = new Vector3(0.55, 1.35, mz - 0.6);
+  const jp = [], ji = [], NJ = 10;
+  for (let a = 0; a <= NJ; a++) for (let c = 0; c <= NJ - a; c++) {
+    const v = a / NJ, uu = (NJ - a) ? c / (NJ - a) : 0;
+    const luff = bow.clone().lerp(head, v), leech = clew.clone().lerp(head, v), p = luff.clone().lerp(leech, uu);
+    p.x += 0.35 * Math.sin(Math.PI * uu) * (1 - v); jp.push(p.x, p.y, p.z);
+  }
+  let o0 = 0; for (let a = 0; a < NJ; a++) { const n = NJ - a + 1, o1 = o0 + n; for (let c = 0; c < n - 1; c++) { ji.push(o0 + c, o1 + c, o0 + c + 1); if (c < n - 2) ji.push(o0 + c + 1, o1 + c, o1 + c + 1); } o0 = o1; }
+  const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.Float32BufferAttribute(jp, 3)); jg.setIndex(ji); jg.computeVertexNormals();
+  g.add(new THREE.Mesh(jg, M(pal.jib, { roughness: 0.85, side: THREE.DoubleSide })));
+  // Takelage: Vorstag, Achterstag, Wanten über die Saling; Relingsdraht
+  const mt = new Vector3(mx, 1 + mastH - 0.1, mz), lines = [bow, head, mt, new Vector3(0, sheer(0) + 0.1, -L / 2 + 0.1)];
+  for (const sd of [-1, 1]) { const sl = new Vector3(mx + sd * 0.8, 1 + mastH * 0.58, mz), ch = new Vector3(sd * half(0.66) * 0.95, sheer(0.66), mz); lines.push(mt, sl, sl, ch); }
+  for (const sd of [-1, 1]) { const R = rail.filter(p => Math.sign(p.x) === sd); for (let i = 0; i < R.length - 1; i++) lines.push(R[i], R[i + 1]); }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), new THREE.LineBasicMaterial({ color: '#3a3f46' })));
+  // Zierstreifen unter der Deckskante
+  const sl2 = []; for (const sd of [-1, 1]) for (let i = 0; i < NS; i++) { const u0 = i / NS, u1 = (i + 1) / NS; sl2.push(new Vector3(sd * half(u0) * 1.003, sheer(u0) - 0.1, (u0 - 0.5) * L), new Vector3(sd * half(u1) * 1.003, sheer(u1) - 0.1, (u1 - 0.5) * L)); }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sl2), new THREE.LineBasicMaterial({ color: pal.trim })));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
 }
