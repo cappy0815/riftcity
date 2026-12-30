@@ -103,14 +103,14 @@ const HB_MISSIONS = [
   { id: 'spy', side: true, giver: 'spy', title: ['Undercover', 'Undercover'], sub: ['Who is stealing cargo from Pier B?', 'Wer klaut Ladung von Pier B?'], reward: 4000, replay: true,
     intro: ["Cargo keeps disappearing from Pier B. I bet Crabby is behind it, the guy hanging around the containers. Go over and have a look, but careful: he watches everyone who talks to me.",
       'Von Pier B verschwindet ständig Ladung. Ich wette, Krabbe steckt dahinter, der Typ, der bei den Containern rumhängt. Schau dich drüben mal um, aber Vorsicht: Er beobachtet jeden, der mit mir redet.'],
-    hint: ['Crabby remembers faces. Once he has seen you, send another character: menu (Esc), Wardrobe, pick someone else. With a new face he talks.',
-      'Krabbe merkt sich Gesichter. Hat er dich einmal gesehen, schick eine andere Figur: Menü (Esc), Kleiderschrank, jemand anderen wählen. Einem neuen Gesicht erzählt er alles.'],
+    hint: ['Crabby remembers faces. Once he has seen you, send another character: go home to your wardrobe (office, penthouse or villa) and pick someone else. With a new face he talks.',
+      'Krabbe merkt sich Gesichter. Hat er dich einmal gesehen, schick eine andere Figur: Geh nach Hause an deinen Kleiderschrank (Büro, Penthouse oder Villa) und wähl jemand anderen. Einem neuen Gesicht erzählt er alles.'],
     thanks: ['That is our stolen cargo! Crabby will have some explaining to do. Great undercover work, here you go.', 'Das ist unsere geklaute Ladung! Krabbe hat einiges zu erklären. Starke Undercover-Arbeit, hier, bitte.'],
     steps: [['Talk to Hanne on the quay in front of the harbor office.', 'Sprich Hanne auf dem Kai vor dem Hafenbüro an.'],
       ['Get to Pier B: one portal high up on the quay wall of the harbor office, the other on the floor panel under the diving board of the yellow scaffold. Jump off the diving board into the floor portal.',
         'Komm auf Pier B: ein Portal hoch oben auf die Kaimauer des Hafenbüros, das andere auf die Bodenplatte unter dem Sprungbrett am gelben Gerüst. Spring vom Sprungbrett ins Bodenportal.'],
       ['Walk up to Crabby by the containers. He recognises you as Hanne\'s helper and sends you away.', 'Geh zu Krabbe bei den Containern. Er erkennt dich als Hannes Helfer und schickt dich weg.'],
-      ['Switch to another character: menu (Esc), Wardrobe, pick someone Crabby has not seen yet.', 'Wechsle die Figur: Menü (Esc), Kleiderschrank, jemanden wählen, den Krabbe noch nicht gesehen hat.'],
+      ['Switch character at the wardrobe at home (office, penthouse or villa): pick someone Crabby has not seen yet.', 'Wechsle die Figur am Kleiderschrank zu Hause (Büro, Penthouse oder Villa): Wähl jemanden, den Krabbe noch nicht gesehen hat.'],
       ['Go back to Crabby with the new character. He tells a stranger where the stolen goods are.', 'Geh mit der neuen Figur wieder zu Krabbe. Einem Fremden verrät er, wo die geklaute Ware liegt.'],
       ['Grab the parcel behind the orange container and bring it to Hanne. Way back: floor panel on the pier and the panel on the quay wall.', 'Hol das Paket hinter dem orangen Container und bring es Hanne. Rückweg: Bodenplatte auf dem Pier und die Platte an der Kaimauer.']],
     setup() { mstate.known = []; mstate.ph = 0; mstate.sayT = 0; HB.parcel.visible = false; HB.parcel.position.copy(HB_PARCEL); },
@@ -123,8 +123,8 @@ const HB_MISSIONS = [
         if (mstate.ph === 0) {
           mstate.known.push(me); mstate.ph = 1;
           if (K) npcSay(K, tx(HB_K.burn), 'force');
-          showHelp(L(`<b>Crabby knows your face now.</b> Send someone he has not seen: open the menu (Esc), go to the <b>Wardrobe</b> and pick another character. Then come back to him.`,
-            `<b>Krabbe kennt jetzt dein Gesicht.</b> Schick jemanden, den er nicht kennt: Menü öffnen (Esc), <b>Kleiderschrank</b>, eine andere Figur wählen. Dann komm wieder zu ihm.`), 12);
+          showHelp(L(`<b>Crabby knows your face now.</b> Send someone he has not seen: go home to your <b>wardrobe</b> (office, penthouse or villa) and pick another character. Then come back to him.`,
+            `<b>Krabbe kennt jetzt dein Gesicht.</b> Schick jemanden, den er nicht kennt: Geh nach Hause an deinen <b>Kleiderschrank</b> (Büro, Penthouse oder Villa) und wähl eine andere Figur. Dann komm wieder zu ihm.`), 12);
         } else if (!known) {
           mstate.known.push(me); mstate.ph = 2; HB.parcel.visible = true;
           if (K) npcSay(K, tx(HB_K.tell), 'force');
@@ -135,7 +135,7 @@ const HB_MISSIONS = [
         return { text: L(`Get to <em>Pier B</em>: ${HB_PIER_WAY[0]}.`, `Komm auf <em>Pier B</em>: ${HB_PIER_WAY[1]}.`), goal: !onPanel(AREA.harborWallPanel) ? new Vector3(0, 0.15, 164) : AREA.scaffoldTop };
       }
       if (mstate.ph === 1) {
-        if (known) return { text: L(`Crabby knows <b>${esc(charName(me))}</b>. Open the menu (Esc), go to the <em>Wardrobe</em> and pick another character.`, `Krabbe kennt <b>${esc(charName(me))}</b>. Öffne das Menü (Esc), geh in den <em>Kleiderschrank</em> und wähl eine andere Figur.`) };
+        if (known) return { text: L(`Crabby knows <b>${esc(charName(me))}</b>. Go home to your <em>wardrobe</em> (office, penthouse or villa) and pick another character.`, `Krabbe kennt <b>${esc(charName(me))}</b>. Geh nach Hause an deinen <em>Kleiderschrank</em> (Büro, Penthouse oder Villa) und wähl eine andere Figur.`) };
         if (onPier) return { text: L('New face! Crabby has never seen this one. Walk up to <em>Crabby</em>.', 'Neues Gesicht! Diese Figur hat Krabbe noch nie gesehen. Geh zu <em>Krabbe</em>.'), goal: HB_KRABBE };
         return { text: L(`New face! Go to <em>Crabby</em> on Pier B: ${HB_PIER_WAY[0]}.`, `Neues Gesicht! Geh zu <em>Krabbe</em> auf Pier B: ${HB_PIER_WAY[1]}.`), goal: !onPanel(AREA.harborWallPanel) ? new Vector3(0, 0.15, 164) : AREA.scaffoldTop };
       }

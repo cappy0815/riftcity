@@ -1,6 +1,15 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-31.1';
+const VERSION = '2026-12-31.2';
 const CHANGES = [
+  { v: '2026-12-31.2', en: [
+      "Switching characters only works at the wardrobe at home (office, penthouse, villa). From the menu you can still change outfits",
+      "Undercover and test chamber 12 now send you home to switch, and chamber 12 remembers the first scan in the meantime",
+      "Going to sleep in bed or on the roof lounger briefly shows your character lying there asleep"
+    ], de: [
+      "Die Figur wechseln geht nur noch am Kleiderschrank zu Hause (Büro, Penthouse, Villa). Im Menü kannst du weiter die Kleidung ändern",
+      "Undercover und Testkammer 12 schicken dich zum Wechseln nach Hause, Kammer 12 merkt sich den ersten Scan so lange",
+      "Wenn du dich ins Bett oder auf die Liege auf dem Dach legst, siehst du deine Figur kurz schlafend daliegen"
+    ] },
   { v: '2026-12-31.1', en: [
       "Sungate test center: three new chambers. 10 “Vertical” (laser through a floor portal up to the ceiling) opens after Laser Show, 11 “Two cages” after Locked Out, 12 “Two faces” (two ID scanners, two different characters) after Undercover",
       "If the next chamber is still locked, the glass door and the Notes app tell you which side job opens it"

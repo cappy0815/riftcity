@@ -638,8 +638,8 @@ function buildHome() {
   hotspot(pent.stairs.clone(), () => L('Up to the roof terrace', 'Hoch zur Dachterrasse'), () => goTerrace());
   for (const R of [apt, pent]) {
     hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go out into the city', 'Raus in die Stadt'), () => leaveHome());
-    hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-    hotspot(R.bed.clone(), bedLabel, () => sleepInBed());
+    hotspot(R.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe(true));
+    hotspot(R.bed.clone(), bedLabel, () => sleepInBed(R));
     hotspot(R.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
     if (R.fridge) hotspot(R.fridge.clone(), fridgeLabel, fridgeUse);
   }
@@ -684,12 +684,27 @@ function terraceNap() {
   if (sunNow() && !TERR.umb) { sfx.ui('error'); toast(L('The sun is blazing on the deck – put up the sunshade next to the loungers first.', 'Die Sonne knallt aufs Deck – stell erst den Sonnenschirm neben den Liegen auf.')); return; }
   napFade(90, 30, L('Nice nap in the shade – power +30.', 'Schönes Nickerchen im Schatten – Kraft +30.'));
 }
-function napFade(min, add, msg) {
-  const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
+// Schlafen: erst kurz die schlafende Figur zeigen (Bett oder Liege, gedämpftes Licht), dann der Zeitsprung
+const SLEEP = { on: false, pos: new Vector3(), q: new Quaternion() };
+const _slQ = new Quaternion(), _slX = new Vector3(1, 0, 0), _slY = new Vector3(0, 1, 0);
+function sleepShow(spot, after) {
+  const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1; keys.clear();
   setTimeout(() => {
+    if (!spot) { after(); return; }
+    SLEEP.on = true; SLEEP.pos.copy(spot.pos);
+    SLEEP.q.setFromAxisAngle(_slY, spot.yaw).multiply(_slQ.setFromAxisAngle(_slX, Math.PI / 2 - (spot.tilt || 0)));   // auf dem Rücken, Kopf in Richtung yaw
+    const dir = new Vector3(0, 1, 0).applyQuaternion(SLEEP.q), mid = spot.pos.clone().addScaledVector(dir, 0.85), side = new Vector3(-dir.z, 0, dir.x).normalize();
+    RIFT.camOverride = { pos: mid.clone().addScaledVector(dir, -1.4).addScaledVector(side, 0.6).add(new Vector3(0, 1.25, 0)), look: mid, fov: 52 };
+    f.style.opacity = 0.3; toast(L('Zzz …', 'Zzz …'));
+    setTimeout(() => { f.style.opacity = 1; setTimeout(() => { SLEEP.on = false; RIFT.camOverride = null; myAvatar.rotation.set(0, myAvatar.rotation.y, 0); after(); }, 900); }, 3000);
+  }, 1000);
+}
+function napFade(min, add, msg) {
+  const f = $('fade');
+  sleepShow(TERR.lounge, () => {
     setTime(TOD.min + min); state.power = Math.min(100, state.power + add); POWER.warnLow = POWER.warnEmpty = false; saveProgress();
     setTimeout(() => { f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900); toast(`${msg} ${L(`It's ${clockText(TOD.min)} now.`, `Jetzt ist es ${clockText(TOD.min)} Uhr.`)}`); }, 700);
-  }, 1200);
+  });
 }
 // ---------- Kühlschrank: sechs Snacks (je +20 % Kraft), leer = Lebensmittel bestellen (20 $), der Lieferdienst kommt gleich ----------
 const FRIDGE = { order: false };
@@ -706,11 +721,11 @@ function fridgeUse() {
   addMoney(-20); sfx.cash(); FRIDGE.order = true; toast(L('Ordered for $20! The delivery service will ring in a moment.', 'Für 20 $ bestellt! Der Lieferdienst klingelt gleich.'));
   setTimeout(() => { FRIDGE.order = false; state.fridge = 6; saveProgress(); playSnd('notify', { vol: 0.6 }); toast(L('Ding-dong! The groceries are here – the fridge is full again.', 'Ding-dong! Die Lebensmittel sind da – der Kühlschrank ist wieder voll.')); }, 25000);
 }
-function sleepInBed() {
+function sleepInBed(R) {
   const plan = sleepPlan();
   if (!plan) { sfx.ui('error'); toast(L(`It's ${clockText(TOD.min)} – you're not tired yet. You can go to bed from 8 pm.`, `Es ist ${clockText(TOD.min)} Uhr – du bist noch nicht müde. Schlafen geht ab 20 Uhr.`)); return; }
-  const f = $('fade'); f.style.transition = 'opacity .8s'; f.style.opacity = 1;
-  setTimeout(() => {
+  const f = $('fade'), bed = R && R.bed;
+  sleepShow(bed ? { pos: new Vector3(bed.x + 0.8, bed.y - 0.22, bed.z), yaw: -Math.PI / 2 } : null, () => {   // Bett: Kopfteil liegt nach −x
     setTime(plan === 'night' ? 10 * 60 : TOD.min + 120);
     // Nachtschlaf: Kraft voll; Nickerchen: nur +35 (höchstens 100)
     state.power = plan === 'night' ? 100 : Math.min(100, state.power + 35); POWER.warnLow = POWER.warnEmpty = false; if (plan === 'night') launcherCharge(true); saveProgress();
@@ -718,7 +733,7 @@ function sleepInBed() {
       f.style.opacity = 0; setTimeout(() => f.style.transition = '', 900);
       toast(plan === 'night' ? L('Good morning, Palmera Bay! It\'s 10 am – the sun is up.', 'Guten Morgen, Palmera Bay! Es ist 10 Uhr, die Sonne scheint.') : L(`Short nap – it's ${clockText(TOD.min)} now. Power +35.`, `Kurzes Nickerchen – jetzt ist es ${clockText(TOD.min)} Uhr. Kraft +35.`));
     }, 700);
-  }, 1200);
+  });
 }
 
 
@@ -827,6 +842,7 @@ function buildTerrace(fp) {
   }
   // Möbel: zwei Liegen, Whirlpool, Pflanzkübel, Grill, Lichterkette
   for (const k of [0, 1]) { const x = B.x0 + 3 + k * 1.4, z = B.z1 - 3.2;
+    if (!k) TERR.lounge = { pos: new Vector3(x, h + 0.6, z + 0.78), yaw: Math.PI, tilt: 0.28 };   // hier liegt man beim Nickerchen
     addGeo('wood', roundedBoxGeo(0.7, 0.3, 1.9, 0.04, 1), M4(x, h + 0.27, z), '#e9e2d6'); addGeo('cloth', roundedBoxGeo(0.66, 0.08, 1.2, 0.03, 1), M4(x, h + 0.46, z + 0.3), '#2fd6f0'); addGeo('wood', roundedBoxGeo(0.7, 0.08, 0.8, 0.03, 1), M4(x, h + 0.65, z - 0.65, 0, 1, 1, 1, 0.7), '#e9e2d6');
     addBox(x - 0.35, h + 0.12, z - 0.95, x + 0.35, h + 0.45, z + 0.95, null, { visible: false }); }
   { const x = B.x1 - 3.4, z = B.z1 - 3.4;

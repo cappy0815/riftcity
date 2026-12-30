@@ -22,7 +22,7 @@ function buildWardUI() {
   const tab = ward.tab || 'look', TABS = mhL ? WARD_TABS.filter(([k]) => MH_TABS.includes(k)) : WARD_TABS.filter(([k]) => k !== 'body');
   $('wchars').innerHTML = ward.ren
     ? `<input id="wren" maxlength="16" value="${esc(charName(me))}" aria-label="${esc(L('New name', 'Neuer Name'))}"><button class="wc on" data-ren="ok">OK</button><button class="wc" data-ren="def" title="${esc(L(`Back to ${CHAR_NAMES[me]}`, `Zurück zu ${CHAR_NAMES[me]}`))}">${esc(L('Reset', 'Standard'))}</button>`
-    : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}">${esc(charName(c))}</button>`).join('') + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
+    : HERO_KEYS.map(c => `<button class="wc${me === c ? ' on' : ''}" data-c="${c}"${ward.home || me === c ? '' : ' disabled'}>${esc(charName(c))}</button>`).join('') + (ward.home ? '' : `<span class="wnote">${esc(L('Switch character at the wardrobe at home (office, penthouse or villa)', 'Figur wechseln geht am Kleiderschrank zu Hause (Büro, Penthouse oder Villa)'))}</span>`) + `<button class="wc ren" data-ren="edit" title="${esc(L('Rename this character', 'Diese Figur umbenennen'))}" aria-label="${esc(L('Rename this character', 'Diese Figur umbenennen'))}">✎</button>`;
   $('wtabs').innerHTML = TABS.map(([k, l]) => `<button class="wt${tab === k ? ' on' : ''}" data-tab="${k}">${esc(tx(l))}</button>`).join('');
   // chip(Kategorie fürs Speichern, Wert, Beschriftung, an?, Schlüssel fürs Freischalten)
   const chip = (cat, id, label, on, lockKey) => {
@@ -76,7 +76,7 @@ function buildWardUI() {
   $('wbody').innerHTML = `<div class="chips">${html}</div><p class="note" id="whint" aria-live="polite">${esc(note)}</p>`;
   const total = Object.keys(UNLOCK).length, have = Object.keys(UNLOCK).filter(k => state.items.includes(k)).length;
   $('wcount').textContent = L(`Extras unlocked: ${have}/${total} (rewards for missions and hidden outfit packages).`, `Extras freigeschaltet: ${have}/${total} (Belohnungen für Aufgaben und versteckte Outfit-Pakete).`);
-  $('wchars').querySelectorAll('.wc[data-c]').forEach(b => b.onclick = () => { state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
+  $('wchars').querySelectorAll('.wc[data-c]').forEach(b => b.onclick = () => { if (!ward.home) return; state.char = b.dataset.c; saveProgress(); rebuildMyAvatar(); buildWardUI(); });
   // Umbenennen: Feld statt der Namensleiste, Enter oder OK speichert, Standard setzt den ursprünglichen Namen zurück
   const renSave = v => { state.names = state.names || {}; const n = String(v ?? '').replace(/[<>]/g, '').trim().slice(0, 16); if (n && n !== CHAR_NAMES[me]) state.names[me] = n; else delete state.names[me]; ward.ren = false; saveProgress(); buildWardUI(); if (n) toast(L(`Your character is now called ${charName(me)}.`, `Deine Figur heißt jetzt ${charName(me)}.`)); };
   $('wchars').querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
@@ -135,8 +135,9 @@ function randomOutfit() {
   }
   setOutfit(o);
 }
-function openWardrobe() {
+function openWardrobe(home = false) {
   if (mode !== 'play' && mode !== 'pause') return;
+  ward.home = !!home;   // Figur wechseln nur am Kleiderschrank zu Hause (und bei der ersten Wahl)
   ward.from = mode; mode = 'wardrobe'; keys.clear(); dropCrate();
   hideMenu(); $('hud').classList.add('hide'); $('ward').classList.remove('hide');
   if (document.pointerLockElement) document.exitPointerLock();

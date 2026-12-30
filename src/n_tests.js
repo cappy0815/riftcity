@@ -339,11 +339,11 @@ function t12Scan(k) {
   const me = state.char, other = k === 'A' ? TC.t12b : TC.t12a;
   if (other === me) {
     sfx.ui('error');
-    showHelp(L(`Scanner ${k}: <b>${esc(charName(me))}</b> is already registered at the other scanner. This one needs a second person: open the menu (Esc), go to the <b>Wardrobe</b> and pick another character.`,
-      `Scanner ${k}: <b>${esc(charName(me))}</b> ist schon am anderen Scanner erfasst. Dieser braucht eine zweite Person: Menü öffnen (Esc), <b>Kleiderschrank</b>, eine andere Figur wählen.`), 10);
+    showHelp(L(`Scanner ${k}: <b>${esc(charName(me))}</b> is already registered at the other scanner. This one needs a second person: leave the test center, switch character at your <b>wardrobe</b> at home (office, penthouse or villa) and come back. The scanners remember the first person.`,
+      `Scanner ${k}: <b>${esc(charName(me))}</b> ist schon am anderen Scanner erfasst. Dieser braucht eine zweite Person: Verlass das Testzentrum, wechsle am <b>Kleiderschrank</b> zu Hause (Büro, Penthouse oder Villa) die Figur und komm zurück. Die Scanner merken sich die erste Person.`), 12);
     return;
   }
-  TC[k === 'A' ? 't12a' : 't12b'] = me; TC['t12scr' + k].material.color.set('#5dff8a'); sfx.button();
+  TC[k === 'A' ? 't12a' : 't12b'] = me; state.t12 = { a: TC.t12a, b: TC.t12b }; saveProgress(); TC['t12scr' + k].material.color.set('#5dff8a'); sfx.button();
   toast(L(`Scanner ${k}: ${charName(me)} registered.`, `Scanner ${k}: ${charName(me)} erfasst.`));
   if (TC.t12a && TC.t12b && !TC.t12ok) { TC.t12ok = true; sfx.power(); }
 }
@@ -594,17 +594,17 @@ const TESTS = [
     after() { nextTest(10); } },
   { id: 'test12', test: true, need: 'spy', title: ['Test 12: Two faces', 'Test 12: Zwei Gesichter'], sub: ['Sungate test center', 'Sungate-Testzentrum'], reward: 9000,
     get cp() { return TC.start12; },
-    setup() { TC.t12a = TC.t12b = null; TC.t12ok = false; TC.t12scrA.material.color.set('#ff4040'); TC.t12scrB.material.color.set('#ff4040'); respawn(); sunnySay(SUNNY_TEST.t12[0], { force: true }); },
+    setup() { TC.t12a = state.t12?.a || null; TC.t12b = state.t12?.b || null; TC.t12ok = !!(TC.t12a && TC.t12b); TC.t12scrA.material.color.set(TC.t12a ? '#5dff8a' : '#ff4040'); TC.t12scrB.material.color.set(TC.t12b ? '#5dff8a' : '#ff4040'); respawn(); sunnySay(SUNNY_TEST.t12[0], { force: true }); },
     update() {
       if (TC.t12ok) return { text: L('Both scanners accepted, two different faces. The door is open!', 'Beide Scanner haben angenommen, zwei verschiedene Gesichter. Die Tür ist offen!'), reach: TC.goal12, goal: TC.goal12 };
       const posA = TC.t12posA, posB = TC.t12posB, upWay = L('one portal on the panel on the <em>west wall</em>, the other on the panel above the <em>gallery</em>', 'ein Portal auf die Platte an der <em>Westwand</em>, das andere auf die Platte über der <em>Empore</em>');
       if (!TC.t12a && !TC.t12b) return { text: L(`Two <em>ID scanners</em>, and each one wants a <em>different person</em>. Start at scanner A (${K('use')}). Scanner B is up on the gallery: ${upWay}.`, `Zwei <em>Ausweisscanner</em>, und jeder will eine <em>andere Person</em>. Fang an Scanner A an (${K('use')}). Scanner B steht oben auf der Empore: ${upWay}.`), goal: posA };
       const who = TC.t12a || TC.t12b, todo = TC.t12a ? 'B' : 'A';
-      if (state.char === who) return { text: L(`Scanner ${TC.t12a ? 'A' : 'B'} has <b>${esc(charName(who))}</b>. Scanner ${todo} wants someone else: open the menu (Esc), go to the <em>Wardrobe</em> and pick another character.`, `Scanner ${TC.t12a ? 'A' : 'B'} hat <b>${esc(charName(who))}</b>. Scanner ${todo} will jemand anderen: Öffne das Menü (Esc), geh in den <em>Kleiderschrank</em> und wähl eine andere Figur.`) };
+      if (state.char === who) return { text: L(`Scanner ${TC.t12a ? 'A' : 'B'} has <b>${esc(charName(who))}</b>. Scanner ${todo} wants someone else: leave the test center, switch character at your <em>wardrobe</em> at home (office, penthouse or villa) and come back. The scan is saved.`, `Scanner ${TC.t12a ? 'A' : 'B'} hat <b>${esc(charName(who))}</b>. Scanner ${todo} will jemand anderen: Verlass das Testzentrum, wechsle am <em>Kleiderschrank</em> zu Hause (Büro, Penthouse oder Villa) die Figur und komm zurück. Der Scan bleibt gespeichert.`) };
       return { text: todo === 'B' ? L(`New face! Up to scanner B on the gallery: ${upWay}. Then scan (${K('use')}).`, `Neues Gesicht! Hoch zu Scanner B auf der Empore: ${upWay}. Dann scannen (${K('use')}).`) : L(`New face! Scan at scanner A (${K('use')}).`, `Neues Gesicht! Scanne an Scanner A (${K('use')}).`), goal: todo === 'B' ? posB : posA };
     },
     cleanup() { TC.t12ok = false; },
-    after() { nextTest(11); } }
+    after() { state.t12 = null; nextTest(11); } }
 ];
 // Kammern mit Voraussetzung: erst nach der passenden Nebenaufgabe
 const TC_NEED = { laser: ['Laser Show (Lio, park)', 'Lasershow (Lio, Park)'], keys: ['Locked Out (Luca, park)', 'Ausgesperrt (Luca, Park)'], spy: ['Undercover (Hanne, harbor)', 'Undercover (Hanne, Hafen)'] };

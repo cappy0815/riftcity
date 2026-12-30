@@ -270,7 +270,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #ward .wp{pointer-events:auto;position:absolute;left:20px;top:20px;max-height:calc(100vh - 40px);width:min(440px,calc(100vw - 40px));overflow:auto;background:var(--panel);border-radius:8px;padding:14px 18px;border-top:4px solid #ff4fd8;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 #ward h2{font:400 30px var(--title);margin:0 0 8px;color:#ff7ae6;letter-spacing:1px}
 #ward h4{font:700 15px var(--ui);margin:14px 0 6px;color:#ddd;letter-spacing:.5px}
-#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#wchars input{grid-column:span 4;min-width:0;background:#16121f;color:#fff;border:2px solid var(--gold);border-radius:8px;padding:6px 8px;font:600 15px system-ui,Arial,sans-serif}#wchars .wc.ren{font-size:16px}#wchars .wc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wchars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#wchars .wc:disabled{opacity:.38;cursor:default}#wchars .wnote{grid-column:1/-1;font-size:12px;opacity:.75;line-height:1.3}#wchars input{grid-column:span 4;min-width:0;background:#16121f;color:#fff;border:2px solid var(--gold);border-radius:8px;padding:6px 8px;font:600 15px system-ui,Arial,sans-serif}#wchars .wc.ren{font-size:16px}#wchars .wc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wc{background:#16121f;color:#fff;border:2px solid #3a3150;border-radius:6px;padding:4px 2px;font:700 15px var(--ui);min-height:34px}
 #wtabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 10px;border-bottom:1px solid #3a3150;padding-bottom:8px}
 .wt{background:none;color:#bbb;border:0;border-bottom:3px solid transparent;padding:4px 7px;font:700 14px var(--ui);letter-spacing:.3px}

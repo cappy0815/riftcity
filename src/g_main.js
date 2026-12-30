@@ -215,7 +215,7 @@ function play() {
   }
   setTimeout(warmPortalShaders, 1500);
   mode = 'play';
-  if (!state.outfitChosen) { openWardrobe(); return; }
+  if (!state.outfitChosen) { openWardrobe(true); return; }
   if (!state.welcomed) { state.welcomed = true; saveProgress(); showHelp(L(`Welcome to Palmera Bay, <b>${esc(charName(state.char))}</b>! Walk with ${K('forward')}${K('left')}${K('back')}${K('right')} to the yellow marker <b>1</b> (map bottom left). ${K('view')} switches to the over-the-shoulder view, ${K('map')} opens the big map.`, `Willkommen in Palmera Bay, <b>${esc(charName(state.char))}</b>! Lauf mit ${K('forward')}${K('left')}${K('back')}${K('right')} zur gelben Markierung <b>1</b> (Karte unten links). ${K('view')} wechselt zur Schulteransicht, ${K('map')} zeigt die große Karte.`), 12); }
   lockPointer(); canvas.focus();
 }
@@ -509,7 +509,7 @@ const _rp = new Vector3();
 const _cp = new Vector3(), _cd = new Vector3();
 function updateCamera(dt) {
   const b = player.body;
-  if (settings.third || mode === 'wardrobe' || mode === 'pose' || SHOWER.on) camera.layers.enable(2); else camera.layers.disable(2);
+  if (settings.third || mode === 'wardrobe' || mode === 'pose' || SHOWER.on || SLEEP.on) camera.layers.enable(2); else camera.layers.disable(2);
   if (viewHand) viewHand.rotation.x = lerp(viewHand.rotation.x, 0, Math.min(1, dt * 10));
   const inAir = !player.body.onGround && Math.abs(player.body.vel.y) > 2;
   if (mode === 'title') {
@@ -587,10 +587,12 @@ function updateCamera(dt) {
     viewModel.rotation.set(0.025 + player.recoil * 0.1 - hol * 0.95, 0.035 + hol * 0.5, 0); viewModel.scale.setScalar(0.8);
     if (player.emote) { player.emote.t -= dt; if (player.emote.t <= 0 || hs > 1.5) player.emote = null; }
     const RD = player.ride ? { body: player.ride.mesh.userData.body, lean: player.ride.lean } : null, away = player.hol > 0.5;
-    if (SOFA.on) animateAvatar(myAvatar, b.pos, SOFA.on.yaw, 0, 0, false, dt, { anim: 'sit', relaxed: true, mpose: sofaPoseKind() });   // auf dem Sofa: fester Platz, Launcher weg
+    if (SOFA.on) animateAvatar(myAvatar, b.pos, SOFA.on.yaw, 0, 0, false, dt, { anim: 'sit', relaxed: true, mpose: sofaPoseKind() });
+    else if (SLEEP.on) animateAvatar(myAvatar, b.pos, player.yaw, 0, 0, false, dt, { anim: 'idle', relaxed: true });   // schlafend: Arme locker, Launcher weg   // auf dem Sofa: fester Platz, Launcher weg
     else animateAvatar(myAvatar, up ? _rp.copy(b.pos).setY(b.pos.y + up) : b.pos, RD ? player.ride.yaw : player.yaw, player.pitch, hs, player.crouch, dt, { air: inAir && !RD && !CAROUSEL.ride, anim: player.emote ? player.emote.anim : CAROUSEL.ride ? 'sit' : undefined, holster: away, flash: FLASH.on, ride: RD, vel: b.vel, aiming: ZOOM.level > 1 || !!player.held });
+    if (SLEEP.on) { myAvatar.position.copy(SLEEP.pos); myAvatar.quaternion.copy(SLEEP.q); }   // schläft: liegt auf Bett oder Liege
     // Ich-Ansicht: echter Körper hinter der Kamera, Hände an den Griffen
-    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on && !SOFA.on;   // unter der Dusche: nur die Figur für die Außenansicht
+    const fpOn = fpView && fpBody && fpBody.userData.ready && !player.car && !SHOWER.on && !SOFA.on && !SLEEP.on;   // unter der Dusche: nur die Figur für die Außenansicht
     if (fpBody) fpBody.visible = !!fpOn;
     if (viewHand) for (const c of viewHand.children) if (c.userData.fpArm) c.visible = !fpOn;
     if (fpOn) {
@@ -788,7 +790,7 @@ requestAnimationFrame(frame);
 window.RIFT = {
   DYN, dynResTick, dynApply, ESTATE, VILLA, buyEstate, sellApartment, estateApply, estateMorning, OWN, stealCar, nearTrafficCar, exitOwnCar, orderUnder, UNDER_DEST, FLASH, flashSet, tcWhere, HB, blipsList, navGoal, queryBoxes, PJ, VAL, valleyY, VALLEY_MISSIONS, TOWER, towerRide, towerScope, BRO_SITES, PHONE, phoneHand, phoneOpen, setThird, GEN_BLD_GHOST: () => GEN_BLD.filter(b => b.ghost).length, UPD, updateWatch,
   SKYFX, makeAvatar, animateAvatar, disposeAvatar, setAvatarLayer, npcs: () => npcs,
-  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
+  THREE, scene, camera, renderer, TOD, TERR, setTime, terraceNap, sleepInBed, HOME, photoOrbit, CAROUSEL, OWN_SC, carouselStart, PEOPLE, DOGS, BIRDS, petDog, get dogTarget() { return dogTarget; }, carMesh, HEIST, enterCar, showFlyer, drawTraffic, switches, colliders, raycast, freeSpot, navRoute, mapImg, GEN_BLD, DEALER, MYCAR, JOB, enterOwnCar, SHOWER, showerRun, HOME, MHTEST, mhPlay, MHFINN, ASK, akAnswer, askSend, MH_FILES, MH_HAIRS, MHC, TESTS, TC, enterTests, SOFA, sofaSit, sofaStand, useAction, JB, jbOpen, jbClose, jbAccept, jbMakeOffers, jbPhoto: () => mission && mission.onPhoto && mission.onPhoto(), dealerBuy, drvStart, drvStop, BOUT, carObjRemove, walkGrid, walkRoute, carRoute, WALK, SECRETS, ZOOM, CAM, camWheel, AREA, FUN, openArcade, closeArcade, startHoops, fishUse, firePortal, TC, TESTS, enterTests, leaveTests, updateTestCenter, startMission, HOME, enterHome, leaveHome, setNight: on => setTime(on ? 23 * 60 + 5 : 19 * 60 + 30), setTime, TOD, sleepInBed, sleepInBed, renderView, lookTarget, sunnySay, sunnyPick, sunny, SUNNY_LINES, drawTraffic, npcs, npcSeePortal, npcSeeTeleport, audio, photo, album, SIDE, FOTO_SPOTS, TAPES, RUN_RINGS, DRONE_POS, sideTalk, photoMode, voiceCatalog, rebuildMyAvatar, say, vHash, settings, vbank, clipBuffer, stopSpeech, endMission, sfx, radio, voice, say, get fpBody() { return fpBody; }, get viewHand() { return viewHand; }, traffic, TEX, MATERIALS, POST, buildPost, makeAvatar, animateAvatar, disposeAvatar, buildLauncher, viewModel, BATCH, player, state, AREA, crates, buttons, doors, myPortals, MISSIONS, portals, settings,
   get mission() { return mission ? mission.id : null; }, DUO, PNET, PNET_REJ, GEN_BLD, GULLS, PARKED, PARK_GFX, TRAFFIC_GFX, get myAvatar() { return myAvatar; }, state, warmPortalShaders, scooters, stations, mountScooter, dismountScooter, _test: { panel, scSync: () => { scLast = player.body.pos.clone(); }, stepTraffic, lightState }, get mstate() { return mstate; }, get mode() { return mode; }, paused: false,
   play() { play(); }, pause() { pause(); }, move: MOVE, sim(sec, inp = {}) { const n = Math.round(sec / (1 / 60)); for (let i = 0; i < n; i++) { for (const k of Object.keys(inp)) if (inp[k]) keys.add(settings.binds[k][0]); tick(1 / 60); for (const k of Object.keys(inp)) keys.delete(settings.binds[k][0]); } },
   press(a) { pressed.add(a); }, look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; },

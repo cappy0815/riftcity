@@ -148,7 +148,7 @@ function buildEstate() {
   homeExtras(office, [[2.45, 1.25, 3.49]], [4.2, 0.91, 0.1], { x: 2.4, z: -3.0, ry: 0, w: 1.6, h: 0.9, stand: true }, null);
   for (const R of [villa, office]) hotspot(new Vector3(R.S.door.x, 1.3, R.S.z1 - 0.05), () => L('Go outside', 'Nach draußen'), () => leaveHome());
   hotspot(villa.ward.clone(), () => L('Wardrobe', 'Kleiderschrank'), () => openWardrobe());
-  hotspot(villa.bed.clone(), bedLabel, () => sleepInBed());
+  hotspot(villa.bed.clone(), bedLabel, () => sleepInBed(villa));
   hotspot(villa.radio.clone(), () => radio.on ? L('Radio off', 'Radio aus') : L('Radio on', 'Radio an'), () => radioToggle());
   hotspot(villa.fridge.clone(), fridgeLabel, fridgeUse);
   hotspot(villa.shower.clone(), () => L('Take a shower', 'Duschen'), () => showerRun(villa.showerD));
