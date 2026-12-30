@@ -45,8 +45,8 @@ function buildPortalJobs() {
 }
 
 NPC_SPOTS.still.push(
-  [-66.6, 54.6, -2.1, 'phone', 'Male_Adult_06', 'Lio', 'laser'],     // Park, Westwiese, neben dem Turm
-  [-52.0, 51.6, -2.4, 'wait', 'Male_Adult_17', 'Luca', 'keys']);     // Park, vor dem Schuppen
+  [-66.6, 54.6, -2.1, 'phone', 'Male_Adult_16', 'Lio', 'laser'],     // Park, Westwiese, neben dem Turm
+  [-52.0, 51.6, -2.4, 'wait', 'Male_Adult_19', 'Luca', 'keys']);     // Park, vor dem Schuppen
 Object.assign(SIDE_WHO, { laser: 'Lio', keys: 'Luca' });
 Object.assign(SIDE_WHERE, { laser: ['park, west lawn', 'Park, Westwiese'], keys: ['park, at the shed', 'Park, am Schuppen'] });
 

@@ -1,6 +1,17 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-30.3';
+const VERSION = '2026-12-30.4';
 const CHANGES = [
+  { v: '2026-12-30.4', en: [
+      "Harbor: five yachts are now moored stern-to at the quay, and the Palmera Express tour boat docks at Pier B every few minutes and sounds its horn",
+      "New side job “Undercover” with Hanne at the harbor office: Crabby on Pier B remembers your face, so you have to come back as another character",
+      "Lio (Laser Show) and Luca (Locked Out) were invisible because their model files were missing. Both are visible again",
+      "Rooftop Courier and Rooftop Rally disappear from the map once you finish them and are back the next morning"
+    ], de: [
+      "Hafen: An der Kaimauer liegen jetzt fünf Yachten mit dem Heck zum Kai, und das Ausflugsboot Palmera Express legt alle paar Minuten mit Signalhorn an Pier B an",
+      "Neue Nebenaufgabe „Undercover“ bei Hanne am Hafenbüro: Krabbe auf Pier B merkt sich dein Gesicht, also musst du mit einer anderen Figur wiederkommen",
+      "Lio (Lasershow) und Luca (Ausgesperrt) waren unsichtbar, weil ihre Modelldateien fehlten. Beide sind wieder zu sehen",
+      "Dachkurier und Dach-Rallye verschwinden nach dem Abschluss von der Karte und sind am nächsten Morgen wieder da"
+    ] },
   { v: '2026-12-30.3', en: ["On the scooter the hands now grip the handlebar properly: backs of the hands up, fingers around the grips"],
     de: ["Auf dem Roller greifen die Hände jetzt richtig um den Lenker: Handrücken oben, Finger um die Griffe"] },
   { v: '2026-12-30.2', en: [

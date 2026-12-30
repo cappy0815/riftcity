@@ -604,6 +604,7 @@ function voiceCatalog() {
         add(lang, vs, tx(LINES.intro(tx(s[5]))));
         const m = SIDE_MISSIONS.find(m => m.giver === s[6]);
         if (m) for (const l of [m.intro, m.hint, m.thanks, SIDE_LINES.busy, SIDE_LINES.again]) add(lang, vs, tx(l));
+        if (s[7] && s[7].lines) for (const l of s[7].lines) add(lang, vs, tx(l));
       }
       for (const [, title] of RADIO_TRACKS) for (const l of DJ_LINES(title)) add(lang, ['dj'], tx(l));
       for (const k of Object.keys(SUNNY_LINES)) for (const l of SUNNY_LINES[k]) add(lang, ['ai'], tx(l));

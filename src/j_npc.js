@@ -171,7 +171,9 @@ function spawnNPC(model, opts) {
   if (!n.name) n.name = NPC_NAMES[gender][(n.seed * 3) % NPC_NAMES[gender].length];
   n.baseAnim = n.anim || 'stroll';
   holder.visible = false;
-  PEOPLE.instance(model, holder).then(P => PEOPLE.precompile(P.root).then(() => P)).then(P => {
+  // fehlt die Modelldatei, nimmt die Figur ein vorhandenes Modell gleichen Geschlechts (sonst bliebe sie unsichtbar)
+  const fb = gender === 'f' ? 'Female_Adult_05' : 'Male_Adult_05';
+  PEOPLE.instance(model, holder).catch(e => { console.warn('NPC', model, e); n.model = fb; return PEOPLE.instance(fb, holder); }).then(P => PEOPLE.precompile(P.root).then(() => P)).then(P => {
     n.P = P; n.ready = true; holder.visible = true;
     if (n.white) recolorWhite(holder, n.white);
     const a = P.actions[n.baseAnim] || P.actions.walk;

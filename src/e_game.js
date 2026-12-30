@@ -655,7 +655,7 @@ const soloDone = () => SOLO.filter(m => state.done.includes(m.id)).length;
 // Erledigte Aufgaben verschwinden (Koop bleibt sichtbar, solange ein Mitspieler sie noch braucht)
 function missionAvailable(i) {
   const m = MISSIONS[i];
-  if (m.repeat) return true;
+  if (m.repeat) return !(state.repRest && state.repRest[m.id]);
   if (state.done.includes(m.id)) return !!m.coop && net.connected && [...net.players.values()].some(p => !(p.prog?.done || []).includes(m.id));
   if (m.coop) return true;
   return SOLO.indexOf(m) <= soloDone();
@@ -683,6 +683,7 @@ function endMission(success, reason) {
     const first = !state.done.includes(m.id);
     const pay = first ? m.reward : Math.round(m.reward / 4);
     if (first) state.done.push(m.id);
+    if (m.repeat && !m.side) (state.repRest = state.repRest || {})[m.id] = true;   // wiederholbare Jobs ruhen bis zum nächsten Morgen
     const secs = (performance.now() - mstate.t0) / 1000;
     const best = state.best[m.id]; if (!best || secs < best) state.best[m.id] = secs;
     addMoney(pay); sfx.passed();

@@ -784,6 +784,7 @@ function morningCheck(a, b) {
   const crossed = a <= b ? a < 360 && b >= 360 : a < 360 || b >= 360;
   if (crossed && typeof archiveStats === 'function') archiveStats(true);
   if (crossed && typeof estateMorning === 'function') estateMorning();   // Büromiete, Solar-Einspeisung
+  if (crossed && state.repRest) { state.repRest = {}; saveProgress(); }   // Dachkurier & Co. sind morgens wieder da
 }
 function updateTime(dt) {
   if (mode === 'play') { const was = TOD.min; TOD.min = (TOD.min + dt / 3) % 1440; TOD.abs = (TOD.abs || 0) + dt / 3; state.tod = TOD.min; morningCheck(was, TOD.min); }
