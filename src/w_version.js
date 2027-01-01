@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2027-01-01.2';
+const VERSION = '2027-01-01.3';
 const CHANGES = [
+  { v: '2027-01-01.3', en: [
+      "After pressing Play a loading screen stays up until the shaders are compiled and most people are loaded (at most 12 s), so the start stutters less",
+      "Continuing a saved game starts straight at home, without the short stop on the plaza"
+    ], de: [
+      "Nach „Spielen“ bleibt ein Ladebildschirm stehen, bis die Shader kompiliert und die meisten Figuren geladen sind (höchstens 12 s), damit der Start weniger ruckelt",
+      "Beim Weiterspielen startest du direkt zu Hause, ohne den kurzen Halt auf der Plaza"
+    ] },
   { v: '2027-01-01.2', en: ["Burger Bro's delivery scooters with a warming box ride along in traffic"],
     de: ["Lieferroller von Burger Bro's mit Warmhaltebox fahren im Verkehr mit"] },
   { v: '2027-01-01.1', en: [

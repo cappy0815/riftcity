@@ -207,9 +207,29 @@ function enableFallback() {
   toast(L('The mouse cannot be captured here: look around by moving the mouse or with the arrow keys. Esc = pause.', 'Maus kann hier nicht eingefangen werden: Blick per Mausbewegung oder Pfeiltasten. Esc = Pause.'));
   if (mode === 'pause') resume();
 }
+// Ladebildschirm nach dem ersten „Spielen“: bleibt, bis keine neuen Shader mehr kompiliert werden und die meisten Figuren geladen sind
+// (höchstens 12 s). Dahinter läuft schon der Umzug nach Hause, so sieht man die Plaza beim Weiterspielen nicht.
+function bootCover() {
+  if (window.RIFT && window.RIFT.paused) return;   // Testlauf ohne eigene Bildschleife
+  const el = $('boot2'), bar = $('boot2Bar'); el.classList.remove('hide');
+  $('boot2Txt').textContent = L('Palmera Bay is loading …', 'Palmera Bay lädt …');
+  try { renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {}
+  warmPortalShaders();
+  const t0 = performance.now(); let prev = t0, last = -1, stable = 0;
+  const step = () => {
+    const now = performance.now(), t = (now - t0) / 1000, dt = (now - prev) / 1000; prev = now;
+    const pn = renderer.info.programs.length; if (pn !== last) { last = pn; stable = 0; } else stable += dt;
+    const ready = npcs.length ? npcs.filter(n => n.ready).length / npcs.length : 1;
+    bar.style.width = Math.round(Math.min(1, Math.max(t / 12, ready * 0.7 + Math.min(1, stable / 1.5) * 0.3)) * 100) + '%';
+    if ((t > 1.5 && stable > 1.5 && ready > 0.85) || t > 12) { bar.style.width = '100%'; setTimeout(() => el.classList.add('hide'), 250); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function play() {
   initAudio(); preloadVoices(); hideMenu(); $('hud').classList.remove('hide');
   if (!started) {
+    bootCover();
     started = true; respawn(AREA.spawn); player.checkpoint = { pos: AREA.spawn.pos.clone(), yaw: 0 };
     if (HAD_SAVE && state.welcomed && state.outfitChosen && !net.connected) setTimeout(() => { if (mode === 'play' && !mission && !HOME.in) enterHome(state.villa ? 'villa' : state.pent ? 'pent' : 'apt'); }, 60);   // Weiterspiel: wer das Penthouse hat, startet dorten beginnt in der Wohnung
   }

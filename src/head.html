@@ -206,7 +206,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 #chatlog div{background:rgba(0,0,0,.5);padding:2px 8px;margin-top:2px;border-radius:2px;width:fit-content;max-width:100%}
 #chatlog b{color:var(--gold)}
 #chatin{width:100%;margin-top:6px;font-size:16px;padding:8px 10px;border:2px solid var(--gold);background:rgba(0,0,0,.8);color:#fff;border-radius:3px;outline:none}
-#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#boot2{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#1c2b44,#070b12 70%);display:flex;align-items:center;justify-content:center;transition:opacity .6s}#boot2.hide{opacity:0;pointer-events:none}#boot2 .bootIn{display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font-family:Oswald,Arial,sans-serif}#boot2 b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:64px;letter-spacing:2px;color:#ffc93c}#boot2 span{font-size:18px;opacity:.85}#boot2 .bootTrack{width:320px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}#boot2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#26e6ff,#ffc93c);transition:width .25s}
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(255,30,30,.0);transition:box-shadow .3s}
 #board{position:absolute;inset:0;background:rgba(6,4,12,.82);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;padding:40px 5vw;pointer-events:none}
 #board h3{font:400 34px var(--title);margin:0 0 10px;color:var(--gold)}
@@ -253,6 +253,7 @@ if (location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
 <div id="polaroid"><img alt=""><span><span class="l-en">Saved to the photo album</span><span class="l-de">Im Fotoalbum gespeichert</span></span></div>
 <div id="hurt"></div>
 <div id="fade"></div>
+<div id="boot2" class="hide"><div class="bootIn"><b>RIFT CITY</b><span id="boot2Txt">Palmera Bay</span><div class="bootTrack"><i id="boot2Bar"></i></div></div></div>
 
 <style>
 #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 40%,#3a1d4a,#0b0a14 70%);color:#fff;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
