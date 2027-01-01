@@ -32,7 +32,7 @@ function carBoxSet(c) {
 function nearTrafficCar() {
   if (player.car || player.ride || player.held || mode !== 'play' || HEIST.state !== 'idle') return null;
   const p = player.body.pos; let best = null, bd = 3.4;
-  for (const c of traffic) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd && c.v < 6) { bd = d; best = c; } }
+  for (const c of traffic) { if (VEH[c.kind]?.scoot) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd && c.v < 6) { bd = d; best = c; } }   // Lieferroller kann man nicht übernehmen
   return best;
 }
 function stealCar(tc) {

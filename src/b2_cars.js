@@ -484,10 +484,11 @@ function buildTraffic() {
       if (used.every(u => Math.abs(u - s) > 9)) { addTrafficCar(ln, s, tpick(CAR_KINDS)); n++; break; }
     }
   }
-  broVans(traffic);   // ein paar Lieferwagen von Burger Bro's
+  broVans(traffic);   // ein paar Lieferflitzer von Burger Bro's
+  broScoots(traffic);   // und Lieferroller (eigenes Modell, siehe y2_broscoot.js)
   // Grafik: je Typ die Anzahl Autos und Räder
   const byKind = {};
-  for (const c of traffic) (byKind[c.kind] = byKind[c.kind] || []).push(c);
+  for (const c of traffic) if (!VEH[c.kind]?.scoot) (byKind[c.kind] = byKind[c.kind] || []).push(c);
   for (const [kind, cars] of Object.entries(byKind)) {
     const G = TRAFFIC_GFX[kind] = { cars, body: [], wheels: [] };
     for (const [m, geo] of Object.entries(carParts(kind, '#ffffff'))) {

@@ -1,6 +1,8 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2027-01-01.1';
+const VERSION = '2027-01-01.2';
 const CHANGES = [
+  { v: '2027-01-01.2', en: ["Burger Bro's delivery scooters with a warming box ride along in traffic"],
+    de: ["Lieferroller von Burger Bro's mit Warmhaltebox fahren im Verkehr mit"] },
   { v: '2027-01-01.1', en: [
       "The wheels of cars in traffic now turn in the direction they drive (they used to spin backwards)",
       "Burger Bro's delivers with small two-door city cars with decals and a roof sign instead of vans"
