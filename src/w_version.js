@@ -1,6 +1,13 @@
 // ---------- Version und Neuerungen (Hinweis beim Start nach einem Update) ----------
-const VERSION = '2026-12-31.2';
+const VERSION = '2027-01-01.1';
 const CHANGES = [
+  { v: '2027-01-01.1', en: [
+      "The wheels of cars in traffic now turn in the direction they drive (they used to spin backwards)",
+      "Burger Bro's delivers with small two-door city cars with decals and a roof sign instead of vans"
+    ], de: [
+      "Die Räder der Autos im Verkehr drehen jetzt in Fahrtrichtung (vorher liefen sie rückwärts)",
+      "Burger Bro's liefert mit kleinen zweitürigen Stadtflitzern mit Beklebung und Dachschild statt mit Transportern"
+    ] },
   { v: '2026-12-31.2', en: [
       "Switching characters only works at the wardrobe at home (office, penthouse, villa). From the menu you can still change outfits",
       "Undercover and test chamber 12 now send you home to switch, and chamber 12 remembers the first scan in the meantime",

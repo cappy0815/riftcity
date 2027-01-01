@@ -79,6 +79,10 @@ function broTextures() {
     g.fillStyle = '#fff'; g.font = '700 40px Oswald, Arial'; g.fillText(L('DELIVERY · 0800-BRO-BURGER', 'LIEFERSERVICE · 0800-BRO-BURGER'), 316, 196);
     g.save(); g.translate(16, 268); drawBroLogo(g, 230); g.restore();
   }, { repeat: false });
+  T.sign = ctex(512, 160, g => {   // Dachschild des Lieferflitzers
+    g.fillStyle = BRO.yellow; g.fillRect(0, 0, 512, 160); g.fillStyle = BRO.red; g.fillRect(0, 0, 512, 14); g.fillRect(0, 146, 512, 14);
+    g.font = '400 96px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("BURGER BRO'S", 256, 84);
+  }, { repeat: false });
   broTex = T; return T;
 }
 // eigenes Material für Innenräume: leuchtet etwas von selbst (das Dach wirft Schatten), Farbe kommt aus den Vertex-Farben
@@ -246,18 +250,22 @@ function showFlyer() {
   if (!state.flyerRead) { state.flyerRead = true; saveProgress(); }
 }
 // ---------- Lieferwagen im Verkehr: Kastenwagen mit Logo ----------
-VEH.brovan = Object.assign({}, VEH.van, { bro: true });
+// Lieferflitzer: kleiner Zweitürer wie bei Pizza-Lieferdiensten (ca. 3,2 m), Beklebung und Dachschild
+VEH.brovan = { L: 1.58, W: 0.82, wx: [1.02, -1.04], R: 0.3, pf: 4, pr: 5, tumble: 0.45, bro: true,
+  top: [[1.58, .52], [1.56, .66], [1.48, .76], [1.2, .83], [.9, .88], [.62, .92], [.25, 1.28], [.02, 1.46], [-1.18, 1.47], [-1.42, 1.4], [-1.54, 1.2], [-1.57, 1.0], [-1.58, .64]],
+  belt: [[1.58, .93], [.62, .93], [-1.4, 1.0], [-1.58, 1.0]], bot: [[1.58, .33], [1.4, .24], [1.1, .18], [-1.1, .18], [-1.42, .25], [-1.58, .38]],
+  ws: [.62, .02], rw: [-1.38, -1.56], side: [[.55, -.5], [-.58, -1.25]], doors: [.66, -.6], grille: 'slim', head: 'round', tail: 'split', rim: 'mesh' };
 function broVans(list) {
   let n = 0;
   for (const c of list) { if (n >= 6) break; if (c.kind === 'van' || (c.id % 23 === 5 && c.kind !== 'taxi')) { c.kind = 'brovan'; const S = VEH.brovan; c.len = S.L; c.wid = S.W; c.color = new Color('#f6f6f4'); c.col = '#f6f6f4'; n++; } }
 }
 function broVanDecal() {
-  const S = VEH.van, pos = [], uv = [], nrm = [], idx = [];
+  const S = VEH.brovan, pos = [], uv = [], nrm = [], idx = [];
   const quad = (pts, n, uvs) => { const b = pos.length / 3; for (let i = 0; i < 4; i++) { pos.push(...pts[i]); nrm.push(...n); uv.push(...uvs[i]); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-  const x0 = -2.78, x1 = 0.75, y0 = 0.95, y1 = 2.3, zS = S.W + 0.012;
+  const x0 = -0.72, x1 = 0.6, y0 = 0.5, y1 = 0.87, zS = S.W + 0.012;   // Tür unter der Fensterlinie, frei vom Radlauf
   quad([[x0, y0, zS], [x1, y0, zS], [x1, y1, zS], [x0, y1, zS]], [0, 0, 1], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]);
   quad([[x1, y0, -zS], [x0, y0, -zS], [x0, y1, -zS], [x1, y1, -zS]], [0, 0, -1], [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]);
-  const xr = -S.L - 0.012; quad([[xr, 1.1, 0.55], [xr, 1.1, -0.55], [xr, 2.2, -0.55], [xr, 2.2, 0.55]], [-1, 0, 0], [[0, 0], [0.25, 0], [0.25, 0.5], [0, 0.5]]);
+  const xr = -S.L - 0.012; quad([[xr, 0.46, 0.23], [xr, 0.46, -0.23], [xr, 0.92, -0.23], [xr, 0.92, 0.23]], [-1, 0, 0], [[0, 0], [0.25, 0], [0.25, 0.5], [0, 0.5]]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;
 }
@@ -265,6 +273,13 @@ function broVanGfx(G, count) {
   const m = new THREE.MeshStandardMaterial({ map: broTextures().van, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const geo = broVanDecal();
   for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo, m, count); im.frustumCulled = false; im.receiveShadow = true; scene.add(im); list.push(im); }
+  // Dachschild: schmale Tafel längs auf dem Dach, Schrift auf beiden Seiten, Stirnseiten und Deckel einfarbig gelb
+  const sg = new THREE.BoxGeometry(0.92, 0.3, 0.07), uvA = sg.attributes.uv;
+  for (let f = 0; f < 4; f++) for (let i = 0; i < 4; i++) uvA.setXY(f * 4 + i, 0.01, 0.4);
+  sg.translate(-0.55, 1.47 + 0.19, 0);
+  const foot = new THREE.BoxGeometry(0.7, 0.04, 0.22); foot.translate(-0.55, 1.49, 0); for (let i = 0; i < foot.attributes.uv.count; i++) foot.attributes.uv.setXY(i, 0.5, 0.05);
+  const sm = new THREE.MeshStandardMaterial({ map: broTextures().sign, roughness: 0.5 });
+  for (const geo2 of [sg, foot]) for (const list of [G.body, G.bodyLo]) { const im = new THREE.InstancedMesh(geo2, sm, count); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; scene.add(im); list.push(im); }
 }
 // ---------- Aufbau ----------
 // ---------- Burger-Truck an der Hafenpromenade (West): Lieferwagen mit Klappe, Markise, Theke, Holzdeck, zwei Tischen und Gästen ----------

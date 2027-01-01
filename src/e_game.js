@@ -507,7 +507,7 @@ function stepTraffic(dt, T, peds, honk) {
     let d = fty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     c.steer = lerp(c.steer, clamp(d, -0.6, 0.6), Math.min(1, dt * 12));
     { let dy = c.yaw - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); carTilt(c, dt, Math.max(-7, c.a), dt > 0 && Math.abs(dy) < 0.3 ? c.v * dy / dt : 0); }
-    c.speed = c.v; c.spin -= c.v * dt / (VEH[c.kind] || VEH.sedan).R;
+    c.speed = c.v; c.spin += c.v * dt / (VEH[c.kind] || VEH.sedan).R;
     c.brake = c.a < -0.9 || c.v < 0.3 ? 1 : 0;
     const turn = c.conn ? c.conn.kind : (c.next && c.lane.L - c.s < 32 ? c.next.kind : 's');
     c.blink = turn === 'r' ? 1 : turn === 'l' ? -1 : 0;
